@@ -2,100 +2,48 @@
 
 Para **Mariano** y para su chat gratuito de Claude (claude.ai). La primera parte es para la persona; la segunda, para el chat.
 
-> **Actualizada el 23-nov-2026** (la lista «Antes de entregar» y cómo se agrega un archivo o una pestaña nueva, en la Parte 2: la pestaña «Ejecución» del 22-nov escribió una clave a mano y puso un archivo en la carpeta equivocada). **22-nov-2026:** cómo subir un cambio de varios archivos sin romper el sitio, abajo; y las muestras del bandoneón, en `MUESTRAS.md`. **17-nov-2026:** Un solo camino, en pasos cortos. Reemplaza los procedimientos anteriores (copias guardadas, pegar código en el panel, «App.jsx» entero): ya no hacen falta. El código está partido en archivos chicos, una carpeta por parte.
+> **Actualizada el 3-dic-2026:** la Parte 1 (la de Mariano) se acortó a una lista de 4 pasos, una tabla de lo que más rompe y cómo se evita, y lo que pasó antes quedó al final. La Parte 2 (la del chat) no cambió, salvo cómo se pregunta (ver «Cómo preguntarle a Mariano»). Antes: 23-nov (la lista «Antes de entregar»), 22-nov (varios archivos sin romper el sitio).
 
 ---
 
 ## Parte 1 · Para Mariano: cómo se hace un cambio
 
-1. **Elegí qué querés cambiar.** En el panel, entrá a BandoMaps → pestaña **«Ahora»** → **«🤖 Trabajar con tu chat gratuito»** y tocá el botón de esa parte (por ejemplo «Formas recomendadas»). Se baja un **.zip** con los archivos de esa parte, un `LEEME.md` para tu chat y esta guía.
-2. **Abrí un chat nuevo en claude.ai** (gratis), subí el .zip y contale el cambio con tus palabras.
-3. **Tu chat te devuelve el archivo entero, ya cambiado.** Bajalo. Si te pide un archivo que no está en el .zip, bajá del panel el paquete de esa otra parte y dáselo.
-4. **Subilo a GitHub** con tu cuenta de colaborador:
-   - entrá a `github.com/masotromauro-ai/tocatoca` y a la carpeta del archivo (la ruta es la misma que tiene dentro del .zip);
-   - «**Add file**» → «**Upload files**» → arrastrá el archivo (con el mismo nombre: reemplaza al viejo);
-   - abajo, en una línea, qué cambiaste («Formas: agrego la forma lleno») → «**Commit changes**».
-5. **Mirá el sitio de desarrollo** a los 2 minutos. Si algo no anda, avisá en el panel («Ahora» → «Hacer un pedido») antes de subir otra cosa.
+### En 30 segundos
 
-### Cuando el cambio tiene más de un archivo (22-nov-2026)
+1. **Bajá el .zip de la parte que querés tocar**, de hoy: panel → BandoMaps → **«Ahora»** → **«🤖 Trabajar con tu chat gratuito»** → el botón de esa parte. Trae los archivos, un `LEEME.md` para tu chat y esta guía.
+2. **Abrí un chat nuevo en claude.ai**, subile el .zip y contale el cambio con tus palabras. Pedile siempre **los archivos completos** y **la carpeta de cada uno**.
+3. **Subí a GitHub sólo los archivos que tu chat nombró**, **todos juntos en una sola subida**: `github.com/masotromauro-ai/tocatoca` → «Add file» → «Upload files» → arrastrá la carpeta `src` (desde la raíz) → una línea de qué cambiaste → «Commit changes».
+4. **A los 2 minutos mirá la marca** al lado de la subida: **✓ verde** = anda. **✗ roja**, o algo no anda: **no subas nada más** y avisá en el panel («Ahora» → «Hacer un pedido»).
 
-**Qué pasó.** Entre el 17 y el 21 de noviembre, 11 de las 87 subidas dejaron el sitio de desarrollo **sin poder armarse**
-(en GitHub, la ✗ roja con «0 / 2» al lado de la subida). Ningún archivo estaba mal: el problema fue el **orden**. Cada
-subida a GitHub es una foto completa del código, y Vercel intenta armar el sitio con cada una. Si se sube primero
-`BandoneonTab.jsx`, que ya usa algo nuevo (`sugerirVoicing`, `FormaSugerida`, `precargarMuestras`…), y el archivo que
-trae eso nuevo (`acorde.js`, `disposicion.jsx`, `audio.js`) se sube un minuto después, durante ese minuto el código pide
-algo que todavía no existe y la compilación falla. Con la subida siguiente se arregla solo, pero si uno se queda a mitad
-de camino, el sitio queda roto. Los alumnos no lo ven: Vercel sigue mostrando la última versión que sí se armó.
+Cada cambio nuevo empieza otra vez en el paso 1. **Bajar el .zip de nuevo es lo que más evita problemas.**
 
-**Cómo se evita, de mejor a peor:**
+### Lo que más rompe, y cómo se evita
 
-1. **Todo junto, en una sola subida.** Descomprimí lo que te devolvió el chat en una carpeta que repita las rutas
-   (`src/shared/bandoneon/…`, `src/features/bandoneon/…`). En GitHub, desde la **raíz** del repositorio:
-   «Add file» → «Upload files» → arrastrá **la carpeta `src` entera**. GitHub respeta las rutas y reemplaza cada archivo en
-   su lugar. Un solo «Commit changes» = una sola foto, completa.
-2. **Si no se puede todo junto, en orden: primero lo que se USA, después lo que lo llama.** El chat te tiene que decir el
-   orden (ver la Parte 2). En general:
-   `src/shared/…` (tablas, acorde, disposición, audio) → `src/features/…` (`hooks.jsx`, `Pantalla.jsx`, y **al final**
-   `BandoneonTab.jsx`). Y sin pausas en el medio.
-3. **Antes de seguir, mirá la marca de la última subida** (en la lista de commits, al lado del nombre): **✓ verde** = el
-   sitio se armó; **✗ roja** = no se armó: no subas otra cosa, avisá en el panel. Tarda uno o dos minutos.
+| Qué pasa | Cómo se evita |
+|---|---|
+| **Subir una copia vieja**: pisa, sin avisar, lo que se arregló después (el 9-nov se dejó de medir el avance de los alumnos; el 23, el 27 y el 28-nov se pisó una clave que ya estaba arreglada) | Bajá el .zip **nuevo antes de CADA cambio** |
+| **Un archivo en la carpeta equivocada** (una pestaña nueva en `src/` en vez de `src/features/bandoneon/`; una copia de `disposicion.jsx` donde no va) | Pedile a tu chat la **ruta completa** de cada archivo nuevo, y subilo ahí |
+| **Archivos de más**: se sube lo que tu chat no tocó, y eran versiones viejas | Subí **sólo** los de la lista que te dio tu chat; el resto de tu carpeta, sacalo |
+| **Archivos en desorden**: uno usa algo que todavía no se subió y el sitio no se arma (11 de 87 subidas, del 17 al 21-nov) | **Todos juntos, en una sola subida** (la carpeta `src` entera desde la raíz) |
 
-**Lo que no se toca, también al apurarse:** `src/Puerta.jsx`, `public/cuenta/` y `firestore.rules` son la puerta de las
-cuentas. Un cambio ahí se pide en el panel («Hacer un pedido»): las reglas no hacen nada hasta que Mauro las publica en
-Firebase, y antes necesitan sus casos en `pruebas/reglas.mjs`.
+**Una pestaña nueva** toca tres archivos y van en la **misma** subida: el archivo de la pestaña, `src/App.jsx` (3 renglones) y, si guarda algo en el teléfono, `src/shared/claves.js`. Avisá en el panel: la prueba de humo necesita una foto nueva.
 
-### Cuando el cambio agrega un archivo o una pestaña nueva (23-nov-2026)
+**Los sonidos** tienen su propio procedimiento: **`MUESTRAS.md`**.
 
-**Qué pasó.** Con la pestaña «Ejecución» (22-nov) el archivo nuevo se subió primero a `src/` (la carpeta equivocada), hubo que borrarlo y
-volver a subirlo en `src/features/bandoneon/`, y la pestaña guardaba sus ajustes con una clave `bandomaps_…` escrita a mano, que las reglas
-del repositorio no permiten (el banco de arquitectura quedó en rojo). La app funcionaba; lo que falló fue el orden de la casa.
+### Si algo sale mal
 
-**Cómo se evita:**
-1. **Pedile a tu chat la RUTA COMPLETA de cada archivo nuevo** («¿en qué carpeta va?»). Un archivo nuevo no tiene ruta en el .zip: si no te la
-   dice, preguntásela antes de subir nada. Una pestaña nueva va en `src/features/<carpeta>/`.
-2. **Una pestaña nueva toca tres archivos y van en la MISMA subida:** el archivo de la pestaña, `src/App.jsx` (3 renglones: el `import`, el
-   renglón del menú y dónde se dibuja) y, si guarda algo en el teléfono, `src/shared/claves.js`.
-3. **Con una pestaña nueva avisá en el panel** («Ahora» → «Hacer un pedido»): la prueba de humo necesita una foto nueva y el número de
-   pestañas cambia (12 → 13). Lo rehace la ronda, no vos.
+No hace falta que entiendas qué falló. La ronda del chat de Mauro revisa cada subida; si algo no cuadra, **te lo pregunta en el panel con 2 o 3 botones** («¿cuál queda?») y lo arregla o lo deshace. Lo mecánico (mover un archivo, devolver una clave a su lugar) lo arregla sin preguntarte y te lo cuenta. Una ✗ roja **no** se les nota a los alumnos: Vercel sigue mostrando la última versión que se armó.
 
-### Subí SÓLO lo que cambió (23-nov-2026)
+### Lo que no se toca, ni con apuro
 
-**Qué pasó.** Anoche, para agregar la franja de presión del fuelle a «Ejecución», se subieron también `disposicion.jsx`,
-`armador.jsx` y `EntrenadorTab.jsx`, que no tenían que cambiar, y eran **versiones viejas**: pisaron lo hecho los días
-anteriores. Además `EntrenadorTab.jsx` traía por error el código de la pestaña Bandoneón, y el sitio dejó de armarse. Lo
-arregló la ronda (volvió esos tres archivos a su versión de antes de la subida y dejó tu función nueva).
+`src/Puerta.jsx`, `public/cuenta/` y `firestore.rules` son la puerta de las cuentas: un cambio ahí se pide en el panel («Hacer un pedido»); las reglas no hacen nada hasta que Mauro las publica.
 
-**Cómo se evita:**
-1. **Antes de subir, mirá la lista de archivos que te dio tu chat** (al final de su respuesta). Subí **sólo esos**. Si en la carpeta
-   `src` que armaste hay archivos que tu chat no mencionó, **sacalos**: son copias de antes.
-2. **El nombre manda:** un archivo se llama como lo que adentro dice que es. Si abrís `EntrenadorTab.jsx` y la primera línea
-   dice «La pestaña Bandoneón», no lo subas: avisá en el panel.
-3. **Bajá el .zip nuevo antes de CADA cambio** (ya estaba escrito: es la que más evita este problema).
+### Qué pasó antes (para el que quiera saber por qué)
 
-**Volvió a pasar (26 al 28-nov-2026), y es lo mismo.** La ronda del 2-dic encontró, en las nueve subidas de esos días: (1) `EjecucionTab.jsx`
-volvió a traer la clave `"bandomaps_ejecucion"` escrita a mano —ya estaba movida a `src/shared/claves.js`—: se subió **el archivo viejo
-entero**; (2) apareció `src/features/bandoneon/disposicion.jsx`, **una copia** del que vive en `src/shared/bandoneon/`, con una función ampliada
-(`calcAnchos`), en la carpeta equivocada: nadie la usa y la ampliación **no llega a la app**; (3) se cambiaron las 142 muestras sin pasar por
-`coser-muestras.py` y el banco de muestras quedó con 94 problemas. La app abre y anda; lo que falló, otra vez, es el orden. **Lo que sirve:**
-**bajá el .zip nuevo antes de CADA cambio**, **pedile a tu chat la ruta de cada archivo** y **no subas más archivos que los que tu chat nombró**.
-Las muestras nuevas se cargan con el procedimiento de `MUESTRAS.md`, no a mano. Qué hay que decidir ahora está en `src/features/bandoneon/LEEME.md`
-(«Estado conocido») y en `MUESTRAS.md` (al final).
-
-**Tres reglas que evitan todos los problemas:**
-
-- **Bajá el .zip de nuevo antes de cada cambio.** Así trabajás siempre sobre la versión de hoy (el 9-nov una copia vieja borró, sin que nadie lo notara, la medición del avance de los alumnos).
-- **Un cambio por subida**, y sólo los archivos de ese cambio.
-- **Si dudás, preguntá** en el panel («❓ Preguntar»). Es mejor una pregunta que una subida que hay que deshacer.
-
-Cada subida la revisa la ronda del chat de Mauro: que la app abra con sus 12 pestañas, las reglas de arquitectura y los bancos de pruebas. Si algo falla, te avisa con el nombre del archivo y se arregla o se deshace (con GitHub no se pierde nada). **Nada llega a los alumnos sin que Mauro lo pase del sitio de desarrollo al estable.**
-
-Si no querés usar GitHub, en el paso 4 subí el archivo en el panel («Trabajar con tu chat gratuito» → «Subir el archivo que te devolvió») y lo sube Claude.
-
-### Las muestras del bandoneón (el sonido de cada botón)
-
-Para **corregir una nota que suena mal o cargar una grabación tuya** hay un procedimiento aparte, con su propio texto para
-tu chat: **`MUESTRAS.md`** (en la raíz del repositorio). Ahí también está, en pasos, todo lo que se arregló del teclado el
-22-nov-2026 (teclas trabadas, zona de toque, y el tic, el corte y el cambio de color al sostener una nota).
+- **9-nov:** se subió `App.jsx` entero desde una copia anterior y pisó dos cosas ya publicadas (dónde se guarda lo de cada alumno y la medición de su avance). Se arregló.
+- **17 al 21-nov:** 11 de las 87 subidas dejaron el sitio de desarrollo sin armarse (✗ roja «0 / 2»). Ningún archivo estaba mal: era el orden; Vercel intenta armar el sitio con cada subida y, si `BandoneonTab.jsx` llega antes que lo nuevo que usa, falla. Con la subida siguiente se arregla solo.
+- **22 y 23-nov:** la pestaña «Ejecución» escribió una clave `bandomaps_…` a mano y se subió primero a la carpeta equivocada; después se subieron `disposicion.jsx`, `armador.jsx` y `EntrenadorTab.jsx` (versiones viejas y, uno, con el código de otra pestaña): el sitio dejó de armarse. Lo arregló la ronda.
+- **26 al 28-nov:** volvió a pasar lo mismo: se pisó otra vez la clave, apareció una copia de `disposicion.jsx` en `features/bandoneon/` (su mejora de `calcAnchos` no llegaba a la app) y se cambiaron las muestras sin el procedimiento de `MUESTRAS.md` (el banco quedó con 94 problemas). La app abre y anda; falla el orden. **El 3-dic** se movió la mejora a su lugar y se devolvió la clave; las muestras esperan una decisión (panel).
 
 ---
 
@@ -121,6 +69,17 @@ Una web para que alumnos de bandoneón aprendan la **mecánica y la topografía 
 - **Si te falta un archivo, no lo inventes**: decí cuál, y la persona te baja el paquete de esa parte.
 - La lógica pura (teoría, formas, sonido) va con una prueba chica de `node`, sin navegador ni npm, como las de `pruebas/` (`teoria.mjs` es el modelo).
 - **Antes de entregar, pasá la lista de abajo («Antes de entregar»).** Es lo que comprueba la ronda en cada subida.
+
+### Cómo preguntarle a Mariano (3-dic-2026)
+
+Mariano no programa: una aclaración que pide información técnica se queda sin contestar. Cuando algo choca (dos versiones del mismo archivo, algo que se pisó, una decisión que cambia lo que ve), **preguntá así**:
+
+- **Una pregunta por vez y en una oración**, con las palabras de él: «¿Querés que el teclado llene el ancho de la tableta?», no «¿mergeo `calcAnchos` con `opts`?». Nada de nombres de archivos, ramas, hashes ni números de regla en la pregunta; eso va aparte, en una línea que empiece con «Para Claude:».
+- **Si hay que elegir, 2 o 3 opciones** y cada una dice **qué pasa si la elige** («Quedan las muestras nuevas: hay que subir las grabaciones originales»). La que recomendás, primera y marcada.
+- **Un choque se pregunta como «¿cuál queda?»**: «Hay dos versiones de X: la de hoy (A) y la que subiste el martes (B). ¿Cuál queda?», con una línea de qué cambia para él en cada caso.
+- **Nunca más de 3 preguntas juntas.** Si hay más, las que no traban nada esperan.
+- **Lo mecánico no se pregunta:** mover un archivo a su carpeta, devolver una clave a su lugar, rehacer una foto de humo se arregla y se cuenta después.
+- **Lo que decide Mauro** (reglas, plata, cuentas, borrar algo) no se le pregunta a Mariano: se le deja a Mauro.
 
 ### Antes de entregar: lo que comprueba el banco (23-nov-2026)
 

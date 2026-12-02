@@ -362,3 +362,8 @@ a `shared/bandoneon/disposicion.jsx` y borrar la copia, volver a importar `CLAVE
 Mariano y de Mauro: la ronda **no revierte ni corrige sola** (`ronda/trabajos/130-bandomaps-commits.md`). Tamaños de hoy: `BandoneonTab.jsx` 373
 líneas y `EjecucionTab.jsx` 365 (pasan las 300 que avisan; ninguno llega a las 400 que fallan); `App.jsx` 268.
 
+**Actualización del 3-dic-2026 (Mauro: «hacé las modificaciones mecánicas, las evidentes»).** Se hicieron las dos: `calcAnchos` ampliada pasó a
+`shared/bandoneon/disposicion.jsx` y se borró la copia de `features/bandoneon/`, y `EjecucionTab.jsx` volvió a importar `CLAVES.ejecucion`.
+**`arquitectura.mjs` pasa 12 de 12.** Sigue en rojo `muestras.mjs` (94 problemas), que es una decisión de Mariano y de Mauro (`MUESTRAS.md`, al final).
+El plan para que todo quede coherente y no vuelva a pasar: `PLAN-DE-COHERENCIA.md`.
+

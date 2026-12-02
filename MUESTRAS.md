@@ -4,6 +4,15 @@ Para **Mariano** y para su **chat gratuito de Claude** (claude.ai). Escrito el 2
 del teclado con Mauro. La Parte 1 es para la persona; la Parte 2 es el texto para pegarle al chat; la Parte 3 es la
 referencia que el chat consulta.
 
+### En resumen (lo único que hace falta saber)
+
+- Cada botón suena con **una grabación corta** que se repite mientras lo dejás apretado. Para que no se oiga el corte ni cambie el volumen, **un programa**
+  (`pruebas/coser-muestras.py`) la «cose» a partir de la grabación **original**, que queda guardada tal cual en `public/muestras-originales/`.
+- **Para cambiar o agregar una nota: subí SÓLO la grabación original** a `public/muestras-originales/` y pedí en el panel («Ahora» → «Hacer un pedido»)
+  «cosé tal nota». Lo cose Claude con el programa y lo verifica. Si tu chat puede correr el programa, también podés hacerlo vos con la Parte 2.
+- **No subas a mano** los `.wav` de `public/muestras/` ni `indice.json`: los hace el programa. Cuando se subieron a mano (28-nov), el control de calidad dio rojo.
+- Si algo no cuadra, **el panel te va a preguntar con 2 o 3 botones**; no hace falta que entiendas qué falló.
+
 ---
 
 ## Parte 1 · Para Mariano
@@ -54,7 +63,7 @@ se cose siempre desde ellas.**
 | | Abriendo | Cerrando |
 |---|---|---|
 | Mano derecha (38 botones) | 38 grabadas | **ninguna**: usan la grabación de abriendo de otro botón con la misma nota |
-| Mano izquierda (33 botones) | 32 grabadas (L29 usa una de la derecha) | **ninguna**: igual que a la derecha |
+| Mano izquierda (33 botones) | 35 archivos (tres de la subida del 28-nov, sin su original) | **ninguna**: igual que a la derecha |
 
 Las grabaciones salieron de videos: son recortes del medio de cada nota, **sin el arranque ni el cierre reales de la
 tecla**. Si grabás vos, el teclado gana en dos cosas: cada botón **cerrando** con su sonido propio, y (más adelante) el
@@ -89,7 +98,7 @@ arranque y el cierre de verdad.
    `public/muestras/<la muestra cosida>.wav`, `public/muestras/indice.json` y, si es nueva, `public/muestras-originales/<tu grabación>.wav`.
    En GitHub, desde la **raíz** del repositorio: «Add file» → «Upload files» → arrastrá la carpeta `public` (adentro van
    las dos: `muestras` y `muestras-originales`) → una línea de qué hiciste («Muestras: R35 cerrando, grabación propia») → «Commit changes».
-   (Es lo mismo que en `GUIA-PARA-TU-CHAT.md`, «Cuando el cambio tiene más de un archivo».)
+   (Es lo mismo que en `GUIA-PARA-TU-CHAT.md`, «En 30 segundos».)
 5. **Mirá la ✓ verde** al lado de la subida (1–2 minutos) y **escuchala** en el sitio de desarrollo, en la pestaña
    Bandoneón, dejando el botón apretado unos segundos (el interruptor «Sonido» se sacó el 27-nov: ya no se puede comparar con la grabación original desde la app). La ronda del chat de Mauro corre la prueba de las muestras y te avisa
    si algo no cuadra.
@@ -178,28 +187,15 @@ raro, Mariano lo pide en el panel y no se sube nada.
 
 ---
 
-## Estado al 2-dic-2026: las muestras del 28-nov
+## Estado al 3-dic-2026: las muestras del 28-nov
 
-**Qué pasó.** El 28-nov (dos subidas de Mariano, 13:31 y 13:35) cambiaron **73 archivos** de `public/muestras/`: 70 .wav reemplazados (38 de la
-derecha y 32 de la izquierda, todos de nombre «abre»: los botones de «cierra» de la misma altura tocan esos mismos archivos) y 3 nuevos
-(`bando-izq-abre-37`, `-69` y `-71`), más el `indice.json` entero: las **142 fichas** cambiaron. Las grabaciones nuevas son más largas (de 1,5 a unos
-2,8 s), con otro tramo de bucle (`loopStart` / `loopEnd`), `centesimas` en 0,0 y un **campo nuevo `grabacion`** (p. ej. «LA3 der») que esta guía no
-describía: parece el nombre de la grabación de origen. **No pasaron por `pruebas/coser-muestras.py`** (`public/muestras-originales/` no cambió).
+**Qué pasó, en simple.** El 28-nov se cambiaron 73 archivos de sonido (70 reemplazados y 3 nuevos) y la lista de las 142 notas (`indice.json`) **sin pasar por el
+programa que las cose**. Las grabaciones nuevas son más largas (de 1,5 a unos 2,8 segundos) y la lista tiene un campo nuevo, `grabacion` (p. ej. «LA3 der»).
+El control de calidad (`node pruebas/muestras.mjs`) encontró **94 problemas, en 64 archivos de sonido**: 54 suenan más fuerte o más suave que las demás, 28 cambian de color al
+repetirse («una caída y una subida»), 5 hacen un tic en cada vuelta, 3 saltan de volumen, y 3 notas no tienen su grabación original (`bando-izq-abre-37`, `-69`
+y `-71`). **Es lo mismo que se había arreglado el 22-nov**, así que vuelve a oírse en esas notas. Con el estado del 24-nov (`2a54ea1`) el control pasaba entero.
 
-**Qué dice el banco** (`node pruebas/muestras.mjs`: 142 fichas con muestra real ✓ —cada botón tiene la suya—, pero **94 problemas**):
-
-| Problema | Cuántos | Dónde |
-|---|---|---|
-| suena más fuerte o más suave que las demás (de 1,3 a 3,6 dB) | 54 | «abre», las dos manos |
-| el color cambia al dar la vuelta del bucle (de 0,5 a 2,6 dB): «se oye una caída y una subida» | 28 | «abre» derecha, sobre todo |
-| la costura del bucle salta de 2 a 3,7 veces lo normal: «tic en cada vuelta» | 5 | «abre» izquierda (36, 38 a 41) |
-| el volumen va de 0,47 / 0,80 a 1,3 / 1,5 al dar la vuelta | 3 | |
-| falta la grabación original en `muestras-originales/` | 4 fichas | `bando-izq-abre-37.wav`, `-69.wav`, `-71.wav` |
-
-Es lo mismo que se arregló el 22-nov (tic, corte y caída y subida), así que **vuelve a oírse en esas notas**. Con el estado del 24-nov el banco estaba
-completamente verde.
-
-**Qué hay que decidir** (entre Mariano y Mauro; la ronda no revierte ni corrige solo):
-1. **Si las muestras nuevas se quedan:** subir sus grabaciones originales a `muestras-originales/` (las tres que faltan, y las de «abre» que ahora
-   son otras), volver a coserlas con `pruebas/coser-muestras.py` y documentar el campo `grabacion`.
-2. **Si no se quedan:** volver `public/muestras/` al estado del 24-nov (commit `2a54ea1`), que sí pasa el banco.
+**Qué hay que decidir** (el panel te lo pregunta con botones, en «Ahora»):
+1. **Quedarse con las nuevas:** subir las grabaciones originales que faltan y que Claude las cosa de nuevo (queda parejo y sin cortes).
+2. **Volver a las del 24-nov**, que sí pasan el control.
+El detalle por nota está en el pendiente `harmonia:H12` del panel.

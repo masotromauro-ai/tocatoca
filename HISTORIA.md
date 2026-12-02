@@ -355,4 +355,6 @@ anda.
 - **2-dic, revisión de la ronda** (`ronda/trabajos/130`): la app abre y anda; `arquitectura.mjs` (1 de 12) y `muestras.mjs` (94 problemas) en rojo; una copia suelta de
   `disposicion.jsx` en `features/bandoneon/` cuya mejora de `calcAnchos` no llega a la app; la regla 4 pisada de nuevo. Detalle en `ARQUITECTURA.md` (final),
   `src/features/bandoneon/LEEME.md` y `MUESTRAS.md`. Sin revertir nada: lo deciden Mariano y Mauro.
+- **3-dic, arreglos mecánicos** (Mauro): `calcAnchos` ampliada a `shared/bandoneon/disposicion.jsx` y copia suelta borrada (en «Apilados», tableta y compu, los
+  teclados ahora llenan el ancho); `EjecucionTab.jsx` vuelve a `CLAVES.ejecucion`. `arquitectura.mjs`: 12 de 12. Queda `muestras.mjs`.
 

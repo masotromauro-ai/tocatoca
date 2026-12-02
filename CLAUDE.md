@@ -9,7 +9,7 @@
 
 Diccionario armónico, entrenador de improvisación y sistema de colores tonales (tango, jazz, piano, bandoneón). **Tiene build**: React + Vite + Tailwind (`npm install && npm run dev`), desplegado en **Vercel** desde GitHub.
 **Firebase desde el 7-nov-2026**: proyecto `tocatoca-621a5` (Auth por mail y contraseña + Firestore, plan Spark); datos, roles y migración por partes en `BASE.md`; reglas en `firestore.rules`.
-Documentos: `README.md` · `GESTOS.md` · `EL-CODIGO.md` · `BASE.md` · `DESPLIEGUE.md` (qué cuenta de Vercel publica) · `ARQUITECTURA.md` (el plan de partir `src/App.jsx`) · `MUESTRAS.md` (corregir o cargar el sonido de un botón; con el texto para el chat de Mariano).
+Documentos: `README.md` · `GESTOS.md` · `EL-CODIGO.md` · `BASE.md` · `DESPLIEGUE.md` (qué cuenta de Vercel publica) · `ARQUITECTURA.md` (el plan de partir `src/App.jsx`) · `MUESTRAS.md` (corregir o cargar el sonido de un botón; con el texto para el chat de Mariano) · `PLAN-DE-COHERENCIA.md` (3-dic-2026: cómo se mantienen alineados el código, los documentos, el panel y la forma de trabajar).
 
 ### Las piezas, que no se mezclan
 
