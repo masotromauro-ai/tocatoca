@@ -72,6 +72,15 @@ arregló la ronda (volvió esos tres archivos a su versión de antes de la subid
    dice «La pestaña Bandoneón», no lo subas: avisá en el panel.
 3. **Bajá el .zip nuevo antes de CADA cambio** (ya estaba escrito: es la que más evita este problema).
 
+**Volvió a pasar (26 al 28-nov-2026), y es lo mismo.** La ronda del 2-dic encontró, en las nueve subidas de esos días: (1) `EjecucionTab.jsx`
+volvió a traer la clave `"bandomaps_ejecucion"` escrita a mano —ya estaba movida a `src/shared/claves.js`—: se subió **el archivo viejo
+entero**; (2) apareció `src/features/bandoneon/disposicion.jsx`, **una copia** del que vive en `src/shared/bandoneon/`, con una función ampliada
+(`calcAnchos`), en la carpeta equivocada: nadie la usa y la ampliación **no llega a la app**; (3) se cambiaron las 142 muestras sin pasar por
+`coser-muestras.py` y el banco de muestras quedó con 94 problemas. La app abre y anda; lo que falló, otra vez, es el orden. **Lo que sirve:**
+**bajá el .zip nuevo antes de CADA cambio**, **pedile a tu chat la ruta de cada archivo** y **no subas más archivos que los que tu chat nombró**.
+Las muestras nuevas se cargan con el procedimiento de `MUESTRAS.md`, no a mano. Qué hay que decidir ahora está en `src/features/bandoneon/LEEME.md`
+(«Estado conocido») y en `MUESTRAS.md` (al final).
+
 **Tres reglas que evitan todos los problemas:**
 
 - **Bajá el .zip de nuevo antes de cada cambio.** Así trabajás siempre sobre la versión de hoy (el 9-nov una copia vieja borró, sin que nadie lo notara, la medición del avance de los alumnos).
@@ -141,7 +150,7 @@ que lo sepa quien sube.
 
 ### Dónde está cada cosa
 
-`src/App.jsx` es sólo la raíz (el menú, 263 líneas). Todo lo demás está en carpetas, cada una con su `LEEME.md` que dice qué hay, qué usa y qué no se toca:
+`src/App.jsx` es sólo la raíz (el menú, 268 líneas). Todo lo demás está en carpetas, cada una con su `LEEME.md` que dice qué hay, qué usa y qué no se toca:
 
 - `src/shared/teoria/` — notas, colores, escalas, acordes, progresiones, **cifrado**.
 - `src/shared/bandoneon/` — las tablas del teclado, las **formas recomendadas** (`voicings.js`), el dibujo del teclado y su editor, guardar y cargar, los caminos de notas.

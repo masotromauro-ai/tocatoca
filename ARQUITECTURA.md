@@ -343,3 +343,22 @@ Comprobado en cada subida: `mover.mjs` marca sólo lo agregado a propósito (hoo
    `pruebas/escucha.mjs` (8).
 
 **El plan de arquitectura está completo.** Lo que sigue es el carril de producto (arriba), en el orden que decida el profesor.
+
+## Estado al 2-dic-2026: qué encontró la ronda después de las subidas de Mariano
+
+Desde la fase 7 (17-nov) Mariano subió 109 commits; entre el 26 y el 28-nov, nueve, que nadie había comprobado (el último arreglo mío es del 24-nov,
+`2a54ea1`, y con él `arquitectura.mjs` y `muestras.mjs` estaban **en verde**). Con `main` en `81ff6c8`:
+
+| Banco | Resultado | Qué dice |
+|---|---|---|
+| `humo.mjs` | la app compila y abre las **12 pestañas sin errores** | 2 pestañas «cambiaron lo que dibuja»: Bandoneón (la barra de arriba, más compacta) y Ejecución (`zIndex` 2147483000, pantalla completa): son los cambios de Mariano; la foto se rehizo |
+| `arquitectura.mjs` | **11 de 12 en verde** | `src/` ya no cumple lo exigido: regla 4 (`EjecucionTab.jsx` escribe `"bandomaps_ejecucion"` a mano) y regla 2 (seis imports cruzados en `features/bandoneon/disposicion.jsx`, copia suelta de la de `shared/bandoneon/`) |
+| `muestras.mjs` | **94 problemas** | las muestras del 28-nov no pasaron por `coser-muestras.py` (ver `MUESTRAS.md`, al final) |
+| `gestos`, `codigo`, `medir`, `puerta`, `registro`, `usuarios`, `areas`, `mover`, `teoria`, `plataforma`, `escucha`, `indefinidos` | verdes | |
+
+Nada de esto rompe la app. La causa es una sola, y la misma del 23-nov: archivos **completos y viejos** subidos encima de lo nuevo (la regla 4 se
+arregló el 23 y el 24-nov y se pisó tres veces) y archivos subidos a la carpeta equivocada. Lo coherente con este plan es: pasar `calcAnchos` ampliada
+a `shared/bandoneon/disposicion.jsx` y borrar la copia, volver a importar `CLAVES.ejecucion`, y decidir qué se hace con las muestras. Son decisiones de
+Mariano y de Mauro: la ronda **no revierte ni corrige sola** (`ronda/trabajos/130-bandomaps-commits.md`). Tamaños de hoy: `BandoneonTab.jsx` 373
+líneas y `EjecucionTab.jsx` 365 (pasan las 300 que avisan; ninguno llega a las 400 que fallan); `App.jsx` 268.
+

@@ -20,8 +20,14 @@ Aplicación web musical interactiva construida en React + Vite + Tailwind CSS.
 - **Bandoneón** — El teclado bisonoro (71 botones, abriendo y cerrando) con el
   sonido real del bandoneón del profesor: cada botón suena con su grabación
   (`public/muestras/`), continua mientras se sostiene y al mismo volumen que
-  las demás. En el teléfono, el toque va al botón más cercano al dedo. Para
-  corregir o cargar una nota: [`MUESTRAS.md`](MUESTRAS.md)
+  las demás. En el teléfono, el toque va al botón más cercano al dedo. El
+  teclado ocupa todo el ancho y los paneles (armar acorde, escuchar, notas)
+  van debajo, lado a lado en pantalla ancha. Para corregir o cargar una nota:
+  [`MUESTRAS.md`](MUESTRAS.md)
+- **Ejecución** — El bandoneón virtual en pantalla completa, para tocar (Mariano, desde el 22-nov-2026). Dos formas: «Piano»
+  (teclados horizontales) y «Real» (verticales, uno a cada lado, con la posición MEDIDA de cada agujero del instrumento); una mano o
+  ambas; «Tamaño real» (cada botón mide lo que en el instrumento, con la pantalla calibrada con regla); «Alinear» (acomoda el teclado
+  dibujado debajo del teclado físico de silicona puesto sobre el vidrio) y la presión del fuelle. Detalle: [`src/features/bandoneon/LEEME.md`](src/features/bandoneon/LEEME.md)
 - **Práctica** — Los tres ejercicios del capítulo 0 del manual, más el nivel 2
   del capítulo 9: los doce colores hasta que salgan sin pensar, con sonido y
   con repetición de lo que cuesta. Página aparte:
@@ -60,6 +66,7 @@ Cada banco se corre con `node` a secas, sin dependencias (la lista completa, en 
 | `pruebas/codigo.mjs` | el motor de color, la teoría y los ejercicios de «El Código», más los módulos que viven adentro de los `.html` | 60 |
 | `pruebas/muestras.mjs` | las 142 fichas de las muestras del bandoneón: que cada botón tenga la suya y su grabación original, y que al sostener la nota no haya tic, corte ni cambio de color, y todas al mismo volumen | — |
 | `pruebas/humo.mjs` | abre la app en un navegador, entra a las 12 pestañas y compara con su foto | 12 |
+| `pruebas/arquitectura.mjs` | las seis reglas de la casa (400 líneas, carpetas que no se cruzan, lógica pura, claves en `shared/claves.js`, `LEEME.md`, nombre de cada pestaña) y que `src/` las cumpla hoy | 11 |
 
 El de «El Código» compara contra **valores publicados** —los cents de la serie de
 armónicos, la curva de sRGB, el rango del espectro visible— y no contra lo que

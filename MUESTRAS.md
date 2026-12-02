@@ -40,7 +40,7 @@ Mauro probó el teclado en el teléfono y fue diciendo lo que no andaba. Cada pa
 
 Resultado: las 71 suenan **continuas** mientras se sostienen y **parejas de volumen** de punta a punta del teclado.
 
-**Para comparar** (desde el 22-nov): en la pestaña Bandoneón, el interruptor **«Sonido»** cambia entre **«Cosido»** (lo de
+**Para comparar** (del 22 al 27-nov; **el interruptor se sacó el 27-nov**: hoy la pestaña toca siempre la cosida): en la pestaña Bandoneón, el interruptor **«Sonido»** cambiaba entre **«Cosido»** (lo de
 arriba: continuo y nivelado) y **«Grabación original»** (la grabación tal cual, entera, sin repetir ni nivelar: dura lo
 que dura la grabación o hasta que soltás). La primera vez que elegís «Original» tarda unos segundos en bajar. Al armar
 esto apareció un error de hace una semana: 25 de las 142 fichas no sonaban con su grabación sino con la de otro botón de la
@@ -91,7 +91,7 @@ arranque y el cierre de verdad.
    las dos: `muestras` y `muestras-originales`) → una línea de qué hiciste («Muestras: R35 cerrando, grabación propia») → «Commit changes».
    (Es lo mismo que en `GUIA-PARA-TU-CHAT.md`, «Cuando el cambio tiene más de un archivo».)
 5. **Mirá la ✓ verde** al lado de la subida (1–2 minutos) y **escuchala** en el sitio de desarrollo, en la pestaña
-   Bandoneón, dejando el botón apretado unos segundos (con «Sonido» podés comparar con tu grabación original). La ronda del chat de Mauro corre la prueba de las muestras y te avisa
+   Bandoneón, dejando el botón apretado unos segundos (el interruptor «Sonido» se sacó el 27-nov: ya no se puede comparar con la grabación original desde la app). La ronda del chat de Mauro corre la prueba de las muestras y te avisa
    si algo no cuadra.
 
 ### Si tu chat no puede correr el programa
@@ -175,3 +175,31 @@ volumen ni el color; y **nivela** la nota al volumen de las demás (si no puede 
 **Lo que no se cambia:** `public/muestras-originales/` es la grabación tal cual (lo único que entra ahí es una grabación nueva);
 `pruebas/coser-muestras.py` y `pruebas/muestras.mjs` los mantiene el chat de Mauro. Si el programa no anda o da un error
 raro, Mariano lo pide en el panel y no se sube nada.
+
+---
+
+## Estado al 2-dic-2026: las muestras del 28-nov
+
+**Qué pasó.** El 28-nov (dos subidas de Mariano, 13:31 y 13:35) cambiaron **73 archivos** de `public/muestras/`: 70 .wav reemplazados (38 de la
+derecha y 32 de la izquierda, todos de nombre «abre»: los botones de «cierra» de la misma altura tocan esos mismos archivos) y 3 nuevos
+(`bando-izq-abre-37`, `-69` y `-71`), más el `indice.json` entero: las **142 fichas** cambiaron. Las grabaciones nuevas son más largas (de 1,5 a unos
+2,8 s), con otro tramo de bucle (`loopStart` / `loopEnd`), `centesimas` en 0,0 y un **campo nuevo `grabacion`** (p. ej. «LA3 der») que esta guía no
+describía: parece el nombre de la grabación de origen. **No pasaron por `pruebas/coser-muestras.py`** (`public/muestras-originales/` no cambió).
+
+**Qué dice el banco** (`node pruebas/muestras.mjs`: 142 fichas con muestra real ✓ —cada botón tiene la suya—, pero **94 problemas**):
+
+| Problema | Cuántos | Dónde |
+|---|---|---|
+| suena más fuerte o más suave que las demás (de 1,3 a 3,6 dB) | 54 | «abre», las dos manos |
+| el color cambia al dar la vuelta del bucle (de 0,5 a 2,6 dB): «se oye una caída y una subida» | 28 | «abre» derecha, sobre todo |
+| la costura del bucle salta de 2 a 3,7 veces lo normal: «tic en cada vuelta» | 5 | «abre» izquierda (36, 38 a 41) |
+| el volumen va de 0,47 / 0,80 a 1,3 / 1,5 al dar la vuelta | 3 | |
+| falta la grabación original en `muestras-originales/` | 4 fichas | `bando-izq-abre-37.wav`, `-69.wav`, `-71.wav` |
+
+Es lo mismo que se arregló el 22-nov (tic, corte y caída y subida), así que **vuelve a oírse en esas notas**. Con el estado del 24-nov el banco estaba
+completamente verde.
+
+**Qué hay que decidir** (entre Mariano y Mauro; la ronda no revierte ni corrige solo):
+1. **Si las muestras nuevas se quedan:** subir sus grabaciones originales a `muestras-originales/` (las tres que faltan, y las de «abre» que ahora
+   son otras), volver a coserlas con `pruebas/coser-muestras.py` y documentar el campo `grabacion`.
+2. **Si no se quedan:** volver `public/muestras/` al estado del 24-nov (commit `2a54ea1`), que sí pasa el banco.

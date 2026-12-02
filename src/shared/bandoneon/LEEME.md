@@ -25,4 +25,4 @@ Cómo se prueba: `node pruebas/humo.mjs`.
 
 `acorde.js`: `calcAcorde`, de las piezas elegidas en el armador a las notas con su escritura correcta.
 
-`armador.jsx` y `disposicion.jsx`: el armador de acordes (`ArmadorAcordes`, `useAcorde`, `armarVoicing`) y dónde cae cada acorde en cada mano (`DisponibilidadAcorde`, `useDisposicion`, `calcAnchos`). Los usan la pestaña Acorde y la pestaña Bandoneón.
+`armador.jsx` y `disposicion.jsx`: el armador de acordes (`ArmadorAcordes`, `useAcorde`, `armarVoicing`) y dónde cae cada acorde en cada mano (`DisponibilidadAcorde`, `useDisposicion`, `calcAnchos`). Los usan la pestaña Acorde y la pestaña Bandoneón. **Pendiente (2-dic-2026):** `BandoneonTab.jsx` llama a `calcAnchos(…, {llenar:true, alto})` —para que los teclados llenen el ancho y el alto de la pantalla—, pero esta versión no tiene esa opción: la ampliación (`altoMano` y el séptimo argumento) está en una copia suelta en `features/bandoneon/disposicion.jsx` que nadie importa. Se resuelve pasándola acá (ver `features/bandoneon/LEEME.md`, «Estado conocido»).

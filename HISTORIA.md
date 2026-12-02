@@ -341,3 +341,18 @@ módulo de un `.html` contra un DOM de mentira** —que atrapa el `NaN` en
 pantalla que `node --check` deja pasar— y **el desarrollo paralelo en
 `public/`** como forma de probar un cambio grande sin poder romper lo que ya
 anda.
+
+---
+
+## 26 al 28-nov-2026: Mariano termina Ejecución y reordena Bandoneón; revisión del 2-dic
+
+- **Ejecución** (26 y 27-nov): la forma «Real» pasa a usar la posición MEDIDA de cada agujero (`disposicionReal.js`, de los dibujos a lápiz del profesor),
+  con su cuenta en funciones puras (`ejecucionGeometria.js`) y sus piezas aparte (`EjecucionPiezas.jsx`). «Tamaño real», «Alinear» sobre el teclado físico
+  de silicona y ajuste por tecla.
+- **Bandoneón** (27 y 28-nov): el teclado a todo el ancho y los paneles debajo, lado a lado en pantalla ancha (`Pantalla.jsx`). **Se sacaron** el interruptor
+  «Sonido» (cosido / original), el panel «Mapa de alturas» y la tarjeta «Mi teclado» (queda ✏️ Editar y ↑ CSV; el botón «Valores por defecto» ya no está).
+- **Muestras** (28-nov): 73 archivos cambiados y las 142 fichas, sin pasar por `coser-muestras.py`.
+- **2-dic, revisión de la ronda** (`ronda/trabajos/130`): la app abre y anda; `arquitectura.mjs` (1 de 12) y `muestras.mjs` (94 problemas) en rojo; una copia suelta de
+  `disposicion.jsx` en `features/bandoneon/` cuya mejora de `calcAnchos` no llega a la app; la regla 4 pisada de nuevo. Detalle en `ARQUITECTURA.md` (final),
+  `src/features/bandoneon/LEEME.md` y `MUESTRAS.md`. Sin revertir nada: lo deciden Mariano y Mauro.
+
