@@ -207,13 +207,21 @@ export function useDisposicion(){
 }
 
 // Con ambos teclados y modo "lado a lado", los dos usan la misma escala y llenan todo el ancho.
-export function calcAnchos(wrapWidth,L,R,ambas,lado,isMobile){
+// opts (opcional, solo para apilados): {llenar:true, alto:px} → los teclados usan todo el ancho que entre y todo el alto que haya en pantalla
+// (nunca quedan más chicos que sin opts). Sin opts, todo funciona como siempre.
+const altoMano = (btns)=> (btns.length && btns.every(b=>Number.isFinite(b.y))) ? Math.max(...btns.map(b=>b.y))+BTN_SIZE+16 : 0;
+export function calcAnchos(wrapWidth,L,R,ambas,lado,isMobile,opts){
   const gap=14, WL=anchoMano(L), WR=anchoMano(R), k=(wrapWidth-gap)/(WL+WR);
   if(ambas && lado && !isMobile) return {fila:true,gap,aL:Math.floor(WL*k),aR:Math.floor(WR*k)};
   if(isMobile) return {fila:false,gap:18,aL:wrapWidth,aR:wrapWidth};
   // Apilados (o una sola mano): apenas más grandes que lado a lado, sin ocupar todo el ancho
   const f=1.15;
-  return {fila:false,gap:18,aL:Math.min(wrapWidth,Math.floor(WL*k*f)),aR:Math.min(wrapWidth,Math.floor(WR*k*f))};
+  const base={fila:false,gap:18,aL:Math.min(wrapWidth,Math.floor(WL*k*f)),aR:Math.min(wrapWidth,Math.floor(WR*k*f))};
+  if(!opts||!opts.llenar) return base;
+  let s=wrapWidth/Math.max(WL,WR);                       // escala que llena el ancho
+  const HL=altoMano(L), HR=altoMano(R), H=ambas?HL+HR:Math.max(HL,HR);
+  if(opts.alto>0 && H>0) s=Math.min(s,(opts.alto-(ambas?base.gap+16:0))/H);   // y que los dos entren en el alto de la pantalla
+  return {...base,aL:Math.max(base.aL,Math.min(wrapWidth,Math.floor(WL*s))),aR:Math.max(base.aR,Math.min(wrapWidth,Math.floor(WR*s)))};
 }
 
 export function ControlesDisposicion({d,isMobile}){

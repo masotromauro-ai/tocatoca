@@ -9,7 +9,6 @@
 | `EjecucionPiezas.jsx` | las piezas visuales de Ejecución (Mariano, 26-nov-2026): la tecla (`Tecla`), el disco de alineación (`Disco`), el contorno, los selectores (`Opciones`), la franja de presión del fuelle (`FranjaFuelle`) y el panel «Alinear» (`PanelAlinear`) |
 | `ejecucionGeometria.js` | la cuenta de Ejecución, **funciones puras** (Mariano, 26 y 27-nov-2026): dónde cae cada botón (`geometria`, `conMedidas`), cómo se coloca el teclado en la pantalla a tamaño real (`colocar`, siempre centrado respecto de la PANTALLA), el estirado (`estirar`, `extension`) y el ajuste a partir de los toques sobre el teclado físico (`ajusteTeclado`: con 1 toque mueve, con 2 mueve, gira y escala, con 3 o más estira ancho y alto por separado). El giro de la forma «Real» es un cuarto de vuelta (`GIRO`) |
 | `disposicionReal.js` | las **posiciones reales de los agujeros** del bandoneón, en milímetros (derecha: 38, izquierda: 33), salidas de los dibujos a lápiz del profesor y emparejadas con cada botón de la app por cercanía (error medio de 0,6 mm a la izquierda y 0,9 mm a la derecha contra fotos del instrumento); `AJUSTE` corrige la medida por mano. **Su cabecera cita un `DISPOSICION-REAL.md` que no está en el repositorio** |
-| `disposicion.jsx` | **copia suelta fuera de lugar** (Mariano, 27-nov-2026): es el `disposicion.jsx` de `shared/bandoneon/` con `calcAnchos` ampliada (opciones `llenar` y `alto`), puesta en esta carpeta, con rutas relativas que no le corresponden. **Nadie la importa**; ver «Estado conocido» abajo |
 | `hooks.jsx` | tres bloques de lógica sacados tal cual de la pestaña: sonido (`useSonidoBandoneon`), escucha por micrófono (`useEscuchaBandoneon`) y marcas (`useMarcasBandoneon`) |
 
 Se partió en `hooks.jsx` sólo para no pasar las 400 líneas: el texto de adentro es el mismo y cada hook recibe lo que necesita del componente (`herramientas/hook.mjs`). El armador de acordes que usa vive en `shared/bandoneon/` (`armador.jsx`, `disposicion.jsx`).
@@ -28,12 +27,12 @@ Se partió en `hooks.jsx` sólo para no pasar las 400 líneas: el texto de adent
 
 **Las muestras (28-nov).** Se cambiaron 73 archivos de `public/muestras/` (70 reemplazados y 3 nuevos) y las 142 fichas del índice (más largas, de 1,5 a unos 2,8 s, con otro tramo de bucle y un campo nuevo `grabacion`) sin pasar por `pruebas/coser-muestras.py`; ver `MUESTRAS.md`.
 
-## Estado conocido al 2-dic-2026 (la ronda lo comprobó)
+## Estado conocido (revisado el 2-dic-2026; lo mecánico se arregló el 3-dic)
 
-La app **compila y abre las 12 pestañas sin errores**. Lo que está en rojo, para decidir entre Mariano y Mauro (nada se revierte solo):
+La app **compila y abre las 12 pestañas sin errores**. Lo que sigue pendiente se decide entre Mariano y Mauro (nada se revierte solo):
 
-1. **`calcAnchos` con opciones no aplica.** `BandoneonTab.jsx` la llama con `{llenar:true, alto:vh-170}`, pero la que se importa (`shared/bandoneon/disposicion.jsx`) ignora ese argumento: la mejora quedó en la copia suelta de esta carpeta. Hoy el teclado se dibuja con la cuenta de antes. Lo coherente es pasar `calcAnchos` ampliada a `shared/bandoneon/disposicion.jsx` y borrar la copia (el banco de arquitectura marca 6 cruces de carpetas en ese archivo).
-2. **Regla 4 otra vez:** `EjecucionTab.jsx` volvió a escribir `"bandomaps_ejecucion"` a mano (el 23 y el 24-nov se había movido a `shared/claves.js`, que ya tiene `CLAVES.ejecucion`); cada subida de la pestaña pisó ese arreglo porque se hizo sobre una copia vieja.
+1. ~~`calcAnchos` con opciones no aplicaba~~ **— resuelto el 3-dic-2026.** La ampliación de Mariano (`calcAnchos(…, {llenar, alto})`) estaba en una copia suelta de `disposicion.jsx` en esta carpeta, que nadie importaba: `BandoneonTab.jsx` la pedía y la versión que se usa la ignoraba. Se pasó a `shared/bandoneon/disposicion.jsx` y se borró la copia. **Efecto visible:** en «Apilados», en tableta y compu, los teclados llenan el ancho (botones más grandes); en celular y en «Lado a lado» queda igual.
+2. ~~Regla 4 otra vez~~ **— resuelto el 3-dic-2026:** `EjecucionTab.jsx` vuelve a usar `CLAVES.ejecucion`. Volverá a pisarse si se sube una copia vieja del archivo (ver `GUIA-PARA-TU-CHAT.md`).
 3. **Las muestras no pasan el banco** (94 problemas): ver `MUESTRAS.md`.
 4. **El panel «Mapa de alturas» y el botón «Valores por defecto» se sacaron** y no hay constancia en el repositorio ni en el panel de que se hayan pedido: si fue a propósito, queda dicho acá; si no, hay que devolverlos.
 

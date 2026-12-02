@@ -9,12 +9,13 @@ import { LAT } from "../../shared/teoria/notas.js";
 import { UI_FONT } from "../../shared/ui/tema.js";
 import { BTN_SIZE } from "../../shared/bandoneon/layouts.js";
 import { loadBtns } from "../../shared/bandoneon/almacen.js";
+import { CLAVES } from "../../shared/claves.js";
 import { useSonidoEjecucion, PRESION_INICIAL } from "./sonidoEjecucion.js";
 import { U, GAP, CERO, geometria, conMedidas, colocar, clavePos, estirar, extension, ajusteTeclado, ESQUINAS, CONTORNO } from "./ejecucionGeometria.js";
 import { Tecla, Disco, Contorno, Opciones, FranjaFuelle, PanelAlinear } from "./EjecucionPiezas.jsx";
 
 const MAX_ESCALA = 3.2;  // tope al ajustar a la pantalla
-const CLAVE = "bandomaps_ejecucion";   // ajustes de esta pestaña en el aparato (clave nueva)
+const CLAVE = CLAVES.ejecucion;   // ajustes de esta pestaña en el aparato (se declara en shared/claves.js: regla 4)
 const EXTRA_MM = 2;      // cada botón se agranda esta cantidad de milímetros de diámetro (más zona de toque)
 const MARGEN_U = 4;      // aire mínimo, en unidades del dibujo, que queda entre dos botones vecinos aunque se agranden
 const RESTA_MM = 1;      // a las teclas dibujadas se les quita 1 mm de diámetro
