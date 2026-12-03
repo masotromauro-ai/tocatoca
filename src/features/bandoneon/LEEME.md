@@ -9,6 +9,9 @@
 | `EjecucionPiezas.jsx` | las piezas visuales de Ejecución (Mariano, 26-nov-2026): la tecla (`Tecla`), el disco de alineación (`Disco`), el contorno, los selectores (`Opciones`), la franja de presión del fuelle (`FranjaFuelle`) y el panel «Alinear» (`PanelAlinear`) |
 | `ejecucionGeometria.js` | la cuenta de Ejecución, **funciones puras** (Mariano, 26 y 27-nov-2026): dónde cae cada botón (`geometria`, `conMedidas`), cómo se coloca el teclado en la pantalla a tamaño real (`colocar`, siempre centrado respecto de la PANTALLA), el estirado (`estirar`, `extension`) y el ajuste a partir de los toques sobre el teclado físico (`ajusteTeclado`: con 1 toque mueve, con 2 mueve, gira y escala, con 3 o más estira ancho y alto por separado). El giro de la forma «Real» es un cuarto de vuelta (`GIRO`) |
 | `disposicionReal.js` | las **posiciones reales de los agujeros** del bandoneón, en milímetros (derecha: 38, izquierda: 33), salidas de los dibujos a lápiz del profesor y emparejadas con cada botón de la app por cercanía (error medio de 0,6 mm a la izquierda y 0,9 mm a la derecha contra fotos del instrumento); `AJUSTE` corrige la medida por mano. **Su cabecera cita un `DISPOSICION-REAL.md` que no está en el repositorio** |
+| `PracticaCancionTab.jsx` | la pestaña **Canciones** (experimental, 3-dic-2026, Mauro): una mano a toda la pantalla (o las dos sobre la silicona), la cascada de barras, los tres modos, la velocidad y el ajuste del retraso |
+| `useCancion.js` | el estado de Canciones, sin dibujar: el reloj en **tiempos** (con `performance.now()`, la misma base que `event.timeStamp`), los modos Ver/Espera/Ritmo, el fuelle, la velocidad y las preferencias (`CLAVES.cancion`) |
+| `CancionPiezas.jsx` | `Cascada` (canvas: la barra con el color del botón y el anillo que se cierra), `MenuCanciones`, `ResumenCancion` y `Calibrador` |
 | `PracticaGuiadaTab.jsx` | la pestaña **Práctica guiada** (experimental, 3-dic-2026, Mauro): los dos teclados completos con el botón que hay que tocar iluminado y latiendo, el que ya se tocó en verde (acordes), el equivocado en rojo un instante; barra con la serie, el ejercicio, el avance y el cronómetro; mandos **Empezar / Pausa / Seguir / Al principio / Anterior / Siguiente** (espacio y flechas también), menú de series y opciones (mano, fuelle, sentido de las escalas, forma, nombres, «pasar solo al siguiente», «sobre la silicona»). Sale de pausa sola al abrir un menú o perder el foco |
 | `useGuiada.js` | el estado de la Práctica guiada, sin dibujar: serie y ejercicio, paso, inicio/pausa/fin, tiempo, preferencias (`CLAVES.guiada`) y las tareas del profesor (`clases.json`). `leerEjecucion()` **sólo lee** lo que dejó Ejecución |
 | `GuiadaPiezas.jsx` | `TeclaGuiada` (el botón con su grado grande y su nota con octava; el dedo del profesor si lo hay), `MenuSeries` y `Resumen`; los latidos se apagan con «reducir movimiento» |
@@ -40,6 +43,26 @@ La app **compila y abre las 12 pestañas sin errores**. Lo que sigue pendiente s
 4. **El panel «Mapa de alturas» y el botón «Valores por defecto» se sacaron** y no hay constancia en el repositorio ni en el panel de que se hayan pedido: si fue a propósito, queda dicho acá; si no, hay que devolverlos.
 
 Cómo se prueba: `node pruebas/humo.mjs` (pestaña Bandoneón) y, para el sonido y el micrófono, abrirla y tocar un botón.
+
+## Canciones (3-dic-2026, pedido de Mauro: barras que caen sobre el botón, con el delay al mínimo)
+
+- **Cómo se ve:** la barra nace arriba, con el color del botón que toca, baja por su columna y llega al borde del botón cuando hay que apretarlo; el botón se
+  ilumina y en los últimos 0,6 s se cierra un anillo. Se anticipa 2,2 segundos (`LEAD_SEG`). El dibujo es un canvas que no pasa por React.
+- **Delay al mínimo:** el toque entra por `pointerdown` con `event.timeStamp` (la hora en que el dedo tocó el vidrio, no la del manejador), el sonido arranca
+  en el mismo manejador y el tiempo de la canción corre sobre `performance.now()`. Lo que queda (pantalla, Bluetooth, buffer de audio) se mide con
+  **Ajustar el retraso** y se descuenta del toque; los auriculares Bluetooth agregan 150–300 ms y no se pueden evitar desde la aplicación.
+- **Modos:** *Ver* (suena sola), *Espera* (el reloj se clava en la nota pendiente: usa el mismo motor que la Práctica guiada) y *Ritmo* (a tiempo ≤ 150 ms,
+  casi ≤ 300 ms, perdida; un botón equivocado cuando hay una nota esperando suma un error; un toque suelto no cuenta). Tres estrellas con 95 %, dos con 80 %,
+  una con 50 %. Si salió con 90 % o más sube 10 puntos de velocidad; con menos de 60 % baja 10.
+- **Qué botón y qué fuelle:** `preparar` (de `shared/bandoneon/cancion.js`) prueba cada botón que suena esa altura con cada fuelle y elige el camino de
+  menor movimiento de la mano más el costo de cambiar de fuelle (poco si hay una pausa de un tiempo, mucho si no). El profesor puede fijar `boton` y `fuelle`
+  nota por nota. El fuelle de la nota que viene se muestra siempre arriba.
+- **La Cumparsita (primera parte):** compases 1 a 15, Sol menor, 2/4, mano derecha, leída a mano del violín de la versión de Tony Wilkinson (CC BY 3.0, IMSLP n.º 83914).
+  **Es un borrador:** el compás 8 termina en silencio, falta el acorde final del 16 y no está la segunda parte (compás 17 en adelante, a acordes). Hay que
+  escucharla con el profesor antes de dar por buena la melodía. La licencia pide citar al autor de la versión (ya está en la pantalla de Opciones); IMSLP avisa que
+  la obra original puede seguir protegida en Estados Unidos.
+- **Silicona:** igual que la Práctica guiada, **sin probar con la capa real encima**.
+- Prueba: `node pruebas/cancion.mjs` (15 casos) y `node pruebas/humo.mjs` (la pestaña abre sin errores).
 
 ## Práctica guiada (3-dic-2026, pedido de Mauro: «una pestaña de práctica experimental para que le proponga a un niño…»)
 

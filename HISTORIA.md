@@ -358,6 +358,18 @@ anda.
 - **3-dic, arreglos mecánicos** (Mauro): `calcAnchos` ampliada a `shared/bandoneon/disposicion.jsx` y copia suelta borrada (en «Apilados», tableta y compu, los
   teclados ahora llenan el ancho); `EjecucionTab.jsx` vuelve a `CLAVES.ejecucion`. `arquitectura.mjs`: 12 de 12. Queda `muestras.mjs`.
 
+## 3-dic-2026: Canciones, las barras que caen (pedido de Mauro)
+
+Mauro pidió una pestaña, **aparte del desarrollo de Mariano**, para aprender una canción «como en el piano»: las notas bajan como barras del color del botón y,
+cuando llegan, el botón se ilumina; con pausas que esperan a la persona, y la velocidad que sube a medida que se repite. Después pidió que **el retraso sea el
+mínimo** para que la barra anticipe el momento de apretar, y una partitura de La Cumparsita para probarlo. Se hizo con la lógica aparte (`shared/bandoneon/cancion.js`
+y `canciones.js`, banco `pruebas/cancion.mjs`, 15 casos), la pestaña sin tocar nada de Mariano salvo una línea en `App.jsx` y que `TeclaGuiada` pasa la hora del toque.
+Decisiones: el tiempo se mide en **tiempos** y corre sobre `performance.now()` para juzgar el toque con `event.timeStamp`; el retraso del aparato se **mide** (no se
+adivina); botón y fuelle los elige el programa (Viterbi sobre distancia de la mano y cambios de fuelle) salvo que el profesor los fije; tres modos (Ver, Espera, Ritmo).
+Partitura: la versión de Tony Wilkinson (violín y piano, CC BY 3.0, IMSLP 83914, que Mauro bajó a mano porque IMSLP pide verificar que no sos un robot y eso no se
+esquiva); se transcribió **sólo la melodía de los compases 1 a 15** y queda **marcada como borrador** hasta que el profesor la escuche. `humo.mjs` pasa a 14 pestañas.
+**Pendiente: probar con la silicona real y medir el retraso en el teléfono de los chicos.**
+
 ## 3-dic-2026: la Práctica guiada (pedido de Mauro)
 
 Mauro pidió «una pestaña de práctica experimental» para que un niño practique **sobre la pantalla del bandoneón completa**, con los botones iluminados en

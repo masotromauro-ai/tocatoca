@@ -29,6 +29,7 @@ import { AvisoInicial } from "./features/aviso/AvisoInicial.jsx";
 import { BandoneonTab } from "./features/bandoneon/BandoneonTab.jsx";
 import { EjecucionTab } from "./features/bandoneon/EjecucionTab.jsx";
 import { PracticaGuiadaTab } from "./features/bandoneon/PracticaGuiadaTab.jsx";
+import { PracticaCancionTab } from "./features/bandoneon/PracticaCancionTab.jsx";
 import { AcordeTab } from "./features/herramientas/acorde/AcordeTab.jsx";
 import { ProgresionTab } from "./features/herramientas/progresion/ProgresionTab.jsx";
 import { BibliotecaTab } from "./features/herramientas/biblioteca/BibliotecaTab.jsx";
@@ -96,6 +97,7 @@ export default function BandoMapsApp(){
     {id:"bandoneon",label:"Bandoneón",icon:"♬"},
     {id:"ejecucion",label:"Ejecución",icon:"▣"},
     {id:"guiada",label:"Práctica guiada",icon:"◉"},
+    {id:"cancion",label:"Canciones",icon:"♫"},
     {id:"entrenador",label:"Entrenador",icon:"◎"},
     window.__ALUMNO ? {id:"tareas",label:"Mis tareas",icon:"✎"} : {id:"organizador",label:"Organizador",icon:"▦"},
   ];
@@ -234,6 +236,7 @@ export default function BandoMapsApp(){
 
             {/* ══ PRÁCTICA GUIADA (experimental, pantalla completa) ══ */}
             {tab==="guiada"&&<PracticaGuiadaTab onSalir={()=>setTab("bandoneon")}/>}
+            {tab==="cancion"&&<PracticaCancionTab onSalir={()=>setTab("bandoneon")}/>}
 
             {/* ══ ENTRENADOR ══ */}
             {tab==="entrenador"&&<EntrenadorTab preset={preset}/>}

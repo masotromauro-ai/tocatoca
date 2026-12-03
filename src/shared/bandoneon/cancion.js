@@ -1,0 +1,138 @@
+// Canciones para aprender tocando: una melodía en el tiempo convertida a botones del bandoneón, y la cuenta de «a tiempo» del modo Ritmo.
+// Lógica pura (sin pantalla): la usan la pestaña Canciones y la prueba `pruebas/cancion.mjs`. El modo «Espera» reutiliza el motor de `guiada.js`.
+//
+// Una canción: {id, titulo, autor, credito, tempo (negras por minuto), compas:[2,4], mano:"L"|"R", notas:[{t, d, midi, boton?, fuelle?}]}
+//   t y d van en TIEMPOS (la negra vale 1; una corchea, 0,5; una semicorchea, 0,25). Las ligaduras ya vienen sumadas en una sola nota.
+//   nom es opcional: cómo se escribe la nota en la partitura («Mib», «Fa#»); si falta se usa la ortografía por defecto del sitio.
+//   boton / fuelle son opcionales: si el profesor los fija se respetan; si no, `preparar` elige el botón y el fuelle que menos mueven la mano.
+// Una canción preparada: lo mismo pero cada nota lleva {id (el botón), fuelle, oks (los que suenan igual), lat (nombre de la nota para el color), sub}.
+
+import { contexto, nota, nombreOct } from "./guiada.js";
+import { BTN_SIZE } from "./layouts.js";
+
+const FUELLES = ["abre", "cierra"];
+const MANOS = ["L", "R"];
+
+// Problemas de una canción escrita a mano (lista vacía = está bien)
+export function validar(c) {
+  const mal = [];
+  if (!c || typeof c !== "object") return ["no es una canción"];
+  if (!c.id || !c.titulo) mal.push("falta el id o el título");
+  if (!(c.tempo > 20 && c.tempo < 300)) mal.push("el tempo no es creíble");
+  if (!MANOS.includes(c.mano)) mal.push("la mano tiene que ser L o R");
+  if (!Array.isArray(c.notas) || !c.notas.length) { mal.push("no tiene notas"); return mal; }
+  let fin = -Infinity;
+  c.notas.forEach((n, i) => {
+    if (!Number.isFinite(n.t) || !Number.isFinite(n.d) || n.d <= 0) mal.push(`nota ${i + 1}: tiempo o duración inválidos`);
+    else if (n.t < fin - 1e-9) mal.push(`nota ${i + 1}: empieza antes de que termine la anterior (una sola voz)`);
+    if (!Number.isInteger(n.midi) || n.midi < 24 || n.midi > 108) mal.push(`nota ${i + 1}: altura inválida`);
+    if (n.fuelle && !FUELLES.includes(n.fuelle)) mal.push(`nota ${i + 1}: fuelle inválido`);
+    fin = Math.max(fin, n.t + n.d);
+  });
+  return mal;
+}
+
+// Elige botón y fuelle para cada nota: el camino que menos mueve la mano y menos cambia de fuelle (cambiar con una pausa por medio cuesta poco).
+// Devuelve {prep} o {falta:[índices de notas que la mano no tiene]}.
+export function preparar(c, leftBtns, rightBtns) {
+  const mano = c.mano, ctxs = { abre: contexto(leftBtns, rightBtns, "abre"), cierra: contexto(leftBtns, rightBtns, "cierra") };
+  const cand = c.notas.map((n) => {
+    const out = [];
+    for (const f of FUELLES) {
+      if (n.fuelle && n.fuelle !== f) continue;
+      for (const it of ctxs[f].items[mano]) if (it.midi === n.midi && (!n.boton || it.b.id === n.boton)) out.push({ it, f });
+    }
+    return out;
+  });
+  const falta = cand.map((x, i) => (x.length ? -1 : i)).filter((i) => i >= 0);
+  if (falta.length) return { falta };
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) / BTN_SIZE;
+  let costo = cand[0].map(() => 0), atras = [];
+  for (let i = 1; i < cand.length; i++) {
+    const gap = c.notas[i].t - (c.notas[i - 1].t + c.notas[i - 1].d);
+    const nuevo = [], ptr = [];
+    cand[i].forEach((cur) => {
+      let mejor = Infinity, from = 0;
+      cand[i - 1].forEach((prev, j) => {
+        const v = costo[j] + dist(prev.it.b, cur.it.b) + (prev.f !== cur.f ? (gap >= 1 ? 1 : gap >= 0.5 ? 3 : 8) : 0);
+        if (v < mejor) { mejor = v; from = j; }
+      });
+      nuevo.push(mejor); ptr.push(from);
+    });
+    costo = nuevo; atras.push(ptr);
+  }
+  let k = costo.indexOf(Math.min(...costo));
+  const elegidas = new Array(cand.length);
+  for (let i = cand.length - 1; i >= 0; i--) { elegidas[i] = cand[i][k]; if (i) k = atras[i - 1][k]; }
+  const notas = c.notas.map((n, i) => {
+    const { it, f } = elegidas[i], x = nota(ctxs[f], mano, it, {});
+    return { ...x, t: n.t, d: n.d, fuelle: f, lat: f === "abre" ? it.b.abre : it.b.cierra, sub: n.nom ? n.nom + it.oct : nombreOct(it) };
+  });
+  const fin = Math.max(...notas.map((n) => n.t + n.d));
+  return { prep: { ...c, notas, fin, cambios: notas.filter((n, i) => i && n.fuelle !== notas[i - 1].fuelle).length } };
+}
+
+// El fuelle que hay que tener en el tiempo bt: el de la nota que suena o la que viene (en una pausa ya se ve el del próximo)
+export function fuelleEn(prep, bt) {
+  const n = prep.notas.find((x) => x.t + x.d > bt + 1e-9) || prep.notas[prep.notas.length - 1];
+  return n.fuelle;
+}
+
+// ─── Modo Espera: el motor de la Práctica guiada, un paso por nota ───
+export const ejercicioDeCancion = (prep) => ({
+  id: prep.id, titulo: prep.titulo, detalle: "Esperamos a que toques cada botón", mano: prep.mano, fuelle: prep.notas[0].fuelle,
+  pasos: prep.notas.map((n) => ({ notas: [n] })),
+});
+
+// ─── Modo Ritmo: a tiempo, casi, perdida ───
+// res[i]: 0 pendiente · 1 a tiempo · 2 casi · 3 perdida. Las ventanas van en milisegundos.
+export const VENTANAS = { tiempo: 150, casi: 300 };
+export const ritmoInicial = (prep) => ({ res: prep.notas.map(() => 0), errores: 0 });
+
+// Un toque en el botón «id» cuando la canción va por el tiempo bt. msTiempo = milisegundos que dura un tiempo a la velocidad de ahora.
+// Devuelve el estado nuevo y qué pasó: "tiempo", "casi" (acierto), "mal" (botón equivocado con una nota esperando) o "nada" (toque suelto, no cuenta).
+export function ritmoToque(prep, st, id, bt, msTiempo, vent = VENTANAS) {
+  const ms = (i) => Math.abs(bt - prep.notas[i].t) * msTiempo;
+  let mejor = -1;
+  prep.notas.forEach((n, i) => { if (st.res[i] === 0 && n.oks.includes(id) && ms(i) <= vent.casi && (mejor < 0 || ms(i) < ms(mejor))) mejor = i; });
+  if (mejor >= 0) {
+    const tipo = ms(mejor) <= vent.tiempo ? "tiempo" : "casi", res = st.res.slice();
+    res[mejor] = tipo === "tiempo" ? 1 : 2;
+    return { st: { ...st, res }, res: tipo, idx: mejor };
+  }
+  const espera = prep.notas.some((n, i) => st.res[i] === 0 && ms(i) <= vent.casi);
+  return espera ? { st: { ...st, errores: st.errores + 1 }, res: "mal", idx: -1 } : { st, res: "nada", idx: -1 };
+}
+
+// Las notas que ya pasaron sin que nadie las toque quedan perdidas
+export function ritmoAvanza(prep, st, bt, msTiempo, vent = VENTANAS) {
+  const perdidas = [];
+  prep.notas.forEach((n, i) => { if (st.res[i] === 0 && (bt - n.t) * msTiempo > vent.casi) perdidas.push(i); });
+  if (!perdidas.length) return { st, perdidas };
+  const res = st.res.slice(); perdidas.forEach((i) => { res[i] = 3; });
+  return { st: { ...st, res }, perdidas };
+}
+
+export const ritmoTerminado = (st) => st.res.every((r) => r !== 0);
+
+export function ritmoResumen(st) {
+  const n = st.res.length, aTiempo = st.res.filter((r) => r === 1).length, casi = st.res.filter((r) => r === 2).length, perdidas = st.res.filter((r) => r === 3).length;
+  const pct = n ? (aTiempo + casi) / n : 0;
+  return { total: n, aTiempo, casi, perdidas, errores: st.errores, pct, estrellas: pct >= 0.95 ? 3 : pct >= 0.8 ? 2 : pct >= 0.5 ? 1 : 0 };
+}
+
+// La velocidad de la próxima vuelta (1 = tempo de la partitura): sube 10 puntos si salió bien, baja 10 si costó mucho
+export const VEL_MIN = 0.25, VEL_MAX = 1.25;
+export function velocidadSiguiente(vel, pct) {
+  const v = pct >= 0.9 ? vel + 0.1 : pct < 0.6 ? vel - 0.1 : vel;
+  return Math.min(VEL_MAX, Math.max(VEL_MIN, Math.round(v * 20) / 20));
+}
+
+// ─── Calibrar el retraso: toques contra un metrónomo que sólo se ve ───
+// Cada toque se compara con el tiempo del metrónomo más cercano; la mediana es lo que hay que restarle a todos los toques.
+export function retrasoMedido(diferenciasMs) {
+  const d = diferenciasMs.filter(Number.isFinite).sort((a, b) => a - b);
+  if (d.length < 4) return null;
+  const m = d.length % 2 ? d[(d.length - 1) / 2] : (d[d.length / 2 - 1] + d[d.length / 2]) / 2;
+  return Math.max(-100, Math.min(300, Math.round(m)));
+}

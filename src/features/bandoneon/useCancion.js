@@ -1,0 +1,143 @@
+// El estado de la pestaña Canciones: el reloj de la canción, los tres modos (Ver, Espera, Ritmo), los toques, la velocidad y las preferencias.
+// No dibuja nada. Qué botón y qué fuelle usa cada nota, y la cuenta de «a tiempo», están en shared/bandoneon/cancion.js.
+//
+// Relojes: el tiempo de la canción se mide en TIEMPOS (la negra vale 1) y avanza con performance.now(), la misma base que event.timeStamp de un toque:
+// así un toque se juzga con la hora en que el dedo tocó el vidrio, no con la hora en que React se enteró. Empieza antes de la primera nota (cuenta previa).
+
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import { LAT } from "../../shared/teoria/notas.js";
+import { loadBtns } from "../../shared/bandoneon/almacen.js";
+import { CLAVES } from "../../shared/claves.js";
+import { estadoInicial, tocar } from "../../shared/bandoneon/guiada.js";
+import { CANCIONES } from "../../shared/bandoneon/canciones.js";
+import { VEL_MAX, VEL_MIN, ejercicioDeCancion, fuelleEn, preparar, ritmoAvanza, ritmoInicial, ritmoResumen, ritmoTerminado, ritmoToque, velocidadSiguiente } from "../../shared/bandoneon/cancion.js";
+import { octDe } from "./EjecucionPiezas.jsx";
+import { useSonidoEjecucion, PRESION_INICIAL } from "./sonidoEjecucion.js";
+
+export const CUENTA = 2;   // tiempos de cuenta previa
+const PREFS0 = { cancion: CANCIONES[0].id, modo: "espera", vel: 0.6, autoVel: true, nombres: false, ajusteMs: 0, silicona: false };
+const limita = (v, a, b) => Math.max(a, Math.min(b, v));
+
+function leerPrefs() {
+  try {
+    const a = JSON.parse(localStorage.getItem(CLAVES.cancion) || "{}");
+    return { cancion: typeof a.cancion === "string" ? a.cancion : PREFS0.cancion, modo: ["ver", "espera", "ritmo"].includes(a.modo) ? a.modo : PREFS0.modo,
+      vel: Number.isFinite(a.vel) ? limita(a.vel, VEL_MIN, VEL_MAX) : PREFS0.vel, autoVel: a.autoVel !== false, nombres: a.nombres === true, silicona: a.silicona === true,
+      ajusteMs: Number.isFinite(a.ajusteMs) ? limita(a.ajusteMs, -100, 300) : 0 };
+  } catch (e) { return { ...PREFS0 }; }
+}
+
+export function useCancion() {
+  const [prefs, setPrefs] = useState(leerPrefs);
+  const setPref = useCallback((k, v) => setPrefs((p) => ({ ...p, [k]: v })), []);
+  useEffect(() => { try { localStorage.setItem(CLAVES.cancion, JSON.stringify(prefs)); } catch (e) {} }, [prefs]);
+
+  const cancion = CANCIONES.find((c) => c.id === prefs.cancion) || CANCIONES[0];
+  const datos = useMemo(() => loadBtns(), []);
+  const { prep, falta } = useMemo(() => preparar(cancion, datos.left, datos.right), [cancion, datos]);
+  const ej = useMemo(() => (prep ? ejercicioDeCancion(prep) : null), [prep]);
+  const bPorId = useMemo(() => new Map([...datos.left, ...datos.right].map((b) => [b.id, b])), [datos]);
+
+  const [fase, setFase] = useState("listo");           // listo · va · pausa · fin
+  const [fuelle, setFuelle] = useState(prep ? prep.notas[0].fuelle : "abre");
+  const [lit, setLit] = useState([]);                   // las notas que hay que tocar ahora (los botones se iluminan)
+  const [flash, setFlash] = useState(null);             // {id, tipo:"hecha"|"mal"} un instante
+  const [vista, setVista] = useState({ bt: -CUENTA, hechas: 0, errores: 0 });   // lo que muestra la barra de avance (unas 10 veces por segundo)
+  const [resumen, setResumen] = useState(null);
+
+  const sonido = useSonidoEjecucion({ bellows: fuelle });
+  const { startNote, stopNote, stopAllNotes, setPresion } = sonido;
+  useEffect(() => { setPresion(PRESION_INICIAL); }, [setPresion]);
+
+  const clk = useRef({ t0: 0, bt0: -CUENTA, bt: -CUENTA, esp: estadoInicial(), rit: null, iVer: 0, sonando: [], visto: 0, litKey: "" });
+  const viva = useRef({}); viva.current = { prep, ej, modo: prefs.modo, vel: prefs.vel, ajusteMs: prefs.ajusteMs, autoVel: prefs.autoVel, fase };
+  const tmFlash = useRef(null);
+
+  const reiniciar = useCallback(() => {
+    const c = clk.current; c.bt0 = -CUENTA; c.bt = -CUENTA; c.esp = estadoInicial(); c.rit = prep ? ritmoInicial(prep) : null; c.iVer = 0; c.sonando = []; c.litKey = "";
+    stopAllNotes(); setLit([]); setFlash(null); setResumen(null); setVista({ bt: -CUENTA, hechas: 0, errores: 0 }); if (prep) setFuelle(prep.notas[0].fuelle);
+  }, [prep, stopAllNotes]);
+  useEffect(() => { reiniciar(); setFase("listo"); }, [prep, prefs.modo, reiniciar]);   // otra canción u otro modo: de vuelta al principio
+
+  const empezar = useCallback(() => { reiniciar(); clk.current.t0 = performance.now(); setFase("va"); }, [reiniciar]);
+  const pausar = useCallback(() => { if (viva.current.fase !== "va") return; clk.current.bt0 = clk.current.bt; stopAllNotes(); setFase("pausa"); }, [stopAllNotes]);
+  const seguir = useCallback(() => { if (viva.current.fase !== "pausa") return; clk.current.t0 = performance.now(); clk.current.bt0 = clk.current.bt; setFase("va"); }, []);
+  const alPrincipio = useCallback(() => { reiniciar(); setFase("listo"); }, [reiniciar]);
+
+  const flashea = useCallback((id, tipo) => {
+    setFlash({ id, tipo }); clearTimeout(tmFlash.current); tmFlash.current = setTimeout(() => setFlash(null), tipo === "mal" ? 650 : 320);
+  }, []);
+  useEffect(() => () => clearTimeout(tmFlash.current), []);
+
+  // Termina la canción: en Ritmo se cuenta cómo salió y se decide la velocidad de la próxima vuelta
+  const terminar = useCallback(() => {
+    const v = viva.current, c = clk.current;
+    stopAllNotes(); setLit([]);
+    if (v.modo === "ritmo") {
+      const r = ritmoResumen(c.rit), nueva = v.autoVel ? velocidadSiguiente(v.vel, r.pct) : v.vel;
+      setResumen({ modo: "ritmo", ...r, velAntes: v.vel, velNueva: nueva }); if (nueva !== v.vel) setPrefs((p) => ({ ...p, vel: nueva }));
+    } else if (v.modo === "espera") setResumen({ modo: "espera", errores: c.esp.errores, total: v.prep.notas.length });
+    else setResumen({ modo: "ver" });
+    setFase("fin");
+  }, [stopAllNotes]);
+
+  const sonarNota = useCallback((n) => { const b = bPorId.get(n.id); startNote(n.id, LAT[n.lat] || n.lat, octDe(b, n.fuelle)); }, [bPorId, startNote]);
+
+  // El reloj: corre sólo mientras se practica
+  useEffect(() => {
+    if (fase !== "va") return;
+    let raf = 0;
+    const paso = (ahora) => {
+      const v = viva.current, c = clk.current, p = v.prep; if (!p) return;
+      const rate = p.tempo * v.vel / 60;
+      let b = c.bt0 + (ahora - c.t0) / 1000 * rate;
+      if (v.modo === "espera" && !c.esp.fin) { const tp = p.notas[c.esp.paso].t; if (b > tp) { b = tp; c.bt0 = tp; c.t0 = ahora; } }   // espera el toque
+      c.bt = b;
+      let encendidas = [];
+      if (v.modo === "ver") {
+        while (c.iVer < p.notas.length && p.notas[c.iVer].t <= b) { const n = p.notas[c.iVer++]; sonarNota(n); c.sonando.push(n); }
+        c.sonando = c.sonando.filter((n) => { if (n.t + n.d <= b) { stopNote(n.id); return false; } return true; });
+        encendidas = c.sonando;
+        if (b > p.fin + 0.5) { terminar(); return; }
+      } else if (v.modo === "ritmo") {
+        const a = ritmoAvanza(p, c.rit, b, 1000 / rate); if (a.perdidas.length) c.rit = a.st;
+        encendidas = p.notas.filter((n, i) => c.rit.res[i] === 0 && b >= n.t - 0.35).slice(0, 2);
+        if (ritmoTerminado(c.rit) && b > p.notas[p.notas.length - 1].t + 1) { terminar(); return; }
+      } else if (!c.esp.fin) { const n = p.notas[c.esp.paso]; if (b >= n.t - 0.35) encendidas = [n]; }
+      const key = encendidas.map((n) => n.id).join();
+      if (key !== c.litKey) { c.litKey = key; setLit(encendidas); }
+      const f = fuelleEn(p, b); setFuelle((x) => (x === f ? x : f));
+      if (ahora - c.visto > 100) {
+        c.visto = ahora;
+        const hechas = v.modo === "ritmo" ? c.rit.res.filter((r) => r === 1 || r === 2).length : v.modo === "espera" ? c.esp.paso : c.iVer;
+        setVista({ bt: b, hechas, errores: v.modo === "ritmo" ? c.rit.errores : c.esp.errores });
+      }
+      raf = requestAnimationFrame(paso);
+    };
+    raf = requestAnimationFrame(paso);
+    return () => cancelAnimationFrame(raf);
+  }, [fase, sonarNota, stopNote, terminar]);
+
+  // Un toque en el botón «id» (ts: la hora del toque, de event.timeStamp). Devuelve "tiempo", "casi", "bien", "mal", "nada", "fin" o null (si no se practica o es el modo Ver)
+  const toque = useCallback((id, ts) => {
+    const v = viva.current, c = clk.current, p = v.prep;
+    if (!p || v.fase !== "va") return null;
+    const ahora = performance.now(), hora = Number.isFinite(ts) && Math.abs(ahora - ts) < 250 ? ts : ahora;   // un sello fuera de época (reloj simulado, eventos viejos) no vale
+    if (v.modo === "ritmo") {
+      const rate = p.tempo * v.vel / 60, bt = c.bt0 + (hora - v.ajusteMs - c.t0) / 1000 * rate;
+      const r = ritmoToque(p, c.rit, id, bt, 1000 / rate); c.rit = r.st;
+      if (r.res === "tiempo" || r.res === "casi") flashea(id, "hecha"); else if (r.res === "mal") flashea(id, "mal");
+      return r.res;
+    }
+    if (v.modo === "espera") {
+      const e = c.esp; if (e.fin || c.bt < p.notas[e.paso].t - 1.5) return null;   // muy temprano: todavía no llegó
+      const r = tocar(v.ej, e, id); c.esp = r.st;
+      if (r.res === "mal") flashea(id, "mal"); else { flashea(id, "hecha"); if (r.res === "fin") setTimeout(terminar, 500); }
+      return r.res;
+    }
+    return null;
+  }, [flashea, terminar]);
+
+  const cambiarVel = useCallback((d) => setPrefs((p) => ({ ...p, vel: limita(Math.round((p.vel + d) * 20) / 20, VEL_MIN, VEL_MAX) })), []);
+  return { alPrincipio, cambiarVel, cancion, clk, datos, ej, empezar, falta, fase, flash, fuelle, lit, pausar, prefs, prep, resumen, seguir, setPref, sonido, toque, viva, vista };
+}

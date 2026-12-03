@@ -1,0 +1,207 @@
+// La pestaña Canciones (experimental): una melodía cae sobre el bandoneón como en las aplicaciones de piano. Cada nota es una barra del COLOR del botón que
+// hay que tocar; baja por la columna del botón y, cuando llega, el botón se ilumina: ése es el momento de apretar. Tres modos: Ver (la toca sola, para
+// escucharla), Espera (se frena en cada nota hasta que la toques) y Ritmo (sigue andando y cuenta a tiempo / casi / perdida; si salió bien, la próxima vuelta
+// va más rápido). Qué botón y qué fuelle usa cada nota, y la cuenta: shared/bandoneon/cancion.js · las canciones: canciones.js · el estado: useCancion.js.
+
+import { useState, useEffect, useMemo, useRef, useCallback, useLayoutEffect } from "react";
+import { LAT } from "../../shared/teoria/notas.js";
+import { UI_FONT } from "../../shared/ui/tema.js";
+import { BTN_SIZE } from "../../shared/bandoneon/layouts.js";
+import { GAP, U, geometria, conMedidas, colocar } from "./ejecucionGeometria.js";
+import { TeclaGuiada, ESTILO_GUIADA } from "./GuiadaPiezas.jsx";
+import { Cascada, MenuCanciones, ResumenCancion, Calibrador } from "./CancionPiezas.jsx";
+import { leerEjecucion } from "./useGuiada.js";
+import { useCancion } from "./useCancion.js";
+
+const MAX_ESCALA = 3.2, MARGEN_U = 4, EXTRA_MM = 2, RESTA_MM = 1;
+const MODOS = [["ver", "👂 Ver"], ["espera", "⏸ Espera"], ["ritmo", "🎯 Ritmo"]];
+const AYUDA = { ver: "Mirá cómo baja cada nota y escuchala.", espera: "Se frena en cada nota hasta que toques el botón iluminado.", ritmo: "Tocá cada botón cuando la barra llegue a él y se encienda." };
+
+export function PracticaCancionTab({ onSalir }) {
+  const g = useCancion();
+  const { fase, prefs, setPref, prep, falta, cancion, vista, flash, lit, fuelle, resumen } = g;
+  const [menu, setMenu] = useState(false), [opciones, setOpciones] = useState(false), [calibrando, setCalibrando] = useState(false);
+  const [area, setArea] = useState({ w: 0, h: 0 });
+  const [pantalla, setPantalla] = useState({ w: typeof window === "undefined" ? 1024 : window.innerWidth, h: typeof window === "undefined" ? 768 : window.innerHeight });
+  const [completa, setCompleta] = useState(false);
+  const raizRef = useRef(null), escenaRef = useRef(null), pos = useRef(new Map());
+  const { startNote, stopNote, stopAllNotes } = g.sonido;
+
+  useEffect(() => {
+    const medir = () => {
+      if (escenaRef.current) setArea({ w: escenaRef.current.clientWidth, h: escenaRef.current.clientHeight });
+      if (raizRef.current) setPantalla({ w: raizRef.current.clientWidth, h: raizRef.current.clientHeight });
+    };
+    medir();
+    let ro = null; if (window.ResizeObserver) { ro = new ResizeObserver(medir); [escenaRef.current, raizRef.current].forEach((el) => el && ro.observe(el)); }
+    window.addEventListener("resize", medir);
+    return () => { if (ro) ro.disconnect(); window.removeEventListener("resize", medir); };
+  }, []);
+
+  useEffect(() => {
+    const previo = document.body.style.overflow; document.body.style.overflow = "hidden";
+    const fs = () => setCompleta(!!(document.fullscreenElement || document.webkitFullscreenElement));
+    const soltar = () => { stopAllNotes(); g.pausar(); };
+    window.addEventListener("blur", soltar); document.addEventListener("fullscreenchange", fs); document.addEventListener("webkitfullscreenchange", fs);
+    return () => {
+      document.body.style.overflow = previo; window.removeEventListener("blur", soltar); document.removeEventListener("fullscreenchange", fs); document.removeEventListener("webkitfullscreenchange", fs);
+      stopAllNotes(); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
+    };
+  }, [stopAllNotes]);   // eslint-disable-line react-hooks/exhaustive-deps
+
+  const alternarCompleta = () => {
+    try {
+      if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      else { const el = document.documentElement; (el.requestFullscreen || el.webkitRequestFullscreen).call(el); }
+    } catch (e) {}
+  };
+
+  useEffect(() => {
+    const f = (e) => {
+      if (e.target && /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName)) return;
+      if (e.code === "Space") { e.preventDefault(); if (g.fase === "va") g.pausar(); else if (g.fase === "pausa") g.seguir(); else g.empezar(); }
+    };
+    window.addEventListener("keydown", f); return () => window.removeEventListener("keydown", f);
+  }, [g]);
+
+  // ── El teclado de la mano de la canción, a toda la pantalla (o las dos manos, a tamaño real, sobre la silicona) ──
+  const ejec = useMemo(leerEjecucion, [prefs.silicona, opciones]);
+  const enReal = prefs.silicona && !!ejec;
+  const mano = cancion.mano === "L" ? "izq" : "der";
+  const manos = enReal ? ["izq", "der"] : [mano];
+  const forma = enReal ? ejec.forma : (pantalla.w >= pantalla.h ? "piano" : "real");   // una sola mano: la forma que mejor llena la pantalla
+  const datos = useMemo(() => ({ izq: conMedidas(g.datos.left, "izq"), der: conMedidas(g.datos.right, "der") }), [g.datos]);
+  const G = useMemo(() => manos.map((m) => geometria(datos[m], forma, m)), [datos, forma, enReal, mano]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const TW = G.reduce((s, x) => s + x.W, 0) + GAP * (G.length - 1), TH = Math.max(...G.map((x) => x.H));
+  const kAjuste = Math.min(Math.max(60, area.w - 24) / TW, Math.max(60, area.h - 24) / TH, MAX_ESCALA);
+  const kReal = enReal ? ejec.pxcm / 10 / U : 1, k = enReal ? kReal : kAjuste;
+  const mmU = (enReal ? ejec.pxcm : 38) / 10 / k;
+  const extraMax = Math.max(0, Math.min(...G.map((x) => x.sep)) - BTN_SIZE - MARGEN_U);
+  const extra = Math.max(0, Math.min(extraMax, EXTRA_MM * mmU) - RESTA_MM * mmU);
+  const colocados = useMemo(() => enReal ? colocar(G, manos, forma, kReal, pantalla, ejec.pos, ejec.pxcm, completa ? "fs" : "nf") : [], [enReal, G, forma, kReal, pantalla, ejec, completa]);   // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Dónde quedó cada botón en la pantalla (para que las barras lleguen a su columna): se mide después de cada cambio de tamaño
+  useLayoutEffect(() => {
+    const raiz = raizRef.current; if (!raiz) return;
+    const rr = raiz.getBoundingClientRect(), m = new Map();
+    raiz.querySelectorAll("[data-btn]").forEach((el) => { const r = el.getBoundingClientRect(); m.set(el.getAttribute("data-btn"), { x: r.left - rr.left + r.width / 2, y: r.top - rr.top + r.height / 2, r: Math.min(r.width, r.height) / 2 }); });
+    pos.current = m;
+  }, [k, area, pantalla, forma, enReal, colocados, extra, prep, fase]);
+
+  // ── Qué se ve en cada botón ──
+  const litMap = useMemo(() => new Map(lit.map((n) => [n.id, { rot: "", sub: n.sub }])), [lit]);
+  const estadoDe = (id) => (flash && flash.id === id && flash.tipo === "mal") ? "mal" : litMap.has(id) ? "pide" : (flash && flash.id === id) ? "hecha" : "";
+  const abajo = useCallback((b, lat, oct, ts) => { startNote(b.id, LAT[lat] || lat, oct); g.toque(b.id, ts); }, [startNote, g.toque]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const arriba = useCallback((id) => { stopNote(id); }, [stopNote]);
+  const pintar = (it) => <TeclaGuiada key={it.b.id} it={it} fuelle={fuelle} estado={estadoDe(it.b.id)} nota={litMap.get(it.b.id) || null} nombres={prefs.nombres} abajo={abajo} arriba={arriba} extra={extra} />;
+
+  const boton = { fontFamily: UI_FONT, fontSize: 14, fontWeight: 600, minHeight: 44, padding: "0 14px", borderRadius: 10, cursor: "pointer", background: "#121214", border: "1px solid #2a2a2e", color: "#d6d6da" };
+  const claro = { ...boton, background: "#ececec", color: "#101012" };
+  const etq = { fontFamily: UI_FONT, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", color: "#7c7c82", fontWeight: 600 };
+  const estilo = { boton, etq };
+  const total = prep ? prep.notas.length : 0, hechas = Math.min(vista.hechas, total);
+  const pct = (v) => `${Math.round(v * 100)} %`;
+  const claseFuelle = fuelle === "abre" ? "#4aa3ff" : "#ff8a3d";
+
+  if (!prep) return (
+    <div style={{ position: "fixed", inset: 0, zIndex: 2147483000, background: "#0b0b0c", color: "#ececec", fontFamily: UI_FONT, padding: 24 }}>
+      <button onClick={onSalir} style={boton}>✕ Salir</button>
+      <p style={{ marginTop: 20 }}>Esta canción tiene notas que la mano {cancion.mano === "L" ? "izquierda" : "derecha"} no puede tocar (notas {(falta || []).map((i) => i + 1).join(", ")}).</p>
+    </div>
+  );
+
+  return (
+    <div ref={raizRef} data-cancion={fase} data-modo={prefs.modo} style={{ position: "fixed", inset: 0, zIndex: 2147483000, display: "flex", flexDirection: "column", background: "linear-gradient(160deg,#09090a 0%,#0f0f10 55%,#111113 100%)", color: "#ececec", fontFamily: UI_FONT }}>
+      <style>{ESTILO_GUIADA}</style>
+
+      <div style={{ position: "relative", zIndex: 6, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, padding: "8px 12px", borderBottom: "1px solid #1f1f22", background: "rgba(10,10,11,.94)", flexShrink: 0 }}>
+        <button onClick={onSalir} style={boton} aria-label="Salir de las canciones">✕ Salir</button>
+        <button onClick={() => { g.pausar(); setMenu((m) => !m); setOpciones(false); }} style={{ ...boton, maxWidth: "46vw", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} aria-expanded={menu}>♫ {cancion.titulo}</button>
+        <div style={{ flex: 1, minWidth: 120 }}>
+          <div style={{ fontSize: 12.5, color: "#9a9aa0" }}>{AYUDA[prefs.modo]}</div>
+        </div>
+        <span data-fuelle={fuelle} style={{ ...etq, color: claseFuelle, border: `1px solid ${claseFuelle}`, borderRadius: 8, padding: "3px 8px" }}>fuelle: {fuelle === "abre" ? "abre ⟷" : "cierra ⟷"}</span>
+        <span style={{ ...etq, color: "#c9a227", border: "1px solid #5a4a10", borderRadius: 8, padding: "3px 8px" }}>experimental</span>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button onClick={() => { g.pausar(); setOpciones((o) => !o); setMenu(false); }} style={{ ...boton, background: opciones ? "#ececec" : "#121214", color: opciones ? "#101012" : "#d6d6da" }} aria-expanded={opciones}>⚙ Opciones</button>
+          <button onClick={alternarCompleta} style={boton} aria-label="Pantalla completa del navegador">{completa ? "⤢" : "⛶"}</button>
+        </div>
+      </div>
+
+      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 14px", flexShrink: 0, background: "#0b0b0c", borderBottom: "1px solid #1a1a1c", position: "relative", zIndex: 6 }}>
+        <div role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={hechas} aria-label="Avance de la canción" style={{ flex: 1, height: 10, borderRadius: 5, background: "#1b1b1e", overflow: "hidden" }}>
+          <div style={{ width: total ? `${(hechas / total) * 100}%` : 0, height: "100%", background: "linear-gradient(90deg,#ffd400,#3ddc84)", transition: "width .2s" }} />
+        </div>
+        <span style={{ fontSize: 13, color: "#c8c8cc", minWidth: 170, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{hechas} de {total} · velocidad {pct(prefs.vel)}{vista.errores ? ` · ✖ ${vista.errores}` : ""}</span>
+      </div>
+
+      {menu && <MenuCanciones actual={cancion.id} onElegir={(id) => { setPref("cancion", id); setMenu(false); }} onCerrar={() => setMenu(false)} estilo={estilo} />}
+
+      {opciones && (
+        <div style={{ position: "absolute", top: 58, right: 12, zIndex: 8, boxSizing: "border-box", width: 480, maxWidth: "calc(100vw - 24px)", maxHeight: "calc(100% - 140px)", overflowY: "auto", touchAction: "pan-y",
+          background: "#101012", border: "1px solid #2a2a2e", borderRadius: 14, padding: 14, boxShadow: "0 18px 40px rgba(0,0,0,.7)", display: "grid", gap: 12 }}>
+          <div style={{ display: "flex", alignItems: "center" }}>
+            <p style={{ ...etq, flex: 1, margin: 0 }}>Opciones</p>
+            <button onClick={() => setOpciones(false)} style={{ ...boton, minHeight: 36, minWidth: 36, padding: 0 }} aria-label="Cerrar">✕</button>
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            <button onClick={() => setPref("nombres", !prefs.nombres)} aria-pressed={prefs.nombres} style={prefs.nombres ? claro : boton}>Nombres en los botones</button>
+            <button onClick={() => setPref("autoVel", !prefs.autoVel)} aria-pressed={prefs.autoVel} style={prefs.autoVel ? claro : boton}>Subir la velocidad sola</button>
+            <button onClick={() => setPref("silicona", !prefs.silicona)} aria-pressed={prefs.silicona} style={prefs.silicona ? claro : boton}>Sobre la silicona</button>
+            <button onClick={() => { setCalibrando(true); setOpciones(false); }} style={boton}>⏱ Ajustar el retraso ({prefs.ajusteMs} ms)</button>
+          </div>
+          {prefs.silicona && !ejec && <p style={{ fontSize: 12.5, color: "#e0b14a", margin: 0 }}>Todavía no hay un teclado alineado: en Ejecución elegí «Ambas», «Tamaño real» y «Alinear», y volvé.</p>}
+          <p style={{ fontSize: 12, color: "#9a9aa0", margin: 0, lineHeight: 1.45 }}>{cancion.credito}{cancion.nota ? ` ${cancion.nota}` : ""} Borrador a corregir por el profesor.</p>
+        </div>
+      )}
+
+      <div ref={escenaRef} style={{ flex: 1, minHeight: 0, minWidth: 0, display: "flex", position: "relative", overflow: "hidden", touchAction: "none" }}>
+        {!enReal && (
+          <div style={{ margin: "auto", display: "flex", gap: GAP * k, padding: 12, alignItems: "center" }}>
+            {G.map((x, i) => (
+              <div key={manos[i]} style={{ width: Math.ceil(x.W * k), height: Math.ceil(x.H * k), flexShrink: 0 }}>
+                <div style={{ position: "relative", width: x.W, height: x.H, transform: `scale(${k})`, transformOrigin: "top left", background: "linear-gradient(145deg,#1d1d1d,#101010)", borderRadius: 16, boxShadow: "0 14px 22px -10px rgba(0,0,0,.95)", touchAction: "none" }}>
+                  {x.items.map(pintar)}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        {fase === "listo" && <p style={{ position: "absolute", left: 0, right: 0, bottom: 10, textAlign: "center", margin: 0, fontSize: 15, color: "#b8b8be", pointerEvents: "none" }}>Tocá <b>▶ Empezar</b>: hay una cuenta de dos tiempos y empiezan a bajar las notas.</p>}
+        {fase === "pausa" && <p style={{ position: "absolute", left: 0, right: 0, top: 10, textAlign: "center", margin: 0, fontSize: 16, fontWeight: 700, color: "#ffd400", pointerEvents: "none" }}>⏸ En pausa</p>}
+        {fase === "va" && vista.bt < 0 && <p data-cuenta style={{ position: "absolute", left: 0, right: 0, top: 10, textAlign: "center", margin: 0, fontSize: 26, fontWeight: 800, color: "#ffd400", pointerEvents: "none" }}>{Math.ceil(-vista.bt)}</p>}
+        {fase === "fin" && <ResumenCancion r={resumen} onRepetir={g.empezar} onCerrar={g.alPrincipio} estilo={estilo} />}
+      </div>
+
+      {enReal && (
+        <div style={{ position: "absolute", inset: 0, zIndex: 1, pointerEvents: "none", overflow: "hidden" }}>
+          {colocados.map((c) => (
+            <div key={c.mano} style={{ position: "absolute", left: c.left, top: c.top, width: c.w, height: c.h, transformOrigin: "50% 50%", pointerEvents: "none", transform: `translate(${c.tx}px, ${c.ty}px) rotate(${c.rot}deg)` }}>
+              <div style={{ position: "relative", width: c.g.W, height: c.g.H, transform: `scale(${kReal})`, transformOrigin: "top left", borderRadius: 16, pointerEvents: "none", background: "linear-gradient(145deg,#1d1d1d,#101010)" }}>
+                {c.g.items.map((it) => (c.mano === mano ? pintar(it) : null))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <Cascada viva={g.viva} clk={g.clk} activa={fase !== "fin"} pos={pos} escenaRef={escenaRef} raizRef={raizRef} />
+      {calibrando && <Calibrador valor={prefs.ajusteMs} onAplicar={(v) => { if (v !== null) setPref("ajusteMs", v); setCalibrando(false); }} onCerrar={() => setCalibrando(false)} estilo={estilo} />}
+
+      <div style={{ position: "relative", zIndex: 6, display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: 10, padding: "8px 12px", borderTop: "1px solid #1f1f22", background: "rgba(10,10,11,.94)", flexShrink: 0 }}>
+        <div role="group" aria-label="Modo" style={{ display: "flex", gap: 6 }}>
+          {MODOS.map(([m, t]) => <button key={m} onClick={() => setPref("modo", m)} aria-pressed={prefs.modo === m} style={prefs.modo === m ? claro : boton}>{t}</button>)}
+        </div>
+        <div role="group" aria-label="Velocidad" style={{ display: "flex", alignItems: "center", gap: 4 }}>
+          <button onClick={() => g.cambiarVel(-0.05)} style={{ ...boton, padding: 0, minWidth: 44 }} aria-label="Más despacio">−</button>
+          <span style={{ minWidth: 52, textAlign: "center", fontSize: 14, fontVariantNumeric: "tabular-nums" }}>{pct(prefs.vel)}</span>
+          <button onClick={() => g.cambiarVel(0.05)} style={{ ...boton, padding: 0, minWidth: 44 }} aria-label="Más rápido">+</button>
+        </div>
+        {fase === "va" ? <button onClick={g.pausar} style={{ ...claro, minWidth: 150 }}>⏸ Pausa</button>
+          : fase === "pausa" ? <button onClick={g.seguir} style={{ ...claro, minWidth: 150 }}>▶ Seguir</button>
+          : <button onClick={g.empezar} style={{ ...claro, minWidth: 150 }}>{fase === "fin" ? "↺ Otra vez" : "▶ Empezar"}</button>}
+        <button onClick={g.alPrincipio} disabled={fase === "listo"} style={{ ...boton, opacity: fase === "listo" ? .4 : 1 }} aria-label="Volver al principio">⏮ Al principio</button>
+      </div>
+    </div>
+  );
+}

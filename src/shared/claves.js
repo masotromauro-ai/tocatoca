@@ -13,4 +13,5 @@ export const CLAVES = {
   misAcordes: "bandomaps_mis_acordes",  // las tarjetas de acordes guardadas en el Entrenador (fase 6)
   ejecucion: "bandomaps_ejecucion",     // los ajustes de la pestaña Ejecución (forma, mano, medida calibrada)
   guiada: "bandomaps_guiada",           // los ajustes de la Práctica guiada (mano, fuelle, sentido, forma, serie)
+  cancion: "bandomaps_cancion",         // los ajustes de Canciones (canción, modo, velocidad, retraso medido, nombres, silicona)
 };

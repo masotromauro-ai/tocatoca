@@ -30,7 +30,7 @@ export function TeclaGuiada({ it, fuelle, estado, nota, nombres, abajo, arriba, 
   const sueltaTodo = { onPointerUp: () => arriba(b.id), onPointerCancel: () => arriba(b.id), onPointerLeave: () => arriba(b.id), onContextMenu: (e) => e.preventDefault() };
   return (
     <div data-btn={b.id} data-estado={estado || undefined} className={pide ? "guiada-pide" : undefined}
-      onPointerDown={(e) => { e.preventDefault(); abajo(b, lat, oct); }} {...sueltaTodo}
+      onPointerDown={(e) => { e.preventDefault(); abajo(b, lat, oct, e.timeStamp); }} {...sueltaTodo}
       style={{ ...base, left: x - extra / 2, top: y - extra / 2, width: d, height: d, borderRadius: "50%", boxSizing: "border-box",
         display: "flex", alignItems: "center", justifyContent: "center", background: fondo, border: `${pide ? 4 : 2.5}px solid ${borde}`,
         boxShadow: pide ? undefined : hecha ? `0 0 14px ${COL_HECHA}aa` : "0 2px 6px rgba(0,0,0,.7)",
