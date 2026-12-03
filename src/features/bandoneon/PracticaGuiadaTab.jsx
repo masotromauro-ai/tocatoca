@@ -80,10 +80,14 @@ export function PracticaGuiadaTab({ onSalir }) {
   // ── Los dos teclados: ajustados a la pantalla, o a tamaño real y en el lugar donde se alinearon en Ejecución ──
   const ejec = useMemo(leerEjecucion, [prefs.silicona, opciones]);
   const enReal = prefs.silicona && !!ejec;
-  const forma = enReal ? ejec.forma : prefs.forma;
-  const manos = ["izq", "der"];
+  // «Una mano»: se dibuja sólo la mano que practica el ejercicio, a toda la pantalla (un ejercicio de dos manos, como los acordes, muestra las dos).
+  // Sobre la silicona siempre van las dos: el lugar de cada teclado se alineó con las dos puestas.
+  const soloUna = prefs.una && !enReal && !!ej && ej.mano !== "LR";
+  // Una sola mano llena la pantalla con la forma que mejor le queda: horizontal («Piano») en pantalla ancha, vertical («Real») en pantalla alta
+  const forma = enReal ? ejec.forma : soloUna ? (vista.w >= vista.h ? "piano" : "real") : prefs.forma;
+  const manos = soloUna ? [ej.mano === "L" ? "izq" : "der"] : ["izq", "der"];
   const datos = useMemo(() => ({ izq: conMedidas(g.datos.left, "izq"), der: conMedidas(g.datos.right, "der") }), [g.datos]);
-  const G = useMemo(() => manos.map((m) => geometria(datos[m], forma, m)), [datos, forma]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const G = useMemo(() => manos.map((m) => geometria(datos[m], forma, m)), [datos, forma, soloUna, ej && ej.mano]);   // eslint-disable-line react-hooks/exhaustive-deps
   const TW = G.reduce((s, x) => s + x.W, 0) + GAP * (G.length - 1), TH = Math.max(...G.map((x) => x.H));
   const kAjuste = Math.min(Math.max(60, area.w - 24) / TW, Math.max(60, area.h - 24) / TH, MAX_ESCALA);
   const kReal = enReal ? ejec.pxcm / 10 / U : 1;
@@ -127,6 +131,8 @@ export function PracticaGuiadaTab({ onSalir }) {
         </div>
         <span style={{ ...etq, color: "#c9a227", border: "1px solid #5a4a10", borderRadius: 8, padding: "3px 8px" }}>experimental</span>
         <div style={{ display: "flex", gap: 8 }}>
+          <button onClick={() => setPref("una", !prefs.una)} aria-pressed={prefs.una} disabled={enReal} title={enReal ? "Sobre la silicona se ven siempre las dos manos" : undefined}
+            style={{ ...(prefs.una && !enReal ? claro : boton), opacity: enReal ? .4 : 1 }}>{prefs.una ? "◧ Una mano" : "◫ Las dos"}</button>
           <button onClick={() => { g.pausar(); setOpciones((o) => !o); setMenu(false); }} style={{ ...boton, background: opciones ? "#ececec" : "#121214", color: opciones ? "#101012" : "#d6d6da" }} aria-expanded={opciones}>⚙ Opciones</button>
           <button onClick={alternarCompleta} style={boton} aria-label="Pantalla completa del navegador">{completa ? "⤢" : "⛶"}</button>
         </div>
@@ -158,8 +164,10 @@ export function PracticaGuiadaTab({ onSalir }) {
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
             <button onClick={() => setPref("nombres", !prefs.nombres)} aria-pressed={prefs.nombres} style={prefs.nombres ? claro : boton}>Nombres en los botones</button>
             <button onClick={() => setPref("auto", !prefs.auto)} aria-pressed={prefs.auto} style={prefs.auto ? claro : boton}>Pasar solo al siguiente</button>
+            <button onClick={() => setPref("una", !prefs.una)} aria-pressed={prefs.una} style={prefs.una ? claro : boton}>Una sola mano a pantalla completa</button>
             <button onClick={() => setPref("silicona", !prefs.silicona)} aria-pressed={prefs.silicona} style={prefs.silicona ? claro : boton}>Sobre la silicona</button>
           </div>
+          {prefs.una && !prefs.silicona && <p style={{ fontSize: 12.5, color: "#9a9aa0", margin: 0 }}>Con una sola mano, la forma del teclado se elige sola según cómo tengas la pantalla (horizontal: «Piano»; vertical: «Real»), para que los botones queden lo más grandes posible. Los ejercicios de dos manos (acordes) siguen mostrando las dos.</p>}
           {prefs.silicona && !ejec && <p style={{ fontSize: 12.5, color: "#e0b14a", margin: 0 }}>Todavía no hay un teclado alineado: en Ejecución elegí «Ambas», «Tamaño real» y «Alinear», y volvé.</p>}
           {prefs.silicona && ejec && <p style={{ fontSize: 12.5, color: "#9a9aa0", margin: 0 }}>Usa el tamaño y el lugar que dejaste en Ejecución. Si movés algo allá, se ve acá la próxima vez que abras esta lista.</p>}
           {tareas === "sin" && <p style={{ fontSize: 12.5, color: "#9a9aa0", margin: 0 }}>Las tareas del profesor aparecen en el menú de series cuando hay clases cargadas.</p>}
@@ -172,7 +180,7 @@ export function PracticaGuiadaTab({ onSalir }) {
           <div style={{ margin: "auto", display: "flex", gap: GAP * k, padding: 12, alignItems: "center" }}>
             {G.map((x, i) => (
               <div key={manos[i]} style={{ width: Math.ceil(x.W * k), height: Math.ceil(x.H * k), flexShrink: 0 }}>
-                <div style={{ position: "relative", width: x.W, height: x.H, transform: `scale(${k})`, transformOrigin: "top left", opacity: ej && ej.mano !== "LR" && ej.mano !== (i === 0 ? "L" : "R") ? .55 : 1,
+                <div style={{ position: "relative", width: x.W, height: x.H, transform: `scale(${k})`, transformOrigin: "top left", opacity: ej && ej.mano !== "LR" && ej.mano !== (manos[i] === "izq" ? "L" : "R") ? .55 : 1,
                   background: "linear-gradient(145deg,#1d1d1d,#101010)", borderRadius: 16, boxShadow: "0 14px 22px -10px rgba(0,0,0,.95)", touchAction: "none" }}>
                   {x.items.map(pintar)}
                 </div>

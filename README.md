@@ -34,7 +34,7 @@ Aplicación web musical interactiva construida en React + Vite + Tailwind CSS.
   terminar cada ejercicio. Pone en esta modalidad **todos los ejercicios del sitio**: escalas (mayores, menores naturales/armónicas/melódicas,
   cromática, de una y de dos octavas, subiendo, bajando o ida y vuelta, en las doce tonalidades que la mano alcanza), **grados** (seis patrones
   sobre cada escala: tónica y cada grado, terceras, cuartas, quintas, tríada, de a tres), arpegios, acordes con las dos manos, las líneas del teclado
-  y las **tareas del profesor** (`clases.json`, con su camino y sus dedos). Con «Sobre la silicona» usa el teclado tal como se alineó en Ejecución.
+  y las **tareas del profesor** (`clases.json`, con su camino y sus dedos). Se puede ver **una sola mano a pantalla completa** (botón «Una mano») o las dos. Con «Sobre la silicona» usa el teclado tal como se alineó en Ejecución.
   Detalle: [`src/features/bandoneon/LEEME.md`](src/features/bandoneon/LEEME.md)
 - **Práctica** — Los tres ejercicios del capítulo 0 del manual, más el nivel 2
   del capítulo 9: los doce colores hasta que salgan sin pensar, con sonido y

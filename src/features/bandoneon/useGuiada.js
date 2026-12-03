@@ -7,14 +7,14 @@ import { CLAVES } from "../../shared/claves.js";
 import { contexto, estadoInicial, luces, tocar } from "../../shared/bandoneon/guiada.js";
 import { catalogo, seriesDeTareas } from "../../shared/bandoneon/guiada-series.js";
 
-const PREFS0 = { mano: "R", fuelle: "abre", dir: "sube", forma: "real", nombres: false, auto: false, serie: "esc-mayor", silicona: false };
+const PREFS0 = { mano: "R", fuelle: "abre", dir: "sube", forma: "real", nombres: false, auto: false, serie: "esc-mayor", silicona: false, una: false };
 const SIN_LUZ = { pide: [], hechas: [] };
 
 function leerPrefs() {
   try {
     const a = JSON.parse(localStorage.getItem(CLAVES.guiada) || "{}");
     return { mano: a.mano === "L" ? "L" : "R", fuelle: a.fuelle === "cierra" ? "cierra" : "abre", dir: ["sube", "baja", "ida"].includes(a.dir) ? a.dir : "sube",
-      forma: a.forma === "piano" ? "piano" : "real", nombres: a.nombres === true, auto: a.auto === true, silicona: a.silicona === true,
+      forma: a.forma === "piano" ? "piano" : "real", nombres: a.nombres === true, auto: a.auto === true, silicona: a.silicona === true, una: a.una === true,
       serie: typeof a.serie === "string" ? a.serie : PREFS0.serie };
   } catch (e) { return { ...PREFS0 }; }
 }

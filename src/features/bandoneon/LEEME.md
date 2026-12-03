@@ -49,7 +49,11 @@ y se cuenta). Al terminar el ejercicio sale un resumen (pasos, tiempo, errores) 
 cada escala** (`PATRONES` de `guiada.js`: tónica y cada grado, saltos de tercera, cuarta y quinta, tríada y de a tres); si Mauro quería otra cosa, se agrega ahí.
 - **Qué vale como acierto:** los botones que suenan igual en esa mano (como en «Practicar» del Entrenador). En las líneas del teclado, sólo el exacto. En un acorde
   se tocan los botones iluminados en cualquier orden.
-- **Las dos manos** se ven siempre; la que no practica el ejercicio queda más apagada. El fuelle (abre/cierra) cambia qué nota da cada botón y, por eso, qué botones se
+- **Las dos manos o una sola (3-dic-2026, Mauro: «pantalla completa de cada mano para practicar en cada mano»):** el botón «◫ Las dos / ◧ Una mano» de la barra (y
+  `prefs.una`, que se recuerda) muestra sólo la mano que practica el ejercicio, a pantalla completa. La forma se elige sola para que los botones queden lo más grandes
+  posible (horizontal en pantalla ancha, vertical en pantalla alta: con una mano, el botón pasa de unos 40 px a unos 80 en una tableta horizontal). Un ejercicio de las
+  dos manos (acordes) muestra las dos aunque esté en «una mano», y **sobre la silicona se ven siempre las dos** (el lugar de cada teclado se alineó con las dos puestas).
+- **Con las dos manos a la vez**, la que no practica el ejercicio queda más apagada. El fuelle (abre/cierra) cambia qué nota da cada botón y, por eso, qué botones se
   iluminan; una escala que la mano no puede tocar entera con ese fuelle no aparece.
 - **Sobre la silicona:** si en Ejecución se alineó «Ambas» a tamaño real, la opción usa ese tamaño y ese lugar; si no hay nada alineado, avisa. **No probado todavía con la
   capa de silicona real sobre un aparato:** con silicona encima, el vidrio capacitivo puede no registrar el toque sobre el botón; hay que probarlo con el molde.
