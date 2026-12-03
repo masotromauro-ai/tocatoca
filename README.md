@@ -28,6 +28,14 @@ Aplicación web musical interactiva construida en React + Vite + Tailwind CSS.
   (teclados horizontales) y «Real» (verticales, uno a cada lado, con la posición MEDIDA de cada agujero del instrumento); una mano o
   ambas; «Tamaño real» (cada botón mide lo que en el instrumento, con la pantalla calibrada con regla); «Alinear» (acomoda el teclado
   dibujado debajo del teclado físico de silicona puesto sobre el vidrio) y la presión del fuelle. Detalle: [`src/features/bandoneon/LEEME.md`](src/features/bandoneon/LEEME.md)
+- **Práctica guiada** *(experimental, 3-dic-2026, pedido de Mauro para chicos)* — El bandoneón completo en pantalla, con los botones que hay que
+  tocar **iluminados de a uno** (de a varios en un acorde): se espera a que la persona toque el pedido y recién ahí aparece el que sigue; un botón
+  equivocado no avanza y se cuenta. Tiene **Empezar, Pausa/Seguir, Al principio, Anterior y Siguiente** (también espacio y flechas) y un resumen al
+  terminar cada ejercicio. Pone en esta modalidad **todos los ejercicios del sitio**: escalas (mayores, menores naturales/armónicas/melódicas,
+  cromática, de una y de dos octavas, subiendo, bajando o ida y vuelta, en las doce tonalidades que la mano alcanza), **grados** (seis patrones
+  sobre cada escala: tónica y cada grado, terceras, cuartas, quintas, tríada, de a tres), arpegios, acordes con las dos manos, las líneas del teclado
+  y las **tareas del profesor** (`clases.json`, con su camino y sus dedos). Con «Sobre la silicona» usa el teclado tal como se alineó en Ejecución.
+  Detalle: [`src/features/bandoneon/LEEME.md`](src/features/bandoneon/LEEME.md)
 - **Práctica** — Los tres ejercicios del capítulo 0 del manual, más el nivel 2
   del capítulo 9: los doce colores hasta que salgan sin pensar, con sonido y
   con repetición de lo que cuesta. Página aparte:
@@ -65,7 +73,8 @@ Cada banco se corre con `node` a secas, sin dependencias (la lista completa, en 
 | `pruebas/gestos.mjs` | la teoría musical del instrumento de gestos | 8 |
 | `pruebas/codigo.mjs` | el motor de color, la teoría y los ejercicios de «El Código», más los módulos que viven adentro de los `.html` | 60 |
 | `pruebas/muestras.mjs` | las 142 fichas de las muestras del bandoneón: que cada botón tenga la suya y su grabación original, y que al sostener la nota no haya tic, corte ni cambio de color, y todas al mismo volumen | — |
-| `pruebas/humo.mjs` | abre la app en un navegador, entra a las 12 pestañas y compara con su foto | 12 |
+| `pruebas/humo.mjs` | abre la app en un navegador, entra a las 13 pestañas y compara con su foto | 13 |
+| `pruebas/guiada.mjs` | la Práctica guiada sin pantalla: que cada ejercicio de cada serie sea tocable, que un botón equivocado no avance, los acordes en cualquier orden, la escala de ida y vuelta, los grados y las tareas del profesor | 19 |
 | `pruebas/arquitectura.mjs` | las seis reglas de la casa (400 líneas, carpetas que no se cruzan, lógica pura, claves en `shared/claves.js`, `LEEME.md`, nombre de cada pestaña) y que `src/` las cumpla hoy | 11 |
 
 El de «El Código» compara contra **valores publicados** —los cents de la serie de

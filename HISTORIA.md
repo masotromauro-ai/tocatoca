@@ -358,3 +358,13 @@ anda.
 - **3-dic, arreglos mecánicos** (Mauro): `calcAnchos` ampliada a `shared/bandoneon/disposicion.jsx` y copia suelta borrada (en «Apilados», tableta y compu, los
   teclados ahora llenan el ancho); `EjecucionTab.jsx` vuelve a `CLAVES.ejecucion`. `arquitectura.mjs`: 12 de 12. Queda `muestras.mjs`.
 
+## 3-dic-2026: la Práctica guiada (pedido de Mauro)
+
+Mauro pidió «una pestaña de práctica experimental» para que un niño practique **sobre la pantalla del bandoneón completa**, con los botones iluminados en
+secuencia, esperando el toque antes de mostrar el siguiente, con inicio, pausa y avance a la próxima escala o ejercicio, y con **todos los ejercicios que
+ya tiene el sitio**. Se hizo con la lógica aparte de la pantalla (`shared/bandoneon/guiada*.js`, banco `pruebas/guiada.mjs`, 19 casos) para que Mariano y su
+chat puedan agregar ejercicios sin tocar el dibujo. Decisiones: «grados» = patrones de grados sobre cada escala; vale todo botón que suene igual en esa mano
+(salvo en las líneas del teclado); las dos manos siempre a la vista; se reutiliza la geometría y el sonido de Ejecución sin copiarlos y sólo se **lee** su
+alineación. `lineasDe` pasó de `ayudas/formas.jsx` a `shared/bandoneon/lineas.js` (el Entrenador la reexporta). `humo.mjs` pasa a 13 pestañas (las 12 fotos
+cambiaron sólo por el ítem nuevo del menú). **Pendiente de probar con la silicona real encima.**
+

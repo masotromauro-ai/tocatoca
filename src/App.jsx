@@ -28,6 +28,7 @@ import { ControlesDisposicion } from "./shared/bandoneon/disposicion.jsx";
 import { AvisoInicial } from "./features/aviso/AvisoInicial.jsx";
 import { BandoneonTab } from "./features/bandoneon/BandoneonTab.jsx";
 import { EjecucionTab } from "./features/bandoneon/EjecucionTab.jsx";
+import { PracticaGuiadaTab } from "./features/bandoneon/PracticaGuiadaTab.jsx";
 import { AcordeTab } from "./features/herramientas/acorde/AcordeTab.jsx";
 import { ProgresionTab } from "./features/herramientas/progresion/ProgresionTab.jsx";
 import { BibliotecaTab } from "./features/herramientas/biblioteca/BibliotecaTab.jsx";
@@ -94,6 +95,7 @@ export default function BandoMapsApp(){
     {id:"teoria",label:"Teoría",icon:"♩"},
     {id:"bandoneon",label:"Bandoneón",icon:"♬"},
     {id:"ejecucion",label:"Ejecución",icon:"▣"},
+    {id:"guiada",label:"Práctica guiada",icon:"◉"},
     {id:"entrenador",label:"Entrenador",icon:"◎"},
     window.__ALUMNO ? {id:"tareas",label:"Mis tareas",icon:"✎"} : {id:"organizador",label:"Organizador",icon:"▦"},
   ];
@@ -229,6 +231,9 @@ export default function BandoMapsApp(){
 
             {/* ══ EJECUCIÓN (pantalla completa) ══ */}
             {tab==="ejecucion"&&<EjecucionTab onSalir={()=>setTab("bandoneon")}/>}
+
+            {/* ══ PRÁCTICA GUIADA (experimental, pantalla completa) ══ */}
+            {tab==="guiada"&&<PracticaGuiadaTab onSalir={()=>setTab("bandoneon")}/>}
 
             {/* ══ ENTRENADOR ══ */}
             {tab==="entrenador"&&<EntrenadorTab preset={preset}/>}

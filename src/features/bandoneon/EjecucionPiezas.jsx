@@ -10,7 +10,7 @@ import { AGUJERO_MM } from "./disposicionReal.js";
 import { U } from "./ejecucionGeometria.js";
 
 const nombre = (lat) => lat.charAt(0) + lat.slice(1).toLowerCase();
-const octDe = (b, fuelle) => fuelle === "abre"
+export const octDe = (b, fuelle) => fuelle === "abre"
   ? (b.oct_abre ?? (b.id.startsWith("L") ? 2 : 4))
   : (b.oct_cierra ?? (b.id.startsWith("L") ? 2 : 4));
 const coma = (v, d = 1) => v.toFixed(d).replace(".", ",");

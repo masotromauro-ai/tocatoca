@@ -13,6 +13,9 @@
 | `Modales.jsx` | guardar y cargar teclados |
 | `Editor.jsx` | el editor para mover botones |
 | `acordes-base.js` | las piezas con que se arma un acorde en el teclado |
+| `guiada.js` | los ejercicios de la Práctica guiada como **pasos** (un paso = lo que se ilumina de una vez): `ejercicioEscala`, `ejercicioGrados`, `PATRONES`, y la máquina `tocar`/`luces`/`estadoInicial` que decide cuándo se avanza. Lógica pura, sin pantalla |
+| `guiada-series.js` | el catálogo de series de la Práctica guiada (`catalogo`: escalas, grados, arpegios, acordes, líneas) y las tareas del profesor (`seriesDeTareas`, desde `clases.json`) |
+| `lineas.js` | las líneas del teclado (`lineasDe`, `LIN_*`): las usan el Entrenador (`ayudas/formas.jsx` las reexporta) y la Práctica guiada |
 | `camino.js` | caminos de notas, escalas y arpegios sobre el teclado, y armado de voces |
 
 Usa: `shared/teoria/notas.js`; `voicings.js` usa `tablas.js` y `marcato.js`; `marcato.js` no usa nada.

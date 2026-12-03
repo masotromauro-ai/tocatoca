@@ -9,6 +9,9 @@
 | `EjecucionPiezas.jsx` | las piezas visuales de Ejecución (Mariano, 26-nov-2026): la tecla (`Tecla`), el disco de alineación (`Disco`), el contorno, los selectores (`Opciones`), la franja de presión del fuelle (`FranjaFuelle`) y el panel «Alinear» (`PanelAlinear`) |
 | `ejecucionGeometria.js` | la cuenta de Ejecución, **funciones puras** (Mariano, 26 y 27-nov-2026): dónde cae cada botón (`geometria`, `conMedidas`), cómo se coloca el teclado en la pantalla a tamaño real (`colocar`, siempre centrado respecto de la PANTALLA), el estirado (`estirar`, `extension`) y el ajuste a partir de los toques sobre el teclado físico (`ajusteTeclado`: con 1 toque mueve, con 2 mueve, gira y escala, con 3 o más estira ancho y alto por separado). El giro de la forma «Real» es un cuarto de vuelta (`GIRO`) |
 | `disposicionReal.js` | las **posiciones reales de los agujeros** del bandoneón, en milímetros (derecha: 38, izquierda: 33), salidas de los dibujos a lápiz del profesor y emparejadas con cada botón de la app por cercanía (error medio de 0,6 mm a la izquierda y 0,9 mm a la derecha contra fotos del instrumento); `AJUSTE` corrige la medida por mano. **Su cabecera cita un `DISPOSICION-REAL.md` que no está en el repositorio** |
+| `PracticaGuiadaTab.jsx` | la pestaña **Práctica guiada** (experimental, 3-dic-2026, Mauro): los dos teclados completos con el botón que hay que tocar iluminado y latiendo, el que ya se tocó en verde (acordes), el equivocado en rojo un instante; barra con la serie, el ejercicio, el avance y el cronómetro; mandos **Empezar / Pausa / Seguir / Al principio / Anterior / Siguiente** (espacio y flechas también), menú de series y opciones (mano, fuelle, sentido de las escalas, forma, nombres, «pasar solo al siguiente», «sobre la silicona»). Sale de pausa sola al abrir un menú o perder el foco |
+| `useGuiada.js` | el estado de la Práctica guiada, sin dibujar: serie y ejercicio, paso, inicio/pausa/fin, tiempo, preferencias (`CLAVES.guiada`) y las tareas del profesor (`clases.json`). `leerEjecucion()` **sólo lee** lo que dejó Ejecución |
+| `GuiadaPiezas.jsx` | `TeclaGuiada` (el botón con su grado grande y su nota con octava; el dedo del profesor si lo hay), `MenuSeries` y `Resumen`; los latidos se apagan con «reducir movimiento» |
 | `hooks.jsx` | tres bloques de lógica sacados tal cual de la pestaña: sonido (`useSonidoBandoneon`), escucha por micrófono (`useEscuchaBandoneon`) y marcas (`useMarcasBandoneon`) |
 
 Se partió en `hooks.jsx` sólo para no pasar las 400 líneas: el texto de adentro es el mismo y cada hook recibe lo que necesita del componente (`herramientas/hook.mjs`). El armador de acordes que usa vive en `shared/bandoneon/` (`armador.jsx`, `disposicion.jsx`).
@@ -37,3 +40,18 @@ La app **compila y abre las 12 pestañas sin errores**. Lo que sigue pendiente s
 4. **El panel «Mapa de alturas» y el botón «Valores por defecto» se sacaron** y no hay constancia en el repositorio ni en el panel de que se hayan pedido: si fue a propósito, queda dicho acá; si no, hay que devolverlos.
 
 Cómo se prueba: `node pruebas/humo.mjs` (pestaña Bandoneón) y, para el sonido y el micrófono, abrirla y tocar un botón.
+
+## Práctica guiada (3-dic-2026, pedido de Mauro: «una pestaña de práctica experimental para que le proponga a un niño…»)
+
+Qué hace: elegís una serie (escalas, grados, arpegios, acordes, líneas del teclado o las tareas del profesor), tocás **▶ Empezar** y el primer botón se
+ilumina con su grado (1, 2, 3… 8) y su nota. Cuando se toca **ese** botón se ilumina el siguiente; un botón equivocado no avanza (se pinta rojo un instante
+y se cuenta). Al terminar el ejercicio sale un resumen (pasos, tiempo, errores) y se pasa al siguiente. **«Grados» se entendió como patrones de grados sobre
+cada escala** (`PATRONES` de `guiada.js`: tónica y cada grado, saltos de tercera, cuarta y quinta, tríada y de a tres); si Mauro quería otra cosa, se agrega ahí.
+- **Qué vale como acierto:** los botones que suenan igual en esa mano (como en «Practicar» del Entrenador). En las líneas del teclado, sólo el exacto. En un acorde
+  se tocan los botones iluminados en cualquier orden.
+- **Las dos manos** se ven siempre; la que no practica el ejercicio queda más apagada. El fuelle (abre/cierra) cambia qué nota da cada botón y, por eso, qué botones se
+  iluminan; una escala que la mano no puede tocar entera con ese fuelle no aparece.
+- **Sobre la silicona:** si en Ejecución se alineó «Ambas» a tamaño real, la opción usa ese tamaño y ese lugar; si no hay nada alineado, avisa. **No probado todavía con la
+  capa de silicona real sobre un aparato:** con silicona encima, el vidrio capacitivo puede no registrar el toque sobre el botón; hay que probarlo con el molde.
+- **Experimental:** sus ajustes (`CLAVES.guiada`) y la forma de los ejercicios pueden cambiar. No guarda nada en la nube ni el progreso de cada alumno (eso sigue en `progreso/` y en «Mis tareas»).
+- Prueba: `node pruebas/guiada.mjs` (19 casos, sin pantalla) y `node pruebas/humo.mjs` (la pestaña abre y se toca sin errores).
