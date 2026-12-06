@@ -45,7 +45,10 @@ import { PanelLineas } from "./features/entrenador/paneles/lineas.jsx";
 import { usePiezasEntrenador, usePanelesAcordes } from "./features/entrenador/piezas.jsx";
 import { EntrenadorTab } from "./features/entrenador/EntrenadorTab.jsx";
 import { InicioAlumno } from "./features/alumno/InicioAlumno.jsx";
-import { vistaDe, tabSegura, INICIO_ALUMNO, CONSULTA_ALUMNO } from "./shared/roles.js";
+import { Franja } from "./features/administracion/Franja.jsx";
+import { AdministracionTab } from "./features/administracion/AdministracionTab.jsx";
+import { AvanzadoTab } from "./features/administracion/AvanzadoTab.jsx";
+import { vistaDe, tabSegura, salaDe, SALAS, SALAS_DE, TAB_DE_SALA, FRANJA, INICIO_ALUMNO, CONSULTA_ALUMNO } from "./shared/roles.js";
 
 export default function BandoMapsApp(){
   // Aviso inicial (solo en la versión de alumnos): se cuenta cada ingreso; desde el cuarto se puede ocultar
@@ -60,6 +63,10 @@ export default function BandoMapsApp(){
   const [preset,setPreset]=useState(null);
   const[tabPedida,setTab]=useState(esAlumno?"inicio":"codigo");
   const tab=tabSegura(vista,tabPedida,{desdeTarea:!!preset});   // un alumno nunca llega a una pestaña que no le toca
+  // Profesor y administrador: la franja de arriba ofrece sus salas (Practicar · Mis alumnos · Administración); «Practicar» vuelve a donde se estaba.
+  const ultimaPractica=useRef("codigo");
+  useEffect(()=>{ if(salaDe(tab)==="practicar"&&tab!=="inicio") ultimaPractica.current=tab; },[tab]);
+  const irASala=(sala)=>setTab(sala==="practicar"?ultimaPractica.current:TAB_DE_SALA[sala]);
   useEffect(()=>{ window.__tab=tab; },[tab]);   // medir-1: qué herramienta se está usando (src/Puerta.jsx)
   const[navOpen,setNavOpen]=useState(false);
   const[chordInput,setChordInput]=useState("Dm7");
@@ -142,10 +149,12 @@ export default function BandoMapsApp(){
         ::-webkit-scrollbar-thumb{background:#2c2c30;border-radius:3px}::-webkit-scrollbar-thumb:hover{background:#3d3d42}
       `}</style>
 
+      <Franja franja={FRANJA[vista]} salas={SALAS_DE[vista]} defs={SALAS} sala={salaDe(tab)} irASala={irASala}/>
+
       {/* ── HEADER ── */}
       <div className="px-4 md:px-6 py-3 flex items-center gap-4 flex-shrink-0"
         style={{borderBottom:"1px solid #1f1f22",background:"rgba(10,10,11,.88)",backdropFilter:"blur(10px)",position:"sticky",top:0,zIndex:30}}>
-        {!esAlumno&&<button onClick={()=>setNavOpen(o=>!o)} aria-label="Menú"
+        {!esAlumno&&salaDe(tab)!=="admin"&&<button onClick={()=>setNavOpen(o=>!o)} aria-label="Menú"
           className={`${(tab==="bandoneon"||tab==="entrenador")?"":"md:hidden"} flex flex-col gap-1 p-2.5 rounded-lg flex-shrink-0`}
           style={{background:"#121214",border:"1px solid #2a2a2e"}}>
           <span className="block w-4 h-px" style={{background:"#a0a0a6"}}/>
@@ -159,14 +168,14 @@ export default function BandoMapsApp(){
         </div>
         <div className="ml-auto flex items-center gap-2" style={{fontFamily:UI_FONT,fontSize:12,color:"#9a9aa0",letterSpacing:"0.04em"}}>
           <span style={{opacity:.6}}>{TABS.find(t=>t.id===tab)?.icon}</span>
-          <span style={{fontWeight:600,color:"#d6d6da"}}>{TABS.find(t=>t.id===tab)?.label}</span>
+          <span style={{fontWeight:600,color:"#d6d6da"}}>{TABS.find(t=>t.id===tab)?.label||(tab==="admin"?"Administración":tab==="avanzado"?"Avanzado":"")}</span>
         </div>
       </div>
 
       <div className="flex flex-1 overflow-hidden">
 
         {/* ── SIDEBAR VERTICAL ── */}
-        {!esAlumno&&<div className={`flex-shrink-0 transition-all duration-200 ${navOpen?"w-52":((tab==="bandoneon"||tab==="entrenador")?"w-0 overflow-hidden":"w-0 overflow-hidden md:w-52")}`}
+        {!esAlumno&&salaDe(tab)!=="admin"&&<div className={`flex-shrink-0 transition-all duration-200 ${navOpen?"w-52":((tab==="bandoneon"||tab==="entrenador")?"w-0 overflow-hidden":"w-0 overflow-hidden md:w-52")}`}
           style={{background:"#0b0b0c",borderRight:"1px solid #1f1f22"}}>
           <nav className="py-4 px-3 w-52">
             {[["estudio","Estudio","empezá por acá"],["herr","Herramientas","consulta y práctica libre"]].map(([g,tit,sub],gi)=>(
@@ -206,6 +215,10 @@ export default function BandoMapsApp(){
 
             {/* ══ INICIO DEL ALUMNO (lanzamiento básico) ══ */}
             {tab==="inicio"&&<InicioAlumno irA={setTab} principales={INICIO_ALUMNO} consulta={CONSULTA_ALUMNO}/>}
+
+            {/* ══ ADMINISTRACIÓN (sólo administrador) ══ */}
+            {tab==="admin"&&<AdministracionTab irA={setTab}/>}
+            {tab==="avanzado"&&<AvanzadoTab irA={setTab}/>}
 
             {/* ══ EL CÓDIGO ══ */}
             {tab==="codigo"&&<ElCodigoTab irA={setTab}/>}

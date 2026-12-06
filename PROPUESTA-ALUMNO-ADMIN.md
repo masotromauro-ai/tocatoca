@@ -1,6 +1,6 @@
 # Alumno, profesor y administrador: qué ve y qué puede cada uno
 
-> 5-dic-2026, reformulado el 6-dic-2026 · **Etapa 1 HECHA** (la vista del alumno, `roles-1`); el resto es **propuesta** a la espera de las respuestas de Mariano (`harmonia:C7`–`C24`).
+> 5-dic-2026, reformulado el 6-dic-2026 · **Etapas 1 y 2 HECHAS** (la vista del alumno, `roles-1`; las vistas de profesor y administrador, `roles-2`); el resto es **propuesta** a la espera de las respuestas de Mariano (`harmonia:C7`–`C24`).
 > Boceto para mirar: `public/propuesta-interfaz.html` (se abre desde el sitio; es sólo dibujo).
 
 ## 1 · La idea
@@ -59,7 +59,7 @@ Las plataformas de clases (Google Classroom, Moodle, y las apps de música con a
 | Etapa | Qué | Base | Estado |
 |---|---|---|---|
 | **1** | Vista del alumno: dos tarjetas + enlaces chicos; sin menú ni pestañas de más; `‹ Inicio`; el Entrenador sólo desde una tarea. Profesor y administrador, igual que antes. | no | **HECHA** (`shared/roles.js`, `features/alumno/`, `pruebas/alumno.mjs`) |
-| **2** | Vistas diferenciadas de profesor y administrador: navegación propia, franja de color, **Administración** (inicio con sus puertas) y **Avanzado** (adonde se mudan extensiones, mapa de alturas, sonido, valores por defecto, Ejecución y el retraso). | no | pendiente |
+| **2** | Vistas diferenciadas de profesor y administrador: **franja de rol** (verde / dorada) con sus salas (*Practicar*, *Mis alumnos*, *Administración*), **Administración** (puertas: Cuentas, Alumnos y clases, Avanzado; en gris lo que viene) y **Avanzado** (índice de lo técnico que existe). | no | **HECHA** (`features/administracion/`, `shared/roles.js`, banco `alumno.mjs` 59 casos) |
 | **3** | `habilitaciones/{uid}` (lo vigente + el pedido del profesor) y `profesor` por alumno; «Mis alumnos» con ficha e interruptores, «Ver como este alumno»; asignar profesor; **pedidos del profesor y su aprobación por el administrador** (§ 4). | **sí: regla nueva** (hay que publicar `firestore.rules`, con sus casos en `reglas.mjs`) | pendiente |
 | **4** | Estadísticas (el tablero del administrador y el de cada profesor; ya se guarda `progreso/{uid}/dias`). | no | pendiente |
 | **5** | Edición de contenido por el administrador: canciones publicadas, series, **digitaciones (qué dedo en cada botón)**; que cada alumno pueda subir sus canciones (C9). | sí | pendiente |
@@ -81,3 +81,13 @@ Alumno: Práctica guiada y Canciones (C7); todas las canciones publicadas, y que
 - No toca la base ni las reglas; no hay uso nuevo de Firestore.
 - Queda para la etapa 6: cuando un alumno abre el Entrenador desde una tarea ve todos los modos, no sólo el de la tarea.
 - **Los 4 alumnos de hoy:** este sitio es el de desarrollo (el estable de los alumnos sigue con su acceso viejo hasta que pase, `CLAUDE.md`), así que nadie pierde nada ahora. Cuando se pase el estable, C20 decide si ellos entran a la versión simple (recomendado) o siguen viendo todo.
+
+## 8 · Lo hecho en la etapa 2
+
+- `shared/roles.js` (roles-2): `SOLO_ADMIN` (Administración y Avanzado: ni el profesor ni el alumno las abren), `SALAS_DE` (alumno ninguna, profesor 2, administrador 3), `salaDe`, `FRANJA`.
+- `features/administracion/`: `Franja.jsx`, `AdministracionTab.jsx`, `AvanzadoTab.jsx` (ver su `LEEME.md`). En la Administración no se ve el menú de la práctica: es otra sala.
+- **Para el profesor** «Mis alumnos» es el Organizador que ya había (clases, tareas, avance); la lista de «quién tiene qué» y las habilitaciones llegan en la etapa 3.
+- **Para el administrador** «Alumnos y clases» abre el mismo Organizador y «Cuentas» la pantalla de Usuarios. Lo que no existe todavía (profesor de cada alumno, habilitaciones y su aprobación, estadísticas, edición de contenido) aparece en gris con su etapa y no se puede tocar.
+- **Avanzado no mudó nada** (no había qué mudar): el «Mapa de alturas», «Valores por defecto» y el «Sonido» de Bandoneón ya los había sacado Mariano. Avanzado es un índice a lo técnico que existe (Ejecución, editor del bandoneón, retraso de Canciones, series, Manual completo). Si Mariano decide devolver aquellas opciones, su lugar es ése (`C4`).
+- La prueba de humo cambia sus 14 fotos **sólo por la franja** (comprobado: sacada la franja, son idénticas a las de antes); la app de la práctica no cambió.
+- Sigue siendo lo que SE VE, no seguridad.
