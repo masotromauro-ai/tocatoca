@@ -1,78 +1,71 @@
-# Propuesta: qué ve el alumno y qué queda para el administrador
+# Alumno, profesor y administrador: qué ve y qué puede cada uno
 
-> 5-dic-2026 · **PROPUESTA, no está hecha.** Nada de esto cambia la app hasta que Mariano conteste el cuestionario del panel (grupo «Alumnos y administrador», `harmonia:C7` a `C22`) y Mauro dé el OK.
-> Boceto para mirar: `public/propuesta-interfaz.html` (se abre desde el sitio, es sólo dibujo).
+> 5-dic-2026, reformulado el 6-dic-2026 · **Etapa 1 HECHA** (la vista del alumno, `roles-1`); el resto es **propuesta** a la espera de las respuestas de Mariano (`harmonia:C7`–`C24`).
+> Boceto para mirar: `public/propuesta-interfaz.html` (se abre desde el sitio; es sólo dibujo).
 
-## 1 · La idea en una línea
+## 1 · La idea
 
-**El alumno ve dos cosas grandes —las escalas con la guía de colores (Práctica guiada) y las Canciones (el piano bar)— y nada más.** Todo lo demás pasa al administrador, que además puede abrirle a cada alumno, uno por uno, ejercicios o herramientas especiales.
+BandoMaps tiene **tres vistas**, según el rol de la ficha (`usuarios/{uid}.rol`: `alumno`, `docente`, `admin`):
 
-Sale de lo que Mariano ya dijo (comentario de `C4`, 2-dic: sacar de la vista de los alumnos las extensiones, el «Mapa de alturas», «Sonido» y «Valores por defecto», y dejarlos en una sección propia de su vista) y de lo que se presentó el 3-dic: Práctica guiada y Canciones son lo que le interesa que sea **el funcionamiento principal** del sitio.
-
-## 2 · Lo que existe hoy (inventario)
-
-| Pieza | Qué es | Hoy lo ve |
+| Vista | Para qué | Qué ve |
 |---|---|---|
-| **Práctica guiada** (experimental) | Botones del bandoneón que se iluminan de a un paso con su color; espera el toque | todos |
-| **Canciones** (experimental) | Barras de color que caen sobre el bandoneón; modos Ver, Espera y Ritmo; «Ajustar el retraso» | todos |
-| El Código | Curso paralelo (color, notas, cents) | todos |
-| Teoría | 6 lecciones | todos |
-| Bandoneón | El instrumento con sus extensiones, mapa de alturas, sonido y valores por defecto | todos |
-| Ejecución | Medidas reales de los agujeros y sus ajustes | todos |
-| Entrenador | Modos: escalas, camino, arpegio, voz, construir, líneas | todos |
-| Mis tareas / Organizador | Tareas del alumno / clases y tareas del docente | alumno / docente y admin |
-| Herramientas | Acorde, Progresión, Biblioteca, Quintas, Colores, Modos | todos |
+| **Alumno** | Practicar | Lo que se le habilita. Por defecto, **dos cosas**: Práctica guiada (escalas con guía de colores) y Canciones (el piano bar). Más «Mis tareas» y, de consulta, Colores y Quintas. |
+| **Profesor** | Acompañar a SUS alumnos | La app completa, más **Mis alumnos** (quién tiene qué, su avance) y el Organizador de clases y tareas. **Habilita herramientas a sus alumnos.** |
+| **Administrador** | Gestionar el sitio | Todo lo del profesor, sobre **todos** los alumnos, más un **modo Administración** diferenciado: cuentas, asignar profesor a cada alumno, estadísticas, edición de contenido y lo técnico («Avanzado»). Puede ser también profesor, o no. |
 
-Roles que ya existen (`usuarios/{uid}.rol`): `admin`, `docente`, `alumno`. Quien entra lo decide `Puerta.jsx` (`window.__ALUMNO`).
+Lo avanzado de un alumno **no es un nivel fijo: es la cantidad de herramientas que se le habilitan**. Habilita su profesor o el administrador (Mauro, 6-dic-2026). **La edición la hace el administrador.**
 
-## 3 · Lo que queda publicado para un alumno normal (perfil «Básico»)
+Sale de lo que dijo Mariano: quiere un **lanzamiento básico** y después ir sumando (C21); las dos cosas del corazón son Práctica guiada y Canciones (C7); lo técnico va a una sección de administrador (C13, C16).
 
-1. **Escalas** (Práctica guiada), con su guía de colores.
-2. **Canciones** (las cargadas), con «Ajustar el retraso» chiquito si la pregunta `C10` lo confirma.
-3. **Mis tareas**, **sólo si el docente le dejó alguna**.
-4. **Mi avance**: una línea (días practicados). Si Mariano quiere más o nada, `C11`.
+## 2 · Quién puede qué
 
-Nada de menús largos, ajustes técnicos ni «Herramientas». Un alumno nuevo arranca así.
+| Se puede… | Alumno | Profesor | Administrador |
+|---|---|---|---|
+| Practicar (escalas guiadas, canciones) | sí | sí | sí |
+| Ver sus tareas | sí | — | — |
+| Armar clases y tareas; ver el avance | no | **de SUS alumnos** | de todos |
+| Habilitar herramientas a un alumno | no | **a SUS alumnos** | a cualquiera |
+| Asignar profesor a un alumno | no | no | **sí** |
+| Crear y dar de baja cuentas | no | sólo invita alumnos | **sí** |
+| Estadísticas | no | las de sus alumnos | todas |
+| Editar contenido (canciones, ejercicios, digitaciones) y lo técnico | no | no | **sí** |
 
-## 4 · Lo que se reserva para el administrador
+(«SUS alumnos» = los de las clases donde es docente, `clases/{id}.docente` y `alumnos[]`; la etapa 3 suma un campo `profesor` por alumno para asignarlo directamente.)
 
-- Todo lo que hoy tiene la app, **como está**, más:
-  - **Alumnos** (nueva): la lista de quién tiene qué, la ficha de cada uno y «Ver como este alumno».
-  - **Avanzado** (nueva): extensiones, mapa de alturas, sonido, valores por defecto, Ejecución y el ajuste del retraso. Hoy están dentro de las pantallas de los alumnos; se mudan acá.
-- Las piezas que se pueden **abrir a un alumno puntual** (los «extras»): Teoría, El Código, Bandoneón completo, los modos del Entrenador, y las Herramientas **una por una**. Lo técnico de «Avanzado» **no se abre a alumnos** (salvo que Mariano diga otra cosa en `C13` o `C16`).
+## 3 · Cómo se ordena (patrón de plataformas de clases)
 
-## 5 · Casos especiales: cómo se habilita
+Las plataformas de clases (Google Classroom, Moodle, y las apps de música con aula, por ejemplo) separan los roles igual: el alumno ve **una sola pantalla de práctica**; el profesor tiene **un lugar propio para sus alumnos** (lista, avance, tareas); el administrador tiene **un panel aparte** (cuentas, asignaciones, estadísticas, contenido). Lo que adoptamos de ese patrón:
 
-Dos capas, para que sea simple:
+1. **Una pantalla por rol, con su identidad visible** (franja dorada = administración, verde = profesor, sin franja = alumno) para no confundir nunca dónde se está.
+2. **El menú del alumno no tiene menú**: dos tarjetas y tres enlaces chicos.
+3. **El profesor ve sólo lo suyo** (sus alumnos); el administrador ve todo.
+4. **La edición y lo técnico, juntos y aparte** («Contenido» y «Avanzado» del administrador), no mezclados con la práctica.
+5. **Lo no habilitado no aparece** (sin candados; C19).
 
-1. **Perfil de partida** (un toque): *Básico* (las dos cosas principales) · *Con teoría* (+ Teoría y El Código) · *Completo* (como la app de hoy, sin lo técnico).
-2. **Extras uno por uno** (interruptores): se suman o se sacan sobre el perfil. Si se mueve uno, el perfil pasa a decir *Personalizado*.
+## 4 · Etapas
 
-Lo que no está habilitado **no aparece** (sin candados), salvo que `C19` diga otra cosa. «Ver como este alumno» deja comprobar el resultado antes de avisarle.
+| Etapa | Qué | Base | Estado |
+|---|---|---|---|
+| **1** | Vista del alumno: dos tarjetas + enlaces chicos; sin menú ni pestañas de más; `‹ Inicio`; el Entrenador sólo desde una tarea. Profesor y administrador, igual que antes. | no | **HECHA** (`shared/roles.js`, `features/alumno/`, `pruebas/alumno.mjs`) |
+| **2** | Vistas diferenciadas de profesor y administrador: navegación propia, franja de color, **Administración** (inicio con sus puertas) y **Avanzado** (adonde se mudan extensiones, mapa de alturas, sonido, valores por defecto, Ejecución y el retraso). | no | pendiente |
+| **3** | `habilitaciones/{uid}` (perfil + extras) y `profesor` por alumno; «Mis alumnos» con ficha e interruptores, «Ver como este alumno»; asignar profesor. | **sí: regla nueva** (hay que publicar `firestore.rules`, con sus casos en `reglas.mjs`) | pendiente |
+| **4** | Estadísticas (el tablero del administrador y el de cada profesor; ya se guarda `progreso/{uid}/dias`). | no | pendiente |
+| **5** | Edición de contenido por el administrador: canciones publicadas, series, **digitaciones (qué dedo en cada botón)**; que cada alumno pueda subir sus canciones (C9). | sí | pendiente |
+| **6** | Tareas que abren un ejercicio puntual desde «Mis tareas». | no | pendiente |
 
-También hay un «Habilitar a varios a la vez» (varios alumnos, o toda una clase) para no tocar uno por uno.
+## 5 · Lo que decidió Mariano (resumen del cuestionario)
 
-## 6 · Cómo se guarda (técnico, para la implementación)
+Alumno: Práctica guiada y Canciones (C7); todas las canciones publicadas, y que cada alumno pueda subir las suyas (C9); tempo, volumen y retraso en un botón «Ajustar» (C10); sólo sus tareas (C11); Bandoneón simple, lo técnico y Ejecución a Avanzado (C13); Entrenador reservado, modo por modo (C14); Colores y Quintas visibles, el resto de las Herramientas reservadas (C15); lo técnico sólo del administrador (C16); perfiles + interruptores (C17); primero habilita el administrador, después el docente (C18); lo no habilitado no aparece (C19); inicio simple, sin barra (C21); administrador con solapas «Alumnos» y «Avanzado» y «Ver como» (C22). **Sin contestar:** C8 (una entrada «Escalas» o dos), C12 (Teoría y El Código), C20 (alumnos de hoy, reformulada).
 
-- **Colección nueva `habilitaciones/{uid}`**: `{ perfil, extras: [ids], por, actualizado }`. La lee el propio alumno, su docente y el agente; **la escribe sólo un admin** (en una segunda etapa, el docente sobre sus alumnos, `C18`). Sin documento = perfil Básico para un alumno; admin y docente ven todo.
-- Una clave por pieza, **escrita una sola vez** en un archivo (`shared/habilitaciones.js`, lógica pura con su banco `pruebas/habilitaciones.mjs`): `escalas`, `canciones` (siempre) y los extras `teoria`, `codigo`, `bandoneon`, `entrenador:<modo>`, `herr:<id>`. `App.jsx` sólo pregunta `habilitado(id)` al armar `ESTUDIO`/`HERRAMIENTAS`.
-- Regla nueva en `firestore.rules` **con sus casos en `pruebas/reglas.mjs`**: **hay que publicar `firestore.rules`**. Rige el deny por defecto.
-- Esto ordena lo que se **ve**; no es una barrera de seguridad (la app corre en el teléfono). Lo protegido de verdad es quién puede *cambiar* las habilitaciones.
-- `registrar()` y `medir()`/`medirLote()` no se tocan. Cada archivo nuevo, menos de 400 líneas, con su `LEEME.md`.
-- Uso contra el cupo gratuito: una lectura más (`habilitaciones/{uid}`) por sesión de alumno, que Firestore deja en la caché del aparato; para 10 personas, del orden de 10 a 30 lecturas por día.
+**Cambios de hoy a lo que se le había mostrado:** el profesor habilita ya desde el diseño (Mauro lo pidió así); el administrador queda con una vista bien diferenciada (franja dorada, Administración), y se suman las preguntas C23 (confirmar los tres roles) y C24 (cómo cargar las digitaciones).
 
-## 7 · Cómo se hace, por etapas (cada una se puede subir sola)
+## 6 · Lo hecho en la etapa 1
 
-| Etapa | Qué | Toca la base |
-|---|---|---|
-| **1** | La vista del alumno limpia (perfil Básico fijo para todos los alumnos): dos tarjetas, barra de tres, lo técnico fuera de sus pantallas | no |
-| **2** | «Avanzado» para el admin (adonde se mudan los ajustes) | no |
-| **3** | `habilitaciones/` + solapa «Alumnos» (perfil, extras, «Ver como») | **sí: regla nueva** |
-| **4** | El docente habilita a sus alumnos; habilitar por clase | sí: regla ampliada |
-| **5** | Tareas que abren un ejercicio puntual (una escala, una canción) directamente desde «Mis tareas» | no |
-
-Recomendación: arrancar por 1 y 2 (se ve el cambio enseguida y no hay riesgo en la base) y recién después 3.
-
-## 8 · Pendiente de decisión
-
-Las 16 preguntas del panel (`harmonia:C7` a `C22`) cubren cada pieza del inventario, lo que queda para el administrador, cómo se habilita, quién puede, qué se ve de lo no habilitado, qué pasa con los alumnos de hoy y cómo se navega. Con las respuestas se cierra esta propuesta y se pasa a hacer la etapa 1.
+- `src/shared/roles.js` (lógica pura): `vistaDe(rol)`, `puedeVerTab(vista, tab, {desdeTarea})`, `tabSegura`. Las pestañas del alumno son `INICIO_ALUMNO` (`guiada`, `cancion`) y `CONSULTA_ALUMNO` (`tareas`, `colors`, `circle`).
+- `src/features/alumno/InicioAlumno.jsx`: las dos tarjetas y los enlaces.
+- `App.jsx`: para el alumno no hay botón de menú ni barra lateral; la pestaña que no le toca cae en el inicio; «‹ Inicio» arriba; «✕ Salir» de la práctica y de canciones vuelve al inicio. El aviso inicial (sólo de alumnos) sigue igual.
+- Banco `pruebas/alumno.mjs` (38 casos: la lógica de roles y, con un navegador, un alumno, un profesor y un administrador de mentira). `humo.mjs` sigue en 14 pestañas iguales: la app completa no cambió.
+- **Esto ordena lo que se VE, no es una barrera de seguridad** (la app corre en el teléfono): lo protegido de verdad es quién puede cambiar roles y habilitaciones (las reglas).
+- No toca la base ni las reglas; no hay uso nuevo de Firestore.
+- Queda para la etapa 6: cuando un alumno abre el Entrenador desde una tarea ve todos los modos, no sólo el de la tarea.
+- **Los 4 alumnos de hoy:** este sitio es el de desarrollo (el estable de los alumnos sigue con su acceso viejo hasta que pase, `CLAUDE.md`), así que nadie pierde nada ahora. Cuando se pase el estable, C20 decide si ellos entran a la versión simple (recomendado) o siguen viendo todo.

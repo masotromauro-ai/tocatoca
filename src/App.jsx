@@ -44,6 +44,8 @@ import { PanelConstruir } from "./features/entrenador/paneles/construir.jsx";
 import { PanelLineas } from "./features/entrenador/paneles/lineas.jsx";
 import { usePiezasEntrenador, usePanelesAcordes } from "./features/entrenador/piezas.jsx";
 import { EntrenadorTab } from "./features/entrenador/EntrenadorTab.jsx";
+import { InicioAlumno } from "./features/alumno/InicioAlumno.jsx";
+import { vistaDe, tabSegura, INICIO_ALUMNO, CONSULTA_ALUMNO } from "./shared/roles.js";
 
 export default function BandoMapsApp(){
   // Aviso inicial (solo en la versión de alumnos): se cuenta cada ingreso; desde el cuarto se puede ocultar
@@ -52,7 +54,12 @@ export default function BandoMapsApp(){
   const [avisoManual,setAvisoManual]=useState(false);
   useEffect(()=>{ if(aviso&&!avisoManual){ try{ localStorage.setItem("bandomaps_aviso_vistas",String(avisoN.current)); }catch(e){} } },[]);
 
-  const[tab,setTab]=useState("codigo");
+  // Vista según el rol (shared/roles.js): el alumno ve el inicio simple; profesor y administrador, la app completa.
+  const vista=vistaDe(window.__ROL||(window.__ALUMNO?"alumno":"admin"));
+  const esAlumno=vista==="alumno";
+  const [preset,setPreset]=useState(null);
+  const[tabPedida,setTab]=useState(esAlumno?"inicio":"codigo");
+  const tab=tabSegura(vista,tabPedida,{desdeTarea:!!preset});   // un alumno nunca llega a una pestaña que no le toca
   useEffect(()=>{ window.__tab=tab; },[tab]);   // medir-1: qué herramienta se está usando (src/Puerta.jsx)
   const[navOpen,setNavOpen]=useState(false);
   const[chordInput,setChordInput]=useState("Dm7");
@@ -90,7 +97,6 @@ export default function BandoMapsApp(){
   const fns=useMemo(()=>chord?getFns(chord.quality):[],[chord]);
   const toggleFn=useCallback(i=>setOpenFns(p=>p.includes(i)?p.filter(x=>x!==i):[...p,i]),[]);
 
-  const [preset,setPreset]=useState(null);
   const ESTUDIO=[
     {id:"codigo",label:"El Código",icon:"◐"},
     {id:"teoria",label:"Teoría",icon:"♩"},
@@ -139,13 +145,15 @@ export default function BandoMapsApp(){
       {/* ── HEADER ── */}
       <div className="px-4 md:px-6 py-3 flex items-center gap-4 flex-shrink-0"
         style={{borderBottom:"1px solid #1f1f22",background:"rgba(10,10,11,.88)",backdropFilter:"blur(10px)",position:"sticky",top:0,zIndex:30}}>
-        <button onClick={()=>setNavOpen(o=>!o)} aria-label="Menú"
+        {!esAlumno&&<button onClick={()=>setNavOpen(o=>!o)} aria-label="Menú"
           className={`${(tab==="bandoneon"||tab==="entrenador")?"":"md:hidden"} flex flex-col gap-1 p-2.5 rounded-lg flex-shrink-0`}
           style={{background:"#121214",border:"1px solid #2a2a2e"}}>
           <span className="block w-4 h-px" style={{background:"#a0a0a6"}}/>
           <span className="block w-4 h-px" style={{background:"#a0a0a6"}}/>
           <span className="block w-4 h-px" style={{background:"#a0a0a6"}}/>
-        </button>
+        </button>}
+        {esAlumno&&tab!=="inicio"&&<button onClick={()=>{setPreset(null);setTab("inicio");}} aria-label="Volver al inicio"
+          style={{background:"#121214",border:"1px solid #2a2a2e",borderRadius:10,padding:"7px 12px",color:"#cfcfd4",fontFamily:UI_FONT,fontSize:12.5,fontWeight:600,cursor:"pointer"}}>‹ Inicio</button>}
         <div style={{lineHeight:1.15}}>
           <h1 style={{fontFamily:"'Libre Baskerville',serif",fontSize:19,fontWeight:700,letterSpacing:"0.2em",textTransform:"uppercase",color:"#ececec"}}>BandoMaps</h1>
         </div>
@@ -158,7 +166,7 @@ export default function BandoMapsApp(){
       <div className="flex flex-1 overflow-hidden">
 
         {/* ── SIDEBAR VERTICAL ── */}
-        <div className={`flex-shrink-0 transition-all duration-200 ${navOpen?"w-52":((tab==="bandoneon"||tab==="entrenador")?"w-0 overflow-hidden":"w-0 overflow-hidden md:w-52")}`}
+        {!esAlumno&&<div className={`flex-shrink-0 transition-all duration-200 ${navOpen?"w-52":((tab==="bandoneon"||tab==="entrenador")?"w-0 overflow-hidden":"w-0 overflow-hidden md:w-52")}`}
           style={{background:"#0b0b0c",borderRight:"1px solid #1f1f22"}}>
           <nav className="py-4 px-3 w-52">
             {[["estudio","Estudio","empezá por acá"],["herr","Herramientas","consulta y práctica libre"]].map(([g,tit,sub],gi)=>(
@@ -190,11 +198,14 @@ export default function BandoMapsApp(){
               </div>
             ))}
           </nav>
-        </div>
+        </div>}
 
         {/* ── CONTENIDO PRINCIPAL ── */}
         <div className="flex-1 overflow-y-auto">
           <div className={`${(tab==="bandoneon"||tab==="entrenador")?"max-w-[1700px]":tab==="codigo"?"max-w-3xl":(tab==="organizador"||tab==="tareas")?"max-w-4xl":"max-w-2xl"} mx-auto ${(tab==="bandoneon"||tab==="entrenador")?"px-2 py-4 md:px-5 md:py-6":"px-3 py-4 md:px-8 md:py-8"}`}>
+
+            {/* ══ INICIO DEL ALUMNO (lanzamiento básico) ══ */}
+            {tab==="inicio"&&<InicioAlumno irA={setTab} principales={INICIO_ALUMNO} consulta={CONSULTA_ALUMNO}/>}
 
             {/* ══ EL CÓDIGO ══ */}
             {tab==="codigo"&&<ElCodigoTab irA={setTab}/>}
@@ -235,8 +246,8 @@ export default function BandoMapsApp(){
             {tab==="ejecucion"&&<EjecucionTab onSalir={()=>setTab("bandoneon")}/>}
 
             {/* ══ PRÁCTICA GUIADA (experimental, pantalla completa) ══ */}
-            {tab==="guiada"&&<PracticaGuiadaTab onSalir={()=>setTab("bandoneon")}/>}
-            {tab==="cancion"&&<PracticaCancionTab onSalir={()=>setTab("bandoneon")}/>}
+            {tab==="guiada"&&<PracticaGuiadaTab onSalir={()=>setTab(esAlumno?"inicio":"bandoneon")}/>}
+            {tab==="cancion"&&<PracticaCancionTab onSalir={()=>setTab(esAlumno?"inicio":"bandoneon")}/>}
 
             {/* ══ ENTRENADOR ══ */}
             {tab==="entrenador"&&<EntrenadorTab preset={preset}/>}

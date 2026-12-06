@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>BandoMaps · Propuesta de pantallas</title>
-<!-- propuesta-interfaz-1 (5-dic-2026) — BOCETO para que Mariano elija. Es sólo dibujo: no usa Firebase, no guarda nada ni toca la app.
+<!-- propuesta-interfaz-2 (6-dic-2026: tres vistas — alumno, profesor, administrador)
+     propuesta-interfaz-1 (5-dic-2026) — BOCETO para que Mariano elija. Es sólo dibujo: no usa Firebase, no guarda nada ni toca la app.
      Lo que dice cada pantalla está en PROPUESTA-ALUMNO-ADMIN.md; las preguntas, en el panel (grupo «Alumnos y administrador»). -->
 <style>
   :root { --bg:#0a0a0b; --card:#131315; --line:#2a2a2e; --tx:#ececec; --mu:#8a8a90; --ok:#2dd4bf; --am:#f2d77a; --rj:#e08a84; --az:#7aa7f2; }
@@ -65,6 +66,15 @@
   td.s { color:var(--ok); } td.n { color:var(--mu); } td.e { color:var(--am); }
   .tabla { overflow-x:auto; }
   .aviso { border:1px solid #6b5a1f; background:#1a1608; border-radius:12px; padding:12px 14px; font-size:13px; color:#e9dcae; max-width:68ch; margin:16px 0; }
+  .admin .tope { background:#1b1408; border-bottom-color:#6b5a1f; }
+  .admin .tope b { color:var(--am); }
+  .prof .tope { background:#0c1a1a; border-bottom-color:#1f5c55; }
+  .prof .tope b { color:var(--ok); }
+  .rol { display:inline-block; font-size:10px; letter-spacing:.14em; text-transform:uppercase; padding:2px 8px; border-radius:99px; border:1px solid var(--line); color:var(--mu); margin-left:8px; vertical-align:middle; }
+  .rol.a { border-color:#6b5a1f; color:var(--am); } .rol.p { border-color:#1f5c55; color:var(--ok); }
+  .n3 { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; }
+  .n3 .m { border:1px solid var(--line); background:var(--card); border-radius:12px; padding:12px 6px; text-align:center; font-size:11.5px; }
+  .n3 .m i { display:block; font-style:normal; font-size:20px; margin-bottom:3px; }
   .pie { font-size:11px; color:#55555b; text-align:center; margin:30px 0 0; }
 </style>
 </head>
@@ -74,6 +84,20 @@
   <div class="sub">Propuesta de pantallas · alumno y administrador</div>
 
   <p class="nota">Esto es un <b>dibujo</b>, no la app: sirve para mirar y decir «sí», «no» o «cambiá esto». Las preguntas están en tu panel, en el grupo «Alumnos y administrador». La idea en una línea: <b>el alumno ve dos cosas grandes (las escalas con los colores y las canciones) y nada más</b>; todo lo demás queda del lado del administrador, que decide qué más se le abre a cada alumno.</p>
+
+  <h2>0 · Tres vistas, cada una con su lugar</h2>
+  <p class="nota">Quien entra ve una de tres vistas, según su rol. <b>El alumno</b> practica y ve lo que se le habilita. <b>El profesor</b> acompaña a SUS alumnos: arma tareas, mira su avance y les habilita herramientas. <b>El administrador</b> gestiona el sitio: cuentas, quién es el profesor de cada alumno, estadísticas y toda la edición (canciones, ejercicios, ajustes técnicos). El administrador puede ser también profesor, pero sus herramientas de gestión están aparte y se reconocen a simple vista (franja dorada arriba).</p>
+  <div class="tabla"><table>
+    <tr><th>Qué se puede hacer</th><th>Alumno</th><th>Profesor</th><th>Administrador</th></tr>
+    <tr><td>Practicar (escalas guiadas, canciones)</td><td class="s">sí</td><td class="s">sí</td><td class="s">sí</td></tr>
+    <tr><td>Ver sus tareas</td><td class="s">sí</td><td class="n">—</td><td class="n">—</td></tr>
+    <tr><td>Armar clases y tareas; ver el avance</td><td class="n">no</td><td class="e">de SUS alumnos</td><td class="s">de todos</td></tr>
+    <tr><td>Habilitar herramientas a un alumno</td><td class="n">no</td><td class="e">a SUS alumnos</td><td class="s">a cualquiera</td></tr>
+    <tr><td>Asignar profesor a un alumno</td><td class="n">no</td><td class="n">no</td><td class="s">sí</td></tr>
+    <tr><td>Crear y dar de baja cuentas</td><td class="n">no</td><td class="e">sólo invita alumnos</td><td class="s">sí</td></tr>
+    <tr><td>Estadísticas del sitio</td><td class="n">no</td><td class="e">las de sus alumnos</td><td class="s">todas</td></tr>
+    <tr><td>Editar contenido (canciones, ejercicios, digitaciones) y ajustes técnicos</td><td class="n">no</td><td class="n">no</td><td class="s">sí</td></tr>
+  </table></div>
 
   <h2>1 · Lo que ve el alumno</h2>
   <p class="nota">Al entrar, dos tarjetas grandes. Abajo, una barra con lo mismo. No hay menú largo, no hay ajustes técnicos, no hay «Herramientas».</p>
@@ -108,8 +132,64 @@
     </figure>
   </div>
 
-  <h2>2 · Lo que ve el administrador</h2>
-  <p class="nota">Tu vista es la app completa de hoy, con dos agregados: la solapa <b>Alumnos</b> (para habilitar) y una sección <b>Avanzado</b> (adonde se mudan los ajustes técnicos que hoy están a la vista de todos).</p>
+  <h2>2 · El profesor <span class="rol p">profesor</span></h2>
+  <p class="nota">Entra a la app completa y, además, tiene sus herramientas de acompañamiento: <b>Mis alumnos</b> (la lista de quién tiene qué y su ficha para habilitar) y el Organizador de clases y tareas que ya existe.</p>
+  <div class="fila">
+    <figure>
+      <div class="tel prof">
+        <div class="tope"><b>Mis alumnos</b><span>Profesor</span></div>
+        <div class="cuerpo lista">
+          <div class="tit">Quién tiene qué</div>
+          <div class="it"><span>Lucía<small>Básico · practicó 3 días</small></span><span class="chip gr">lo principal</span></div>
+          <div class="it"><span>Pedro<small>Con teoría · practicó 5 días</small></span><span class="chip">+ 2 extras</span></div>
+          <div class="it"><span>Sofía<small>Completo · sin actividad hace 9 días</small></span><span class="chip am">todo abierto</span></div>
+          <div class="btn sec" style="margin-top:auto">Habilitar a varios a la vez</div>
+        </div>
+        <div class="barra"><div><i>◉</i>Practicar</div><div class="on"><i>☰</i>Mis alumnos</div><div><i>✎</i>Tareas</div></div>
+      </div>
+      <figcaption><b>Profesor.</b> Ve sólo a SUS alumnos (los de sus clases). Tocás un nombre y abrís su ficha (la de abajo).</figcaption>
+    </figure>
+  </div>
+
+  <h2>3 · El administrador <span class="rol a">administrador</span></h2>
+  <p class="nota">Su vista es la app completa, más un <b>modo Administración</b> con la franja dorada arriba para que nunca se confunda con la práctica. Ahí están las cuentas, la asignación de profesores, las estadísticas, la edición de contenido y «Avanzado».</p>
+  <div class="fila">
+    <figure>
+      <div class="tel admin">
+        <div class="tope"><b>Administración</b><span>Mariano</span></div>
+        <div class="cuerpo">
+          <div class="n3">
+            <div class="m"><i>👥</i>Cuentas</div>
+            <div class="m"><i>🎓</i>Profesores y alumnos</div>
+            <div class="m"><i>📊</i>Estadísticas</div>
+            <div class="m"><i>🎼</i>Contenido</div>
+            <div class="m"><i>🔑</i>Habilitaciones</div>
+            <div class="m"><i>⚙</i>Avanzado</div>
+          </div>
+          <div class="peq"><span><b>Esta semana</b> · 4 alumnos activos de 6</span><span>›</span></div>
+          <div class="peq"><span><b>Sin profesor</b> · 1 alumno</span><span class="chip am">asignar</span></div>
+        </div>
+        <div class="barra"><div><i>◉</i>Practicar</div><div class="on"><i>★</i>Administración</div></div>
+      </div>
+      <figcaption><b>Inicio de Administración.</b> Seis puertas grandes y dos avisos de lo que pide atención. «Practicar» lleva a la app completa.</figcaption>
+    </figure>
+    <figure>
+      <div class="tel admin">
+        <div class="tope"><b>Profesores y alumnos</b><span>‹ Administración</span></div>
+        <div class="cuerpo lista">
+          <div class="tit">Profesor de cada alumno</div>
+          <div class="it"><span>Lucía<small>Profesor: Mariano</small></span><span>›</span></div>
+          <div class="it"><span>Pedro<small>Profesor: Mariano</small></span><span>›</span></div>
+          <div class="it"><span>Sofía<small>Profesor: Mariano</small></span><span>›</span></div>
+          <div class="it"><span>Ana<small>Sin profesor</small></span><span class="chip am">asignar</span></div>
+        </div>
+        <div class="barra"><div><i>◉</i>Practicar</div><div class="on"><i>★</i>Administración</div></div>
+      </div>
+      <figcaption><b>Asignar profesor.</b> Cada alumno tiene un profesor; el administrador lo cambia con un toque.</figcaption>
+    </figure>
+  </div>
+
+  <h3 style="font-size:14px;margin:26px 0 4px">La ficha y «Avanzado» (las usan el profesor y el administrador)</h3>
   <div class="fila">
     <figure>
       <div class="tel">
@@ -169,7 +249,7 @@
     </figure>
   </div>
 
-  <h2>3 · Resumen: quién ve qué</h2>
+  <h2>4 · Resumen: qué ve el alumno, según lo que se le habilita</h2>
   <div class="tabla">
     <table>
       <tr><th>Pieza</th><th>Alumno básico</th><th>Con extras</th><th>Administrador</th></tr>
@@ -186,7 +266,7 @@
 
   <div class="aviso"><b>Ojo con una cosa honesta:</b> esto ordena lo que se <i>ve</i>, no es una caja fuerte. La app corre en el teléfono del alumno, así que alguien muy curioso podría llegar a una pantalla escondida. Está bien para lo que buscamos (que no se confundan y que cada uno tenga lo suyo); lo que sí está protegido de verdad es quién puede <i>cambiar</i> las habilitaciones (sólo el administrador, por las reglas de la base).</div>
 
-  <div class="pie">propuesta-interfaz-1 · boceto del 5-dic-2026 · no es la app</div>
+  <div class="pie">propuesta-interfaz-2 · boceto del 6-dic-2026 · no es la app</div>
 </main>
 </body>
 </html>
