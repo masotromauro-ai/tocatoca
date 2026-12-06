@@ -5,9 +5,9 @@ import { useState } from "react";
 import { motivo } from "../../shared/useHabilitaciones.js";
 import { F, tarjeta, boton, nombreDe, Chip, Aviso, Herramientas } from "./habUi.jsx";
 
-export function FichaAlumno({ alumno, doc, profesor, volver, verComo, recargar }) {
+export function FichaAlumno({ alumno, doc, profesor, volver, verComo, recargar, previa = false }) {
   const { api, H } = window.__HAB;
-  const como = H.comoActua(api.yo, alumno);                  // «directo» | «propone» | null
+  const como = previa ? "propone" : H.comoActua(api.yo, alumno);   // «directo» | «propone» | null (en la vista previa de profesor se ve como propone, pero no se guarda)
   const vig = H.vigente(doc).extras, ped = H.pendiente(doc), rech = H.rechazado(doc);
   const [marcadas, setMarcadas] = useState(ped ? H.limpiar(ped.extras) : vig);
   const [ocupado, setOcupado] = useState(false), [msg, setMsg] = useState({ t: "", mal: false });
@@ -17,7 +17,7 @@ export function FichaAlumno({ alumno, doc, profesor, volver, verComo, recargar }
     setOcupado(true); setMsg({ t: "", mal: false });
     try { await f(); setMsg({ t: bien, mal: false }); await recargar(); } catch (e) { setMsg({ t: motivo(e), mal: true }); } finally { setOcupado(false); }
   };
-  const guardar = () => correr(() => api.guardar(alumno, doc, marcadas),
+  const guardar = () => previa ? setMsg({ t: "Es una vista previa: no se guarda nada.", mal: false }) : correr(() => api.guardar(alumno, doc, marcadas),
     como === "directo" ? "Listo: el alumno ya ve lo nuevo." : "Pedido enviado: queda pendiente hasta que el administrador lo apruebe. El alumno sigue viendo lo de ahora.");
   const retirar = () => correr(() => api.retirar(alumno, doc), "Pedido retirado.");
   const sinCambioConVigente = H.sinCambios(dif);
@@ -61,7 +61,7 @@ export function FichaAlumno({ alumno, doc, profesor, volver, verComo, recargar }
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <button className="guardar-habilitacion" disabled={ocupado || (como === "directo" ? sinCambioConVigente : sinCambioConVigente || (ped && H.limpiar(ped.extras).join() === marcadas.join()))}
               onClick={guardar} style={boton("ok")}>{como === "directo" ? "Guardar" : "Proponer al administrador"}</button>
-            {como === "propone" && ped && <button disabled={ocupado} onClick={retirar} style={boton()}>Retirar mi pedido</button>}
+            {como === "propone" && ped && <button disabled={ocupado || previa} onClick={retirar} style={boton()}>Retirar mi pedido</button>}
           </div>
           {como === "propone" && <Aviso>Lo que proponés vale cuando el administrador lo aprueba.</Aviso>}
         </div>

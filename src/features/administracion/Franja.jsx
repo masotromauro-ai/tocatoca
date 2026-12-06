@@ -2,7 +2,7 @@
 // El alumno no la ve. No decide a dónde va cada sala: lo dice shared/roles.js y lo ejecuta App.jsx (`irASala`).
 import { UI_FONT } from "../../shared/ui/tema.js";
 
-export function Franja({ franja, salas, defs, sala, irASala }) {
+export function Franja({ franja, salas, defs, sala, irASala, acciones }) {
   if (!franja || !salas.length) return null;
   return (
     <div role="navigation" aria-label={"Salas de " + franja.rotulo} className="franja-rol"
@@ -18,6 +18,7 @@ export function Franja({ franja, salas, defs, sala, irASala }) {
           </button>
         );
       })}
+      {acciones && <span style={{ marginLeft: "auto", display: "flex", gap: 6 }}>{acciones}</span>}
     </div>
   );
 }

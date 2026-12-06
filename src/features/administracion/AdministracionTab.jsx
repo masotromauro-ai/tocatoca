@@ -14,13 +14,14 @@ const PUERTAS = [
 const PRONTO = [["Estadísticas", "etapa 4"], ["Edición de contenido", "etapa 5"]];
 const tarjeta = { textAlign: "left", background: "#131315", border: "1px solid #2a2a2e", borderRadius: 16, padding: "18px 16px", color: "#ececec", cursor: "pointer", textDecoration: "none", display: "block" };
 
-export function AdministracionTab({ irA }) {
+export function AdministracionTab({ irA, acciones }) {
   const g = useGente();
   const hab = window.__HAB, pendientes = hab && !g.cargando && !g.error ? g.personas.filter((p) => p.rol === "alumno" && hab.H.pendiente(g.hab[p.id])).length : 0;
   return (
     <div className="stagger" style={{ fontFamily: UI_FONT }}>
       <h2 style={{ fontFamily: "'Libre Baskerville',serif", fontSize: 20, fontWeight: 700, color: "#f2d77a", margin: "4px 0 4px" }}>Administración</h2>
       <p style={{ fontSize: 12.5, color: "#8a8a90", margin: "0 0 14px" }}>Desde acá se gestiona el sitio. Practicar y los menús de siempre están en «Practicar».</p>
+      {acciones && <div style={{ margin: "0 0 16px" }}>{acciones}</div>}
       <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))" }}>
         {PUERTAS.map((p) => {
           const cuerpo = (<><span style={{ fontSize: 24 }}>{p.icono}</span><span style={{ display: "block", fontSize: 16, fontWeight: 700, margin: "6px 0 3px" }}>{p.titulo}{p.id === "habilitaciones" && pendientes > 0 && <span className="insignia-pendientes" style={{ marginLeft: 8, fontSize: 11, padding: "2px 8px", borderRadius: 999, background: "#f2d77a", color: "#0a0a0b" }}>{pendientes} por aprobar</span>}</span><span style={{ display: "block", fontSize: 12.5, color: "#9a9aa0", lineHeight: 1.45 }}>{p.texto}</span></>);

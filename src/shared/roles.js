@@ -60,7 +60,8 @@ export function puedeVerTab(vista, tab, { desdeTarea = false, extras = [] } = {}
   return HABILITABLES.includes(tab) && extras.includes(tab);   // etapa 3: lo que el administrador le habilitó (ids de pestaña; sin pedido aprobado, nada)
 }
 
-/** La pestaña que de verdad se muestra: la pedida si le toca, y si no, el inicio. */
+/** La pestaña que de verdad se muestra: la pedida si le toca, y si no, el inicio (el alumno) o El Código (profesor y administrador: no tienen «inicio»). */
 export function tabSegura(vista, tab, opciones) {
-  return puedeVerTab(vista, tab, opciones) ? tab : "inicio";
+  if (puedeVerTab(vista, tab, opciones) && !(tab === "inicio" && vista !== "alumno")) return tab;
+  return vista === "alumno" ? "inicio" : "codigo";
 }

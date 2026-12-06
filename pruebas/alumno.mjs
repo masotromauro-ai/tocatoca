@@ -28,7 +28,7 @@ const PRACT = TODAS.filter((t) => !SOLO_ADMIN.includes(t));
 for (const v of ["profesor", "admin"]) ok(PRACT.every((t) => puedeVerTab(v, t)), `${v} abre todas las pestañas de práctica`);
 ok(SOLO_ADMIN.join() === "admin,avanzado,habilitaciones,profesores", "lo exclusivo del administrador: Administración, Avanzado, Habilitaciones y Profesores");
 for (const t of SOLO_ADMIN) ok(puedeVerTab("admin", t) && !puedeVerTab("profesor", t) && !puedeVerTab("alumno", t), `${t}: sólo el administrador`);
-ok(tabSegura("profesor", "admin") === "inicio" && tabSegura("profesor", "avanzado") === "inicio", "un profesor que pide Administración cae en el inicio");
+ok(tabSegura("profesor", "admin") === "codigo" && tabSegura("profesor", "avanzado") === "codigo" && tabSegura("profesor", "inicio") === "codigo" && tabSegura("alumno", "admin") === "inicio", "un profesor que pide Administración cae en El Código (no tiene «inicio»); un alumno, en su inicio");
 ok(SALAS_DE.alumno.length === 0 && SALAS_DE.profesor.join() === "practicar,alumnos" && SALAS_DE.admin.join() === "practicar,alumnos,admin", "salas: alumno ninguna, profesor 2, administrador 3");
 ok(salaDe("organizador") === "alumnos" && salaDe("alumnos") === "alumnos" && salaDe("habilitaciones") === "admin" && salaDe("profesores") === "admin" && salaDe("admin") === "admin" && salaDe("avanzado") === "admin" && salaDe("codigo") === "practicar" && salaDe("ejecucion") === "practicar", "salaDe ubica cada pestaña");
 ok(Object.values(TAB_DE_SALA).every((t) => puedeVerTab("admin", t)) && !FRANJA.alumno && FRANJA.profesor && FRANJA.admin, "franja: profesor y administrador, el alumno no");
@@ -244,6 +244,43 @@ for (const rol of ["admin", "docente"]) {
   await pag.click('button:has-text("Salir de esta vista")'); await pag.waitForSelector(".franja-rol");
   ok(!(await pag.$(".banner-ver-como")) && /Mis alumnos/.test(await txt()), "«Salir de esta vista» vuelve a la sala de alumnos");
   ok(errores.length === 0, "sin errores en la consola del administrador (etapa 3): " + errores.join(" | ").slice(0, 200));
+  await ctx.close();
+}
+// Los botones grandes del administrador: ver el sitio como alumno y como profesor (vista previa)
+{
+  const { ctx, pag, errores } = await entrar("admin", SEM_ADMIN);
+  await pag.waitForSelector(".franja-rol", { timeout: 15000 });
+  const txt = async () => (await pag.evaluate(() => document.body.innerText)).replace(/\s+/g, " ");
+  const BD = () => pag.evaluate(() => JSON.stringify(window.__BD));
+  ok((await pag.$$(".franja-rol .ver-como-rol-alumno, .franja-rol .ver-como-rol-profesor")).length === 2, "la franja del administrador lleva los dos botones «Ver el sitio como…»");
+  await pag.click('.franja-rol button:has-text("Administración")'); await pag.waitForSelector(".puerta-admin");
+  ok((await pag.$$(".ver-como-rol-alumno")).length === 2 && /Ver el sitio como alumno/.test(await txt()) && /Ver el sitio como profesor/.test(await txt()), "y la Administración los muestra GRANDES arriba de todo");
+  // como alumno
+  await pag.click('h2 ~ div .ver-como-rol-alumno'); await pag.waitForSelector(".inicio-tarjeta");
+  let t = await txt();
+  ok(!!(await pag.$(".banner-ver-como")) && /un alumno \(Básico\)/.test(t) && (await pag.$$(".inicio-tarjeta")).length === 2 && (await pag.$$(".inicio-extra")).length === 0, "como alumno: franja de aviso, dos tarjetas y ninguna herramienta extra (perfil Básico)");
+  ok(!(await pag.$(".franja-rol")) && (await pag.$$(".nav-item")).length === 0, "sin franja de rol ni menú: es la pantalla del alumno");
+  await pag.click('.perfil-previa:has-text("Completo")'); await pag.waitForTimeout(300);
+  ok((await pag.$$(".inicio-extra")).length === 8, "elegir «Completo» en la franja muestra las 8 herramientas habilitables");
+  await pag.click('.perfil-previa:has-text("Con teoría")'); await pag.waitForTimeout(300);
+  ok((await pag.$$(".inicio-extra")).length === 2, "«Con teoría» muestra Teoría y El Código");
+  await pag.click('button:has-text("Salir de esta vista")'); await pag.waitForSelector(".puerta-admin");
+  ok(!(await pag.$(".banner-ver-como")), "«Salir de esta vista» vuelve a la Administración");
+  // como profesor
+  await pag.click('h2 ~ div .ver-como-rol-profesor'); await pag.waitForSelector(".nav-item");
+  const fr = (await (await pag.$(".franja-rol")).innerText()).replace(/\s+/g, " ");
+  ok(/PROFESOR/i.test(fr) && /Practicar/.test(fr) && /Mis alumnos/.test(fr) && !/Administración/.test(fr) && !/Ver el sitio/.test(fr), "como profesor: franja verde con Practicar y Mis alumnos, sin Administración: " + fr);
+  ok(/un profesor/.test(await txt()) && /nada se guarda/.test(await txt()), "el aviso dice que es una vista previa");
+  await pag.click('.franja-rol button:has-text("Mis alumnos")'); await pag.waitForSelector(".fila-alumno");
+  const antes = await BD();
+  await (await pag.$(".fila-alumno")).click(); await pag.waitForSelector(".interruptor");
+  await pag.click('.interruptor[aria-label="Modos"]');
+  ok(/Proponer al administrador/.test(await (await pag.$(".guardar-habilitacion")).innerText()), "la ficha se ve como la ve un profesor («Proponer al administrador»)");
+  await pag.click(".guardar-habilitacion"); await pag.waitForTimeout(400);
+  ok(/vista previa/i.test(await txt()) && (await BD()) === antes, "pero en la vista previa NO se guarda nada en la base");
+  await pag.click('button:has-text("Salir de esta vista")'); await pag.waitForSelector(".puerta-admin");
+  ok(!!(await pag.$('.franja-rol button:has-text("Administración")')), "al salir vuelve la franja del administrador");
+  ok(errores.length === 0, "sin errores en la consola (ver como): " + errores.join(" | ").slice(0, 200));
   await ctx.close();
 }
 // Un alumno con herramientas habilitadas: las ve, y no ve las demás

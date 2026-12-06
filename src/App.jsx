@@ -52,6 +52,7 @@ import { MisAlumnosTab } from "./features/habilitaciones/MisAlumnosTab.jsx";
 import { HabilitacionesTab } from "./features/habilitaciones/HabilitacionesTab.jsx";
 import { ProfesoresTab } from "./features/habilitaciones/ProfesoresTab.jsx";
 import { BannerVerComo } from "./features/habilitaciones/BannerVerComo.jsx";
+import { BotonesVerComo } from "./features/habilitaciones/BotonesVerComo.jsx";
 import { useExtras, catalogo } from "./shared/useHabilitaciones.js";
 import { vistaDe, tabSegura, salaDe, SALAS, SALAS_DE, TAB_DE_SALA, FRANJA, INICIO_ALUMNO, CONSULTA_ALUMNO } from "./shared/roles.js";
 
@@ -65,7 +66,7 @@ export default function BandoMapsApp(){
   // Vista según el rol (shared/roles.js): el alumno ve el inicio simple; profesor y administrador, la app completa.
   // «Ver como este alumno» (etapa 3): la vista de un profesor o administrador pasa a ser la de ese alumno, con lo que tiene habilitado.
   const [verComo,setVerComo]=useState(null);
-  const vista=verComo?"alumno":vistaDe(window.__ROL||(window.__ALUMNO?"alumno":"admin"));
+  const vista=verComo?(verComo.vista||"alumno"):vistaDe(window.__ROL||(window.__ALUMNO?"alumno":"admin"));
   const esAlumno=vista==="alumno";
   const misExtras=useExtras(), extras=verComo?verComo.extras:(esAlumno?misExtras:[]);
   const [preset,setPreset]=useState(null);
@@ -75,8 +76,11 @@ export default function BandoMapsApp(){
   const ultimaPractica=useRef("codigo");
   useEffect(()=>{ if(salaDe(tab)==="practicar"&&tab!=="inicio") ultimaPractica.current=tab; },[tab]);
   const irASala=(sala)=>setTab(sala==="practicar"?ultimaPractica.current:TAB_DE_SALA[sala]);
-  const verComoAlumno=(a)=>{ setVerComo(a); setPreset(null); setTab("inicio"); };
-  const salirDeVerComo=()=>{ setVerComo(null); setTab("alumnos"); };
+  const verComoAlumno=(a)=>{ setVerComo({...a,vista:"alumno",volverA:"alumnos"}); setPreset(null); setTab("inicio"); };
+  // Los botones grandes del administrador: ver todo como un alumno cualquiera (con el perfil que se elija) o como un profesor (vista previa: nada se guarda).
+  const verComoRol=(r)=>{ setVerComo(r==="alumno"?{vista:"alumno",nombre:"un alumno",perfil:"Básico",extras:[],generico:true,volverA:"admin"}:{vista:"profesor",nombre:"un profesor",perfil:"",previa:true,volverA:"admin"}); setPreset(null); setTab(r==="alumno"?"inicio":ultimaPractica.current); };
+  const salirDeVerComo=()=>{ setTab(verComo.volverA||"alumnos"); setVerComo(null); };
+  const botonesVerComo=(g)=><BotonesVerComo grande={g} alumno={()=>verComoRol("alumno")} profesor={()=>verComoRol("profesor")}/>;
   useEffect(()=>{ window.__tab=tab; },[tab]);   // medir-1: qué herramienta se está usando (src/Puerta.jsx)
   const[navOpen,setNavOpen]=useState(false);
   const[chordInput,setChordInput]=useState("Dm7");
@@ -167,8 +171,8 @@ export default function BandoMapsApp(){
         ::-webkit-scrollbar-thumb{background:#2c2c30;border-radius:3px}::-webkit-scrollbar-thumb:hover{background:#3d3d42}
       `}</style>
 
-      {verComo&&<BannerVerComo nombre={verComo.nombre} perfil={verComo.perfil} salir={salirDeVerComo}/>}
-      <Franja franja={FRANJA[vista]} salas={SALAS_DE[vista]} defs={SALAS} sala={salaDe(tab)} irASala={irASala}/>
+      {verComo&&<BannerVerComo verComo={verComo} salir={salirDeVerComo} cambiarPerfil={(ex,perfil)=>setVerComo(v=>({...v,extras:ex,perfil}))}/>}
+      <Franja franja={FRANJA[vista]} salas={SALAS_DE[vista]} defs={SALAS} sala={salaDe(tab)} irASala={irASala} acciones={vista==="admin"&&botonesVerComo(false)}/>
 
       {/* ── HEADER ── */}
       <div className="px-4 md:px-6 py-3 flex items-center gap-4 flex-shrink-0"
@@ -236,11 +240,11 @@ export default function BandoMapsApp(){
             {tab==="inicio"&&<InicioAlumno irA={setTab} principales={INICIO_ALUMNO} consulta={CONSULTA_ALUMNO} extras={catalogo().filter(c=>extras.includes(c.id))}/>}
 
             {/* ══ ADMINISTRACIÓN (sólo administrador) ══ */}
-            {tab==="admin"&&<AdministracionTab irA={setTab}/>}
+            {tab==="admin"&&<AdministracionTab irA={setTab} acciones={botonesVerComo(true)}/>}
             {tab==="avanzado"&&<AvanzadoTab irA={setTab}/>}
             {tab==="habilitaciones"&&<HabilitacionesTab/>}
             {tab==="profesores"&&<ProfesoresTab/>}
-            {tab==="alumnos"&&!window.__ALUMNO&&<MisAlumnosTab verComo={verComoAlumno} organizador={organizadorEl}/>}
+            {tab==="alumnos"&&!window.__ALUMNO&&<MisAlumnosTab verComo={verComoAlumno} organizador={organizadorEl} previa={!!(verComo&&verComo.previa)}/>}
 
             {/* ══ EL CÓDIGO ══ */}
             {tab==="codigo"&&<ElCodigoTab irA={setTab}/>}

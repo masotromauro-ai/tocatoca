@@ -8,7 +8,8 @@ Etapa 3 de `PROPUESTA-ALUMNO-ADMIN.md` (6-dic-2026). **Lo avanzado de un alumno 
 | `FichaAlumno.jsx` | la ficha de uno: perfil (Básico · Con teoría · Completo) e interruptores por herramienta; «Guardar» (administrador) o «Proponer al administrador» (profesor); «Ver como este alumno» |
 | `HabilitacionesTab.jsx` | Administración → Habilitaciones: pedidos pendientes (aprobar, rechazar con nota, aprobar todos) y lo vigente por profesor con su historial |
 | `ProfesoresTab.jsx` | Administración → Profesores: elegir el profesor de cada alumno |
-| `BannerVerComo.jsx` | la franja «Estás viendo la app como …» (sólo vista previa, no cambia nada) |
+| `BotonesVerComo.jsx` | los dos botones del administrador «Ver el sitio como alumno / como profesor» (grandes en Administración, chicos en su franja) |
+| `BannerVerComo.jsx` | la franja «Estás viendo la app como …» (sólo vista previa, no cambia nada; con un alumno cualquiera deja elegir el perfil) |
 | `habUi.jsx` | piezas visuales comunes |
 
 **Dónde vive la lógica:** `public/cuenta/habilitaciones.js` (pura: catálogo, perfiles, diferencia, quién puede qué, forma de cada documento) y `habilitaciones-datos.js` (el acceso a la base, sin importar el SDK). `Puerta.jsx` los carga y deja `window.__HAB` (`{ api, H }`) y, para un alumno, `window.__EXTRAS` (sus herramientas vigentes; evento `bm-hab`). Las pantallas sólo los leen (`shared/useHabilitaciones.js`). **Una herramienta es el id de su pestaña**, así `extras` dice directamente qué pestañas se abren (`roles.puedeVerTab`).
