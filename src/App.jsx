@@ -48,6 +48,11 @@ import { InicioAlumno } from "./features/alumno/InicioAlumno.jsx";
 import { Franja } from "./features/administracion/Franja.jsx";
 import { AdministracionTab } from "./features/administracion/AdministracionTab.jsx";
 import { AvanzadoTab } from "./features/administracion/AvanzadoTab.jsx";
+import { MisAlumnosTab } from "./features/habilitaciones/MisAlumnosTab.jsx";
+import { HabilitacionesTab } from "./features/habilitaciones/HabilitacionesTab.jsx";
+import { ProfesoresTab } from "./features/habilitaciones/ProfesoresTab.jsx";
+import { BannerVerComo } from "./features/habilitaciones/BannerVerComo.jsx";
+import { useExtras, catalogo } from "./shared/useHabilitaciones.js";
 import { vistaDe, tabSegura, salaDe, SALAS, SALAS_DE, TAB_DE_SALA, FRANJA, INICIO_ALUMNO, CONSULTA_ALUMNO } from "./shared/roles.js";
 
 export default function BandoMapsApp(){
@@ -58,15 +63,20 @@ export default function BandoMapsApp(){
   useEffect(()=>{ if(aviso&&!avisoManual){ try{ localStorage.setItem("bandomaps_aviso_vistas",String(avisoN.current)); }catch(e){} } },[]);
 
   // Vista según el rol (shared/roles.js): el alumno ve el inicio simple; profesor y administrador, la app completa.
-  const vista=vistaDe(window.__ROL||(window.__ALUMNO?"alumno":"admin"));
+  // «Ver como este alumno» (etapa 3): la vista de un profesor o administrador pasa a ser la de ese alumno, con lo que tiene habilitado.
+  const [verComo,setVerComo]=useState(null);
+  const vista=verComo?"alumno":vistaDe(window.__ROL||(window.__ALUMNO?"alumno":"admin"));
   const esAlumno=vista==="alumno";
+  const misExtras=useExtras(), extras=verComo?verComo.extras:(esAlumno?misExtras:[]);
   const [preset,setPreset]=useState(null);
   const[tabPedida,setTab]=useState(esAlumno?"inicio":"codigo");
-  const tab=tabSegura(vista,tabPedida,{desdeTarea:!!preset});   // un alumno nunca llega a una pestaña que no le toca
+  const tab=tabSegura(vista,tabPedida,{desdeTarea:!!preset,extras});   // un alumno nunca llega a una pestaña que no le toca
   // Profesor y administrador: la franja de arriba ofrece sus salas (Practicar · Mis alumnos · Administración); «Practicar» vuelve a donde se estaba.
   const ultimaPractica=useRef("codigo");
   useEffect(()=>{ if(salaDe(tab)==="practicar"&&tab!=="inicio") ultimaPractica.current=tab; },[tab]);
   const irASala=(sala)=>setTab(sala==="practicar"?ultimaPractica.current:TAB_DE_SALA[sala]);
+  const verComoAlumno=(a)=>{ setVerComo(a); setPreset(null); setTab("inicio"); };
+  const salirDeVerComo=()=>{ setVerComo(null); setTab("alumnos"); };
   useEffect(()=>{ window.__tab=tab; },[tab]);   // medir-1: qué herramienta se está usando (src/Puerta.jsx)
   const[navOpen,setNavOpen]=useState(false);
   const[chordInput,setChordInput]=useState("Dm7");
@@ -125,6 +135,14 @@ export default function BandoMapsApp(){
   const TABS=[...ESTUDIO.map(t=>({...t,grupo:"estudio"})),...HERRAMIENTAS.map(t=>({...t,grupo:"herr"}))];
   const practicar=(e)=>{ registrar("tarea"); setPreset({...e,nonce:Date.now()}); setTab("entrenador"); };
 
+  const organizadorEl=<>
+    <OrganizadorTab onProbar={practicar}/>
+    <details style={{marginTop:22,background:"#101012",border:"1px solid #26262a",borderRadius:12,padding:"10px 14px"}}>
+      <summary style={{cursor:"pointer",fontFamily:UI_FONT,fontSize:12,fontWeight:600,color:"#cfcfd4"}}>📚 Manual completo (solo para vos)</summary>
+      <div style={{marginTop:14}}><ElCodigoTab completo/></div>
+    </details>
+  </>;
+
   return(
     <div className="min-h-screen text-gray-100 flex flex-col" style={{
       background:"linear-gradient(160deg,#09090a 0%,#0f0f10 55%,#111113 100%)",
@@ -149,6 +167,7 @@ export default function BandoMapsApp(){
         ::-webkit-scrollbar-thumb{background:#2c2c30;border-radius:3px}::-webkit-scrollbar-thumb:hover{background:#3d3d42}
       `}</style>
 
+      {verComo&&<BannerVerComo nombre={verComo.nombre} perfil={verComo.perfil} salir={salirDeVerComo}/>}
       <Franja franja={FRANJA[vista]} salas={SALAS_DE[vista]} defs={SALAS} sala={salaDe(tab)} irASala={irASala}/>
 
       {/* ── HEADER ── */}
@@ -168,7 +187,7 @@ export default function BandoMapsApp(){
         </div>
         <div className="ml-auto flex items-center gap-2" style={{fontFamily:UI_FONT,fontSize:12,color:"#9a9aa0",letterSpacing:"0.04em"}}>
           <span style={{opacity:.6}}>{TABS.find(t=>t.id===tab)?.icon}</span>
-          <span style={{fontWeight:600,color:"#d6d6da"}}>{TABS.find(t=>t.id===tab)?.label||(tab==="admin"?"Administración":tab==="avanzado"?"Avanzado":"")}</span>
+          <span style={{fontWeight:600,color:"#d6d6da"}}>{TABS.find(t=>t.id===tab)?.label||({admin:"Administración",avanzado:"Avanzado",alumnos:"Mis alumnos",habilitaciones:"Habilitaciones",profesores:"Profesores"}[tab]||"")}</span>
         </div>
       </div>
 
@@ -211,14 +230,17 @@ export default function BandoMapsApp(){
 
         {/* ── CONTENIDO PRINCIPAL ── */}
         <div className="flex-1 overflow-y-auto">
-          <div className={`${(tab==="bandoneon"||tab==="entrenador")?"max-w-[1700px]":tab==="codigo"?"max-w-3xl":(tab==="organizador"||tab==="tareas")?"max-w-4xl":"max-w-2xl"} mx-auto ${(tab==="bandoneon"||tab==="entrenador")?"px-2 py-4 md:px-5 md:py-6":"px-3 py-4 md:px-8 md:py-8"}`}>
+          <div className={`${(tab==="bandoneon"||tab==="entrenador")?"max-w-[1700px]":tab==="codigo"?"max-w-3xl":(tab==="organizador"||tab==="tareas"||tab==="alumnos"||tab==="habilitaciones"||tab==="profesores")?"max-w-4xl":"max-w-2xl"} mx-auto ${(tab==="bandoneon"||tab==="entrenador")?"px-2 py-4 md:px-5 md:py-6":"px-3 py-4 md:px-8 md:py-8"}`}>
 
             {/* ══ INICIO DEL ALUMNO (lanzamiento básico) ══ */}
-            {tab==="inicio"&&<InicioAlumno irA={setTab} principales={INICIO_ALUMNO} consulta={CONSULTA_ALUMNO}/>}
+            {tab==="inicio"&&<InicioAlumno irA={setTab} principales={INICIO_ALUMNO} consulta={CONSULTA_ALUMNO} extras={catalogo().filter(c=>extras.includes(c.id))}/>}
 
             {/* ══ ADMINISTRACIÓN (sólo administrador) ══ */}
             {tab==="admin"&&<AdministracionTab irA={setTab}/>}
             {tab==="avanzado"&&<AvanzadoTab irA={setTab}/>}
+            {tab==="habilitaciones"&&<HabilitacionesTab/>}
+            {tab==="profesores"&&<ProfesoresTab/>}
+            {tab==="alumnos"&&!window.__ALUMNO&&<MisAlumnosTab verComo={verComoAlumno} organizador={organizadorEl}/>}
 
             {/* ══ EL CÓDIGO ══ */}
             {tab==="codigo"&&<ElCodigoTab irA={setTab}/>}
@@ -264,13 +286,7 @@ export default function BandoMapsApp(){
 
             {/* ══ ENTRENADOR ══ */}
             {tab==="entrenador"&&<EntrenadorTab preset={preset}/>}
-            {tab==="organizador"&&!window.__ALUMNO&&<>
-              <OrganizadorTab onProbar={practicar}/>
-              <details style={{marginTop:22,background:"#101012",border:"1px solid #26262a",borderRadius:12,padding:"10px 14px"}}>
-                <summary style={{cursor:"pointer",fontFamily:UI_FONT,fontSize:12,fontWeight:600,color:"#cfcfd4"}}>📚 Manual completo (solo para vos)</summary>
-                <div style={{marginTop:14}}><ElCodigoTab completo/></div>
-              </details>
-            </>}
+            {tab==="organizador"&&!window.__ALUMNO&&organizadorEl}
             {tab==="tareas"&&<MisTareasTab onPracticar={practicar}/>}
 
             {/* ══ QUINTAS ══ */}

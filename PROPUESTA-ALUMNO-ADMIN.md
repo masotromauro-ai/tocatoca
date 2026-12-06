@@ -1,6 +1,6 @@
 # Alumno, profesor y administrador: qué ve y qué puede cada uno
 
-> 5-dic-2026, reformulado el 6-dic-2026 · **Etapas 1 y 2 HECHAS** (la vista del alumno, `roles-1`; las vistas de profesor y administrador, `roles-2`); el resto es **propuesta** a la espera de las respuestas de Mariano (`harmonia:C7`–`C24`).
+> 5-dic-2026, reformulado el 6-dic-2026 · **Etapas 1, 2 y 3 HECHAS** (la vista del alumno, `roles-1`; las vistas de profesor y administrador, `roles-2`; las habilitaciones y su aprobación, `roles-3`, **con reglas nuevas: hay que publicar `firestore.rules`**); el resto es **propuesta** a la espera de las respuestas de Mariano (`harmonia:C7`–`C24`).
 > Boceto para mirar: `public/propuesta-interfaz.html` (se abre desde el sitio; es sólo dibujo).
 
 ## 1 · La idea
@@ -32,7 +32,7 @@ Sale de lo que dijo Mariano: quiere un **lanzamiento básico** y después ir sum
 | Estadísticas | no | las de sus alumnos | todas |
 | Editar contenido (canciones, ejercicios, digitaciones) y lo técnico | no | no | **sí** |
 
-(«SUS alumnos» = los de las clases donde es docente, `clases/{id}.docente` y `alumnos[]`; la etapa 3 suma un campo `profesor` por alumno para asignarlo directamente.)
+(«SUS alumnos» = los que tienen su uid en `usuarios/{uid}.docente` —el campo que ya existía desde las reglas v2 y que el administrador asigna en Administración → Profesores—, no los de las clases.)
 
 ## 3 · Cómo se ordena (patrón de plataformas de clases)
 
@@ -49,10 +49,10 @@ Las plataformas de clases (Google Classroom, Moodle, y las apps de música con a
 1. El **profesor** abre la ficha de uno de SUS alumnos y marca lo que quiere habilitar (perfil e interruptores). Al guardar, queda **«pendiente de aprobación»**: el alumno **sigue viendo lo de antes**.
 2. El **administrador** ve en Administración → «Habilitaciones» la lista de **pedidos pendientes** (quién los pide, para qué alumno, qué cambia respecto de lo vigente) y, aparte, **todo lo vigente por profesor** con su historial. **Aprueba** (pasa a valer, el alumno ve lo nuevo) o **rechaza** (con una nota corta que ve el profesor). Puede aprobar uno por uno o varios juntos.
 3. Si es el **administrador** quien habilita, vale al instante (no se aprueba a sí mismo).
-4. Cada pedido, aprobación y rechazo **deja registro** (quién, cuándo, qué cambió); sin registro no hay cambio. Un aviso en el buzón (`avisos/`) le dice al profesor cuándo se resolvió.
+4. Cada pedido, aprobación y rechazo **deja registro** (quién, cuándo, qué cambió); sin registro no hay cambio. El profesor ve el estado en la ficha de su alumno («pendiente», o «rechazado» con la nota). El aviso en el buzón (`avisos/`) lo escribe sólo el agente: lo hará la ronda (la app no puede escribir ahí).
 5. Sacar una herramienta (volver atrás) **también** se propone y se aprueba, salvo que el administrador lo haga directo.
 
-**En los datos** (etapa 3): `habilitaciones/{uid}` = `{ perfil, extras: […], profesor, aprobadoPor, aprobadoEn }` (lo vigente: lo único que lee la app del alumno) y `pedido: { perfil, extras, por, en, estado: «pendiente» | «rechazado», nota }` (lo propuesto). Reglas: el alumno lee lo suyo; el profesor escribe **sólo `pedido`** y sólo de alumnos de sus clases, **nunca** lo vigente; el administrador escribe todo y es el único que puede pasar un pedido a vigente. Eso se prueba con sus casos en `pruebas/reglas.mjs` (profesor que intenta escribir lo vigente: no; alumno que intenta escribirse: no).
+**En los datos** (etapa 3): `habilitaciones/{uid}` = `{ perfil, extras: […], profesor, aprobadoPor, aprobadoEn }` (lo vigente: lo único que lee la app del alumno) y `pedido: { perfil, extras, por, en, estado: «pendiente» | «rechazado», nota }` (lo propuesto). Reglas: el alumno lee lo suyo; el profesor escribe **sólo `pedido`** y sólo de sus alumnos (`usuarios/{uid}.docente`), **nunca** lo vigente; el administrador escribe todo y es el único que puede pasar un pedido a vigente. Eso se prueba con sus casos en `pruebas/reglas.mjs` (profesor que intenta escribir lo vigente: no; alumno que intenta escribirse: no).
 
 ## 5 · Etapas
 
@@ -60,7 +60,7 @@ Las plataformas de clases (Google Classroom, Moodle, y las apps de música con a
 |---|---|---|---|
 | **1** | Vista del alumno: dos tarjetas + enlaces chicos; sin menú ni pestañas de más; `‹ Inicio`; el Entrenador sólo desde una tarea. Profesor y administrador, igual que antes. | no | **HECHA** (`shared/roles.js`, `features/alumno/`, `pruebas/alumno.mjs`) |
 | **2** | Vistas diferenciadas de profesor y administrador: **franja de rol** (verde / dorada) con sus salas (*Practicar*, *Mis alumnos*, *Administración*), **Administración** (puertas: Cuentas, Alumnos y clases, Avanzado; en gris lo que viene) y **Avanzado** (índice de lo técnico que existe). | no | **HECHA** (`features/administracion/`, `shared/roles.js`, banco `alumno.mjs` 59 casos) |
-| **3** | `habilitaciones/{uid}` (lo vigente + el pedido del profesor) y `profesor` por alumno; «Mis alumnos» con ficha e interruptores, «Ver como este alumno»; asignar profesor; **pedidos del profesor y su aprobación por el administrador** (§ 4). | **sí: regla nueva** (hay que publicar `firestore.rules`, con sus casos en `reglas.mjs`) | pendiente |
+| **3** | `habilitaciones/{uid}` (lo vigente + el pedido del profesor) y el profesor de cada alumno; «Mis alumnos» con ficha e interruptores, «Ver como este alumno»; asignar profesor; **pedidos del profesor y su aprobación por el administrador** (§ 4). | **sí: regla nueva** (hay que publicar `firestore.rules`, con sus casos en `reglas.mjs`) | **HECHA** (`public/cuenta/habilitaciones*.js`, `features/habilitaciones/`, reglas v4, bancos `habilitaciones.mjs` y `alumno.mjs`) |
 | **4** | Estadísticas (el tablero del administrador y el de cada profesor; ya se guarda `progreso/{uid}/dias`). | no | pendiente |
 | **5** | Edición de contenido por el administrador: canciones publicadas, series, **digitaciones (qué dedo en cada botón)**; que cada alumno pueda subir sus canciones (C9). | sí | pendiente |
 | **6** | Tareas que abren un ejercicio puntual desde «Mis tareas». | no | pendiente |
@@ -91,3 +91,13 @@ Alumno: Práctica guiada y Canciones (C7); todas las canciones publicadas, y que
 - **Avanzado no mudó nada** (no había qué mudar): el «Mapa de alturas», «Valores por defecto» y el «Sonido» de Bandoneón ya los había sacado Mariano. Avanzado es un índice a lo técnico que existe (Ejecución, editor del bandoneón, retraso de Canciones, series, Manual completo). Si Mariano decide devolver aquellas opciones, su lugar es ése (`C4`).
 - La prueba de humo cambia sus 14 fotos **sólo por la franja** (comprobado: sacada la franja, son idénticas a las de antes); la app de la práctica no cambió.
 - Sigue siendo lo que SE VE, no seguridad.
+
+## 9 · Lo hecho en la etapa 3
+
+- **Datos** (`firestore.rules` v4, **hay que publicarla**): `habilitaciones/{uid}` (lo vigente: `perfil`, `extras`, `aprobadoPor`, `aprobadoEn`; y el `pedido` del profesor) y `habilitaciones/{uid}/registro/{id}` (quién, cuándo y qué cambió; se crea y no se toca más). El **profesor de cada alumno** es el campo `docente` de su ficha, que ya existía (v2). 35 casos nuevos en `pruebas/reglas.mjs` (116 en total): el profesor no escribe lo vigente, no pide a nombre de otro ni para un alumno ajeno; el alumno no se habilita nada; el registro no se edita ni se borra; nadie inventa una herramienta.
+- **Herramientas habilitables** (`CATALOGO`): Teoría, El Código, Bandoneón, Entrenador, Acorde, Progresión, Biblioteca y Modos. Cada una es el **id de su pestaña**. Perfiles de atajo: Básico, Con teoría (Teoría + El Código) y Completo. Lo no habilitado no aparece (C19). Lo del administrador (Administración, Avanzado, Ejecución) **no se puede habilitar**: lo comprueba el banco.
+- **Lógica** en `public/cuenta/habilitaciones.js` (pura) y `habilitaciones-datos.js` (la base, sin importar el SDK): qué cambia (`diferencia`), quién puede actuar (`comoActua`: «directo» o «propone»), la forma de cada documento. `Puerta.jsx` deja `window.__HAB` y, para un alumno, `window.__EXTRAS` (su documento se escucha: si el administrador aprueba, aparece solo).
+- **Pantallas**: *Mis alumnos* (quién tiene qué; la ficha con perfil e interruptores; «Guardar» para el administrador, «Proponer al administrador» para el profesor; las clases y tareas del Organizador al lado), *Administración → Habilitaciones* (pedidos pendientes con aprobar / rechazar con nota / aprobar todos, el aviso «N por aprobar» en la puerta, lo vigente por profesor y el historial de cada alumno), *Administración → Profesores* (a quién acompaña cada profesor) y **«👁 Ver como este alumno»** (una franja avisa y la app se ve como la ve ese alumno, con lo vigente o con lo marcado; no cambia nada).
+- **El alumno** ve, bajo «Más herramientas», lo que se le habilitó; lo que su profesor pidió y no se aprobó todavía **no** se ve.
+- **Lo que no está todavía:** habilitar el Entrenador **modo por modo** (C14: hoy es la herramienta entera); el aviso al buzón `avisos/` cuando se resuelve un pedido (lo escribe sólo el agente: queda para la ronda); y un alumno sin profesor sólo puede ser habilitado por el administrador.
+- **Antes de usarlo en vivo:** publicar `firestore.rules` (si no, las pantallas dicen «La base no lo permitió… falta publicar las reglas nuevas»). Uso nuevo de Firestore para 10 personas: unas decenas de lecturas por sesión (un documento por alumno que escucha cada alumno; el administrador lista la colección una vez por pantalla): lejos del cupo gratuito.

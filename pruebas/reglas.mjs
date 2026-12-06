@@ -8,7 +8,7 @@
 //     --project tocatoca-prueba "node <ruta a este archivo>"
 // El marcador del UID del agente se cambia por «agente». «adm1» es un admin con ficha.
 import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, updateDoc, collection, getDocs, addDoc, deleteDoc } from "firebase/firestore";
+import { doc, getDoc, setDoc, updateDoc, collection, getDocs, addDoc, deleteDoc, deleteField } from "firebase/firestore";
 import fs from "fs";
 const reglas = fs.readFileSync(process.env.REGLAS || new URL("../firestore.rules", import.meta.url), "utf8")
   .replace("UID-DEL-AGENTE", "agente");
@@ -118,4 +118,48 @@ await t("v3: un docente no aprueba", assertFails(updateDoc(doc(db("doc1"),"usuar
 await t("v3: el admin rechaza (rechazado: true)", assertSucceeds(updateDoc(doc(db("adm1"),"usuarios/s1"),{rechazado:true})));
 await t("v3: el admin aprueba con el rol que elige", assertSucceeds(updateDoc(doc(db("adm1"),"usuarios/pend1"),{activo:true,rol:"docente",pidio:""})));
 await t("v3: aprobada, entra como cualquiera: cambia su nombre", assertSucceeds(updateDoc(doc(db("pend1","pend@x.com"),"usuarios/pend1"),{nombre:"Ya adentro"})));
+// ── v4 (6-dic-2026): habilitaciones. El alumno «alu3» tiene de profesor a «doc1»; «alu1» no tiene profesor. ──
+const ped = (por, extras = ["teoria"], extra = {}) => ({ pedido: { perfil: "personalizado", extras, por, en: 1, estado: "pendiente", ...extra } });
+const vig = (extras = ["teoria"], extra = {}) => ({ perfil: "personalizado", extras, aprobadoPor: "adm1", aprobadoEn: 1, ...extra });
+const reg = (por, tipo, extra = {}) => ({ tipo, por, en: 1, perfil: "personalizado", extras: ["teoria"], de: [], ...extra });
+await env.withSecurityRulesDisabled(async c => { const d=c.firestore();
+  await setDoc(doc(d,"habilitaciones/alu3"),vig(["teoria","codigo"]));
+  await setDoc(doc(d,"habilitaciones/alu2"),vig(["bandoneon"])); });
+await t("v4: el alumno lee lo suyo", assertSucceeds(getDoc(doc(db("alu3"),"habilitaciones/alu3"))));
+await t("v4: el alumno no lee lo de otro", assertFails(getDoc(doc(db("alu3"),"habilitaciones/alu2"))));
+await t("v4: el alumno no se habilita nada (ni con su propio uid)", assertFails(setDoc(doc(db("alu3"),"habilitaciones/alu3"),vig(["entrenador"],{aprobadoPor:"alu3"}))));
+await t("v4: el alumno no se escribe un pedido", assertFails(updateDoc(doc(db("alu3"),"habilitaciones/alu3"),ped("alu3"))));
+await t("v4: el profesor de ese alumno lee lo suyo", assertSucceeds(getDoc(doc(db("doc1"),"habilitaciones/alu3"))));
+await t("v4: otro profesor no lo lee", assertFails(getDoc(doc(db("doc2"),"habilitaciones/alu3"))));
+await t("v4: un profesor no lista todas", assertFails(getDocs(collection(db("doc1"),"habilitaciones"))));
+await t("v4: el admin lista todas", assertSucceeds(getDocs(collection(db("adm1"),"habilitaciones"))));
+await t("v4: el agente lee", assertSucceeds(getDoc(doc(db("agente"),"habilitaciones/alu3"))));
+await t("v4: el agente no escribe", assertFails(setDoc(doc(db("agente"),"habilitaciones/alu3"),vig())));
+await t("v4: el profesor PROPONE para su alumno (sólo `pedido`)", assertSucceeds(updateDoc(doc(db("doc1"),"habilitaciones/alu3"),ped("doc1",["teoria","codigo","entrenador"]))));
+await env.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),"usuarios/alu3b"),{nombre:"B",rol:"alumno",activo:true,docente:"doc1"}));
+await t("v4: el profesor crea el documento de su alumno con un pedido", assertSucceeds(setDoc(doc(db("doc1"),"habilitaciones/alu3b"),ped("doc1"))));
+await t("v4: el profesor NO toca lo vigente de su alumno", assertFails(updateDoc(doc(db("doc1"),"habilitaciones/alu3"),{extras:["entrenador"]})));
+await t("v4: el profesor no cuela un campo junto al pedido", assertFails(updateDoc(doc(db("doc1"),"habilitaciones/alu3"),{...ped("doc1"),aprobadoPor:"doc1"})));
+await t("v4: el profesor no pide a nombre de otro", assertFails(updateDoc(doc(db("doc1"),"habilitaciones/alu3"),ped("adm1"))));
+await t("v4: el profesor no puede dejar el pedido ya aprobado", assertFails(updateDoc(doc(db("doc1"),"habilitaciones/alu3"),ped("doc1",["teoria"],{estado:"aprobado"}))));
+await t("v4: el profesor no pide una herramienta que no existe", assertFails(updateDoc(doc(db("doc1"),"habilitaciones/alu3"),ped("doc1",["hackear"]))));
+await t("v4: el profesor no propone para un alumno que no es suyo", assertFails(updateDoc(doc(db("doc2"),"habilitaciones/alu3"),ped("doc2"))));
+await t("v4: el profesor retira su pedido (borra el campo)", assertSucceeds(updateDoc(doc(db("doc1"),"habilitaciones/alu3"),{pedido:deleteField()})));
+await t("v4: el admin deja lo vigente", assertSucceeds(setDoc(doc(db("adm1"),"habilitaciones/alu3"),vig(["teoria","codigo","entrenador"]))));
+await t("v4: el admin habilita a un alumno sin profesor", assertSucceeds(setDoc(doc(db("adm1"),"habilitaciones/alu1"),vig(["modos"]))));
+await t("v4: el admin no inventa una herramienta", assertFails(setDoc(doc(db("adm1"),"habilitaciones/alu1"),vig(["magia"]))));
+await t("v4: el admin no inventa un campo", assertFails(setDoc(doc(db("adm1"),"habilitaciones/alu1"),vig(["modos"],{otro:1}))));
+await t("v4: el admin rechaza con nota (el pedido queda con su estado)", assertSucceeds(setDoc(doc(db("adm1"),"habilitaciones/alu1"),{...vig(["modos"]),pedido:{perfil:"x",extras:["teoria"],por:"doc1",en:1,estado:"rechazado",nota:"todavía no"}})));
+await t("v4: un profesor sin ficha activa no escribe", assertFails(setDoc(doc(db("baja"),"habilitaciones/alu3"),ped("baja"))));
+// el registro
+await t("v4 registro: el profesor deja constancia de lo que propuso", assertSucceeds(setDoc(doc(db("doc1"),"habilitaciones/alu3/registro/r1"),reg("doc1","propuso"))));
+await t("v4 registro: el profesor no registra una aprobación", assertFails(setDoc(doc(db("doc1"),"habilitaciones/alu3/registro/r2"),reg("doc1","aprobo"))));
+await t("v4 registro: no se firma a nombre de otro", assertFails(setDoc(doc(db("doc1"),"habilitaciones/alu3/registro/r3"),reg("adm1","propuso"))));
+await t("v4 registro: el admin aprueba y queda anotado", assertSucceeds(setDoc(doc(db("adm1"),"habilitaciones/alu3/registro/r4"),reg("adm1","aprobo"))));
+await t("v4 registro: el alumno no lo lee", assertFails(getDoc(doc(db("alu3"),"habilitaciones/alu3/registro/r4"))));
+await t("v4 registro: su profesor lo lee", assertSucceeds(getDoc(doc(db("doc1"),"habilitaciones/alu3/registro/r4"))));
+await t("v4 registro: otro profesor no", assertFails(getDoc(doc(db("doc2"),"habilitaciones/alu3/registro/r4"))));
+await t("v4 registro: nadie lo edita", assertFails(updateDoc(doc(db("adm1"),"habilitaciones/alu3/registro/r4"),{nota:"x"})));
+await t("v4 registro: nadie lo borra", assertFails(deleteDoc(doc(db("adm1"),"habilitaciones/alu3/registro/r4"))));
+await t("v4: el admin asigna profesor a un alumno (docente en su ficha)", assertSucceeds(updateDoc(doc(db("adm1"),"usuarios/alu1"),{docente:"doc2"})));
 console.log(`${ok} pasadas, ${mal} fallidas`); await env.cleanup(); process.exit(mal?1:0);

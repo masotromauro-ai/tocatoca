@@ -12,7 +12,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
-import { vistaDe, puedeVerTab, tabSegura, salaDe, SALAS_DE, TAB_DE_SALA, FRANJA, SOLO_ADMIN, INICIO_ALUMNO, CONSULTA_ALUMNO, VISTAS } from "../src/shared/roles.js";
+import { vistaDe, puedeVerTab, tabSegura, salaDe, SALAS_DE, TAB_DE_SALA, FRANJA, SOLO_ADMIN, HABILITABLES, INICIO_ALUMNO, CONSULTA_ALUMNO, VISTAS } from "../src/shared/roles.js";
 
 let pasadas = 0, fallidas = 0;
 const ok = (c, t) => { if (c) pasadas++; else { fallidas++; console.log("✖ " + t); } };
@@ -23,18 +23,26 @@ ok(vistaDe(undefined) === "alumno" && vistaDe("loquesea") === "alumno" && vistaD
 ok(VISTAS.length === 3, "son tres vistas: alumno, profesor, admin");
 ok(INICIO_ALUMNO.join() === "guiada,cancion", "el corazón del alumno son Práctica guiada y Canciones (C7)");
 ok(CONSULTA_ALUMNO.join() === "tareas,colors,circle", "enlaces chicos: Mis tareas, Colores y Quintas (C11, C15)");
-const TODAS = ["inicio", "codigo", "teoria", "bandoneon", "ejecucion", "guiada", "cancion", "entrenador", "tareas", "organizador", "chord", "prog", "biblioteca", "circle", "colors", "modos"];
+const TODAS = ["inicio", "alumnos", "habilitaciones", "profesores", "codigo", "teoria", "bandoneon", "ejecucion", "guiada", "cancion", "entrenador", "tareas", "organizador", "chord", "prog", "biblioteca", "circle", "colors", "modos"];
 const PRACT = TODAS.filter((t) => !SOLO_ADMIN.includes(t));
 for (const v of ["profesor", "admin"]) ok(PRACT.every((t) => puedeVerTab(v, t)), `${v} abre todas las pestañas de práctica`);
-ok(SOLO_ADMIN.join() === "admin,avanzado", "lo exclusivo del administrador es Administración y Avanzado");
+ok(SOLO_ADMIN.join() === "admin,avanzado,habilitaciones,profesores", "lo exclusivo del administrador: Administración, Avanzado, Habilitaciones y Profesores");
 for (const t of SOLO_ADMIN) ok(puedeVerTab("admin", t) && !puedeVerTab("profesor", t) && !puedeVerTab("alumno", t), `${t}: sólo el administrador`);
 ok(tabSegura("profesor", "admin") === "inicio" && tabSegura("profesor", "avanzado") === "inicio", "un profesor que pide Administración cae en el inicio");
 ok(SALAS_DE.alumno.length === 0 && SALAS_DE.profesor.join() === "practicar,alumnos" && SALAS_DE.admin.join() === "practicar,alumnos,admin", "salas: alumno ninguna, profesor 2, administrador 3");
-ok(salaDe("organizador") === "alumnos" && salaDe("admin") === "admin" && salaDe("avanzado") === "admin" && salaDe("codigo") === "practicar" && salaDe("ejecucion") === "practicar", "salaDe ubica cada pestaña");
+ok(salaDe("organizador") === "alumnos" && salaDe("alumnos") === "alumnos" && salaDe("habilitaciones") === "admin" && salaDe("profesores") === "admin" && salaDe("admin") === "admin" && salaDe("avanzado") === "admin" && salaDe("codigo") === "practicar" && salaDe("ejecucion") === "practicar", "salaDe ubica cada pestaña");
 ok(Object.values(TAB_DE_SALA).every((t) => puedeVerTab("admin", t)) && !FRANJA.alumno && FRANJA.profesor && FRANJA.admin, "franja: profesor y administrador, el alumno no");
 const verAl = TODAS.filter((t) => puedeVerTab("alumno", t));
 ok(verAl.sort().join() === ["circle", "colors", "guiada", "cancion", "inicio", "tareas"].sort().join(), "el alumno abre sólo inicio, guiada, canciones, tareas, colores y quintas: " + verAl.join());
-for (const t of ["codigo", "teoria", "bandoneon", "ejecucion", "organizador", "chord", "prog", "biblioteca", "modos"]) ok(!puedeVerTab("alumno", t), `el alumno NO abre ${t}`);
+for (const t of ["codigo", "teoria", "bandoneon", "ejecucion", "organizador", "alumnos", "chord", "prog", "biblioteca", "modos"]) ok(!puedeVerTab("alumno", t), `el alumno NO abre ${t}`);
+import * as HAB from "../public/cuenta/habilitaciones.js";
+ok(HABILITABLES.join() === HAB.IDS.join(), "las pestañas habilitables de roles.js son las del catálogo de habilitaciones.js");
+ok(HAB.IDS.every((id) => !SOLO_ADMIN.includes(id) && id !== "ejecucion"), "nada de lo del administrador es habilitable");
+// etapa 3: lo que se le habilita (los ids de las pestañas) se abre; lo demás, no; y nunca lo del administrador
+ok(puedeVerTab("alumno", "teoria", { extras: ["teoria"] }) && !puedeVerTab("alumno", "codigo", { extras: ["teoria"] }), "un alumno abre sólo lo que se le habilitó");
+ok(puedeVerTab("alumno", "entrenador", { extras: ["entrenador"] }) && !puedeVerTab("alumno", "entrenador", { extras: ["teoria"] }), "el Entrenador se abre si está habilitado (o desde una tarea)");
+for (const t of SOLO_ADMIN.concat(["alumnos", "organizador", "ejecucion"])) ok(!puedeVerTab("alumno", t, { extras: [t, "teoria", "bandoneon"] }), `ni habilitándolo a mano el alumno abre ${t}`);
+ok(tabSegura("alumno", "modos", { extras: ["modos"] }) === "modos" && tabSegura("alumno", "modos", { extras: [] }) === "inicio", "tabSegura respeta las habilitaciones");
 ok(!puedeVerTab("alumno", "entrenador") && puedeVerTab("alumno", "entrenador", { desdeTarea: true }), "el Entrenador sólo se abre desde una tarea");
 ok(tabSegura("alumno", "bandoneon") === "inicio" && tabSegura("alumno", "guiada") === "guiada" && tabSegura("admin", "bandoneon") === "bandoneon", "tabSegura manda al inicio lo que no le toca");
 
@@ -47,15 +55,28 @@ async function cargarPlaywright() {
   const g = execFileSync("npm", ["root", "-g"], { encoding: "utf8" }).trim();
   return createRequire(path.join(g, "x.js"))("playwright").chromium;
 }
-const firebaseFalso = (rol) => `
+// La base de mentira es un mapa en memoria («ruta» → documento) con lo mínimo que usa la app y public/cuenta/habilitaciones-datos.js.
+// `semilla` es el estado inicial de cada escenario (qué personas hay, qué tiene habilitado cada una).
+const firebaseFalso = (rol, semilla) => `
 const usuario = { uid: "prueba", email: "prueba@ejemplo.invalid", emailVerified: true };
-const ficha = { activo: true, rol: "${rol}", nombre: "Prueba", mail: "prueba@ejemplo.invalid" };
+const BD = { "usuarios/prueba": { activo: true, rol: "${rol}", nombre: "Prueba", mail: "prueba@ejemplo.invalid" }, ...${JSON.stringify(semilla || {})} };
+let n = 0; window.__BD = BD;
 export const VERSION = "prueba"; export const firebaseConfig = {}; export const auth = {}; export const db = {};
 export const A = { onAuthStateChanged: (_a, cb) => { setTimeout(() => cb(usuario), 0); return () => {}; }, signOut: async () => {} };
-export const F = { doc: (...p) => ({ ruta: p.slice(1).join("/") }),
-  onSnapshot: (ref, ok) => { setTimeout(() => ok({ exists: () => ref.ruta.startsWith("usuarios/"), data: () => ficha }), 0); return () => {}; },
-  getDoc: async () => ({ exists: () => false, data: () => ({}) }), setDoc: async () => {}, increment: (n) => n, collection: () => ({}),
-  getDocs: async () => ({ docs: [], forEach() {} }), query: () => ({}), where: () => ({}) };
+const lee = (r) => ({ exists: () => r.ruta in BD, data: () => BD[r.ruta] });
+const hijos = (c) => { const pre = c.coleccion + "/"; return Object.keys(BD).filter((k) => k.startsWith(pre) && !k.slice(pre.length).includes("/")).map((k) => ({ id: k.slice(pre.length), data: () => BD[k] })); };
+export const F = {
+  doc: (d, ...p) => (d && d.coleccion ? { ruta: d.coleccion + "/auto" + (++n) } : { ruta: p.join("/") }),
+  collection: (_d, ...p) => ({ coleccion: p.join("/") }),
+  onSnapshot: (ref, ok) => { setTimeout(() => ok(lee(ref)), 0); return () => {}; },
+  getDoc: async (r) => lee(r), getDocs: async (c) => ({ docs: hijos(c), forEach(f) { hijos(c).forEach(f); } }),
+  setDoc: async (r, v) => { BD[r.ruta] = v; }, updateDoc: async (r, v) => { BD[r.ruta] = { ...(BD[r.ruta] || {}), ...v }; },
+  deleteField: () => "__borrar__", increment: (x) => x, query: () => ({}), where: () => ({}),
+  writeBatch: () => { const ops = []; return {
+    set: (r, v) => ops.push(() => { BD[r.ruta] = v; }),
+    update: (r, v) => ops.push(() => { const x = { ...(BD[r.ruta] || {}) }; for (const [k, val] of Object.entries(v)) { if (val === "__borrar__") delete x[k]; else x[k] = val; } BD[r.ruta] = x; }),
+    commit: async () => ops.forEach((f) => f()) }; },
+};
 export async function cargarFirebase() { return true; }`;
 const TIPOS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2" };
 const servir = (dir) => new Promise((res) => { const s = http.createServer((q, r) => {
@@ -73,12 +94,12 @@ const origen = `http://127.0.0.1:${server.address().port}`;
 const chromium = await cargarPlaywright();
 const nav = await chromium.launch();
 
-async function entrar(rol) {
+async function entrar(rol, semilla) {
   const ctx = await nav.newContext({ viewport: { width: 390, height: 800 } });
   await ctx.route("**/*", (ruta) => {
     const u = new URL(ruta.request().url());
     if (u.origin !== origen) return ruta.abort();
-    if (u.pathname === "/cuenta/firebase.js") return ruta.fulfill({ contentType: "text/javascript", body: firebaseFalso(rol) });
+    if (u.pathname === "/cuenta/firebase.js") return ruta.fulfill({ contentType: "text/javascript", body: firebaseFalso(rol, semilla) });
     return ruta.continue();
   });
   const pag = await ctx.newPage(); const errores = [];
@@ -118,9 +139,14 @@ async function entrar(rol) {
   ok(errores.length === 0, "sin errores en la consola del alumno: " + errores.join(" | ").slice(0, 200));
   await ctx.close();
 }
+// Las personas de mentira de cada escenario (etapa 3): Ana es alumna con «Teoría» y «El Código»; Beto, sin profesor o de otro.
+const ANA = { rol: "alumno", activo: true, nombre: "Ana" }, VIG = { perfil: "teoria", extras: ["teoria", "codigo"], aprobadoPor: "x", aprobadoEn: 1 };
+const SEM_ADMIN = { "usuarios/p1": { rol: "docente", activo: true, nombre: "Mariano" }, "usuarios/a1": { ...ANA, docente: "p1" }, "usuarios/a2": { rol: "alumno", activo: true, nombre: "Beto" },
+  "habilitaciones/a1": { ...VIG, pedido: { perfil: "personalizado", extras: ["teoria", "codigo", "entrenador"], por: "p1", en: 2, estado: "pendiente" } } };
+const SEM_PROF = { "usuarios/a1": { ...ANA, docente: "prueba" }, "usuarios/a2": { rol: "alumno", activo: true, nombre: "Beto", docente: "otro" }, "habilitaciones/a1": VIG };
 // Profesor y administrador: la app completa, más su franja
 for (const rol of ["admin", "docente"]) {
-  const { ctx, pag, errores } = await entrar(rol);
+  const { ctx, pag, errores } = await entrar(rol, rol === "admin" ? SEM_ADMIN : SEM_PROF);
   await pag.waitForSelector(".nav-item", { timeout: 15000 }).catch(() => {});
   const n = (await pag.$$(".nav-item")).length;
   ok(n >= 14, `${rol} sigue viendo todas las pestañas (${n})`);
@@ -135,8 +161,9 @@ for (const rol of ["admin", "docente"]) {
     await sala("Administración");
     if (process.env.CAPTURA_ADMIN) await pag.screenshot({ path: process.env.CAPTURA_ADMIN });   // sólo para mirarla
     const t = (await pag.evaluate(() => document.body.innerText)).replace(/\s+/g, " ");
-    ok((await pag.$$(".puerta-admin")).length === 3, "Administración tiene tres puertas (Cuentas, Alumnos y clases, Avanzado)");
-    ok(/Cuentas/i.test(t) && /Avanzado/i.test(t) && /Próximamente/i.test(t) && /etapa 3/i.test(t), "Administración dice lo que todavía no está");
+    ok((await pag.$$(".puerta-admin")).length === 5, "Administración tiene cinco puertas (Cuentas, Habilitaciones, Profesores, Alumnos y clases, Avanzado)");
+    ok(/1 por aprobar/.test(t), "la puerta de Habilitaciones avisa que hay un pedido por aprobar: " + t.slice(0, 200));
+    ok(/Cuentas/i.test(t) && /Avanzado/i.test(t) && /Próximamente/i.test(t) && /etapa 4/i.test(t), "Administración dice lo que todavía no está (estadísticas, contenido)");
     ok((await pag.$$(".nav-item")).length === 0, "en Administración no está el menú de la práctica");
     const cuentas = await pag.$('a.puerta-admin[href="/usuarios.html"]'); ok(!!cuentas, "la puerta «Cuentas» lleva a usuarios.html");
     await (await pag.$('button.puerta-admin:has-text("Avanzado")')).click(); await pag.waitForTimeout(400);
@@ -148,10 +175,89 @@ for (const rol of ["admin", "docente"]) {
     await sala("Administración"); await sala("Practicar"); await pag.waitForTimeout(300);
     ok((await pag.$$(".nav-item")).length >= 14 && !(await pag.$$(".puerta-admin")).length, "«Practicar» de la franja vuelve a la práctica");
   } else {
-    await sala("Mis alumnos");
-    ok((await pag.evaluate(() => document.body.innerText)).length > 50, "«Mis alumnos» abre el Organizador");
+    await sala("Mis alumnos"); await pag.waitForSelector(".fila-alumno", { timeout: 5000 }).catch(() => {});
+    const filas = await pag.$$(".fila-alumno"); const tf = (await pag.evaluate(() => document.body.innerText)).replace(/\s+/g, " ");
+    ok(filas.length === 1 && /Ana/.test(tf) && !/Beto/.test(tf), "«Mis alumnos» del profesor lista sólo a SUS alumnos: " + tf.slice(0, 160));
+    await pag.click('button:has-text("Clases y tareas")'); await pag.waitForTimeout(400);
+    ok((await pag.evaluate(() => document.body.innerText)).length > 80, "«Clases y tareas» abre el Organizador de siempre");
+    await pag.click('button:has-text("Herramientas")'); await pag.waitForSelector(".fila-alumno");
+    await (await pag.$(".fila-alumno")).click(); await pag.waitForSelector(".interruptor");
+    ok((await pag.$$('.interruptor[aria-checked="true"]')).length === 2, "la ficha de Ana marca lo que tiene (Teoría y El Código)");
+    await pag.click('.interruptor[aria-label="Entrenador"]');
+    const boton = await pag.$(".guardar-habilitacion"); ok(/Proponer/.test(await boton.innerText()), "el profesor no «guarda»: PROPONE al administrador");
+    await boton.click(); await pag.waitForTimeout(500);
+    const bd = await pag.evaluate(() => window.__BD["habilitaciones/a1"]);
+    ok(bd.pedido && bd.pedido.estado === "pendiente" && bd.pedido.por === "prueba" && bd.extras.join() === "teoria,codigo", "queda un pedido pendiente y lo vigente NO cambia");
+    ok(/Pedido enviado/.test(await pag.evaluate(() => document.body.innerText)), "la ficha le dice que quedó pendiente de aprobación");
+    ok(Object.keys(await pag.evaluate(() => window.__BD)).filter((k) => k.startsWith("habilitaciones/a1/registro/")).length === 1, "el pedido deja su línea en el registro");
   }
   ok(errores.length === 0, `sin errores en la consola de ${rol}: ` + errores.join(" | ").slice(0, 200));
+  await ctx.close();
+}
+// ── Etapa 3: el administrador aprueba, asigna, habilita y mira como el alumno; el alumno ve sólo lo vigente ──
+{
+  const { ctx, pag, errores } = await entrar("admin", SEM_ADMIN);
+  await pag.waitForSelector(".franja-rol", { timeout: 15000 });
+  const txt = async () => (await pag.evaluate(() => document.body.innerText)).replace(/\s+/g, " ");
+  const BD = () => pag.evaluate(() => window.__BD);
+  await pag.click('.franja-rol button:has-text("Administración")'); await pag.waitForSelector(".puerta-admin");
+  await pag.click('button.puerta-admin:has(span:text-is("Habilitaciones"))'); await pag.waitForSelector(".pedido", { timeout: 5000 }).catch(() => {});
+  let t = await txt();
+  ok((await pag.$$(".pedido")).length === 1 && /Ana/.test(t) && /lo pide Mariano/.test(t) && /Suma Entrenador/.test(t), "el administrador ve el pedido: quién lo pide, para quién y qué suma: " + t.slice(0, 220));
+  ok(/Sin profesor asignado/.test(t) && /Beto/.test(t), "y lo vigente por profesor (Beto, sin profesor)");
+  await pag.click('.pedido button:has-text("Rechazar")'); await pag.fill('input[aria-label="Nota para el profesor"]', "Todavía no");
+  await pag.click('button:has-text("Confirmar rechazo")'); await pag.waitForTimeout(500);
+  let d = (await BD())["habilitaciones/a1"];
+  ok(d.pedido.estado === "rechazado" && d.pedido.nota === "Todavía no" && d.extras.join() === "teoria,codigo", "rechazar deja la nota y NO cambia lo vigente");
+  ok((await pag.$$(".pedido")).length === 0, "el pedido rechazado sale de la lista de pendientes");
+  // el profesor vuelve a pedir (como lo haría su pantalla) y el administrador aprueba
+  await pag.evaluate(() => { window.__BD["habilitaciones/a1"] = { ...window.__BD["habilitaciones/a1"], pedido: { perfil: "personalizado", extras: ["teoria", "codigo", "entrenador"], por: "p1", en: 3, estado: "pendiente" } }; });
+  await pag.click('.franja-rol button:has-text("Administración")'); await pag.waitForSelector(".puerta-admin");
+  await pag.click('button.puerta-admin:has(span:text-is("Habilitaciones"))'); await pag.waitForSelector(".pedido");
+  await pag.click('.pedido button:has-text("Aprobar")'); await pag.waitForTimeout(500);
+  d = (await BD())["habilitaciones/a1"];
+  ok(d.extras.join() === "teoria,codigo,entrenador" && !d.pedido && d.aprobadoPor === "prueba", "aprobar lo pasa a vigente, saca el pedido y deja quién aprobó");
+  ok(Object.keys(await BD()).filter((k) => k.startsWith("habilitaciones/a1/registro/")).length === 2, "y deja su línea en el registro (la del rechazo y la de la aprobación)");
+  await pag.click('button:has-text("Historial")'); await pag.waitForSelector(".historial");
+  ok(/Aprobó/.test(await txt()), "el historial muestra la aprobación");
+  // asignar profesor
+  await pag.click('.franja-rol button:has-text("Administración")'); await pag.waitForSelector(".puerta-admin");
+  await pag.click('button.puerta-admin:has(span:text-is("Profesores"))'); await pag.waitForSelector(".fila-profesor");
+  await pag.selectOption('select[aria-label="Profesor de Beto"]', "p1"); await pag.waitForTimeout(500);
+  ok((await BD())["usuarios/a2"].docente === "p1" && (await BD())["usuarios/a2"].nombre === "Beto", "el administrador le asigna profesor a Beto (sin pisar su ficha)");
+  // habilitar directo desde «Mis alumnos» y ver como el alumno
+  await pag.click('.franja-rol button:has-text("Mis alumnos")'); await pag.waitForSelector(".fila-alumno");
+  await pag.click('.fila-alumno:has-text("Beto")'); await pag.waitForSelector(".interruptor");
+  await pag.click('.perfil-boton:has-text("Con teoría")'); await pag.click('.interruptor[aria-label="Modos"]');
+  ok(/Suma Teoría, El Código, Modos/.test(await txt()), "la ficha resume lo que se va a sumar");
+  ok(/Guardar/.test(await (await pag.$(".guardar-habilitacion")).innerText()), "el administrador «Guarda»: no pide permiso");
+  await pag.click(".guardar-habilitacion"); await pag.waitForTimeout(500);
+  d = (await BD())["habilitaciones/a2"];
+  ok(d && d.extras.join() === "teoria,codigo,modos" && d.aprobadoPor === "prueba" && !d.pedido, "habilitar directo deja lo vigente al instante");
+  await pag.click(".ver-como"); await pag.waitForSelector(".inicio-tarjeta");
+  t = await txt();
+  ok(!!(await pag.$(".banner-ver-como")) && /Beto/.test(t), "«Ver como este alumno» pone la franja de aviso con su nombre");
+  ok((await pag.$$(".inicio-tarjeta")).length === 2 && (await pag.$$(".inicio-extra")).length === 3 && /Teoría/.test(t) && /Modos/.test(t) && !/Entrenador/.test(t), "ve las dos tarjetas y SUS tres herramientas habilitadas: " + t.slice(0, 200));
+  ok(!(await pag.$(".franja-rol")) && (await pag.$$(".nav-item")).length === 0, "mirando como alumno no hay franja de rol ni menú");
+  await pag.click('.inicio-extra:has-text("Modos")'); await pag.waitForTimeout(500);
+  ok(!!(await pag.$('[aria-label="Volver al inicio"]')), "una herramienta habilitada abre y tiene su «‹ Inicio»");
+  await pag.click('button:has-text("Salir de esta vista")'); await pag.waitForSelector(".franja-rol");
+  ok(!(await pag.$(".banner-ver-como")) && /Mis alumnos/.test(await txt()), "«Salir de esta vista» vuelve a la sala de alumnos");
+  ok(errores.length === 0, "sin errores en la consola del administrador (etapa 3): " + errores.join(" | ").slice(0, 200));
+  await ctx.close();
+}
+// Un alumno con herramientas habilitadas: las ve, y no ve las demás
+{
+  const { ctx, pag, errores } = await entrar("alumno", { "habilitaciones/prueba": { perfil: "personalizado", extras: ["teoria", "modos"], aprobadoPor: "x", aprobadoEn: 1, pedido: { perfil: "completo", extras: ["teoria", "modos", "codigo", "entrenador"], por: "p1", en: 2, estado: "pendiente" } } });
+  await pag.waitForSelector(".inicio-extra", { timeout: 15000 }).catch(() => {});
+  const entendido = await pag.$('[role="dialog"] button:has-text("Entendido")'); if (entendido) { await entendido.click(); await pag.waitForTimeout(300); }
+  const t = (await pag.evaluate(() => document.body.innerText)).replace(/\s+/g, " ");
+  ok((await pag.$$(".inicio-extra")).length === 2 && /Más herramientas/i.test(t) && /Teoría/.test(t) && /Modos/.test(t), "el alumno ve sus dos herramientas habilitadas bajo «Más herramientas»: " + (await pag.$$(".inicio-extra")).length + " · " + t.slice(0, 220));
+  ok(!/Entrenador|El Código/.test(t.replace(/Práctica guiada/g, "")), "y NO ve lo que su profesor pidió pero el administrador no aprobó todavía");
+  ok((await pag.$$(".nav-item")).length === 0 && !(await pag.$(".franja-rol")), "sigue sin menú ni franja");
+  await pag.click('.inicio-extra:has-text("Teoría")'); await pag.waitForTimeout(500);
+  ok(!!(await pag.$('[aria-label="Volver al inicio"]')) && (await pag.$$(".inicio-tarjeta")).length === 0, "abre la herramienta habilitada");
+  ok(errores.length === 0, "sin errores en la consola del alumno con extras: " + errores.join(" | ").slice(0, 200));
   await ctx.close();
 }
 await nav.close(); server.close();

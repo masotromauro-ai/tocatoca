@@ -1,6 +1,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// firestore.rules — Reglas de la base de BandoMaps (proyecto tocatoca-621a5).
-// Versión v3 (20-nov-2026): sin invitación, la persona puede dejar una SOLICITUD
+// firestore.rules — Reglas de la base de BandoMaps (proyecto tocatoca-621a5). v4: habilitaciones.
+// Versión v4 (6-dic-2026): habilitaciones/{uid} (qué herramientas tiene cada alumno; el profesor PROPONE, el administrador
+// aprueba) y su registro. v3 (20-nov-2026): sin invitación, la persona puede dejar una SOLICITUD
 // (ficha inactiva, rol alumno, con lo que pidió en «pidio») que un admin aprueba.
 // v2 (8-nov-2026): el avance por día (progreso/{uid}/dias) y cada
 // docente ve sólo a SUS alumnos (usuarios/{uid}.docente). v1, 7-nov-2026. Sin el UID de Mauro: los administradores entran
@@ -154,6 +155,51 @@ service cloud.firestore {
         || (logueado() && resource.data.uid == request.auth.uid);
       allow update: if false;
       allow delete: if esAdmin();
+    }
+
+
+    // ── Habilitaciones (v4, 6-dic-2026; etapa 3 de PROPUESTA-ALUMNO-ADMIN.md) ───────────────
+    // Qué herramientas extra tiene cada alumno. Lo VIGENTE (perfil, extras, aprobadoPor, aprobadoEn) lo escribe sólo un administrador;
+    // el PROFESOR del alumno (usuarios/{uid}.docente) escribe sólo `pedido`, siempre «pendiente» y a su nombre: no vale hasta que
+    // un administrador lo apruebe. El alumno lee lo suyo (la app muestra sólo lo vigente). Los pedidos de todos los lista el admin.
+    function hExtrasOk(l) {
+      return l is list && l.size() <= 12
+        && l.hasOnly(["teoria", "codigo", "bandoneon", "entrenador", "chord", "prog", "biblioteca", "modos"]);
+    }
+    function hPedidoOk(p) {
+      return p is map && p.keys().hasOnly(["perfil", "extras", "por", "en", "estado"])
+        && p.perfil is string && p.perfil.size() <= 20
+        && hExtrasOk(p.extras)
+        && p.por == request.auth.uid && p.en is number && p.estado == "pendiente";
+    }
+    match /habilitaciones/{uid} {
+      allow get: if logueado() && (request.auth.uid == uid || esAdmin() || esSuDocente(uid) || esAgente());
+      allow list: if esAdmin() || esAgente();
+      // El administrador escribe todo (con la forma exacta); nunca un campo inventado.
+      allow create, update: if esAdmin()
+        && request.resource.data.keys().hasOnly(["perfil", "extras", "aprobadoPor", "aprobadoEn", "pedido"])
+        && hExtrasOk(request.resource.data.get("extras", []));
+      // El profesor del alumno: sólo `pedido`, nuevo (pendiente) o retirado (el campo se borra). Lo vigente no lo toca.
+      allow create: if esSuDocente(uid)
+        && request.resource.data.keys().hasOnly(["pedido"]) && hPedidoOk(request.resource.data.pedido);
+      allow update: if esSuDocente(uid) && soloCambia(["pedido"])
+        && (!("pedido" in request.resource.data) || hPedidoOk(request.resource.data.pedido));
+      allow delete: if esAdmin();
+
+      // El registro: quién, cuándo y qué cambió. Se crea y no se toca más.
+      match /registro/{id} {
+        allow read: if esAdmin() || esAgente() || esSuDocente(uid);
+        allow create: if (esAdmin() || esSuDocente(uid))
+          && request.resource.data.keys().hasOnly(["tipo", "por", "en", "perfil", "extras", "de", "nota"])
+          && request.resource.data.tipo in ["habilito", "propuso", "aprobo", "rechazo", "retiro"]
+          && request.resource.data.por == request.auth.uid
+          && request.resource.data.en is number
+          && hExtrasOk(request.resource.data.extras) && hExtrasOk(request.resource.data.de)
+          && (!("nota" in request.resource.data) || (request.resource.data.nota is string && request.resource.data.nota.size() <= 200))
+          // el profesor sólo puede dejar constancia de lo suyo; aprobar y rechazar es del administrador
+          && (esAdmin() || request.resource.data.tipo in ["propuso", "retiro"]);
+        allow update, delete: if false;
+      }
     }
 
     // ── Lo común del ecosistema ─────────────────────────────────────────────
