@@ -13,7 +13,7 @@ BandoMaps tiene **tres vistas**, según el rol de la ficha (`usuarios/{uid}.rol`
 | **Profesor** | Acompañar a SUS alumnos | La app completa, más **Mis alumnos** (quién tiene qué, su avance) y el Organizador de clases y tareas. **Habilita herramientas a sus alumnos.** |
 | **Administrador** | Gestionar el sitio | Todo lo del profesor, sobre **todos** los alumnos, más un **modo Administración** diferenciado: cuentas, asignar profesor a cada alumno, estadísticas, edición de contenido y lo técnico («Avanzado»). Puede ser también profesor, o no. |
 
-Lo avanzado de un alumno **no es un nivel fijo: es la cantidad de herramientas que se le habilitan**. Habilita su profesor o el administrador (Mauro, 6-dic-2026). **La edición la hace el administrador.**
+Lo avanzado de un alumno **no es un nivel fijo: es la cantidad de herramientas que se le habilitan**. Las propone su profesor o las habilita directamente el administrador, y **lo que propone un profesor sólo vale cuando el administrador lo aprueba** (Mauro, 6-dic-2026). El administrador ve todas las habilitaciones de todos los profesores. **La edición la hace el administrador.**
 
 Sale de lo que dijo Mariano: quiere un **lanzamiento básico** y después ir sumando (C21); las dos cosas del corazón son Práctica guiada y Canciones (C7); lo técnico va a una sección de administrador (C13, C16).
 
@@ -24,7 +24,9 @@ Sale de lo que dijo Mariano: quiere un **lanzamiento básico** y después ir sum
 | Practicar (escalas guiadas, canciones) | sí | sí | sí |
 | Ver sus tareas | sí | — | — |
 | Armar clases y tareas; ver el avance | no | **de SUS alumnos** | de todos |
-| Habilitar herramientas a un alumno | no | **a SUS alumnos** | a cualquiera |
+| Habilitar herramientas a un alumno | no | **propone** para SUS alumnos; **vale cuando el administrador aprueba** | **a cualquiera, directo** |
+| Ver todas las habilitaciones y quién las pidió | no | las suyas | **todas, con su historial** |
+| Aprobar o rechazar lo que propone un profesor | no | no | **sí** |
 | Asignar profesor a un alumno | no | no | **sí** |
 | Crear y dar de baja cuentas | no | sólo invita alumnos | **sí** |
 | Estadísticas | no | las de sus alumnos | todas |
@@ -42,24 +44,34 @@ Las plataformas de clases (Google Classroom, Moodle, y las apps de música con a
 4. **La edición y lo técnico, juntos y aparte** («Contenido» y «Avanzado» del administrador), no mezclados con la práctica.
 5. **Lo no habilitado no aparece** (sin candados; C19).
 
-## 4 · Etapas
+## 4 · Cómo se aprueba una habilitación
+
+1. El **profesor** abre la ficha de uno de SUS alumnos y marca lo que quiere habilitar (perfil e interruptores). Al guardar, queda **«pendiente de aprobación»**: el alumno **sigue viendo lo de antes**.
+2. El **administrador** ve en Administración → «Habilitaciones» la lista de **pedidos pendientes** (quién los pide, para qué alumno, qué cambia respecto de lo vigente) y, aparte, **todo lo vigente por profesor** con su historial. **Aprueba** (pasa a valer, el alumno ve lo nuevo) o **rechaza** (con una nota corta que ve el profesor). Puede aprobar uno por uno o varios juntos.
+3. Si es el **administrador** quien habilita, vale al instante (no se aprueba a sí mismo).
+4. Cada pedido, aprobación y rechazo **deja registro** (quién, cuándo, qué cambió); sin registro no hay cambio. Un aviso en el buzón (`avisos/`) le dice al profesor cuándo se resolvió.
+5. Sacar una herramienta (volver atrás) **también** se propone y se aprueba, salvo que el administrador lo haga directo.
+
+**En los datos** (etapa 3): `habilitaciones/{uid}` = `{ perfil, extras: […], profesor, aprobadoPor, aprobadoEn }` (lo vigente: lo único que lee la app del alumno) y `pedido: { perfil, extras, por, en, estado: «pendiente» | «rechazado», nota }` (lo propuesto). Reglas: el alumno lee lo suyo; el profesor escribe **sólo `pedido`** y sólo de alumnos de sus clases, **nunca** lo vigente; el administrador escribe todo y es el único que puede pasar un pedido a vigente. Eso se prueba con sus casos en `pruebas/reglas.mjs` (profesor que intenta escribir lo vigente: no; alumno que intenta escribirse: no).
+
+## 5 · Etapas
 
 | Etapa | Qué | Base | Estado |
 |---|---|---|---|
 | **1** | Vista del alumno: dos tarjetas + enlaces chicos; sin menú ni pestañas de más; `‹ Inicio`; el Entrenador sólo desde una tarea. Profesor y administrador, igual que antes. | no | **HECHA** (`shared/roles.js`, `features/alumno/`, `pruebas/alumno.mjs`) |
 | **2** | Vistas diferenciadas de profesor y administrador: navegación propia, franja de color, **Administración** (inicio con sus puertas) y **Avanzado** (adonde se mudan extensiones, mapa de alturas, sonido, valores por defecto, Ejecución y el retraso). | no | pendiente |
-| **3** | `habilitaciones/{uid}` (perfil + extras) y `profesor` por alumno; «Mis alumnos» con ficha e interruptores, «Ver como este alumno»; asignar profesor. | **sí: regla nueva** (hay que publicar `firestore.rules`, con sus casos en `reglas.mjs`) | pendiente |
+| **3** | `habilitaciones/{uid}` (lo vigente + el pedido del profesor) y `profesor` por alumno; «Mis alumnos» con ficha e interruptores, «Ver como este alumno»; asignar profesor; **pedidos del profesor y su aprobación por el administrador** (§ 4). | **sí: regla nueva** (hay que publicar `firestore.rules`, con sus casos en `reglas.mjs`) | pendiente |
 | **4** | Estadísticas (el tablero del administrador y el de cada profesor; ya se guarda `progreso/{uid}/dias`). | no | pendiente |
 | **5** | Edición de contenido por el administrador: canciones publicadas, series, **digitaciones (qué dedo en cada botón)**; que cada alumno pueda subir sus canciones (C9). | sí | pendiente |
 | **6** | Tareas que abren un ejercicio puntual desde «Mis tareas». | no | pendiente |
 
-## 5 · Lo que decidió Mariano (resumen del cuestionario)
+## 6 · Lo que decidió Mariano (resumen del cuestionario)
 
 Alumno: Práctica guiada y Canciones (C7); todas las canciones publicadas, y que cada alumno pueda subir las suyas (C9); tempo, volumen y retraso en un botón «Ajustar» (C10); sólo sus tareas (C11); Bandoneón simple, lo técnico y Ejecución a Avanzado (C13); Entrenador reservado, modo por modo (C14); Colores y Quintas visibles, el resto de las Herramientas reservadas (C15); lo técnico sólo del administrador (C16); perfiles + interruptores (C17); primero habilita el administrador, después el docente (C18); lo no habilitado no aparece (C19); inicio simple, sin barra (C21); administrador con solapas «Alumnos» y «Avanzado» y «Ver como» (C22). **Sin contestar:** C8 (una entrada «Escalas» o dos), C12 (Teoría y El Código), C20 (alumnos de hoy, reformulada).
 
 **Cambios de hoy a lo que se le había mostrado:** el profesor habilita ya desde el diseño (Mauro lo pidió así); el administrador queda con una vista bien diferenciada (franja dorada, Administración), y se suman las preguntas C23 (confirmar los tres roles) y C24 (cómo cargar las digitaciones).
 
-## 6 · Lo hecho en la etapa 1
+## 7 · Lo hecho en la etapa 1
 
 - `src/shared/roles.js` (lógica pura): `vistaDe(rol)`, `puedeVerTab(vista, tab, {desdeTarea})`, `tabSegura`. Las pestañas del alumno son `INICIO_ALUMNO` (`guiada`, `cancion`) y `CONSULTA_ALUMNO` (`tareas`, `colors`, `circle`).
 - `src/features/alumno/InicioAlumno.jsx`: las dos tarjetas y los enlaces.
