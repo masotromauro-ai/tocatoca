@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════
    cuenta/habilitaciones.js — qué herramientas tiene habilitadas cada alumno y cómo se aprueba.
-   Sello: habilitaciones-1 (6-dic-2026) · plan: PROPUESTA-ALUMNO-ADMIN.md § 4
+   Sello: habilitaciones-2 (7-dic-2026; el Entrenador modo por modo, etapa 7) · habilitaciones-1 (6-dic-2026) · plan: PROPUESTA-ALUMNO-ADMIN.md § 4
 
    Lógica PURA (sin pantalla ni Firebase): la prueba pruebas/habilitaciones.mjs con node a secas. El acceso a la base está
    en habilitaciones-datos.js. Las reglas (firestore.rules) son la garantía; esto evita ofrecer lo que la base va a rechazar.
@@ -11,7 +11,7 @@
    Quién decide: el administrador habilita directo; el profesor del alumno (`usuarios/{uid}.docente`) PROPONE y vale cuando
    el administrador aprueba; mientras tanto el alumno sigue viendo lo vigente.
    ═══════════════════════════════════════════════════════════ */
-export const VERSION = "habilitaciones-1";
+export const VERSION = "habilitaciones-2";
 
 /** Lo que se puede habilitar. `id` = id de la pestaña de la app. */
 export const CATALOGO = [
@@ -24,8 +24,28 @@ export const CATALOGO = [
   { id: "biblioteca", etiqueta: "Biblioteca", icono: "▤", texto: "Progresiones de tango y jazz." },
   { id: "modos", etiqueta: "Modos", icono: "≋", texto: "Los modos de cada escala." },
 ];
-export const IDS = CATALOGO.map((x) => x.id);
-export const etiquetaDe = (id) => (CATALOGO.find((x) => x.id === id) || {}).etiqueta || id;
+export const IDS = CATALOGO.map((x) => x.id);   // las pestañas (lo que decide un perfil)
+
+/** Etapa 7 (7-dic-2026, C14 de Mariano): el Entrenador también se habilita MODO POR MODO. Los ids son `entrenador:<modo>` y los modos son los seis del
+ *  menú del Entrenador (los de adentro —camino, arpegio, voz…— van con su grupo). «entrenador» a secas vale por todos. */
+export const MODOS_ENTRENADOR = [
+  { id: "forma", etiqueta: "Armar el teclado", texto: "Reconstruir de memoria la forma de cada teclado." },
+  { id: "lineas", etiqueta: "Ubicar líneas", texto: "Cómo se ordenan los botones en filas y diagonales." },
+  { id: "notas", etiqueta: "Poner las notas", texto: "Decir qué nota es cada botón, abriendo o cerrando." },
+  { id: "colores", etiqueta: "Pintar colores", texto: "Elegir de memoria el color de cada botón." },
+  { id: "escalas", etiqueta: "Escalas", texto: "El camino de cada escala y su práctica." },
+  { id: "acordes", etiqueta: "Acordes", texto: "Arpegios, voces, armar y armonizar acordes." },
+];
+export const idModo = (m) => "entrenador:" + m;
+export const MODOS = MODOS_ENTRENADOR.map((m) => m.id);
+/** Todo lo que puede figurar en `extras`: las pestañas y los modos del Entrenador (el orden es el del catálogo). */
+export const IDS_TODOS = IDS.flatMap((id) => (id === "entrenador" ? [id, ...MODOS.map(idModo)] : [id]));
+export const etiquetaDe = (id) => {
+  const c = CATALOGO.find((x) => x.id === id);
+  if (c) return c.etiqueta;
+  const m = MODOS_ENTRENADOR.find((x) => idModo(x.id) === id);
+  return m ? "Entrenador · " + m.etiqueta : id;
+};
 
 /** Atajos para marcar varios de una vez. Lo guardado es la lista de herramientas; el perfil es sólo su nombre. */
 export const PERFILES = {
@@ -35,7 +55,30 @@ export const PERFILES = {
 };
 
 /** La lista limpia: sólo ids conocidos, sin repetir, en el orden del catálogo. */
-export const limpiar = (lista) => IDS.filter((id) => Array.isArray(lista) && lista.includes(id));
+export function limpiar(lista) {
+  const l = Array.isArray(lista) ? lista : [];
+  const modos = MODOS.filter((m) => l.includes(idModo(m)));
+  const entero = l.includes("entrenador") || modos.length === MODOS.length;   // el Entrenador entero, o sus seis modos: es lo mismo
+  return IDS_TODOS.filter((id) => {
+    if (id === "entrenador") return entero;
+    if (id.startsWith("entrenador:")) return !entero && l.includes(id);
+    return l.includes(id);
+  });
+}
+/** Marca o desmarca `id` y devuelve la lista limpia. Con el Entrenador entero, sacar un modo deja los otros cinco. */
+export function alternar(marcadas, id) {
+  const m = limpiar(marcadas), esta = m.includes(id);
+  if (id.startsWith("entrenador:") && m.includes("entrenador")) return limpiar([...m.filter((x) => x !== "entrenador"), ...MODOS.map(idModo).filter((x) => x !== id)]);
+  return limpiar(esta ? m.filter((x) => x !== id) : [...m, id]);
+}
+/** ¿Está habilitada esta fila en esta lista? (los modos cuentan como habilitados si está el Entrenador entero) */
+export const estaOn = (marcadas, id) => marcadas.includes(id) || (id.startsWith("entrenador:") && marcadas.includes("entrenador"));
+/** Qué modos del Entrenador le tocan a quien tiene `extras`: null = todos; si no, la lista (vacía = el Entrenador no está habilitado). */
+export function modosHabilitados(extras) {
+  const l = limpiar(extras);
+  if (l.includes("entrenador")) return null;
+  return MODOS.filter((m) => l.includes(idModo(m)));
+}
 
 /** Nombre del perfil que coincide exacto con esa lista, o «personalizado». */
 export function perfilDe(extras) {

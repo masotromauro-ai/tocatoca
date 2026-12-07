@@ -1,4 +1,4 @@
-// roles-4 (7-dic-2026: Estadísticas, etapa 4; roles-3, 6-dic: las herramientas habilitadas, etapa 3; roles-2: las salas; roles-1: la vista del alumno) — las tres vistas de BandoMaps y qué pantallas le tocan a cada una. Lógica pura, sin React ni navegador
+// roles-5 (7-dic-2026: el Entrenador modo por modo, etapa 7; roles-4: Estadísticas, etapa 4; roles-3, 6-dic: las herramientas habilitadas, etapa 3; roles-2: las salas; roles-1: la vista del alumno) — las tres vistas de BandoMaps y qué pantallas le tocan a cada una. Lógica pura, sin React ni navegador
 // (banco: pruebas/alumno.mjs). El rol sale de la ficha (`usuarios/{uid}.rol`: admin | docente | alumno) y lo pone Puerta.jsx en window.__ROL.
 //
 //   alumno          practica: ve lo que se le habilita. Hoy (lanzamiento básico) = Práctica guiada y Canciones, más Mis tareas y
@@ -23,6 +23,23 @@ export const CONSULTA_ALUMNO = ["tareas", "colors", "circle"]; // enlaces chicos
 // Etapa 3: las pestañas que se pueden HABILITAR a un alumno (el mismo catálogo que public/cuenta/habilitaciones.js y las reglas; el banco los compara).
 // Aunque un documento dijera otra cosa, un alumno nunca abre algo que no esté acá.
 export const HABILITABLES = ["teoria", "codigo", "bandoneon", "entrenador", "chord", "prog", "biblioteca", "modos"];
+// Etapa 7: los seis modos del Entrenador que se pueden habilitar de a uno (ids `entrenador:<modo>` en `extras`; el banco los compara con habilitaciones.js).
+export const MODOS_ENTRENADOR = ["forma", "lineas", "notas", "colores", "escalas", "acordes"];
+/** El grupo (uno de los seis) al que pertenece un modo de adentro del Entrenador: camino→escalas, arpegio/voz/construir/armonizar→acordes. */
+export function grupoDeModo(modo) {
+  if (modo === "camino") return "escalas";
+  if (["arpegio", "voz", "construir", "armonizar"].includes(modo)) return "acordes";
+  return MODOS_ENTRENADOR.includes(modo) ? modo : "forma";
+}
+/** Qué modos del Entrenador abre esta vista: null = todos; si no, la lista de grupos. El alumno ve los que se le habilitaron
+ *  (todos con «entrenador») y, si viene de una tarea, además el de esa tarea (`tipoTarea`: «escala» o «acorde»). */
+export function modosDelEntrenador(vista, extras = [], tipoTarea = "") {
+  if (vista !== "alumno") return null;
+  if (extras.includes("entrenador")) return null;
+  const m = MODOS_ENTRENADOR.filter((x) => extras.includes("entrenador:" + x));
+  const t = tipoTarea === "escala" ? "escalas" : tipoTarea === "acorde" ? "acordes" : "";
+  return t && !m.includes(t) ? [...m, t] : m;
+}
 
 // Etapa 2: lo que es sólo del administrador (se abre desde la franja, no desde el menú de la práctica).
 export const SOLO_ADMIN = ["admin", "avanzado", "habilitaciones", "profesores", "estadisticas", "contenido"];   // etapa 3: la aprobación de habilitaciones y la asignación de profesores
@@ -55,7 +72,7 @@ export function puedeVerTab(vista, tab, { desdeTarea = false, extras = [] } = {}
   if (SOLO_ADMIN.includes(tab)) return vista === "admin";   // ni el profesor ni el alumno
   if (vista !== "alumno") return true;
   if (tab === "inicio") return true;
-  if (tab === "entrenador") return !!desdeTarea || extras.includes("entrenador");
+  if (tab === "entrenador") return !!desdeTarea || extras.includes("entrenador") || extras.some((x) => x.startsWith("entrenador:"));   // etapa 7: alcanza con un modo habilitado
   if (INICIO_ALUMNO.includes(tab) || CONSULTA_ALUMNO.includes(tab)) return true;
   return HABILITABLES.includes(tab) && extras.includes(tab);   // etapa 3: lo que el administrador le habilitó (ids de pestaña; sin pedido aprobado, nada)
 }

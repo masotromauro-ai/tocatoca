@@ -128,5 +128,19 @@ const T = () => 1000;
   const m2 = await crearApi(b, adm, T).habilitaciones([]);
   ok(Object.keys(m2).sort().join() === "S,X", "el administrador trae todos");
 }
+// ── etapa 7: el Entrenador modo por modo ──
+ok(igual(H.MODOS, ["forma", "lineas", "notas", "colores", "escalas", "acordes"]) && H.idModo("escalas") === "entrenador:escalas", "los seis modos del Entrenador y su id");
+ok(igual(H.limpiar(["entrenador:acordes", "teoria", "entrenador:forma", "entrenador:magia"]), ["teoria", "entrenador:forma", "entrenador:acordes"]), "limpiar deja los modos en orden y saca los que no existen");
+ok(igual(H.limpiar(["entrenador", "entrenador:forma"]), ["entrenador"]), "con el Entrenador entero, los modos sobran");
+ok(igual(H.limpiar(H.MODOS.map(H.idModo)), ["entrenador"]), "los seis modos juntos son el Entrenador entero");
+ok(igual(H.alternar([], "entrenador:notas"), ["entrenador:notas"]) && igual(H.alternar(["entrenador:notas"], "entrenador:notas"), []), "se marca y se desmarca un modo");
+ok(igual(H.alternar(["entrenador"], "entrenador:notas"), ["entrenador:forma", "entrenador:lineas", "entrenador:colores", "entrenador:escalas", "entrenador:acordes"]), "sacar un modo con el Entrenador entero deja los otros cinco");
+ok(igual(H.alternar(H.MODOS.filter((m) => m !== "lineas").map(H.idModo), "entrenador:lineas"), ["entrenador"]), "marcar el último modo vuelve al Entrenador entero");
+ok(H.estaOn(["entrenador"], "entrenador:escalas") && !H.estaOn(["entrenador:forma"], "entrenador:escalas") && H.estaOn(["entrenador:forma"], "entrenador:forma"), "estaOn: el entero cuenta por todos los modos");
+ok(H.modosHabilitados(["entrenador"]) === null && igual(H.modosHabilitados(["entrenador:acordes", "entrenador:forma"]), ["forma", "acordes"]) && igual(H.modosHabilitados(["teoria"]), []), "modosHabilitados: todos, algunos o ninguno");
+ok(H.etiquetaDe("entrenador:escalas") === "Entrenador · Escalas" && H.etiquetaDe("entrenador") === "Entrenador", "las etiquetas dicen de qué modo se trata");
+ok(H.perfilDe(["entrenador:forma"]) === "personalizado" && H.perfilDe(H.IDS) === "completo", "un modo suelto es un perfil personalizado; el completo sigue igual");
+ok(igual(H.diferencia(["entrenador:forma"], ["entrenador:forma", "entrenador:notas"]), { suma: ["entrenador:notas"], quita: [] }) && /Suma Entrenador · Poner las notas/.test(H.resumen(H.diferencia([], ["entrenador:notas"]))), "la diferencia y el resumen nombran el modo");
+ok(H.docVigente(["entrenador:escalas", "entrenador"], { id: "a" }, 1).extras.join() === "entrenador" && H.docPedido(["entrenador:escalas"], { id: "p" }, 1).extras.join() === "entrenador:escalas", "los documentos que se escriben llevan la lista limpia");
 console.log(`${pasadas} pasadas, ${fallidas} fallidas`);
 process.exit(fallidas ? 1 : 0);

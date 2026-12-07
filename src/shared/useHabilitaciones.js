@@ -1,4 +1,4 @@
-// useHabilitaciones-1 (6-dic-2026) — lo que la app sabe de las habilitaciones (etapa 3 de PROPUESTA-ALUMNO-ADMIN.md).
+// useHabilitaciones-2 (7-dic-2026: el Entrenador modo por modo) · useHabilitaciones-1 (6-dic-2026) — lo que la app sabe de las habilitaciones (etapa 3 de PROPUESTA-ALUMNO-ADMIN.md).
 // Puerta.jsx carga public/cuenta/habilitaciones*.js y deja en `window.__HAB` = { api, H } (api: el acceso a la base de quien mira; H: la lógica pura)
 // y, para un alumno, en `window.__EXTRAS` las herramientas VIGENTES (avisa con el evento «bm-hab»). Acá sólo se leen: nada toca el SDK.
 import { useCallback, useEffect, useState } from "react";
@@ -15,6 +15,18 @@ export function useExtras() {
 }
 /** El catálogo (etiqueta, ícono, texto) de lo que se puede habilitar; vacío si todavía no bajó. */
 export const catalogo = () => (window.__HAB && window.__HAB.H.CATALOGO) || [];
+
+/** Lo que el inicio del alumno ofrece bajo «Más herramientas»: las pestañas habilitadas. El Entrenador también aparece si sólo se le habilitaron
+ *  algunos modos (y dice cuáles). */
+export function herramientasDelInicio(extras) {
+  const H = window.__HAB && window.__HAB.H;
+  if (!H) return [];
+  return H.CATALOGO.filter((c) => extras.includes(c.id) || (c.id === "entrenador" && extras.some((x) => x.startsWith("entrenador:"))))
+    .map((c) => {
+      const m = c.id === "entrenador" && !extras.includes("entrenador") ? H.MODOS_ENTRENADOR.filter((x) => extras.includes(H.idModo(x.id))).map((x) => x.etiqueta) : [];
+      return m.length ? { ...c, texto: "Para practicar: " + m.join(", ") + "." } : c;
+    });
+}
 
 /** Por qué falló algo, en castellano. */
 export function motivo(e) {

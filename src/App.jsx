@@ -56,8 +56,8 @@ import { EstadisticasTab } from "./features/estadisticas/EstadisticasTab.jsx";
 import { ContenidoTab } from "./features/contenido/ContenidoTab.jsx";
 import { CLAVES } from "./shared/claves.js";
 import { BotonesVerComo } from "./features/habilitaciones/BotonesVerComo.jsx";
-import { useExtras, catalogo } from "./shared/useHabilitaciones.js";
-import { vistaDe, tabSegura, salaDe, SALAS, SALAS_DE, TAB_DE_SALA, FRANJA, INICIO_ALUMNO, CONSULTA_ALUMNO } from "./shared/roles.js";
+import { useExtras, herramientasDelInicio } from "./shared/useHabilitaciones.js";
+import { vistaDe, tabSegura, salaDe, SALAS, SALAS_DE, TAB_DE_SALA, FRANJA, INICIO_ALUMNO, CONSULTA_ALUMNO, modosDelEntrenador } from "./shared/roles.js";
 
 export default function BandoMapsApp(){
   // Aviso inicial (solo en la versión de alumnos): se cuenta cada ingreso; desde el cuarto se puede ocultar
@@ -245,7 +245,7 @@ export default function BandoMapsApp(){
           <div className={`${(tab==="bandoneon"||tab==="entrenador")?"max-w-[1700px]":tab==="codigo"?"max-w-3xl":(tab==="organizador"||tab==="tareas"||tab==="alumnos"||tab==="habilitaciones"||tab==="profesores"||tab==="estadisticas"||tab==="contenido")?"max-w-4xl":"max-w-2xl"} mx-auto ${(tab==="bandoneon"||tab==="entrenador")?"px-2 py-4 md:px-5 md:py-6":"px-3 py-4 md:px-8 md:py-8"}`}>
 
             {/* ══ INICIO DEL ALUMNO (lanzamiento básico) ══ */}
-            {tab==="inicio"&&<InicioAlumno irA={setTab} principales={INICIO_ALUMNO} consulta={CONSULTA_ALUMNO} extras={catalogo().filter(c=>extras.includes(c.id))}/>}
+            {tab==="inicio"&&<InicioAlumno irA={setTab} principales={INICIO_ALUMNO} consulta={CONSULTA_ALUMNO} extras={herramientasDelInicio(extras)}/>}
 
             {/* ══ ADMINISTRACIÓN (sólo administrador) ══ */}
             {tab==="admin"&&<AdministracionTab irA={setTab} acciones={botonesVerComo(true)}/>}
@@ -299,7 +299,7 @@ export default function BandoMapsApp(){
             {tab==="cancion"&&<PracticaCancionTab pedido={pedidoCancion} onTerminada={marcarHecha} onVolverTareas={()=>{ setPedidoCancion(null); setTab("tareas"); }} onSalir={()=>{ const v=!!pedidoCancion; setPedidoCancion(null); setTab(v?"tareas":(esAlumno?"inicio":"bandoneon")); }}/>}
 
             {/* ══ ENTRENADOR ══ */}
-            {tab==="entrenador"&&<EntrenadorTab preset={preset}/>}
+            {tab==="entrenador"&&<EntrenadorTab preset={preset} modos={modosDelEntrenador(vista,extras,preset&&preset.tipo)}/>}
             {tab==="organizador"&&!window.__ALUMNO&&organizadorEl}
             {tab==="tareas"&&<MisTareasTab onPracticar={practicar} onGuiada={practicarGuiada} onCancion={practicarCancion}/>}
 

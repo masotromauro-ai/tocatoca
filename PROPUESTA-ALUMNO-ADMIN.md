@@ -1,6 +1,6 @@
 # Alumno, profesor y administrador: qué ve y qué puede cada uno
 
-> 5-dic-2026, reformulado el 6-dic-2026 · **Etapas 1 a 6 HECHAS** (la vista del alumno, `roles-1`; las vistas de profesor y administrador, `roles-2`; las habilitaciones y su aprobación, `roles-3`, **con reglas nuevas**; las estadísticas, `estadisticas-1`, sin reglas nuevas; el contenido editable, `contenido-datos-1`, **con reglas v5**; las tareas con ejercicio puntual, sin reglas): **hay que publicar `firestore.rules`** (v4 y v5 en el mismo archivo); lo que queda es **propuesta** a la espera de las respuestas de Mariano (`harmonia:C7`–`C24`).
+> 5-dic-2026, reformulado el 6-dic-2026 · **Etapas 1 a 7 HECHAS** (la vista del alumno, `roles-1`; las vistas de profesor y administrador, `roles-2`; las habilitaciones y su aprobación, `roles-3`, **con reglas nuevas**; las estadísticas, `estadisticas-1`, sin reglas nuevas; el contenido editable, `contenido-datos-1`, **con reglas v5**; las tareas con ejercicio puntual, sin reglas; el Entrenador modo por modo, `habilitaciones-2`, **con reglas v6**): **hay que publicar `firestore.rules`** (la v6 incluye lo anterior; la v4 y la v5 ya están publicadas); lo que queda es **propuesta** a la espera de las respuestas de Mariano (`harmonia:C7`–`C24`).
 > Boceto para mirar: `public/propuesta-interfaz.html` (se abre desde el sitio; es sólo dibujo).
 
 ## 1 · La idea
@@ -64,6 +64,7 @@ Las plataformas de clases (Google Classroom, Moodle, y las apps de música con a
 | **4** | Estadísticas (el tablero del administrador y el de cada profesor; ya se guarda `progreso/{uid}/dias`). | no | **HECHA** (`public/cuenta/estadisticas.js`, `features/estadisticas/`, bancos `estadisticas.mjs` y `alumno.mjs`) |
 | **5** | Edición de contenido por el administrador: canciones publicadas, series, **digitaciones (qué dedo en cada botón)**; que cada alumno pueda subir sus canciones (C9). | sí: regla nueva (v5) | **HECHA** (`public/cuenta/contenido-datos.js`, `shared/canciones/`, `features/contenido/`, bancos `contenido.mjs`, `reglas.mjs` y `alumno.mjs`); las series se siguen cambiando en el código |
 | **6** | Tareas que abren un ejercicio puntual desde «Mis tareas». | no | **HECHA** (`App.jsx`, `features/clases/`, `useGuiada`, `useCancion`; banco `alumno.mjs`) |
+| **7** | El Entrenador **modo por modo** (C14): el administrador (o el profesor, que propone) habilita sólo algunos de sus seis modos; desde una tarea, sólo el modo de la tarea. | sí: regla v6 (sólo más ids en `extras`) | **HECHA** (`habilitaciones-2`, `roles-5`, `FichaAlumno-2`, `EntrenadorTab`; bancos `habilitaciones.mjs`, `reglas.mjs`, `alumno.mjs`) |
 
 ## 6 · Lo que decidió Mariano (resumen del cuestionario)
 
@@ -124,3 +125,12 @@ Alumno: Práctica guiada y Canciones (C7); todas las canciones publicadas, y que
 
 - «Practicar» en «Mis tareas» ya no abre la pestaña en general: abre la Práctica guiada **en el ejercicio de la tarea** (el 2 de 2, por ejemplo) o Canciones con **esa canción y ese modo**. Al terminar, la tarea queda hecha y «Salir» vuelve a «Mis tareas».
 - Una tarea con un botón que el teclado no tiene no se inventa: se arma con la escala o se saltea. Sin reglas ni datos nuevos.
+
+## 13 · Lo hecho en la etapa 7 (el Entrenador modo por modo)
+
+- **Respuesta de Mariano (C14):** «Reservados; se habilitan modo por modo para cada alumno». Los modos son los **seis** del menú del Entrenador (Armar el teclado, Ubicar líneas, Poner las notas, Pintar colores, Escalas, Acordes); los de adentro (camino, arpegio, voz, construir, armonizar) van con su grupo.
+- **Datos**: los mismos `habilitaciones/{uid}.extras`, con ids nuevos `entrenador:<modo>`. `entrenador` a secas sigue valiendo por los seis (los alumnos ya habilitados no cambian). **Reglas v6**: sólo se amplió la lista permitida y el tope pasó de 12 a 16 (6 casos nuevos en `reglas.mjs`).
+- **Ficha del alumno**: bajo «Entrenador» aparecen seis interruptores chicos; marcar el Entrenador marca los seis, sacar uno deja los otros cinco, y marcar los seis juntos vuelve al Entrenador entero. El profesor propone igual que antes y el administrador aprueba.
+- **Alumno**: en «Más herramientas» el Entrenador aparece diciendo cuáles modos tiene («Para practicar: Armar el teclado, Escalas»); adentro sólo se ven esos modos en el menú. **Desde una tarea, el Entrenador trae sólo el modo de la tarea** (escala → Escalas, acorde → Acordes): queda resuelto el pendiente de la etapa 1.
+- **Uso de Firestore**: ninguno nuevo.
+- **Lo que no está**: habilitar de a un submodo (por ejemplo sólo «camino» sin «escalas»); la pregunta de Mariano era por los modos del menú.

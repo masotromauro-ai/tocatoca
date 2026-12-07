@@ -19,3 +19,5 @@ Etapa 3 de `PROPUESTA-ALUMNO-ADMIN.md` (6-dic-2026). **Lo avanzado de un alumno 
 **Cómo se prueba:** `node pruebas/habilitaciones.mjs` (lógica y acceso a una base de mentira), `pruebas/reglas.mjs` (emulador; los casos «v4»), `node pruebas/alumno.mjs` (las pantallas de un profesor, un administrador y un alumno de mentira).
 
 **Lo que NO está (todavía):** habilitar el Entrenador *modo por modo* (hoy es la herramienta entera; C14), Ejecución como herramienta habilitable (es de «Avanzado», sólo administrador), y el aviso al buzón `avisos/` cuando se resuelve un pedido (ese buzón lo escribe sólo el agente: lo hace la ronda; mientras tanto el profesor ve el estado en la ficha).
+
+**Etapa 7 (7-dic-2026):** `FichaAlumno.jsx` muestra, bajo «Entrenador», los seis modos como interruptores (`H.alternar`, `H.estaOn`); el Entrenador entero y sus seis modos son lo mismo (`H.limpiar`). Qué ve cada vista lo decide `modosDelEntrenador` de `shared/roles.js`.

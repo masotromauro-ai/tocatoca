@@ -162,6 +162,13 @@ await t("v4 registro: otro profesor no", assertFails(getDoc(doc(db("doc2"),"habi
 await t("v4 registro: nadie lo edita", assertFails(updateDoc(doc(db("adm1"),"habilitaciones/alu3/registro/r4"),{nota:"x"})));
 await t("v4 registro: nadie lo borra", assertFails(deleteDoc(doc(db("adm1"),"habilitaciones/alu3/registro/r4"))));
 await t("v4: el admin asigna profesor a un alumno (docente en su ficha)", assertSucceeds(updateDoc(doc(db("adm1"),"usuarios/alu1"),{docente:"doc2"})));
+// ── v6 (7-dic-2026): el Entrenador modo por modo (`entrenador:<modo>` en extras) ──
+await t("v6: el profesor propone sólo dos modos del Entrenador", assertSucceeds(updateDoc(doc(db("doc1"),"habilitaciones/alu3"),ped("doc1",["entrenador:escalas","entrenador:acordes"]))));
+await t("v6: el administrador habilita un modo", assertSucceeds(setDoc(doc(db("adm1"),"habilitaciones/alu3"),vig(["entrenador:forma"]))));
+await t("v6: el administrador habilita los seis modos y el resto (13 elementos)", assertSucceeds(setDoc(doc(db("adm1"),"habilitaciones/alu3"),vig(["teoria","codigo","bandoneon","chord","prog","biblioteca","modos","entrenador:forma","entrenador:lineas","entrenador:notas","entrenador:colores","entrenador:escalas","entrenador:acordes"]))));
+await t("v6: un modo que no existe se rechaza", assertFails(setDoc(doc(db("adm1"),"habilitaciones/alu3"),vig(["entrenador:magia"]))));
+await t("v6: el alumno no se habilita un modo", assertFails(setDoc(doc(db("alu3"),"habilitaciones/alu3"),vig(["entrenador:forma"],{aprobadoPor:"alu3"}))));
+await t("v6: más de 16 elementos se rechaza", assertFails(setDoc(doc(db("adm1"),"habilitaciones/alu3"),vig(Array.from({length:17},()=>"teoria")))));
 // ── v5 (7-dic-2026): canciones y digitaciones. ──
 const nt = [{ t: 0, d: 1, midi: 62 }, { t: 1, d: 1, midi: 64, dedo: "2" }];
 const can = (dueno, extra = {}) => ({ titulo: "Mi canción", autor: "yo", tempo: 80, compas: [4, 4], mano: "R", notas: nt, publicada: false, dueno, creada: 1, editada: 1, ...extra });

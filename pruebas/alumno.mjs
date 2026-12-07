@@ -12,7 +12,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
-import { vistaDe, puedeVerTab, tabSegura, salaDe, SALAS_DE, TAB_DE_SALA, FRANJA, SOLO_ADMIN, HABILITABLES, INICIO_ALUMNO, CONSULTA_ALUMNO, VISTAS } from "../src/shared/roles.js";
+import { vistaDe, puedeVerTab, tabSegura, salaDe, SALAS_DE, TAB_DE_SALA, FRANJA, SOLO_ADMIN, HABILITABLES, INICIO_ALUMNO, CONSULTA_ALUMNO, VISTAS, MODOS_ENTRENADOR, modosDelEntrenador, grupoDeModo } from "../src/shared/roles.js";
 
 let pasadas = 0, fallidas = 0;
 const ok = (c, t) => { if (c) pasadas++; else { fallidas++; console.log("✖ " + t); } };
@@ -45,6 +45,13 @@ ok(puedeVerTab("alumno", "entrenador", { extras: ["entrenador"] }) && !puedeVerT
 for (const t of SOLO_ADMIN.concat(["alumnos", "organizador", "ejecucion"])) ok(!puedeVerTab("alumno", t, { extras: [t, "teoria", "bandoneon"] }), `ni habilitándolo a mano el alumno abre ${t}`);
 ok(tabSegura("alumno", "modos", { extras: ["modos"] }) === "modos" && tabSegura("alumno", "modos", { extras: [] }) === "inicio", "tabSegura respeta las habilitaciones");
 ok(!puedeVerTab("alumno", "entrenador") && puedeVerTab("alumno", "entrenador", { desdeTarea: true }), "el Entrenador sólo se abre desde una tarea");
+// etapa 7: el Entrenador modo por modo
+ok(MODOS_ENTRENADOR.join() === HAB.MODOS.join(), "los modos del Entrenador de roles.js son los de habilitaciones.js");
+ok(puedeVerTab("alumno", "entrenador", { extras: ["entrenador:escalas"] }) && !puedeVerTab("alumno", "entrenador", { extras: ["teoria"] }), "con un solo modo habilitado, el Entrenador se abre");
+ok(modosDelEntrenador("admin") === null && modosDelEntrenador("profesor", []) === null && modosDelEntrenador("alumno", ["entrenador"]) === null, "profesor, administrador y el Entrenador entero ven todos los modos");
+ok(modosDelEntrenador("alumno", ["entrenador:acordes", "entrenador:forma"]).join() === "forma,acordes" && modosDelEntrenador("alumno", []).join() === "", "el alumno ve los modos que se le habilitaron");
+ok(modosDelEntrenador("alumno", [], "escala").join() === "escalas" && modosDelEntrenador("alumno", [], "acorde").join() === "acordes" && modosDelEntrenador("alumno", ["entrenador:acordes"], "acorde").join() === "acordes" && modosDelEntrenador("alumno", ["entrenador:forma"], "escala").join() === "forma,escalas", "desde una tarea, sólo el modo de la tarea (más lo que ya tenga)");
+ok(["camino", "escalas"].every((m) => grupoDeModo(m) === "escalas") && ["arpegio", "voz", "construir", "armonizar", "acordes"].every((m) => grupoDeModo(m) === "acordes") && grupoDeModo("lineas") === "lineas", "los modos de adentro pertenecen a su grupo");
 ok(tabSegura("alumno", "bandoneon") === "inicio" && tabSegura("alumno", "guiada") === "guiada" && tabSegura("admin", "bandoneon") === "bandoneon", "tabSegura manda al inicio lo que no le toca");
 
 if (process.argv.includes("--rapido")) { console.log(`${pasadas} pasadas, ${fallidas} fallidas`); process.exit(fallidas ? 1 : 0); }
@@ -242,6 +249,19 @@ for (const rol of ["admin", "docente"]) {
   await pag.click(".guardar-habilitacion"); await pag.waitForTimeout(500);
   d = (await BD())["habilitaciones/a2"];
   ok(d && d.extras.join() === "teoria,codigo,modos" && d.aprobadoPor === "prueba" && !d.pedido, "habilitar directo deja lo vigente al instante");
+  // etapa 7: el Entrenador modo por modo en la ficha
+  {
+    const marcado = async (et) => (await pag.getAttribute(`.interruptor[aria-label="${et}"]`, "aria-checked")) === "true";
+    ok((await pag.$$(".interruptor-modo")).length === 6, "bajo «Entrenador» la ficha ofrece los seis modos");
+    await pag.click('.interruptor[aria-label="Entrenador · Escalas"]');
+    ok((await marcado("Entrenador · Escalas")) && !(await marcado("Entrenador · Acordes")) && !(await marcado("Entrenador")) && /Suma Entrenador · Escalas/.test(await txt()), "se marca un solo modo y el resumen lo nombra");
+    await pag.click('.interruptor[aria-label="Entrenador"]');
+    ok((await marcado("Entrenador")) && (await marcado("Entrenador · Acordes")) && (await marcado("Entrenador · Escalas")), "marcar el Entrenador marca sus seis modos");
+    await pag.click('.interruptor[aria-label="Entrenador · Escalas"]');
+    ok(!(await marcado("Entrenador")) && !(await marcado("Entrenador · Escalas")) && (await marcado("Entrenador · Acordes")), "sacar un modo con el Entrenador entero deja los otros cinco");
+    await pag.click('.interruptor[aria-label="Entrenador · Escalas"]'); await pag.click('.interruptor[aria-label="Entrenador"]');   // vuelve a como estaba
+    ok(!(await marcado("Entrenador")) && !(await marcado("Entrenador · Acordes")), "y todo vuelve a lo guardado");
+  }
   await pag.click(".ver-como"); await pag.waitForSelector(".inicio-tarjeta");
   t = await txt();
   ok(!!(await pag.$(".banner-ver-como")) && /Beto/.test(t), "«Ver como este alumno» pone la franja de aviso con su nombre");
@@ -387,6 +407,11 @@ const SEM_CONT = { "canciones/pend": cancionBD({ titulo: "De Ana" }), "canciones
   await pag.click('button:has-text("Mis tareas")'); await pag.waitForSelector("text=Escalas y una canción", { timeout: 8000 });
   ok((await pag.$$('button:has-text("▶ Practicar")')).length === 3, "Mis tareas ofrece «Practicar» en las dos escalas y en la canción (no en el texto)");
   ok((await pag.$$('button:has-text("En el Entrenador")')).length === 2, "y el Entrenador de siempre sigue disponible para las escalas");
+  // etapa 7: desde la tarea, el Entrenador trae sólo el modo de la tarea (aunque el alumno no tenga nada habilitado)
+  await pag.click('div:has(> div > span:has-text("Escala de Sol")) >> button:has-text("En el Entrenador")'); await pag.waitForSelector('button:has-text("🎶 Escalas")', { timeout: 8000 });
+  const modosT = await pag.$$eval("button", (bs) => bs.map((b) => b.innerText.trim()).filter((x) => /^(◯|📐|♪|🎨|🎶|🎼) /.test(x)));
+  ok(modosT.length === 1 && /Escalas/.test(modosT[0]), "el Entrenador abierto desde una tarea de escala ofrece sólo «Escalas»: " + modosT.join(" | "));
+  await pag.click('[aria-label="Volver al inicio"]'); await pag.click('button:has-text("Mis tareas")'); await pag.waitForSelector("text=Escalas y una canción", { timeout: 8000 });
   // la segunda escala (Sol) abre ESE ejercicio en la Práctica guiada, no el primero de la serie
   await pag.click('div:has(> div > span:has-text("Escala de Sol")) >> button:has-text("▶ Practicar")'); await pag.waitForSelector("[data-guiada]");
   await pag.waitForFunction(() => /Escala mayor de Sol/.test(document.body.innerText), null, { timeout: 5000 });
@@ -410,6 +435,22 @@ const SEM_CONT = { "canciones/pend": cancionBD({ titulo: "De Ana" }), "canciones
   // la Práctica guiada abierta desde el inicio sigue siendo la de siempre
   await pag.click('[aria-label="Volver al inicio"]').catch(() => {});
   ok(errores.length === 0, "sin errores en la consola (tareas): " + errores.join(" | ").slice(0, 200));
+  await ctx.close();
+}
+// Etapa 7: un alumno con sólo dos modos del Entrenador habilitados ve el Entrenador con esos dos modos
+{
+  const { ctx, pag, errores } = await entrar("alumno", { "habilitaciones/prueba": { perfil: "personalizado", extras: ["entrenador:forma", "entrenador:escalas"], aprobadoPor: "x", aprobadoEn: 1 } });
+  await pag.waitForSelector(".inicio-extra", { timeout: 15000 }).catch(() => {});
+  const entendido = await pag.$('[role="dialog"] button:has-text("Entendido")'); if (entendido) { await entendido.click(); await pag.waitForTimeout(300); }
+  const t = (await pag.evaluate(() => document.body.innerText)).replace(/\s+/g, " ");
+  ok((await pag.$$(".inicio-extra")).length === 1 && /Para practicar: Armar el teclado, Escalas/.test(t), "el inicio ofrece el Entrenador y dice cuáles modos tiene: " + t.slice(0, 240));
+  await pag.click('.inicio-extra:has-text("Entrenador")'); await pag.waitForSelector('button:has-text("Escalas")', { timeout: 8000 });
+  const modos = await pag.$$eval("button", (bs) => bs.map((b) => b.innerText.trim()).filter((x) => /^(◯|📐|♪|🎨|🎶|🎼) /.test(x)));
+  ok(modos.length === 2 && /Armar el teclado/.test(modos[0]) && /Escalas/.test(modos[1]), "el menú de modos tiene sólo los dos habilitados: " + modos.join(" | "));
+  ok(/Armá el teclado/.test(await pag.evaluate(() => document.body.innerText)), "y abre en el primero que tiene");
+  await pag.click('button:has-text("🎶 Escalas")'); await pag.waitForTimeout(300);
+  ok(/Escalas/.test(await pag.evaluate(() => document.body.innerText)), "cambia al otro modo habilitado");
+  ok(errores.length === 0, "sin errores en la consola (Entrenador por modos): " + errores.join(" | ").slice(0, 200));
   await ctx.close();
 }
 // Los botones grandes del administrador: ver el sitio como alumno y como profesor (vista previa)

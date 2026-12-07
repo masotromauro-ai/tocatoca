@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// firestore.rules — Reglas de la base de BandoMaps (proyecto tocatoca-621a5). v5: canciones y digitaciones.
-// Versión v5 (7-dic-2026): canciones/{id} (las que carga el administrador y las que sube cada alumno; el alumno no publica: las aprueba un
+// firestore.rules — Reglas de la base de BandoMaps (proyecto tocatoca-621a5). v6: el Entrenador modo por modo.
+// Versión v6 (7-dic-2026): `extras` de habilitaciones admite también los seis modos del Entrenador (`entrenador:forma`, `:lineas`, `:notas`, `:colores`, `:escalas`, `:acordes`; C14 de Mariano) y hasta 16 elementos. Nada más cambia. Versión v5 (7-dic-2026): canciones/{id} (las que carga el administrador y las que sube cada alumno; el alumno no publica: las aprueba un
 // administrador) y contenido/digitaciones (qué dedo en cada paso de la Práctica guiada; sólo el administrador). Versión v4 (6-dic-2026): habilitaciones/{uid} (qué herramientas tiene cada alumno; el profesor PROPONE, el administrador
 // aprueba) y su registro. v3 (20-nov-2026): sin invitación, la persona puede dejar una SOLICITUD
 // (ficha inactiva, rol alumno, con lo que pidió en «pidio») que un admin aprueba.
@@ -164,8 +164,9 @@ service cloud.firestore {
     // el PROFESOR del alumno (usuarios/{uid}.docente) escribe sólo `pedido`, siempre «pendiente» y a su nombre: no vale hasta que
     // un administrador lo apruebe. El alumno lee lo suyo (la app muestra sólo lo vigente). Los pedidos de todos los lista el admin.
     function hExtrasOk(l) {
-      return l is list && l.size() <= 12
-        && l.hasOnly(["teoria", "codigo", "bandoneon", "entrenador", "chord", "prog", "biblioteca", "modos"]);
+      return l is list && l.size() <= 16
+        && l.hasOnly(["teoria", "codigo", "bandoneon", "entrenador", "chord", "prog", "biblioteca", "modos",
+                      "entrenador:forma", "entrenador:lineas", "entrenador:notas", "entrenador:colores", "entrenador:escalas", "entrenador:acordes"]);
     }
     function hPedidoOk(p) {
       return p is map && p.keys().hasOnly(["perfil", "extras", "por", "en", "estado"])

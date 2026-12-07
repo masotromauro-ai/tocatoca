@@ -1,5 +1,6 @@
 // La pestaña Entrenador: el esquema de la pantalla (cabecera, barra de modos, controles, marcador, teclados y ventanas). El estado vive en sus hooks y cada modo en paneles/.
 
+import { useEffect } from "react";
 import { CHROMATIC, nombreLat } from "../../shared/teoria/notas.js";
 import { nc } from "../../shared/teoria/color.js";
 import { UI_FONT, uiGhost, uiLabel, uiPill, uiPlay, uiVista } from "../../shared/ui/tema.js";
@@ -23,14 +24,18 @@ import { PanelVoz } from "./paneles/voz.jsx";
 import { PanelConstruir } from "./paneles/construir.jsx";
 import { PanelLineas } from "./paneles/lineas.jsx";
 import { usePanelesAcordes, usePiezasEntrenador } from "./piezas.jsx";
+import { grupoDeModo } from "../../shared/roles.js";
 
-export function EntrenadorTab({preset}={}){
+export function EntrenadorTab({preset,modos=null}={}){   // `modos`: null = los seis; si no, los grupos habilitados (etapa 7)
   const { acoInvOk, acoUltimo, acorde, allButtons, an, bellows, cam, camBpm, camBus, camDef, camFig, camLey, camLong, camMapa, camMetro, camOctL, camOctR, camParar, camSent, camSuena, camTimers, checked, chordProps, closePicker, copied, correctOf, disp, dispo, erase, esCam, escDir, escMano, escModo, escRoot, escStart, escTimers, escTipo, escUltimo, faltanTones, formaGrid, formaPts, formaTol, guesses, info, isMobile, kbW, keyOf, lateral, leftBtns, modo, nTonosArp, notaGuess, notaPicker, openPicker, pedirOct, pickColor, picker, prog, reveal, rg, rightBtns, romano, selBad, selected, setAcoInv, setBellows, setCamBpm, setCamElige, setCamFig, setCamLey, setCamLong, setCamMetro, setCamOctL, setCamOctR, setCamSent, setCamSuena, setChecked, setChordSel, setCopied, setEscDir, setEscMano, setEscModo, setEscRoot, setEscStart, setEscTipo, setFormaGrid, setFormaPts, setFormaTol, setGuesses, setInfo, setModo, setNotaGuess, setNotaPicker, setPedirOct, setProg, setReveal, setRomano, setView, setVoz, setVozMsg, setVozTxt, toggleSel, view, vis, voz, vozMsg, vozNotas, vozTxt, wrapRef } = useEntrenador({ preset });
   const { escBtns, escDef, escDeletreo, escIdxById, escIvs, escNombres, escPcSet, escR, etiqueta, itemDe, tocarItem } = useEscalasEntrenador({ bellows, escDir, escMano, escRoot, escStart, escTipo, leftBtns, modo, rightBtns });
   // Construir un acorde directamente sobre el teclado
   const { armAcordes, armCuat, armPatron, armRecorrer, armSel, armStateOf, armTap, armTocar, armTonica, armVoicings, armVoz, cardAbrir, cardGuardar, cardItems, cardTocar, conAn, conCopiar, conGuardar, conIds, conItems, conMsg, conNota, conPrimera, conQuitar, conRaiz, conStateOf, conTap, conTocar, conTxt, conVoicings, escTipo7, flechasModo, formasUI, guardarVoicing, matrizFilas, misAcordes, setArmCuat, setArmGrado, setArmMatriz, setArmPatron, setConNota, setConRaiz, setConSel, setConTxt, setConVer, setFlechasModo, setMisAcordes, setVozSel, tocarVoicing, tonicasArm, verVoicing, vozSel } = useAcordesEntrenador({ bellows, escRoot, escTipo, itemDe, leftBtns, rightBtns, setBellows, setModo, tocarItem });
   // Ubicar líneas
   const { linEscuchar, linFlechas, linL, linR, linRot, linSel, linStateOf, linTap, linTipo, setLinRot, setLinSel, setLinTipo } = useLineasEntrenador({ bellows, flechasModo, itemDe, leftBtns, rightBtns, tocarItem });
+  // Etapa 7: sólo los modos habilitados. Si el que está abierto no es de los permitidos, pasa al primero que sí.
+  const modosKey = modos ? modos.join() : "";
+  useEffect(()=>{ if(modos && modos.length && !modos.includes(grupoDeModo(modo))) setModo(modos[0]); },[modosKey,modo]);
   // Digitación: viene dentro del ejercicio asignado (solo si la configuración sigue siendo la del ejercicio)
   const { dedos, escEscuchar, escStateOf, escTap, funcionDe, gradoTxt, notaOct, verDedo } = usePracticaEscalas({ bellows, escBtns, escDir, escIdxById, escIvs, escMano, escModo, escNombres, escPcSet, escR, escRoot, escStart, escTimers, escTipo, etiqueta, itemDe, preset, prog, romano, setInfo, setProg, tocarItem });
   // — Ejercicio "Poner las notas": círculos vacíos y se le dice a cada uno qué nota es —
@@ -132,7 +137,7 @@ export function EntrenadorTab({preset}={}){
 
       {/* Modo del ejercicio */}
       <div style={{display:"flex",flexWrap:"wrap",background:"#121212",border:"1.5px solid #2a2a2a",borderRadius:10,padding:3,gap:2,marginBottom:10,width:"fit-content",maxWidth:"100%"}}>
-        {[["forma","◯ Armar el teclado"],["lineas","📐 Ubicar líneas"],["notas","♪ Poner las notas"],["colores","🎨 Pintar colores"],["escalas","🎶 Escalas"],["acordes","🎼 Acordes"]].map(([m,l])=>{
+        {[["forma","◯ Armar el teclado"],["lineas","📐 Ubicar líneas"],["notas","♪ Poner las notas"],["colores","🎨 Pintar colores"],["escalas","🎶 Escalas"],["acordes","🎼 Acordes"]].filter(([m])=>!modos||modos.includes(m)).map(([m,l])=>{
           const act=modo===m||(m==="escalas"&&modo==="camino")||(m==="acordes"&&(modo==="arpegio"||modo==="voz"||modo==="construir"||modo==="armonizar"));
           const musical=m==="escalas"||m==="acordes";   // herramientas con finalidad musical: un tono distinto
           return (
