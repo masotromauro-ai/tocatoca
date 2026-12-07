@@ -52,6 +52,7 @@ import { MisAlumnosTab } from "./features/habilitaciones/MisAlumnosTab.jsx";
 import { HabilitacionesTab } from "./features/habilitaciones/HabilitacionesTab.jsx";
 import { ProfesoresTab } from "./features/habilitaciones/ProfesoresTab.jsx";
 import { BannerVerComo } from "./features/habilitaciones/BannerVerComo.jsx";
+import { EstadisticasTab } from "./features/estadisticas/EstadisticasTab.jsx";
 import { BotonesVerComo } from "./features/habilitaciones/BotonesVerComo.jsx";
 import { useExtras, catalogo } from "./shared/useHabilitaciones.js";
 import { vistaDe, tabSegura, salaDe, SALAS, SALAS_DE, TAB_DE_SALA, FRANJA, INICIO_ALUMNO, CONSULTA_ALUMNO } from "./shared/roles.js";
@@ -191,7 +192,7 @@ export default function BandoMapsApp(){
         </div>
         <div className="ml-auto flex items-center gap-2" style={{fontFamily:UI_FONT,fontSize:12,color:"#9a9aa0",letterSpacing:"0.04em"}}>
           <span style={{opacity:.6}}>{TABS.find(t=>t.id===tab)?.icon}</span>
-          <span style={{fontWeight:600,color:"#d6d6da"}}>{TABS.find(t=>t.id===tab)?.label||({admin:"Administración",avanzado:"Avanzado",alumnos:"Mis alumnos",habilitaciones:"Habilitaciones",profesores:"Profesores"}[tab]||"")}</span>
+          <span style={{fontWeight:600,color:"#d6d6da"}}>{TABS.find(t=>t.id===tab)?.label||({admin:"Administración",avanzado:"Avanzado",alumnos:"Mis alumnos",habilitaciones:"Habilitaciones",profesores:"Profesores",estadisticas:"Estadísticas"}[tab]||"")}</span>
         </div>
       </div>
 
@@ -234,7 +235,7 @@ export default function BandoMapsApp(){
 
         {/* ── CONTENIDO PRINCIPAL ── */}
         <div className="flex-1 overflow-y-auto">
-          <div className={`${(tab==="bandoneon"||tab==="entrenador")?"max-w-[1700px]":tab==="codigo"?"max-w-3xl":(tab==="organizador"||tab==="tareas"||tab==="alumnos"||tab==="habilitaciones"||tab==="profesores")?"max-w-4xl":"max-w-2xl"} mx-auto ${(tab==="bandoneon"||tab==="entrenador")?"px-2 py-4 md:px-5 md:py-6":"px-3 py-4 md:px-8 md:py-8"}`}>
+          <div className={`${(tab==="bandoneon"||tab==="entrenador")?"max-w-[1700px]":tab==="codigo"?"max-w-3xl":(tab==="organizador"||tab==="tareas"||tab==="alumnos"||tab==="habilitaciones"||tab==="profesores"||tab==="estadisticas")?"max-w-4xl":"max-w-2xl"} mx-auto ${(tab==="bandoneon"||tab==="entrenador")?"px-2 py-4 md:px-5 md:py-6":"px-3 py-4 md:px-8 md:py-8"}`}>
 
             {/* ══ INICIO DEL ALUMNO (lanzamiento básico) ══ */}
             {tab==="inicio"&&<InicioAlumno irA={setTab} principales={INICIO_ALUMNO} consulta={CONSULTA_ALUMNO} extras={catalogo().filter(c=>extras.includes(c.id))}/>}
@@ -244,7 +245,8 @@ export default function BandoMapsApp(){
             {tab==="avanzado"&&<AvanzadoTab irA={setTab}/>}
             {tab==="habilitaciones"&&<HabilitacionesTab/>}
             {tab==="profesores"&&<ProfesoresTab/>}
-            {tab==="alumnos"&&!window.__ALUMNO&&<MisAlumnosTab verComo={verComoAlumno} organizador={organizadorEl} previa={!!(verComo&&verComo.previa)}/>}
+            {tab==="estadisticas"&&<EstadisticasTab alcance="todos"/>}
+            {tab==="alumnos"&&!window.__ALUMNO&&<MisAlumnosTab verComo={verComoAlumno} organizador={organizadorEl} avance={<EstadisticasTab alcance={vistaDe(window.__ROL)==="admin"?"todos":"mios"}/>} previa={!!(verComo&&verComo.previa)}/>}
 
             {/* ══ EL CÓDIGO ══ */}
             {tab==="codigo"&&<ElCodigoTab irA={setTab}/>}

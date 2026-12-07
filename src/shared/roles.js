@@ -1,4 +1,4 @@
-// roles-3 (6-dic-2026: las herramientas habilitadas, etapa 3; roles-2: las salas; roles-1: la vista del alumno) — las tres vistas de BandoMaps y qué pantallas le tocan a cada una. Lógica pura, sin React ni navegador
+// roles-4 (7-dic-2026: Estadísticas, etapa 4; roles-3, 6-dic: las herramientas habilitadas, etapa 3; roles-2: las salas; roles-1: la vista del alumno) — las tres vistas de BandoMaps y qué pantallas le tocan a cada una. Lógica pura, sin React ni navegador
 // (banco: pruebas/alumno.mjs). El rol sale de la ficha (`usuarios/{uid}.rol`: admin | docente | alumno) y lo pone Puerta.jsx en window.__ROL.
 //
 //   alumno          practica: ve lo que se le habilita. Hoy (lanzamiento básico) = Práctica guiada y Canciones, más Mis tareas y
@@ -25,7 +25,7 @@ export const CONSULTA_ALUMNO = ["tareas", "colors", "circle"]; // enlaces chicos
 export const HABILITABLES = ["teoria", "codigo", "bandoneon", "entrenador", "chord", "prog", "biblioteca", "modos"];
 
 // Etapa 2: lo que es sólo del administrador (se abre desde la franja, no desde el menú de la práctica).
-export const SOLO_ADMIN = ["admin", "avanzado", "habilitaciones", "profesores"];   // etapa 3: la aprobación de habilitaciones y la asignación de profesores
+export const SOLO_ADMIN = ["admin", "avanzado", "habilitaciones", "profesores", "estadisticas"];   // etapa 3: la aprobación de habilitaciones y la asignación de profesores
 // Las tres «salas» de quien enseña o administra. La franja de arriba las ofrece según la vista.
 //   practicar: la app de siempre (menú lateral) · alumnos: el Organizador (clases, tareas, avance) · admin: la Administración.
 export const SALAS = {

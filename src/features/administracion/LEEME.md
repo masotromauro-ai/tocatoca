@@ -5,7 +5,7 @@ Etapa 2 de `PROPUESTA-ALUMNO-ADMIN.md` (6-dic-2026). Sólo se ve cuando entra un
 | Archivo | Qué es |
 |---|---|
 | `Franja.jsx` | la franja de arriba: dice quién mira (**Profesor** en verde, **Administrador** en dorado) y ofrece sus salas: *Practicar* (la app de siempre), *Mis alumnos* (el Organizador) y, sólo el administrador, *Administración* |
-| `AdministracionTab.jsx` | el inicio de la Administración: cinco puertas que funcionan (Cuentas → `usuarios.html`, Habilitaciones —con el aviso «N por aprobar»—, Profesores, Alumnos y clases, Avanzado) y, en gris, lo que viene (estadísticas: etapa 4; edición de contenido: 5). Habilitaciones y Profesores viven en `features/habilitaciones/` |
+| `AdministracionTab.jsx` | el inicio de la Administración: seis puertas que funcionan (Cuentas → `usuarios.html`, Habilitaciones —con el aviso «N por aprobar»—, Profesores, Estadísticas, Alumnos y clases, Avanzado) y, en gris, lo que viene (edición de contenido: etapa 5). Habilitaciones y Profesores viven en `features/habilitaciones/` |
 | `AvanzadoTab.jsx` | «Avanzado»: un índice de lo técnico que ya existe (Ejecución, editor del bandoneón, retraso de Canciones, series de la guiada, Manual completo); no copia nada |
 
 Qué sala le toca a cada pestaña, qué ve cada vista y los colores de la franja viven en `shared/roles.js` (`SALAS_DE`, `salaDe`, `SOLO_ADMIN`, `FRANJA`); `App.jsx` sólo las ejecuta. En la sala Administración se esconde el menú lateral de la práctica; en Mis alumnos y Practicar se ve como siempre.

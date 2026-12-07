@@ -1,6 +1,6 @@
 # Alumno, profesor y administrador: qué ve y qué puede cada uno
 
-> 5-dic-2026, reformulado el 6-dic-2026 · **Etapas 1, 2 y 3 HECHAS** (la vista del alumno, `roles-1`; las vistas de profesor y administrador, `roles-2`; las habilitaciones y su aprobación, `roles-3`, **con reglas nuevas: hay que publicar `firestore.rules`**); el resto es **propuesta** a la espera de las respuestas de Mariano (`harmonia:C7`–`C24`).
+> 5-dic-2026, reformulado el 6-dic-2026 · **Etapas 1, 2, 3 y 4 HECHAS** (la vista del alumno, `roles-1`; las vistas de profesor y administrador, `roles-2`; las habilitaciones y su aprobación, `roles-3`, **con reglas nuevas: hay que publicar `firestore.rules`**; las estadísticas, `estadisticas-1`, sin reglas nuevas); el resto es **propuesta** a la espera de las respuestas de Mariano (`harmonia:C7`–`C24`).
 > Boceto para mirar: `public/propuesta-interfaz.html` (se abre desde el sitio; es sólo dibujo).
 
 ## 1 · La idea
@@ -61,7 +61,7 @@ Las plataformas de clases (Google Classroom, Moodle, y las apps de música con a
 | **1** | Vista del alumno: dos tarjetas + enlaces chicos; sin menú ni pestañas de más; `‹ Inicio`; el Entrenador sólo desde una tarea. Profesor y administrador, igual que antes. | no | **HECHA** (`shared/roles.js`, `features/alumno/`, `pruebas/alumno.mjs`) |
 | **2** | Vistas diferenciadas de profesor y administrador: **franja de rol** (verde / dorada) con sus salas (*Practicar*, *Mis alumnos*, *Administración*), **Administración** (puertas: Cuentas, Alumnos y clases, Avanzado; en gris lo que viene) y **Avanzado** (índice de lo técnico que existe). | no | **HECHA** (`features/administracion/`, `shared/roles.js`, banco `alumno.mjs` 59 casos) |
 | **3** | `habilitaciones/{uid}` (lo vigente + el pedido del profesor) y el profesor de cada alumno; «Mis alumnos» con ficha e interruptores, «Ver como este alumno»; asignar profesor; **pedidos del profesor y su aprobación por el administrador** (§ 4). | **sí: regla nueva** (hay que publicar `firestore.rules`, con sus casos en `reglas.mjs`) | **HECHA** (`public/cuenta/habilitaciones*.js`, `features/habilitaciones/`, reglas v4, bancos `habilitaciones.mjs` y `alumno.mjs`) |
-| **4** | Estadísticas (el tablero del administrador y el de cada profesor; ya se guarda `progreso/{uid}/dias`). | no | pendiente |
+| **4** | Estadísticas (el tablero del administrador y el de cada profesor; ya se guarda `progreso/{uid}/dias`). | no | **HECHA** (`public/cuenta/estadisticas.js`, `features/estadisticas/`, bancos `estadisticas.mjs` y `alumno.mjs`) |
 | **5** | Edición de contenido por el administrador: canciones publicadas, series, **digitaciones (qué dedo en cada botón)**; que cada alumno pueda subir sus canciones (C9). | sí | pendiente |
 | **6** | Tareas que abren un ejercicio puntual desde «Mis tareas». | no | pendiente |
 
@@ -101,3 +101,13 @@ Alumno: Práctica guiada y Canciones (C7); todas las canciones publicadas, y que
 - **El alumno** ve, bajo «Más herramientas», lo que se le habilitó; lo que su profesor pidió y no se aprobó todavía **no** se ve.
 - **Lo que no está todavía:** habilitar el Entrenador **modo por modo** (C14: hoy es la herramienta entera); el aviso al buzón `avisos/` cuando se resuelve un pedido (lo escribe sólo el agente: queda para la ronda); y un alumno sin profesor sólo puede ser habilitado por el administrador.
 - **Antes de usarlo en vivo:** publicar `firestore.rules` (si no, las pantallas dicen «La base no lo permitió… falta publicar las reglas nuevas»). Uso nuevo de Firestore para 10 personas: unas decenas de lecturas por sesión (un documento por alumno que escucha cada alumno; el administrador lista la colección una vez por pantalla): lejos del cupo gratuito.
+
+## 10 · Lo hecho en la etapa 4
+
+- **Sin datos nuevos ni reglas nuevas**: se lee lo que cada alumno ya guarda por día (`progreso/{uid}/dias/{AAAA-MM-DD}`: minutos por herramienta, ingresos, aciertos y fallos por ejercicio y por nota). La regla que ya existía deja leerlo al alumno, a su profesor, a los administradores y al agente.
+- **El administrador** (Administración → Estadísticas) ve el tablero de **todos**: cuántos practicaron esta semana, minutos, porcentaje de aciertos, quiénes llevan una semana o más sin practicar, lo más usado y la lista de alumnos (se ordena por práctica, por quién entró hace más o por nombre; se puede filtrar por profesor). **El profesor** (Mis alumnos → Avance) ve lo mismo, sólo de sus alumnos.
+- **El detalle de un alumno**: minutos y días de práctica de la semana y de 30 días, racha, porcentaje de aciertos, minutos por semana (8 semanas), qué herramientas usa, cómo le va con cada una de las 12 notas, cuáles le cuestan (menos del 80 % con al menos 5 respuestas) y los ejercicios con más errores.
+- **Cuentas** en `public/cuenta/estadisticas.js` (pura; 36 casos en `pruebas/estadisticas.mjs`); `Puerta.jsx` deja `window.__EST` para el administrador y el profesor; la pantalla es `features/estadisticas/`. **Nada se guarda**: los derivados se calculan al leer.
+- **Uso de Firestore**: ventana de 56 días, un documento por día de práctica: ≤ 56 lecturas por alumno cada vez que se abre o se toca «Actualizar» (unas 560 para 10 alumnos; el cupo gratuito es de 50 000 al día). Un alumno que la base no deja leer no rompe a los demás: se avisa cuántos faltaron.
+- **Lo que no está**: avance por tarea con meta (etapa 6) y gráficos de más de 8 semanas.
+- **Antes de usarlo en vivo**: nada que publicar por esta etapa (las reglas v4 de la etapa 3 siguen pendientes).

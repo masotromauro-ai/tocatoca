@@ -4,7 +4,7 @@ Etapa 3 de `PROPUESTA-ALUMNO-ADMIN.md` (6-dic-2026). **Lo avanzado de un alumno 
 
 | Archivo | Qué es |
 |---|---|
-| `MisAlumnosTab.jsx` | la sala «Mis alumnos»: lista de quién tiene qué (el profesor ve sólo a los suyos, el administrador a todos) y, al lado, las clases y tareas del Organizador (llega por la propiedad `organizador`) |
+| `MisAlumnosTab.jsx` | la sala «Mis alumnos»: lista de quién tiene qué (el profesor ve sólo a los suyos, el administrador a todos) y, al lado, el **Avance** (las estadísticas de sus alumnos, que llegan por la propiedad `avance`: `features/estadisticas/`) y las clases y tareas del Organizador (propiedad `organizador`) |
 | `FichaAlumno.jsx` | la ficha de uno: perfil (Básico · Con teoría · Completo) e interruptores por herramienta; «Guardar» (administrador) o «Proponer al administrador» (profesor); «Ver como este alumno» |
 | `HabilitacionesTab.jsx` | Administración → Habilitaciones: pedidos pendientes (aprobar, rechazar con nota, aprobar todos) y lo vigente por profesor con su historial |
 | `ProfesoresTab.jsx` | Administración → Profesores: elegir el profesor de cada alumno |

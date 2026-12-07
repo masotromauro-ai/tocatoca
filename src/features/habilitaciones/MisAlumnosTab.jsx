@@ -6,7 +6,7 @@ import { useGente } from "../../shared/useHabilitaciones.js";
 import { FichaAlumno } from "./FichaAlumno.jsx";
 import { F, tarjeta, boton, nombreDe, Titulo, Chip, Aviso, Herramientas } from "./habUi.jsx";
 
-export function MisAlumnosTab({ organizador, verComo, previa = false }) {
+export function MisAlumnosTab({ organizador, verComo, avance, previa = false }) {
   const [sec, setSec] = useState("habilitaciones");
   const [abierto, setAbierto] = useState(null);
   const g = useGente();
@@ -22,9 +22,10 @@ export function MisAlumnosTab({ organizador, verComo, previa = false }) {
   return (
     <div className="stagger" style={{ fontFamily: F }}>
       <Titulo sub={previa ? "Vista previa de lo que ve un profesor (acá aparecen todos los alumnos). Nada se guarda." : yo && yo.rol === "admin" ? "Todos los alumnos. Lo que habilitás vale al instante." : "Tus alumnos. Lo que proponés vale cuando el administrador lo aprueba."}>Mis alumnos</Titulo>
-      <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>{segmento("habilitaciones", "Herramientas")}{segmento("clases", "Clases y tareas")}</div>
+      <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>{segmento("habilitaciones", "Herramientas")}{segmento("avance", "Avance")}{segmento("clases", "Clases y tareas")}</div>
 
       {sec === "clases" && organizador}
+      {sec === "avance" && avance}
       {sec === "habilitaciones" && (
         g.cargando ? <Aviso>Cargando…</Aviso>
         : g.error ? <Aviso mal>{g.error}</Aviso>

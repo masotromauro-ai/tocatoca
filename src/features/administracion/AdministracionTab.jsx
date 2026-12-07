@@ -1,4 +1,4 @@
-// AdministracionTab-2 (etapa 3: Habilitaciones y Profesores) (6-dic-2026) — el inicio de la Administración (sólo administrador): puertas grandes a lo que ya existe.
+// AdministracionTab-3 (etapa 4: Estadísticas; etapa 3: Habilitaciones y Profesores) (6-dic-2026) — el inicio de la Administración (sólo administrador): puertas grandes a lo que ya existe.
 // Lo que todavía no está (profesores, habilitaciones, estadísticas, contenido) se dice con su etapa, en gris, y no se puede tocar.
 // No decide nada: `irA` lo pasa App.jsx. Plan: PROPUESTA-ALUMNO-ADMIN.md.
 import { UI_FONT } from "../../shared/ui/tema.js";
@@ -8,10 +8,11 @@ const PUERTAS = [
   { id: "cuentas", icono: "👥", titulo: "Cuentas", texto: "Invitar, activar y dar de baja personas; cambiar su rol.", enlace: "/usuarios.html" },
   { id: "habilitaciones", icono: "✔", titulo: "Habilitaciones", texto: "Lo que proponen los profesores, para aprobar; y lo que tiene cada alumno.", tab: "habilitaciones" },
   { id: "profesores", icono: "🎓", titulo: "Profesores", texto: "Elegir qué profesor acompaña a cada alumno.", tab: "profesores" },
+  { id: "estadisticas", icono: "📈", titulo: "Estadísticas", texto: "Cuánto practica cada alumno, con qué herramientas y cómo le va.", tab: "estadisticas" },
   { id: "organizador", icono: "☰", titulo: "Alumnos y clases", texto: "Clases, tareas, el avance y las herramientas de cada alumno.", tab: "alumnos" },
   { id: "avanzado", icono: "⚙", titulo: "Avanzado", texto: "Lo técnico: Ejecución, editor del bandoneón y el ajuste del retraso.", tab: "avanzado" },
 ];
-const PRONTO = [["Estadísticas", "etapa 4"], ["Edición de contenido", "etapa 5"]];
+const PRONTO = [["Edición de contenido", "etapa 5"]];
 const tarjeta = { textAlign: "left", background: "#131315", border: "1px solid #2a2a2e", borderRadius: 16, padding: "18px 16px", color: "#ececec", cursor: "pointer", textDecoration: "none", display: "block" };
 
 export function AdministracionTab({ irA, acciones }) {
