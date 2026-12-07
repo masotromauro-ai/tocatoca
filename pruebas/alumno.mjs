@@ -390,6 +390,35 @@ const SEM_CONT = { "canciones/pend": cancionBD({ titulo: "De Ana" }), "canciones
   ok(!(await pag.$('button:has-text("✎ Dedos")')), "el profesor no ve «✎ Dedos» (las digitaciones las carga el administrador)");
   await ctx.close();
 }
+// Pantalla limpia de la Práctica guiada (7-dic, Mauro): con ⛶ el teclado ocupa toda la pantalla, las barras se esconden mientras se toca y
+// asoman al tocar una esquina libre; tocar el teclado las vuelve a esconder
+{
+  const { ctx, pag, errores } = await entrar("admin", SEM_ADMIN);
+  await pag.waitForSelector(".nav-item", { timeout: 15000 });
+  await pag.locator('.nav-item', { hasText: "Práctica guiada" }).first().dispatchEvent("click"); await pag.waitForSelector("[data-guiada]");
+  const ancho = () => pag.evaluate(() => document.querySelector("[data-btn]").getBoundingClientRect().width);
+  const oculta = (d) => pag.evaluate((d) => document.querySelector(`[data-mandos="${d}"]`).getAttribute("aria-hidden"), d);
+  if (await pag.$('button:has-text("◫ Las dos")')) await pag.click('button:has-text("◫ Las dos")');   // una mano, como en la foto de Mauro
+  await pag.waitForSelector('button:has-text("◧ Una mano")'); await pag.waitForTimeout(200);
+  const antes = await ancho();
+  await pag.click('[aria-label^="Pantalla limpia"]'); await pag.click('button:has-text("Empezar")'); await pag.waitForSelector('[data-btn][data-estado="pide"]'); await pag.waitForTimeout(300);
+  const despues = await ancho();
+  ok(despues > antes * 1.1, `con la pantalla limpia los botones crecen (${antes.toFixed(1)} → ${despues.toFixed(1)} px)`);
+  ok(await oculta("arriba") === "true" && await oculta("abajo") === "true", "mientras se toca, las barras de arriba y de abajo se esconden");
+  const libre = await pag.evaluate(() => { const W = innerWidth, H = innerHeight; for (const [x, y] of [[3, 3], [W - 3, 3], [3, H - 3], [W - 3, H - 3]]) { const el = document.elementFromPoint(x, y); if (el && !el.closest("[data-btn]")) return [x, y]; } return null; });
+  ok(!!libre, "hay una esquina libre de botones");
+  if (libre) { await pag.mouse.click(libre[0], libre[1]); await pag.waitForTimeout(250); }
+  ok(await oculta("abajo") === "false", "un toque en una esquina asoma los mandos");
+  await pag.dispatchEvent('[data-btn][data-estado="pide"]', "pointerdown"); await pag.waitForTimeout(250);
+  ok(await oculta("abajo") === "true", "tocar el teclado los vuelve a esconder");
+  if (libre) { await pag.mouse.click(libre[0], libre[1]); await pag.waitForTimeout(250); }
+  await pag.click('[data-mandos="abajo"] button:has-text("Pausa")'); await pag.waitForTimeout(250);
+  ok(await oculta("abajo") === "false" && await oculta("arriba") === "false", "en pausa los mandos quedan a la vista");
+  await pag.click('[aria-label="Salir de la pantalla limpia"]'); await pag.waitForTimeout(250);
+  ok(Math.abs(await ancho() - antes) < 1, "⤢ vuelve al teclado de siempre");
+  ok(errores.length === 0, "sin errores en la consola (pantalla limpia): " + errores.join(" | ").slice(0, 200));
+  await ctx.close();
+}
 // ── Etapa 6: «Mis tareas» abre justo ese ejercicio ──
 {
   const { ctx, pag, errores } = await entrar("alumno", SEM_CONT);

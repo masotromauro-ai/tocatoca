@@ -17,6 +17,8 @@ import { dedosDeEjercicio } from "../../shared/canciones/texto.js";
 import { useGuiada, leerEjecucion } from "./useGuiada.js";
 
 const MAX_ESCALA = 3.2;
+const ASOMA_MS = 5000;   // con la pantalla limpia, cuánto se quedan a la vista los mandos que se asomaron tocando una esquina (si no se los usa)
+const esquinaDe = (x, y, w, h) => { const r = Math.max(56, Math.min(w, h) * 0.16); return (x < r || x > w - r) && (y < r || y > h - r); };
 const MARGEN_U = 4, EXTRA_MM = 2, RESTA_MM = 1;   // los mismos botones que en Ejecución: algo más grandes para el dedo, sin que se toquen
 
 // `pedido` + `onVolverTareas` + `onTerminada`: cuando una tarea de «Mis tareas» abre este ejercicio (etapa 6): al terminarlo se marca hecha y se ofrece volver.
@@ -29,6 +31,10 @@ export function PracticaGuiadaTab({ onSalir, pedido = null, onVolverTareas = nul
   const [area, setArea] = useState({ w: 0, h: 0 });
   const [vista, setVista] = useState({ w: typeof window === "undefined" ? 1024 : window.innerWidth, h: typeof window === "undefined" ? 768 : window.innerHeight });
   const [completa, setCompleta] = useState(false);
+  // «Pantalla limpia» (7-dic-2026, Mauro: «al ejercicio sólo le interesa el botón y su iluminación»): con ⛶ el teclado ocupa TODA la pantalla y
+  // las barras se esconden; aparecen al tocar una esquina libre (o solas cuando el ejercicio no está andando) y se vuelven a esconder.
+  const [limpia, setLimpia] = useState(false), [asoma, setAsoma] = useState(false), [ayudaLimpia, setAyudaLimpia] = useState(false);
+  const asomaRef = useRef(null);
   const raizRef = useRef(null), escenaRef = useRef(null);
   const { startNote, stopNote, stopAllNotes, setPresion } = useSonidoEjecucion({ bellows: prefs.fuelle });
   useEffect(() => { setPresion(PRESION_INICIAL); }, [setPresion]);
@@ -55,9 +61,10 @@ export function PracticaGuiadaTab({ onSalir, pedido = null, onVolverTareas = nul
     const previo = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const soltar = () => { stopAllNotes(); setPulsadas([]); };
-    const fs = () => setCompleta(!!(document.fullscreenElement || document.webkitFullscreenElement));
+    const fs = () => { const si = !!(document.fullscreenElement || document.webkitFullscreenElement); setCompleta(si); if (!si) setLimpia(false); };
     window.addEventListener("blur", soltar); document.addEventListener("fullscreenchange", fs); document.addEventListener("webkitfullscreenchange", fs);
     return () => {
+      clearTimeout(asomaRef.current);
       document.body.style.overflow = previo;
       window.removeEventListener("blur", soltar); document.removeEventListener("fullscreenchange", fs); document.removeEventListener("webkitfullscreenchange", fs);
       stopAllNotes();
@@ -66,11 +73,25 @@ export function PracticaGuiadaTab({ onSalir, pedido = null, onVolverTareas = nul
   }, [stopAllNotes]);
   useEffect(() => { stopAllNotes(); setPulsadas([]); }, [prefs.fuelle, prefs.mano, prefs.forma, stopAllNotes]);
 
+  // ⛶ prende la pantalla limpia y, si el navegador deja, también su pantalla completa (en el iPhone no deja: la limpia anda igual)
   const alternarCompleta = () => {
+    const prender = !limpia;
+    setLimpia(prender); setAsoma(false); clearTimeout(asomaRef.current);
+    if (prender) { setAyudaLimpia(true); setTimeout(() => setAyudaLimpia(false), 3500); }
     try {
-      if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
-      else { const el = document.documentElement; (el.requestFullscreen || el.webkitRequestFullscreen).call(el); }
+      const hay = document.fullscreenElement || document.webkitFullscreenElement;
+      if (!prender && hay) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      else if (prender && !hay) { const el = document.documentElement; const f = el.requestFullscreen || el.webkitRequestFullscreen; if (f) { const r = f.call(el); if (r && r.catch) r.catch(() => {}); } }
     } catch (e) {}
+  };
+  useEffect(() => { if (fase === "va") { clearTimeout(asomaRef.current); setAsoma(false); } }, [fase]);   // al empezar o seguir, el teclado queda solo
+  const asomar = () => { setAsoma(true); clearTimeout(asomaRef.current); asomaRef.current = setTimeout(() => setAsoma(false), ASOMA_MS); };
+  const esconder = () => { setAsoma(false); clearTimeout(asomaRef.current); };
+  // Un toque en una esquina, fuera de los botones, asoma los mandos (o los vuelve a esconder). Los botones del teclado nunca se tapan con una zona.
+  const tocaEsquina = (e) => {
+    if (!limpia || (e.target.closest && e.target.closest("[data-btn]"))) return;
+    if (!esquinaDe(e.clientX, e.clientY, vista.w, vista.h)) return;
+    if (asoma) esconder(); else asomar();
   };
 
   // Teclas del teclado de la computadora: espacio empieza o pausa, flechas cambian de ejercicio
@@ -96,7 +117,8 @@ export function PracticaGuiadaTab({ onSalir, pedido = null, onVolverTareas = nul
   const datos = useMemo(() => ({ izq: conMedidas(g.datos.left, "izq"), der: conMedidas(g.datos.right, "der") }), [g.datos]);
   const G = useMemo(() => manos.map((m) => geometria(datos[m], forma, m)), [datos, forma, soloUna, ej && ej.mano]);   // eslint-disable-line react-hooks/exhaustive-deps
   const TW = G.reduce((s, x) => s + x.W, 0) + GAP * (G.length - 1), TH = Math.max(...G.map((x) => x.H));
-  const kAjuste = Math.min(Math.max(60, area.w - 24) / TW, Math.max(60, area.h - 24) / TH, MAX_ESCALA);
+  const borde = limpia ? 4 : 12;   // con la pantalla limpia el teclado llega casi al borde
+  const kAjuste = Math.min(Math.max(60, area.w - 2 * borde) / TW, Math.max(60, area.h - 2 * borde) / TH, MAX_ESCALA);
   const kReal = enReal ? ejec.pxcm / 10 / U : 1;
   const k = enReal ? kReal : kAjuste;
   const mmU = (enReal ? ejec.pxcm : 38) / 10 / k;
@@ -110,6 +132,7 @@ export function PracticaGuiadaTab({ onSalir, pedido = null, onVolverTareas = nul
   const notaDe = (id) => pidenMap.get(id) || hechasMap.get(id) || null;
 
   const abajo = useCallback((b, lat, oct) => {
+    if (asomaRef.current) { clearTimeout(asomaRef.current); asomaRef.current = null; setAsoma(false); }   // se toca el teclado: los mandos se van
     startNote(b.id, LAT[lat] || lat, oct);
     setPulsadas((p) => p.includes(b.id) ? p : [...p, b.id]);
     g.toque(b.id);
@@ -123,13 +146,18 @@ export function PracticaGuiadaTab({ onSalir, pedido = null, onVolverTareas = nul
   const estilo = { boton, etq };
   const total = ej ? ej.pasos.length : 0, hecho = ej ? Math.min(st.paso, total) : 0;
   const vacio = !ej;
+  // Con la pantalla limpia, las barras flotan encima del teclado y sólo se ven si hacen falta: ejercicio sin andar, un menú abierto o una esquina tocada
+  const verMandos = !limpia || fase !== "va" || asoma || menu || opciones || dedos;
+  const flota = (arriba) => limpia ? { position: "absolute", left: 0, right: 0, [arriba ? "top" : "bottom"]: 0, zIndex: 7, transition: "transform .18s, opacity .18s",
+    transform: verMandos ? "none" : `translateY(${arriba ? -100 : 100}%)`, opacity: verMandos ? 1 : 0, pointerEvents: verMandos ? "auto" : "none" } : { position: "relative", zIndex: 3 };
 
   return (
     <div ref={raizRef} data-guiada={fase} style={{ position: "fixed", inset: 0, zIndex: 2147483000, display: "flex", flexDirection: "column", background: "linear-gradient(160deg,#09090a 0%,#0f0f10 55%,#111113 100%)", color: "#ececec", fontFamily: UI_FONT }}>
       <style>{ESTILO_GUIADA}</style>
 
-      {/* Barra de arriba: salir, la serie, el ejercicio y el avance */}
-      <div style={{ position: "relative", zIndex: 3, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, padding: "8px 12px", borderBottom: "1px solid #1f1f22", background: "rgba(10,10,11,.94)", flexShrink: 0 }}>
+      {/* Barra de arriba: salir, la serie, el ejercicio y el avance (con la pantalla limpia, flotando y escondida mientras se toca) */}
+      <div data-mandos="arriba" aria-hidden={!verMandos} style={flota(true)}>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, padding: "8px 12px", borderBottom: "1px solid #1f1f22", background: "rgba(10,10,11,.94)", flexShrink: 0 }}>
         <button onClick={onSalir} style={boton} aria-label="Salir de la práctica guiada">✕ Salir</button>
         <button onClick={() => { g.pausar(); setMenu((m) => !m); setOpciones(false); }} style={{ ...boton, maxWidth: "46vw", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} aria-expanded={menu}>☰ {serie.titulo}</button>
         <div style={{ flex: 1, minWidth: 140 }}>
@@ -142,7 +170,7 @@ export function PracticaGuiadaTab({ onSalir, pedido = null, onVolverTareas = nul
             style={{ ...(prefs.una && !enReal ? claro : boton), opacity: enReal ? .4 : 1 }}>{prefs.una ? "◧ Una mano" : "◫ Las dos"}</button>
           <button onClick={() => { g.pausar(); setOpciones((o) => !o); setMenu(false); }} style={{ ...boton, background: opciones ? "#ececec" : "#121214", color: opciones ? "#101012" : "#d6d6da" }} aria-expanded={opciones}>⚙ Opciones</button>
           {esAdmin && ej && <button onClick={() => { g.pausar(); setDedos((d) => !d); setOpciones(false); setMenu(false); }} style={{ ...boton, background: dedos ? "#ececec" : "#121214", color: dedos ? "#101012" : "#d6d6da" }} aria-expanded={dedos}>✎ Dedos</button>}
-          <button onClick={alternarCompleta} style={boton} aria-label="Pantalla completa del navegador">{completa ? "⤢" : "⛶"}</button>
+          <button onClick={alternarCompleta} style={limpia ? claro : boton} aria-pressed={limpia} aria-label={limpia ? "Salir de la pantalla limpia" : "Pantalla limpia: el teclado ocupa toda la pantalla"}>{limpia ? "⤢" : "⛶"}</button>
         </div>
       </div>
 
@@ -154,6 +182,7 @@ export function PracticaGuiadaTab({ onSalir, pedido = null, onVolverTareas = nul
         <span style={{ fontSize: 13, color: "#c8c8cc", minWidth: 150, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
           {total ? `${hecho} de ${total}` : ""} · ⏱ {reloj(seg)}{st.errores ? ` · ✖ ${st.errores}` : ""}
         </span>
+      </div>
       </div>
 
       {dedos && ej && <PanelDedos key={ej.id} ej={ej} dedosHoy={dedosDeEjercicio(ej)} estilo={estilo} onCerrar={() => setDedos(false)} onGuardar={async (t) => { await g.apiCont.guardarDigitacion(ej.id, t); await g.recargarDig(); }} />}
@@ -184,9 +213,9 @@ export function PracticaGuiadaTab({ onSalir, pedido = null, onVolverTareas = nul
       )}
 
       {/* El instrumento completo: las dos manos */}
-      <div ref={escenaRef} style={{ flex: 1, minHeight: 0, minWidth: 0, display: "flex", position: "relative", overflow: "hidden", touchAction: "none" }}>
+      <div ref={escenaRef} onPointerDown={tocaEsquina} style={{ flex: 1, minHeight: 0, minWidth: 0, display: "flex", position: "relative", overflow: "hidden", touchAction: "none" }}>
         {!enReal && (
-          <div style={{ margin: "auto", display: "flex", gap: GAP * k, padding: 12, alignItems: "center" }}>
+          <div style={{ margin: "auto", display: "flex", gap: GAP * k, padding: borde, alignItems: "center" }}>
             {G.map((x, i) => (
               <div key={manos[i]} style={{ width: Math.ceil(x.W * k), height: Math.ceil(x.H * k), flexShrink: 0 }}>
                 <div style={{ position: "relative", width: x.W, height: x.H, transform: `scale(${k})`, transformOrigin: "top left", opacity: ej && ej.mano !== "LR" && ej.mano !== (manos[i] === "izq" ? "L" : "R") ? .55 : 1,
@@ -197,9 +226,10 @@ export function PracticaGuiadaTab({ onSalir, pedido = null, onVolverTareas = nul
             ))}
           </div>
         )}
-        {fase === "listo" && !vacio && <p style={{ position: "absolute", left: 0, right: 0, bottom: 10, textAlign: "center", margin: 0, fontSize: 15, color: "#b8b8be", pointerEvents: "none" }}>Tocá <b>▶ Empezar</b>: se ilumina el primer botón y esperamos a que lo toques.</p>}
+        {limpia && <EsquinasLimpias ayuda={ayudaLimpia} />}
+        {fase === "listo" && !vacio && !limpia && <p style={{ position: "absolute", left: 0, right: 0, bottom: 10, textAlign: "center", margin: 0, fontSize: 15, color: "#b8b8be", pointerEvents: "none" }}>Tocá <b>▶ Empezar</b>: se ilumina el primer botón y esperamos a que lo toques.</p>}
         {fase === "pausa" && <p style={{ position: "absolute", left: 0, right: 0, top: 10, textAlign: "center", margin: 0, fontSize: 16, fontWeight: 700, color: "#ffd400", pointerEvents: "none" }}>⏸ En pausa</p>}
-        {fase === "va" && ej && luz.pide.length > 0 && <p style={{ position: "absolute", left: 0, right: 0, bottom: 8, textAlign: "center", margin: 0, fontSize: 14, color: "#c8c8cc", pointerEvents: "none" }}>
+        {fase === "va" && ej && luz.pide.length > 0 && !limpia && <p style={{ position: "absolute", left: 0, right: 0, bottom: 8, textAlign: "center", margin: 0, fontSize: 14, color: "#c8c8cc", pointerEvents: "none" }}>
           {luz.pide.length > 1 ? "Tocá los botones iluminados, en el orden que quieras" : "Tocá el botón iluminado"} · mano {ej.mano === "LR" ? "izquierda y derecha" : nombreMano[ej.mano]}
         </p>}
         {fase === "fin" && ej && <Resumen ej={ej} st={st} seg={seg} hayOtro={iEj < lista.length - 1} onOtro={g.siguiente} onRepetir={g.empezar} onVolver={tareaFin && onVolverTareas ? onVolverTareas : null} estilo={estilo} />}
@@ -219,7 +249,7 @@ export function PracticaGuiadaTab({ onSalir, pedido = null, onVolverTareas = nul
       )}
 
       {/* Los mandos de abajo: anterior, empezar o pausar, repetir, siguiente */}
-      <div style={{ position: "relative", zIndex: 3, display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: 10, padding: "8px 12px", borderTop: "1px solid #1f1f22", background: "rgba(10,10,11,.94)", flexShrink: 0 }}>
+      <div data-mandos="abajo" aria-hidden={!verMandos} style={{ ...flota(false), display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: 10, padding: "8px 12px", borderTop: "1px solid #1f1f22", background: "rgba(10,10,11,.94)", flexShrink: 0 }}>
         <button onClick={g.anterior} disabled={vacio || iEj === 0} style={{ ...boton, opacity: vacio || iEj === 0 ? .4 : 1 }} aria-label="Ejercicio anterior">◀ Anterior</button>
         {fase === "va"
           ? <button onClick={g.pausar} style={{ ...claro, minWidth: 150 }}>⏸ Pausa</button>
@@ -230,5 +260,19 @@ export function PracticaGuiadaTab({ onSalir, pedido = null, onVolverTareas = nul
         <button onClick={g.siguiente} disabled={vacio || iEj >= lista.length - 1} style={{ ...boton, opacity: vacio || iEj >= lista.length - 1 ? .4 : 1 }} aria-label="Ejercicio siguiente">Siguiente ▶</button>
       </div>
     </div>
+  );
+}
+
+// Las cuatro marcas de las esquinas de la pantalla limpia: apenas se ven y no reciben toques (los recibe la escena, fuera de los botones)
+function EsquinasLimpias({ ayuda }) {
+  const m = { position: "absolute", width: 18, height: 18, borderColor: "rgba(255,255,255,.22)", borderStyle: "solid", borderWidth: 0, pointerEvents: "none" };
+  return (
+    <>
+      <span style={{ ...m, top: 6, left: 6, borderTopWidth: 2, borderLeftWidth: 2, borderTopLeftRadius: 6 }} />
+      <span style={{ ...m, top: 6, right: 6, borderTopWidth: 2, borderRightWidth: 2, borderTopRightRadius: 6 }} />
+      <span style={{ ...m, bottom: 6, left: 6, borderBottomWidth: 2, borderLeftWidth: 2, borderBottomLeftRadius: 6 }} />
+      <span style={{ ...m, bottom: 6, right: 6, borderBottomWidth: 2, borderRightWidth: 2, borderBottomRightRadius: 6 }} />
+      {ayuda && <p role="status" style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%,-50%)", margin: 0, padding: "10px 16px", borderRadius: 12, background: "rgba(10,10,11,.9)", border: "1px solid #2a2a2e", fontSize: 15, color: "#ececec", textAlign: "center", pointerEvents: "none", zIndex: 12 }}>Tocá una esquina para ver los botones</p>}
+    </>
   );
 }
