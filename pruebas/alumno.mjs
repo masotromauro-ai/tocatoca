@@ -517,7 +517,7 @@ const SEM_CONT = { "canciones/pend": cancionBD({ titulo: "De Ana" }), "canciones
   ok(!!(await pag.$(".banner-ver-como")) && /un alumno \(Básico\)/.test(t) && (await pag.$$(".inicio-tarjeta")).length === 2 && (await pag.$$(".inicio-extra")).length === 0, "como alumno: franja de aviso, dos tarjetas y ninguna herramienta extra (perfil Básico)");
   ok(!(await pag.$(".franja-rol")) && (await pag.$$(".nav-item")).length === 0, "sin franja de rol ni menú: es la pantalla del alumno");
   await pag.click('.perfil-previa:has-text("Completo")'); await pag.waitForTimeout(300);
-  ok((await pag.$$(".inicio-extra")).length === 8, "elegir «Completo» en la franja muestra las 8 herramientas habilitables");
+  ok((await pag.$$(".inicio-extra")).length === 9, "elegir «Completo» en la franja muestra las 9 herramientas habilitables");
   await pag.click('.perfil-previa:has-text("Con teoría")'); await pag.waitForTimeout(300);
   ok((await pag.$$(".inicio-extra")).length === 2, "«Con teoría» muestra Teoría y El Código");
   await pag.click('button:has-text("Salir de esta vista")'); await pag.waitForSelector(".puerta-admin");

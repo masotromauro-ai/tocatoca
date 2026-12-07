@@ -179,6 +179,11 @@ await t("v6: el administrador habilita los seis modos y el resto (13 elementos)"
 await t("v6: un modo que no existe se rechaza", assertFails(setDoc(doc(db("adm1"),"habilitaciones/alu3"),vig(["entrenador:magia"]))));
 await t("v6: el alumno no se habilita un modo", assertFails(setDoc(doc(db("alu3"),"habilitaciones/alu3"),vig(["entrenador:forma"],{aprobadoPor:"alu3"}))));
 await t("v6: más de 16 elementos se rechaza", assertFails(setDoc(doc(db("adm1"),"habilitaciones/alu3"),vig(Array.from({length:17},()=>"teoria")))));
+// ── v11 (7-dic-2026): el Acordeón (experimental) se habilita como cualquier herramienta ──
+await t("v11: el administrador habilita el Acordeón", assertSucceeds(setDoc(doc(db("adm1"),"habilitaciones/alu3"),vig(["acordeon"]))));
+await t("v11: el profesor propone el Acordeón (vale cuando aprueba el administrador)", assertSucceeds(updateDoc(doc(db("doc1"),"habilitaciones/alu3"),ped("doc1",["acordeon","teoria"]))));
+await t("v11: el alumno no se habilita el Acordeón", assertFails(setDoc(doc(db("alu3"),"habilitaciones/alu3"),vig(["acordeon"],{aprobadoPor:"alu3"}))));
+await t("v11: un instrumento que no existe se rechaza", assertFails(setDoc(doc(db("adm1"),"habilitaciones/alu3"),vig(["acordeon:magia"]))));
 // ── v5 (7-dic-2026): canciones y digitaciones. ──
 const nt = [{ t: 0, d: 1, midi: 62 }, { t: 1, d: 1, midi: 64, dedo: "2" }];
 const can = (dueno, extra = {}) => ({ titulo: "Mi canción", autor: "yo", tempo: 80, compas: [4, 4], mano: "R", notas: nt, publicada: false, dueno, creada: 1, editada: 1, ...extra });

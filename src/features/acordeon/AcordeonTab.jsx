@@ -1,0 +1,134 @@
+// AcordeonTab.jsx (acordeon-1, 7-dic-2026) — la pestaña «Acordeón» (experimental): el acordeón a piano chico, con las mismas herramientas del
+// bandoneón llevadas a ese instrumento (Mauro, 7-dic-2026). Tres modos:
+//   · Ejercicios: por NIVELES que se abren según cómo le va (se ilumina lo que hay que tocar y se espera el toque, como la Práctica guiada);
+//   · Canciones: las mismas canciones del sitio y de la base, corridas de octava para que entren en el teclado, para escuchar y tocar;
+//   · Libre: el instrumento para tocar y escuchar, con el color de cada nota.
+// Se habilita a quien lo usa (Habilitaciones → «Acordeón»); el profesor y el administrador la ven siempre. La lógica: shared/acordeon/acordeon.js.
+// El avance se mide con `medir` (el mismo resumen por día que el resto: Estadísticas lo muestra) y, en el teléfono, qué ejercicios hizo (CLAVES.acordeon).
+import { useState, useMemo, useCallback, useRef, useEffect } from "react";
+import { UI_FONT, uiPill, uiPlay, uiVista, uiLabel } from "../../shared/ui/tema.js";
+import { playTone } from "../../shared/audio/audio.js";
+import { medir } from "../../shared/medicion.js";
+import { CLAVES } from "../../shared/claves.js";
+import { useCanciones } from "../../shared/canciones/useCanciones.js";
+import { MODELOS, modeloDe, MODELO_INICIAL, NIVELES, DOMINADO, ejerciciosPara, juzgar, pcDePaso, anotarVuelta, nivelAbierto, siguiente,
+  cancionEnAcordeon, bajos, ingles, nombreConOctava, nombreBajo } from "../../shared/acordeon/acordeon.js";
+import { Teclado, Bajos } from "./Instrumento.jsx";
+
+const leer = () => { try { return JSON.parse(localStorage.getItem(CLAVES.acordeon) || "{}") || {}; } catch (e) { return {}; } };
+const guardar = (o) => { try { localStorage.setItem(CLAVES.acordeon, JSON.stringify(o)); } catch (e) { /* sin almacenamiento: sigue igual */ } };
+const caja = { background: "#141416", border: "1px solid #26262b", borderRadius: 14, padding: 14 };
+
+function sonar(paso, modelo) {
+  if (paso.mano === "R") return playTone(ingles(paso.midi % 12), Math.floor(paso.midi / 12) - 1, 0.6);
+  const b = bajos(modelo).botones.find((x) => x.id === paso.bajo); if (!b) return;
+  if (b.fila === "bajo") playTone(ingles(b.raiz), 2, 0.7); else b.pcs.forEach((pc, i) => setTimeout(() => playTone(ingles(pc), 3, 0.6), i * 12));
+}
+
+export function AcordeonTab() {
+  const [prefs, setPrefsSt] = useState(() => ({ modelo: MODELO_INICIAL, nombres: true, modo: "ejercicios", hechos: {}, ...leer() }));
+  const setPref = useCallback((k, v) => setPrefsSt((p) => { const n = { ...p, [k]: v }; guardar(n); return n; }), []);
+  const modelo = modeloDe(prefs.modelo);
+  const ejercicios = useMemo(() => ejerciciosPara(modelo), [modelo]);
+  const abierto = nivelAbierto(ejercicios, prefs.hechos), sugerido = siguiente(ejercicios, prefs.hechos);
+  const { canciones } = useCanciones();
+  const [act, setAct] = useState(null);   // { id, titulo, texto, pasos, medirId, i, errores, fin }
+  const [mal, setMal] = useState(null);
+  const malRef = useRef(null), sonandoRef = useRef([]);
+  useEffect(() => () => { clearTimeout(malRef.current); sonandoRef.current.forEach(clearTimeout); }, []);
+
+  const empezar = (e, medirId) => setAct({ ...e, medirId, i: 0, errores: 0, fin: false });
+  const paso = act && !act.fin ? act.pasos[act.i] : null;
+  const toque = useCallback((t) => {
+    sonar(t, modelo);
+    if (!paso) return;
+    const bien = juzgar(paso, t);
+    medir(act.medirId, bien, pcDePaso(paso));
+    if (!bien) { setMal(t.mano === "R" ? t.midi : t.bajo); clearTimeout(malRef.current); malRef.current = setTimeout(() => setMal(null), 400); setAct((a) => ({ ...a, errores: a.errores + 1 })); return; }
+    setAct((a) => {
+      const i = a.i + 1;
+      if (i < a.pasos.length) return { ...a, i };
+      if (a.ejercicio) setPref("hechos", anotarVuelta(prefs.hechos, a.id, a.errores));
+      return { ...a, i, fin: true };
+    });
+  }, [paso, act, modelo, prefs.hechos, setPref]);
+
+  const escuchar = (c) => {
+    sonandoRef.current.forEach(clearTimeout); sonandoRef.current = [];
+    const r = cancionEnAcordeon(c, modelo), seg = 60 / (c.tempo || 90);
+    r.pasos.forEach((p) => sonandoRef.current.push(setTimeout(() => playTone(ingles(p.midi % 12), Math.floor(p.midi / 12) - 1, Math.max(0.2, p.d * seg)), p.t * seg * 1000)));
+  };
+
+  const luzR = paso && paso.mano === "R" ? paso.midi : null, luzL = paso && paso.mano === "L" ? paso.bajo : null;
+  return (
+    <div style={{ fontFamily: UI_FONT, color: "#ececec", display: "flex", flexDirection: "column", gap: 14 }}>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: 10 }}>
+        <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800 }}>Acordeón a piano</h2>
+        <span style={{ ...uiLabel, color: "#f2d77a" }}>experimental</span>
+      </div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+        {[["ejercicios", "Ejercicios"], ["canciones", "Canciones"], ["libre", "Libre"]].map(([k, t]) => <button key={k} type="button" style={uiPill(prefs.modo === k)} onClick={() => { setAct(null); setPref("modo", k); }}>{t}</button>)}
+        <select aria-label="Modelo del acordeón" value={prefs.modelo} onChange={(e) => { setAct(null); setPref("modelo", e.target.value); }} style={{ ...uiVista(false), background: "#0e0e10", color: "#ececec" }}>
+          {Object.entries(MODELOS).map(([k, m]) => <option key={k} value={k}>{m.etiqueta}</option>)}
+        </select>
+        <button type="button" style={uiVista(prefs.nombres)} onClick={() => setPref("nombres", !prefs.nombres)}>{prefs.nombres ? "Con nombres" : "Sólo colores"}</button>
+      </div>
+
+      {act && (
+        <div style={{ ...caja, borderColor: act.fin ? "#2dd4bf" : "#26262b" }} aria-live="polite">
+          <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8 }}>
+            <b style={{ fontSize: 17 }}>{act.titulo}</b>
+            <span style={{ color: "#9a9aa2" }}>{Math.min(act.i, act.pasos.length)} de {act.pasos.length} · {act.errores} {act.errores === 1 ? "error" : "errores"}</span>
+          </div>
+          {act.texto && <p style={{ margin: "6px 0 0", color: "#c9c9cf" }}>{act.texto}</p>}
+          {paso && <p style={{ margin: "8px 0 0", fontSize: 18, fontWeight: 800 }}>{paso.mano === "R" ? "Derecha: " + nombreConOctava(paso.midi) + (paso.dedo ? " · dedo " + paso.dedo : "") : "Izquierda: " + nombreBajo(paso.bajo)}</p>}
+          {act.fin && <p style={{ margin: "8px 0 0", fontSize: 18, fontWeight: 800, color: "#2dd4bf" }}>{act.errores <= 1 ? "¡Muy bien! Te salió limpio." : "¡Terminado! Probá otra vez para que salga más limpio."}</p>}
+          <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
+            <button type="button" style={uiPlay(true)} onClick={() => empezar(act, act.medirId)}>Otra vez</button>
+            <button type="button" style={uiPlay(false)} onClick={() => setAct(null)}>Salir</button>
+          </div>
+        </div>
+      )}
+
+      <div style={caja}><div style={{ ...uiLabel, marginBottom: 8 }}>Mano derecha</div>
+        <Teclado modelo={modelo} luz={luzR} mal={typeof mal === "number" ? mal : null} dedo={paso && paso.dedo} nombres={prefs.nombres} onToque={toque} /></div>
+      <div style={caja}><div style={{ ...uiLabel, marginBottom: 8 }}>Mano izquierda · bajos</div>
+        <Bajos modelo={modelo} luz={luzL} mal={typeof mal === "string" ? mal : null} nombres={prefs.nombres} onToque={toque} /></div>
+
+      {!act && prefs.modo === "ejercicios" && (
+        <div style={caja}>
+          {sugerido && <p style={{ marginTop: 0 }}>Para hoy: <button type="button" style={uiPlay(true)} onClick={() => empezar({ ...sugerido, ejercicio: true }, "acordeon-" + sugerido.id)}>▶ {sugerido.titulo}</button></p>}
+          {NIVELES.map((nombre, k) => {
+            const n = k + 1, del = ejercicios.filter((e) => e.nivel === n); if (!del.length) return null;
+            const cerrado = n > abierto;
+            return (
+              <div key={n} style={{ marginTop: 12, opacity: cerrado ? 0.45 : 1 }}>
+                <div style={uiLabel}>Nivel {n} · {nombre}{cerrado ? " · se abre al terminar el anterior" : ""}</div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 6 }}>
+                  {del.map((e) => { const h = prefs.hechos[e.id] || {}; const est = "★".repeat(Math.min(DOMINADO, h.limpias || 0)) + "☆".repeat(Math.max(0, DOMINADO - (h.limpias || 0)));
+                    return <button key={e.id} type="button" disabled={cerrado} style={uiPill(false, { minHeight: 44 })} onClick={() => empezar({ ...e, ejercicio: true }, "acordeon-" + e.id)}>{e.titulo} <span aria-label={(h.limpias || 0) + " vueltas limpias"} style={{ color: "#f2d77a" }}>{est}</span></button>; })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {!act && prefs.modo === "canciones" && (
+        <div style={caja}>
+          <p style={{ marginTop: 0, color: "#c9c9cf" }}>Las mismas canciones de la pestaña Canciones, llevadas al teclado del acordeón (si hace falta, una octava más arriba o más abajo).</p>
+          {canciones.map((c) => { const r = cancionEnAcordeon(c, modelo);
+            return (
+              <div key={c.id} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, padding: "8px 0", borderTop: "1px solid #26262b" }}>
+                <b style={{ flex: "1 1 180px" }}>{c.titulo}</b>
+                <span style={{ color: "#9a9aa2", fontSize: 12 }}>{r.corrimiento ? (r.corrimiento > 0 ? "+" : "") + r.corrimiento / 12 + " octava" : ""}{r.faltan ? " · " + r.faltan + " notas no entran" : ""}</span>
+                <button type="button" style={uiPlay(false)} onClick={() => escuchar(c)}>Escuchar</button>
+                <button type="button" style={uiPlay(true)} disabled={!r.pasos.length} onClick={() => empezar({ id: "c-" + c.id, titulo: c.titulo, texto: c.credito || "", pasos: r.pasos }, "acordeon-cancion")}>Tocar</button>
+              </div>
+            ); })}
+        </div>
+      )}
+      {!act && prefs.modo === "libre" && <p style={{ color: "#9a9aa2", margin: 0 }}>Tocá cualquier tecla o bajo: cada nota tiene su color, el mismo del bandoneón y del manual.</p>}
+    </div>
+  );
+}

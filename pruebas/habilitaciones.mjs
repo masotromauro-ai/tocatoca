@@ -7,7 +7,7 @@ const ok = (c, m) => { if (c) pasadas++; else { fallidas++; console.log("✖", m
 const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 // ── lo puro ──
-ok(igual(H.IDS, ["teoria", "codigo", "bandoneon", "entrenador", "chord", "prog", "biblioteca", "modos"]), "el catálogo lleva los ids de las pestañas");
+ok(igual(H.IDS, ["teoria", "codigo", "bandoneon", "entrenador", "chord", "prog", "biblioteca", "modos", "acordeon"]), "el catálogo lleva los ids de las pestañas");
 ok(H.CATALOGO.every((x) => x.etiqueta && x.icono && x.texto), "cada herramienta tiene etiqueta, ícono y texto");
 ok(igual(H.limpiar(["modos", "magia", "teoria", "teoria"]), ["teoria", "modos"]), "limpiar saca lo desconocido y lo repetido, en el orden del catálogo");
 ok(igual(H.limpiar(null), []) && igual(H.limpiar("x"), []), "limpiar tolera cualquier cosa");

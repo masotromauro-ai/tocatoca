@@ -11,7 +11,7 @@
    Quién decide: el administrador habilita directo; el profesor del alumno (`usuarios/{uid}.docente`) PROPONE y vale cuando
    el administrador aprueba; mientras tanto el alumno sigue viendo lo vigente.
    ═══════════════════════════════════════════════════════════ */
-export const VERSION = "habilitaciones-2";
+export const VERSION = "habilitaciones-3";   // habilitaciones-3 (7-dic-2026): el Acordeón
 
 /** Lo que se puede habilitar. `id` = id de la pestaña de la app. */
 export const CATALOGO = [
@@ -23,6 +23,7 @@ export const CATALOGO = [
   { id: "prog", etiqueta: "Progresión", icono: "→", texto: "Analiza una progresión." },
   { id: "biblioteca", etiqueta: "Biblioteca", icono: "▤", texto: "Progresiones de tango y jazz." },
   { id: "modos", etiqueta: "Modos", icono: "≋", texto: "Los modos de cada escala." },
+  { id: "acordeon", etiqueta: "Acordeón", icono: "▥", texto: "El acordeón a piano: ejercicios por niveles y canciones (experimental)." },
 ];
 export const IDS = CATALOGO.map((x) => x.id);   // las pestañas (lo que decide un perfil)
 

@@ -30,6 +30,7 @@ import { BandoneonTab } from "./features/bandoneon/BandoneonTab.jsx";
 import { EjecucionTab } from "./features/bandoneon/EjecucionTab.jsx";
 import { PracticaGuiadaTab } from "./features/bandoneon/PracticaGuiadaTab.jsx";
 import { PracticaCancionTab } from "./features/bandoneon/PracticaCancionTab.jsx";
+import { AcordeonTab } from "./features/acordeon/AcordeonTab.jsx";
 import { AcordeTab } from "./features/herramientas/acorde/AcordeTab.jsx";
 import { ProgresionTab } from "./features/herramientas/progresion/ProgresionTab.jsx";
 import { BibliotecaTab } from "./features/herramientas/biblioteca/BibliotecaTab.jsx";
@@ -129,6 +130,7 @@ export default function BandoMapsApp(){
     {id:"guiada",label:"Práctica guiada",icon:"◉"},
     {id:"cancion",label:"Canciones",icon:"♫"},
     {id:"entrenador",label:"Entrenador",icon:"◎"},
+    {id:"acordeon",label:"Acordeón",icon:"▥"},
     window.__ALUMNO ? {id:"tareas",label:"Mis tareas",icon:"✎"} : {id:"organizador",label:"Organizador",icon:"▦"},
   ];
   const HERRAMIENTAS=[
@@ -297,6 +299,7 @@ export default function BandoMapsApp(){
             {/* ══ PRÁCTICA GUIADA (experimental, pantalla completa) ══ */}
             {tab==="guiada"&&<PracticaGuiadaTab pedido={pedidoGuiada} onTerminada={marcarHecha} onVolverTareas={()=>{ setPedidoGuiada(null); setTab("tareas"); }} onSalir={()=>{ const v=!!pedidoGuiada; setPedidoGuiada(null); setTab(v?"tareas":(esAlumno?"inicio":"bandoneon")); }}/>}
             {tab==="cancion"&&<PracticaCancionTab pedido={pedidoCancion} onTerminada={marcarHecha} onVolverTareas={()=>{ setPedidoCancion(null); setTab("tareas"); }} onSalir={()=>{ const v=!!pedidoCancion; setPedidoCancion(null); setTab(v?"tareas":(esAlumno?"inicio":"bandoneon")); }}/>}
+            {tab==="acordeon"&&<AcordeonTab/>}
 
             {/* ══ ENTRENADOR ══ */}
             {tab==="entrenador"&&<EntrenadorTab preset={preset} modos={modosDelEntrenador(vista,extras,preset&&preset.tipo)}/>}
