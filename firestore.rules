@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // firestore.rules — Reglas de la base de BandoMaps (proyecto tocatoca-621a5). v6: el Entrenador modo por modo.
-// Versión v8 (7-dic-2026): canciones/{id} admite `partes` (lista de {nombre, t}, hasta 40: las tandas o estrofas que se practican por separado). Versión v7 (7-dic-2026): canciones PRIVADAS por defecto: `para` (hasta 30 uid con quienes las comparte el administrador; una canción con `para` no puede estar publicada; sólo el administrador lo cambia). Versión v6 (7-dic-2026): `extras` de habilitaciones admite también los seis modos del Entrenador (`entrenador:forma`, `:lineas`, `:notas`, `:colores`, `:escalas`, `:acordes`; C14 de Mariano) y hasta 16 elementos. Nada más cambia. Versión v5 (7-dic-2026): canciones/{id} (las que carga el administrador y las que sube cada alumno; el alumno no publica: las aprueba un
+// Versión v9 (7-dic-2026): el agente (la ronda / el chat de Mauro) puede crear, corregir y borrar SUS canciones —siempre privadas, sin `para`: compartir y publicar siguen siendo del administrador— y escribir contenido/digitaciones. Versión v8 (7-dic-2026): canciones/{id} admite `partes` (lista de {nombre, t}, hasta 40: las tandas o estrofas que se practican por separado). Versión v7 (7-dic-2026): canciones PRIVADAS por defecto: `para` (hasta 30 uid con quienes las comparte el administrador; una canción con `para` no puede estar publicada; sólo el administrador lo cambia). Versión v6 (7-dic-2026): `extras` de habilitaciones admite también los seis modos del Entrenador (`entrenador:forma`, `:lineas`, `:notas`, `:colores`, `:escalas`, `:acordes`; C14 de Mariano) y hasta 16 elementos. Nada más cambia. Versión v5 (7-dic-2026): canciones/{id} (las que carga el administrador y las que sube cada alumno; el alumno no publica: las aprueba un
 // administrador) y contenido/digitaciones (qué dedo en cada paso de la Práctica guiada; sólo el administrador). Versión v4 (6-dic-2026): habilitaciones/{uid} (qué herramientas tiene cada alumno; el profesor PROPONE, el administrador
 // aprueba) y su registro. v3 (20-nov-2026): sin invitación, la persona puede dejar una SOLICITUD
 // (ficha inactiva, rol alumno, con lo que pidió en «pidio») que un admin aprueba.
@@ -230,19 +230,19 @@ service cloud.firestore {
       allow read: if esAgente() || esAdmin()
         || (activo() && (resource.data.publicada == true || resource.data.dueno == request.auth.uid
                          || request.auth.uid in resource.data.get("para", [])));
-      allow create: if activo() && request.resource.data.dueno == request.auth.uid && cancionOk(request.resource.data)
+      allow create: if (activo() || esAgente()) && request.resource.data.dueno == request.auth.uid && cancionOk(request.resource.data)
         && (esAdmin() || (request.resource.data.publicada == false && request.resource.data.get("para", []).size() == 0));
       allow update: if cancionOk(request.resource.data) && request.resource.data.dueno == resource.data.dueno
         && (esAdmin()
-            || (activo() && resource.data.dueno == request.auth.uid && request.resource.data.publicada == false
+            || ((activo() || esAgente()) && resource.data.dueno == request.auth.uid && request.resource.data.publicada == false
                 && request.resource.data.get("para", []) == resource.data.get("para", [])));
-      allow delete: if esAdmin() || (activo() && resource.data.dueno == request.auth.uid);
+      allow delete: if esAdmin() || ((activo() || esAgente()) && resource.data.dueno == request.auth.uid);
     }
 
     // contenido/digitaciones: { mapa: { <id del ejercicio>: "2 1 2 3 …" }, por, en }. Todos los activos lo leen (la Práctica guiada muestra el dedo); lo escribe un administrador.
     match /contenido/digitaciones {
       allow read: if activo() || esAgente();
-      allow create, update: if esAdmin() && request.resource.data.keys().hasOnly(["mapa", "por", "en"])
+      allow create, update: if (esAdmin() || esAgente()) && request.resource.data.keys().hasOnly(["mapa", "por", "en"])
         && request.resource.data.mapa is map && request.resource.data.por == request.auth.uid && request.resource.data.en is number;
       allow delete: if esAdmin();
     }

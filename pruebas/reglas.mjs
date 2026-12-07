@@ -186,7 +186,14 @@ await t("v5 canciones: una ficha inactiva no lee", assertFails(getDoc(doc(db("ba
 await t("v5 canciones: su dueño lee la suya sin publicar", assertSucceeds(getDoc(doc(db("alu1"),"canciones/deAna"))));
 await t("v5 canciones: un admin lee todas", assertSucceeds(getDocs(collection(db("adm1"),"canciones"))));
 await t("v5 canciones: el agente lee", assertSucceeds(getDoc(doc(db("agente"),"canciones/deAna"))));
-await t("v5 canciones: el agente no escribe", assertFails(setDoc(doc(db("agente"),"canciones/x1"),can("agente"))));
+await t("v9 canciones: el agente crea una privada suya", assertSucceeds(setDoc(doc(db("agente"),"canciones/x1"),can("agente"))));
+await t("v9 canciones: el agente la corrige", assertSucceeds(setDoc(doc(db("agente"),"canciones/x1"),can("agente",{titulo:"Corregida"}))));
+await t("v9 canciones: el agente no publica", assertFails(setDoc(doc(db("agente"),"canciones/x2"),can("agente",{publicada:true}))));
+await t("v9 canciones: el agente no comparte", assertFails(setDoc(doc(db("agente"),"canciones/x3"),can("agente",{para:["alu3"]}))));
+await t("v9 canciones: el agente no escribe a nombre de otro", assertFails(setDoc(doc(db("agente"),"canciones/x4"),can("adm1"))));
+await t("v9 canciones: el agente no toca las de otros", assertFails(setDoc(doc(db("agente"),"canciones/conPartes"),can("adm1",{titulo:"pisada"}))));
+await t("v9 canciones: el agente borra la suya", assertSucceeds(deleteDoc(doc(db("agente"),"canciones/x1"))));
+await t("v9 digitaciones: el agente escribe", assertSucceeds(setDoc(doc(db("agente"),"contenido/digitaciones"),{mapa:{a:"1 2"},por:"agente",en:1})));
 await t("v5 canciones: un alumno sube la suya (sin publicar)", assertSucceeds(setDoc(doc(db("alu3"),"canciones/deBeto"),can("alu3"))));
 await t("v5 canciones: no la sube ya publicada", assertFails(setDoc(doc(db("alu3"),"canciones/deBeto2"),can("alu3",{publicada:true}))));
 await t("v5 canciones: no la sube a nombre de otro", assertFails(setDoc(doc(db("alu3"),"canciones/deBeto3"),can("alu1"))));
