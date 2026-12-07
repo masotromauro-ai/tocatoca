@@ -431,7 +431,8 @@
         "src/shared/canciones/lista.js",
         "src/shared/canciones/useCanciones.js",
         "src/shared/canciones/EditorCancion.jsx",
-        "src/features/contenido/ContenidoTab.jsx"
+        "src/features/contenido/ContenidoTab.jsx",
+        "CARGAR-CANCIONES.md"
       ],
       "nota": "La forma del texto y la cuenta de tiempos viven en texto.js, nunca en la pantalla. Un alumno guarda siempre SIN publicar; sólo el administrador publica (lo exigen las reglas)."
     },

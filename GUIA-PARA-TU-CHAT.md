@@ -17,6 +17,8 @@ Para **Mariano** y para su chat gratuito de Claude (claude.ai). La primera parte
 
 Cada cambio nuevo empieza otra vez en el paso 1. **Bajar el .zip de nuevo es lo que más evita problemas.**
 
+**¿Querés cargar una canción?** No hace falta subir nada a GitHub: seguí `CARGAR-CANCIONES.md` (tu chat arma el texto de las notas y vos lo pegás en Canciones → «＋ Cargar una canción mía»).
+
 ### Lo que más rompe, y cómo se evita
 
 | Qué pasa | Cómo se evita |
