@@ -111,7 +111,7 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
   const claseFuelle = fuelle === "abre" ? "#4aa3ff" : "#ff8a3d";
 
   // Cargar o corregir una canción (la propia; el administrador, cualquiera de la base)
-  const previaDe = (c) => (c ? { id: c.dbId, dueno: c.dueno, duenoNombre: c.duenoNombre, creada: c.creada, publicada: c.publicada } : null);
+  const previaDe = (c) => (c ? { id: c.dbId, dueno: c.dueno, duenoNombre: c.duenoNombre, creada: c.creada, publicada: c.publicada, para: c.para || [] } : null);
   const guardarCancion = async (c) => {
     setGuardando(true); setFallo("");
     try {
@@ -131,7 +131,7 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
     <div role="dialog" aria-label="Editor de canciones" style={{ position: "absolute", inset: 0, zIndex: 20, background: "#0b0b0cf5", overflowY: "auto", padding: "16px 14px", touchAction: "pan-y" }}>
       <div style={{ maxWidth: 560, margin: "0 auto" }}>
         <EditorCancion previa={editor.previa} guardando={guardando} onGuardar={guardarCancion} onCancelar={() => { setEditor(null); setFallo(""); }}
-          aviso={bd.esAdmin ? "Como administrador, lo que guardás acá queda publicado para todos." : "Queda guardada para vos. Para que la vean los demás la tiene que revisar y publicar el administrador."} />
+          aviso={"Queda guardada para vos: nadie más la ve. El administrador puede compartirla con personas puntuales o publicarla para todos."} />
         {fallo && <p role="alert" style={{ color: "#e08a84", fontSize: 13, margin: "10px 0 0" }}>{fallo}</p>}
         {editor.previa && <button onClick={borrarCancion} disabled={guardando} style={{ ...boton, marginTop: 14, color: "#e08a84" }}>🗑 Borrar esta canción</button>}
       </div>

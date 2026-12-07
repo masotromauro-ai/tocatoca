@@ -7,7 +7,7 @@
 1. **Conseguí la partitura con la melodía** (un PDF o una foto; mejor si está bien impresa: una versión limpia, no un escaneo borroso). Una sola voz, la que cantaría o tocaría la mano que practica.
 2. **Abrí un chat nuevo en claude.ai**, subí la partitura y este archivo, y escribí: *«Quiero cargar esta canción en BandoMaps siguiendo CARGAR-CANCIONES.md. Armame el texto y la ficha, por partes de 8 compases.»* (El panel también trae este archivo en el paquete «Canciones que se cargan desde la app».)
 3. **Tu chat te devuelve la ficha y el texto.** Leé el resumen que te da (compás, tonalidad, cuántas notas, qué dudó) y, si podés, **escuchala tocada** contra la partitura. Lo que no te convenza, se lo decís con tus palabras y lo corrige.
-4. **En BandoMaps:** Canciones → el menú de canciones → **«＋ Cargar una canción mía»**. Pegá cada dato en su campo y el texto de las notas en «Notas». El editor te marca al instante lo que no entiende. **Guardar**. Queda **sin publicar** (sólo la ves vos). Cuando está bien, **el administrador la publica** (Administración → Contenido → «✔ Publicar») y la ven todos los alumnos.
+4. **En BandoMaps:** Canciones → el menú de canciones → **«＋ Cargar una canción mía»**. Pegá cada dato en su campo y el texto de las notas en «Notas». El editor te marca al instante lo que no entiende. **Guardar**. Queda **PRIVADA** (sólo la ves vos y el administrador). Después **el administrador decide quién la ve** (Administración → Contenido): «🔒 Quién la ve» la comparte con las personas que elija, o «Publicar para TODOS» si no tiene derechos que cuidar. **Una canción con derechos o interna no se publica para todos.**
 
 Una canción larga se carga **en partes** (una canción por parte: «Por una cabeza · 1 · estrofa», «… · 2 · estribillo»…). Así se aprende de a poco, y si hay un error se corrige una parte sola.
 
@@ -72,5 +72,7 @@ Re4:3 Fa#4:1 Sol4:3 Mib4:1 Re4:3 Fa#4:1 Sol4:3 R:1 Do5:2 R:0.25 Re5:0.25 Mib5:0.
 ## Qué hace el sitio con eso (para saber qué no hay que pedir)
 
 El sitio **elige solo el botón y el fuelle** de cada nota (el camino que menos mueve la mano y menos cambia de fuelle): **no hay que decir botones ni fuelle**. Con el texto ya están: la cascada de barras de colores, «Ver», «Espera» y «Ritmo» y la cuenta de «a tiempo». Si una nota no existe en esa mano, el editor y la pestaña lo dicen.
+
+**Nunca se agrega una canción a los archivos del sitio** (ni a `canciones.js` ni a ningún otro): el sitio y su repositorio son públicos y una canción puede tener derechos o ser de uso interno. Entran sólo por la app, a la base, y ahí quedan privadas.
 
 Dónde vive esto: `src/shared/canciones/texto.js` (la forma del texto y la cuenta de tiempos; banco `node pruebas/contenido.mjs`), `EditorCancion.jsx` (el formulario) y `public/cuenta/contenido-datos.js` (la base). Las canciones que vienen **en el código** (`src/shared/bandoneon/canciones.js`) las agrega Mauro; las de Mariano **no entran por ahí**, entran por la app.

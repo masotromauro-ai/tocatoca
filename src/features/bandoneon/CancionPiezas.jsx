@@ -72,7 +72,7 @@ export function MenuCanciones({ lista, actual, onElegir, onCerrar, onNueva, onEd
               style={{ flex: 1, display: "block", textAlign: "left", fontFamily: UI_FONT, padding: "9px 12px", minHeight: 44, borderRadius: 10, cursor: "pointer",
                 border: "1px solid " + (c.id === actual ? "#ececec" : "#2a2a2e"), background: c.id === actual ? "#ececec" : "#161618", color: c.id === actual ? "#101012" : "#d6d6da" }}>
               <span style={{ display: "block", fontSize: 14, fontWeight: 700 }}>{c.titulo}</span>
-              <span style={{ display: "block", fontSize: 12, opacity: .75, marginTop: 2 }}>{[c.autor, c.tonalidad, c.notas.length + " notas"].filter(Boolean).join(" · ")}{mia ? (c.publicada ? " · tuya, publicada" : " · tuya, sin publicar") : ""}</span>
+              <span style={{ display: "block", fontSize: 12, opacity: .75, marginTop: 2 }}>{[c.autor, c.tonalidad, c.notas.length + " notas"].filter(Boolean).join(" · ")}{mia ? (c.publicada ? " · tuya, publicada" : c.para && c.para.length ? ` · tuya, compartida con ${c.para.length}` : " · tuya, sin publicar") : c.origen === "base" && !c.publicada ? " · 🔒 compartida con vos" : ""}</span>
             </button>
             {puedeEditar && <button onClick={() => onEditar(c)} style={{ ...estilo.boton, padding: "0 12px" }} aria-label={"Corregir " + c.titulo}>✎</button>}
           </div>

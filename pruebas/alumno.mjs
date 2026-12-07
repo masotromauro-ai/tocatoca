@@ -322,13 +322,13 @@ const SEM_CONT = { "canciones/pend": cancionBD({ titulo: "De Ana" }), "canciones
   await pag.click('.franja-rol button:has-text("Administración")'); await pag.waitForSelector(".puerta-admin");
   await pag.click('button.puerta-admin:has(span:text-is("Contenido"))'); await pag.waitForSelector(".fila-contenido", { timeout: 5000 }).catch(() => {});
   let t = await txt();
-  ok(/Por revisar \(3\)/i.test(t) && /De Ana/.test(t) && /Publicadas desde la base \(1\)/i.test(t) && /La Cumparsita/.test(t), "Contenido separa lo que espera revisión, lo publicado y lo que trae el sitio: " + t.slice(0, 260));
+  ok(/Privadas y compartidas \(3\)/i.test(t) && /De Ana/.test(t) && /🔒 privada/.test(t) && /Publicadas desde la base \(1\)/i.test(t) && /La Cumparsita/.test(t), "Contenido separa lo privado o compartido, lo publicado y lo que trae el sitio: " + t.slice(0, 260));
   ok((await pag.$$(".fila-contenido")).length === 4, "y lista las cuatro de la base (el administrador las ve todas)");
-  await pag.click('.fila-contenido:has-text("De Ana") button:has-text("Publicar")'); await pag.waitForTimeout(500);
+  await pag.click('.fila-contenido:has-text("De Ana") button:has-text("Publicar para TODOS")'); await pag.waitForTimeout(500);
   ok((await BD())["canciones/pend"].publicada === true && (await BD())["canciones/pend"].dueno === "a1", "publicar deja la canción publicada sin cambiarle el dueño");
   // una nueva
   await pag.click('button:has-text("Nueva canción")'); await pag.waitForSelector(".editor-cancion");
-  ok(/Como la cargás vos, queda publicada/.test(await txt()), "el editor dice que lo del administrador queda publicado");
+  ok(/Queda PRIVADA/.test(await txt()), "el editor dice que lo del administrador queda PRIVADO (nadie publica al guardar)");
   await pag.fill('input[aria-label="Título"]', "Prueba de editor"); await pag.fill('textarea[aria-label="Las notas"]', "Re4:1 Fa#4:1@2 R:1 Sol4:2");
   await pag.waitForSelector('[data-guardar-cancion]:not([disabled])'); ok(/4 notas|3 notas/.test(await txt()), "la vista previa cuenta las notas");
   await pag.fill('textarea[aria-label="Las notas"]', "Re4:1 Xx9");
@@ -336,7 +336,14 @@ const SEM_CONT = { "canciones/pend": cancionBD({ titulo: "De Ana" }), "canciones
   await pag.fill('textarea[aria-label="Las notas"]', "Re4:1 Fa#4:1@2 R:1 Sol4:2");
   await pag.click("[data-guardar-cancion]"); await pag.waitForSelector(".fila-contenido", { timeout: 5000 });
   const nueva = Object.entries(await BD()).find(([k, v]) => k.startsWith("canciones/auto") && v.titulo === "Prueba de editor");
-  ok(!!nueva && nueva[1].publicada === true && nueva[1].dueno === "prueba" && nueva[1].notas.length === 3 && nueva[1].notas[1].dedo === "2", "queda guardada, publicada, con su dueño y el dedo de la nota");
+  ok(!!nueva && nueva[1].publicada === false && Array.isArray(nueva[1].para) && nueva[1].para.length === 0 && nueva[1].dueno === "prueba" && nueva[1].notas.length === 3 && nueva[1].notas[1].dedo === "2", "queda guardada PRIVADA, con su dueño y el dedo de la nota");
+  // compartirla con una persona puntual
+  await pag.click('.fila-contenido:has-text("Prueba de editor") button[aria-label^="Quién ve"]'); await pag.waitForSelector('[aria-label="Quién ve la canción"] input[type=checkbox]', { timeout: 5000 });
+  await pag.locator('[aria-label="Quién ve la canción"] input[type=checkbox]').first().check();
+  await pag.click("[data-guardar-comp]"); await pag.waitForTimeout(600);
+  const comp = Object.entries(await BD()).find(([k, v]) => k.startsWith("canciones/auto") && v.titulo === "Prueba de editor")[1];
+  ok(comp.para.length === 1 && comp.publicada === false, "«Quién la ve» la comparte con una persona y sigue sin publicar: " + JSON.stringify(comp.para));
+  ok(/compartida con 1/.test(await txt()) && !(await pag.$('.fila-contenido:has-text("Prueba de editor") button:has-text("Publicar para TODOS")')), "la fila dice con cuántas se comparte y una compartida no ofrece publicarla a todos");
   // digitaciones: la lista muestra lo que hay
   await pag.evaluate(() => { window.__BD["contenido/digitaciones"] = { mapa: { "esc-mayor-C-R-sube": "1 2 3" }, por: "prueba", en: 1 }; });
   await pag.click('.franja-rol button:has-text("Administración")'); await pag.waitForSelector(".puerta-admin");
@@ -360,7 +367,7 @@ const SEM_CONT = { "canciones/pend": cancionBD({ titulo: "De Ana" }), "canciones
   ok(/Publicada/.test(t) && /Mía vieja/.test(t) && /tuya, sin publicar/.test(t) && !/Ajena oculta/.test(t) && !/De Ana/.test(t), "el alumno ve las del sitio, las publicadas y las suyas; no la sin publicar de otro: " + t.slice(0, 240));
   ok((await pag.$$('button[aria-label^="Corregir"]')).length === 1, "sólo puede corregir la suya");
   await pag.click('button:has-text("Cargar una canción mía")'); await pag.waitForSelector(".editor-cancion");
-  ok(/Para que la vean los demás la tiene que revisar/.test(await txt()), "el editor le avisa que el administrador la revisa antes de publicarla");
+  ok(/nadie más la ve/.test(await txt()), "el editor le avisa que nadie más la ve hasta que el administrador la comparta o la publique");
   await pag.fill('input[aria-label="Título"]', "Mi primera"); await pag.fill('textarea[aria-label="Las notas"]', "Do4:1@1 Re4:1@2 Mi4:2@3");
   await pag.click("[data-guardar-cancion]"); await pag.waitForSelector('button[aria-expanded]:has-text("Mi primera")', { timeout: 5000 });
   const mia = Object.entries(await BD()).find(([k, v]) => k.startsWith("canciones/auto") && v.titulo === "Mi primera");

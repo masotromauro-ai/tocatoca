@@ -106,7 +106,7 @@ const ref = (...p) => ({ ruta: p.join("/"), id: p[p.length - 1] });
 const F = {
   collection: (_d, ...p) => ({ coleccion: p.join("/") }), doc: (a, ...p) => (a.coleccion ? { ruta: a.coleccion + "/auto" + ++sec, id: "auto" + sec } : ref(...p)),
   where: (c, op, v) => ({ c, op, v }), query: (col, w) => ({ ...col, w }), deleteField: () => "__borrar__",
-  getDocs: async (q) => ({ docs: [...BD.keys()].filter((k) => k.startsWith(q.coleccion + "/") && (!q.w || BD.get(k)[q.w.c] === q.w.v)).map((k) => ({ id: k.split("/").pop(), data: () => BD.get(k) })) }),
+  getDocs: async (q) => ({ docs: [...BD.keys()].filter((k) => k.startsWith(q.coleccion + "/") && (!q.w || (q.w.op === "array-contains" ? (BD.get(k)[q.w.c] || []).includes(q.w.v) : BD.get(k)[q.w.c] === q.w.v))).map((k) => ({ id: k.split("/").pop(), data: () => BD.get(k) })) }),
   getDoc: async (r) => ({ exists: () => BD.has(r.ruta), data: () => BD.get(r.ruta) }),
   setDoc: async (r, d, o) => {
     if (o && o.merge) { const a = BD.get(r.ruta) || {}; const n = { ...a, ...d, ...(d.mapa ? { mapa: { ...(a.mapa || {}) } } : {}) }; for (const [k, v] of Object.entries(d.mapa || {})) { if (v === "__borrar__") delete n.mapa[k]; else n.mapa[k] = v; } BD.set(r.ruta, n); } else BD.set(r.ruta, d);
@@ -119,13 +119,14 @@ const ana = D.crearApi(fb, { id: "a1", rol: "alumno", activo: true, nombre: "Ana
 const beto = D.crearApi(fb, { id: "b2", rol: "alumno", activo: true, nombre: "Beto" }, () => 300);
 const baja = D.crearApi(fb, { id: "x", rol: "alumno", activo: false }, () => 400);
 const base1 = T.cancionDeFormulario(FORM).c;
+const aCancion0 = (d) => ({ ...d, id: d.id });   // el documento tal cual lo devuelve la base (juntar le pone el id «b-…»)
 let idAna;
 
 await t("un alumno guarda la suya: queda a su nombre y SIN publicar", async () => {
   const r = await ana.guardar(base1); idAna = r.id;
   const d = BD.get("canciones/" + idAna);
   assert.equal(d.dueno, "a1"); assert.equal(d.publicada, false); assert.equal(d.duenoNombre, "Ana"); assert.equal(d.creada, 200);
-  assert.deepEqual(Object.keys(d).sort(), ["autor", "compas", "creada", "credito", "dueno", "duenoNombre", "editada", "mano", "notas", "publicada", "tempo", "titulo", "tonalidad"], "sólo los campos que las reglas aceptan");
+  assert.deepEqual(Object.keys(d).sort(), ["autor", "compas", "creada", "credito", "dueno", "duenoNombre", "editada", "mano", "notas", "para", "publicada", "tempo", "titulo", "tonalidad"], "sólo los campos que las reglas aceptan");
 });
 await t("el administrador la publica; el alumno no puede publicar ni borrar la de otro", async () => {
   await assert.rejects(() => ana.publicar({ id: idAna, ...BD.get("canciones/" + idAna) }, true), /administrador/);
@@ -149,9 +150,25 @@ await t("editar una propia ya publicada la devuelve a «sin publicar»; el admin
   assert.equal(d.titulo, "Corregida"); assert.equal(d.publicada, true); assert.equal(d.dueno, "a1");
   await assert.rejects(() => beto.guardar(base1, { id: idAna, ...d }), /tus canciones/);
 });
-await t("el administrador crea una canción propia y queda publicada; una cuenta inactiva no escribe nada", async () => {
-  const r = await adm.guardar(base1); assert.equal(BD.get("canciones/" + r.id).publicada, true);
+await t("el administrador crea una canción propia y queda PRIVADA (nadie publica al guardar); una cuenta inactiva no escribe nada", async () => {
+  const r = await adm.guardar(base1); assert.equal(BD.get("canciones/" + r.id).publicada, false); assert.deepEqual(BD.get("canciones/" + r.id).para, []);
+  BD.delete("canciones/" + r.id);
   await assert.rejects(() => baja.guardar(base1), /activa/);
+});
+await t("canciones privadas: el administrador las comparte con personas puntuales; sólo ellas (y el dueño) las ven; no se publican compartidas", async () => {
+  const r = await ana.guardar({ ...base1, titulo: "Con derechos" }); const id = r.id, doc0 = () => ({ id, ...BD.get("canciones/" + id) });
+  const deBeto = async () => (await beto.canciones()).map((c) => c.titulo).filter((x) => x.startsWith("Con derechos"));
+  assert.deepEqual(await deBeto(), [], "al principio sólo la ven su dueña y el administrador");
+  await assert.rejects(() => ana.compartir(doc0(), ["b2"]), /administrador/);
+  await adm.compartir(doc0(), ["b2", "b2", ""]);
+  assert.deepEqual(BD.get("canciones/" + id).para, ["b2"], "sin repetidos ni vacíos"); assert.equal(BD.get("canciones/" + id).publicada, false);
+  assert.deepEqual(await deBeto(), ["Con derechos"], "Beto la ve porque se la compartieron");
+  assert.deepEqual((await baja.canciones()), [], "una ficha inactiva sigue sin ver nada");
+  await assert.rejects(() => adm.publicar(doc0(), true), /dejá de compartirla/);
+  await ana.guardar({ ...base1, titulo: "Con derechos 2" }, doc0()); assert.deepEqual(BD.get("canciones/" + id).para, ["b2"], "corregirla no cambia con quién se comparte");
+  const l = juntar([aCancion0(doc0())].map((c) => ({ ...c })), "b2"); assert.equal(l.at(-1).titulo, "Con derechos 2", "a Beto le aparece en su lista para practicar");
+  await adm.compartir(doc0(), []); assert.deepEqual(await deBeto(), [], "sin nadie vuelve a ser privada");
+  await ana.borrar({ id, dueno: "a1" });
 });
 await t("el dueño y el administrador borran; nadie más", async () => {
   await ana.borrar({ id: idAna, dueno: "a1" }); assert.ok(!BD.has("canciones/" + idAna));

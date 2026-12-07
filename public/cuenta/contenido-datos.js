@@ -1,15 +1,17 @@
 /* ═══════════════════════════════════════════════════════════
    cuenta/contenido-datos.js — el acceso a la base del contenido editable: canciones y digitaciones.
-   Sello: contenido-datos-1 (7-dic-2026) · etapa 5 de PROPUESTA-ALUMNO-ADMIN.md
+   Sello: contenido-datos-2 (7-dic-2026: canciones PRIVADAS por defecto y compartidas con personas) · etapa 5 de PROPUESTA-ALUMNO-ADMIN.md
 
    No importa el SDK: recibe `fb` (cuenta/firebase.js: { F, db }) y `yo` ({ id, rol, activo, nombre }). La prueba es pruebas/contenido.mjs, con una base de mentira.
    Colecciones (firestore.rules v5):
-     canciones/{id}            { titulo, autor, credito, tonalidad, tempo, compas, mano, notas, publicada, dueno, duenoNombre, creada, editada }
-                               las PUBLICADAS las leen todos; cada alumno ve y edita las suyas (siempre sin publicar); el administrador publica y edita todo.
+     canciones/{id}            { titulo, autor, credito, tonalidad, tempo, compas, mano, notas, publicada, para, dueno, duenoNombre, creada, editada }
+                               PRIVADA por defecto (publicada:false, para:[]): sólo la ven su dueño y el administrador. `para` = los uid con quienes el ADMINISTRADOR la comparte
+                               (una canción con `para` no puede estar publicada). Las PUBLICADAS las leen todos. Cada alumno ve y edita las suyas (siempre sin publicar).
+                               Una canción con derechos o interna vive SÓLO acá, nunca en el código (el código y el repositorio son públicos).
      contenido/digitaciones    { mapa: { <id del ejercicio>: "2 1 2 3 …" }, por, en }   (sólo el administrador escribe)
    Las canciones que vienen en el código (shared/bandoneon/canciones.js) no pasan por acá: la pantalla las junta con éstas.
    ═══════════════════════════════════════════════════════════ */
-export const VERSION = "contenido-datos-1";
+export const VERSION = "contenido-datos-2";
 
 const PUEDE = (yo) => !!yo && yo.activo === true;
 const negado = (m) => Object.assign(new Error(m), { code: "permission-denied" });
@@ -22,29 +24,31 @@ export function crearApi(fb, yo, ahora = () => Date.now()) {
 
   return {
     yo,
-    /** Las canciones que `yo` puede ver: el administrador lista todas; los demás, las publicadas y las suyas (dos consultas: así lo piden las reglas). */
+    /** Las canciones que `yo` puede ver: el administrador lista todas; los demás, las publicadas, las suyas y las compartidas con ellos (tres consultas: así lo piden las reglas). */
     async canciones() {
       if (!PUEDE(yo)) return [];
       if (esAdmin()) return lista(await F.getDocs(col()));
-      const [pub, mias] = await Promise.all([
+      const [pub, mias, conmigo] = await Promise.all([
         F.getDocs(F.query(col(), F.where("publicada", "==", true))),
         F.getDocs(F.query(col(), F.where("dueno", "==", yo.id))),
+        F.getDocs(F.query(col(), F.where("para", "array-contains", yo.id))),
       ]);
       const m = new Map();
-      [...lista(pub), ...lista(mias)].forEach((c) => m.set(c.id, c));
+      [...lista(pub), ...lista(mias), ...lista(conmigo)].forEach((c) => m.set(c.id, c));
       return [...m.values()];
     },
 
     /** Guarda una canción (lo que devuelve `cancionDeFormulario`). Sin `previa` es nueva y queda a nombre de `yo`; con `previa`, se edita la misma.
-     *  Un alumno nunca publica: lo que guarda queda sin publicar (si editó una ya publicada, vuelve a esperar al administrador). */
+     *  NADIE publica al guardar (ni el administrador): una canción nueva es privada hasta que el administrador la comparte o la publica.
+     *  Un alumno que edita una ya publicada la deja sin publicar; con quién se comparte (`para`) no cambia al corregir. */
     async guardar(c, previa = null) {
       if (!PUEDE(yo)) throw negado("Tu cuenta no está activa.");
       const t = ahora();
       if (previa && !esAdmin() && previa.dueno !== yo.id) throw negado("Sólo podés editar tus canciones.");
-      const publicada = esAdmin() ? (previa ? previa.publicada === true : true) : false;
+      const publicada = esAdmin() && previa ? previa.publicada === true : false;
       const doc = {
         titulo: c.titulo, autor: c.autor || "", credito: c.credito || "", tonalidad: c.tonalidad || "", tempo: c.tempo, compas: c.compas, mano: c.mano, notas: c.notas,
-        publicada, dueno: previa ? previa.dueno : yo.id, duenoNombre: previa ? previa.duenoNombre || "" : String(yo.nombre || "").slice(0, 80),
+        publicada, para: previa && Array.isArray(previa.para) ? previa.para : [], dueno: previa ? previa.dueno : yo.id, duenoNombre: previa ? previa.duenoNombre || "" : String(yo.nombre || "").slice(0, 80),
         creada: previa ? previa.creada : t, editada: t,
       };
       if (previa) { await F.setDoc(F.doc(db, "canciones", previa.id), doc); return { id: previa.id, ...doc }; }
@@ -53,11 +57,20 @@ export function crearApi(fb, yo, ahora = () => Date.now()) {
       return { id: r.id, ...doc };
     },
 
-    /** Sólo el administrador: publica o saca de publicadas. */
+    /** Sólo el administrador: publica o saca de publicadas. Una compartida con personas no se publica: primero se deja de compartir. */
     async publicar(c, valor) {
       if (!esAdmin()) throw negado("Sólo el administrador publica canciones.");
+      if (valor === true && Array.isArray(c.para) && c.para.length) throw Object.assign(new Error("Está compartida con personas: primero dejá de compartirla para publicarla a todos."), { code: "compartida" });
       const { id, ...resto } = c;
       await F.setDoc(F.doc(db, "canciones", id), { ...resto, publicada: valor === true, editada: ahora() });
+    },
+
+    /** Sólo el administrador: con quiénes se comparte una canción (lista de uid; vacía = privada otra vez). Al compartirla deja de estar publicada. */
+    async compartir(c, uids) {
+      if (!esAdmin()) throw negado("Sólo el administrador comparte canciones.");
+      const para = [...new Set((uids || []).filter((u) => typeof u === "string" && u))].slice(0, 30);
+      const { id, ...resto } = c;
+      await F.setDoc(F.doc(db, "canciones", id), { ...resto, para, publicada: para.length ? false : resto.publicada === true, editada: ahora() });
     },
 
     async borrar(c) {

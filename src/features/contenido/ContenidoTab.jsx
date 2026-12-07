@@ -16,24 +16,37 @@ export function ContenidoTab() {
   const [editor, setEditor] = useState(null), [guardando, setGuardando] = useState(false), [fallo, setFallo] = useState("");
   const [dig, setDig] = useState(null), [digFallo, setDigFallo] = useState("");
   const api = bd.api;
+  const [comp, setComp] = useState(null);   // la canción que se está compartiendo: { c, gente (null mientras carga), sel (Set de uid), error }
   const cargarDig = useCallback(async () => { if (!api) return; try { setDig(await api.digitaciones()); setDigFallo(""); } catch (e) { setDigFallo("No se pudieron traer las digitaciones."); } }, [api]);
   useEffect(() => { cargarDig(); }, [cargarDig]);
   if (!api) return <p style={{ fontFamily: F, fontSize: 13, color: "#9a9aa0" }}>El contenido no está disponible: la base no se cargó.</p>;
 
-  const raw = (c) => ({ id: c.dbId, dueno: c.dueno, duenoNombre: c.duenoNombre, creada: c.creada, publicada: c.publicada });
+  const raw = (c) => ({ id: c.dbId, dueno: c.dueno, duenoNombre: c.duenoNombre, creada: c.creada, publicada: c.publicada, para: c.para || [] });
   const hacer = async (f) => {
     setGuardando(true); setFallo("");
-    try { await f(); await bd.recargar(); } catch (e) { setFallo(e && e.code === "permission-denied" ? "La base no lo permitió: falta publicar las reglas nuevas (firestore.rules v5)." : "No se pudo. Probá de nuevo."); throw e; } finally { setGuardando(false); }
+    try { await f(); await bd.recargar(); } catch (e) { setFallo(e && e.code === "permission-denied" ? "La base no lo permitió: faltan publicar las reglas nuevas (firestore.rules v7)." : "No se pudo. Probá de nuevo."); throw e; } finally { setGuardando(false); }
   };
   const guardar = (c) => hacer(() => api.guardar(c, editor.previa ? raw(editor.previa) : null)).then(() => setEditor(null)).catch(() => {});
   const publicar = (c, v) => hacer(() => api.publicar({ id: c.dbId, ...sinMarcas(c) }, v)).catch(() => {});
   const borrar = (c) => { if (window.confirm(`¿Borrar «${c.titulo}»?`)) hacer(() => api.borrar({ id: c.dbId, dueno: c.dueno })).catch(() => {}); };
+  // Quién ve una canción: el administrador elige personas (las que tienen cuenta activa); sin nadie, vuelve a ser privada
+  const abrirComp = async (c) => {
+    setComp({ c, gente: null, sel: new Set(c.para || []), error: "" });
+    try {
+      const h = window.__HAB; if (!h) throw new Error("sin base");
+      const todos = await h.api.personas();
+      const gente = todos.filter((p) => p.activo === true && p.id !== c.dueno).sort((a, b) => nombre(a).localeCompare(nombre(b), "es"));
+      setComp((x) => x && x.c.id === c.id ? { ...x, gente } : x);
+    } catch (e) { setComp((x) => x && { ...x, gente: [], error: "No se pudo traer la lista de personas." }); }
+  };
+  const marcar = (uid) => setComp((x) => { const sel = new Set(x.sel); sel.has(uid) ? sel.delete(uid) : sel.add(uid); return { ...x, sel }; });
+  const guardarComp = () => hacer(() => api.compartir({ id: comp.c.dbId, ...sinMarcas(comp.c) }, [...comp.sel])).then(() => setComp(null)).catch(() => {});
   const quitarDig = async (id) => { try { await api.guardarDigitacion(id, ""); await cargarDig(); } catch (e) { setDigFallo("No se pudo quitar."); } };
 
   if (editor) return (
     <div style={{ maxWidth: 560 }}>
       <EditorCancion previa={editor.previa} guardando={guardando} onGuardar={guardar} onCancelar={() => { setEditor(null); setFallo(""); }}
-        aviso={editor.previa && editor.previa.dueno !== bd.yoId ? `La subió ${editor.previa.duenoNombre || "un alumno"}. Si la corregís, sigue siendo suya y mantiene su estado (${editor.previa.publicada ? "publicada" : "sin publicar"}).` : "Como la cargás vos, queda publicada para todos."} />
+        aviso={editor.previa && editor.previa.dueno !== bd.yoId ? `La subió ${editor.previa.duenoNombre || "un alumno"}. Si la corregís, sigue siendo suya y mantiene su estado (${editor.previa.publicada ? "publicada" : "sin publicar"}).` : "Queda PRIVADA: la ves vos. Después elegís con quién compartirla (🔒 Quién la ve) o la publicás para todos."} />
       {fallo && <p role="alert" style={{ color: "#e08a84", fontSize: 13 }}>{fallo}</p>}
     </div>
   );
@@ -42,9 +55,10 @@ export function ContenidoTab() {
   const fila = (c, revisar) => (
     <div key={c.id} className="fila-contenido" style={tarjeta}>
       <b style={{ fontSize: 15 }}>{c.titulo}</b>
-      <span style={{ display: "block", fontSize: 12, color: "#8a8a90", margin: "3px 0 8px" }}>{[c.autor, `${(c.notas || []).length} notas`, c.dueno === bd.yoId ? "tuya" : `de ${c.duenoNombre || "un alumno"}`].filter(Boolean).join(" · ")}</span>
+      <span style={{ display: "block", fontSize: 12, color: "#8a8a90", margin: "3px 0 8px" }}>{[c.autor, `${(c.notas || []).length} notas`, c.dueno === bd.yoId ? "tuya" : `de ${c.duenoNombre || "un alumno"}`, c.publicada ? "pública para todos" : c.para && c.para.length ? `🔒 compartida con ${c.para.length}` : "🔒 privada"].filter(Boolean).join(" · ")}</span>
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-        <button style={boton(revisar)} disabled={guardando} onClick={() => publicar(c, !c.publicada)}>{c.publicada ? "Sacar de publicadas" : "✔ Publicar"}</button>
+        {(c.publicada || !(c.para && c.para.length)) && <button style={boton(false)} disabled={guardando} onClick={() => publicar(c, !c.publicada)}>{c.publicada ? "Sacar de publicadas (volver a privada)" : "Publicar para TODOS"}</button>}
+        {!c.publicada && <button style={boton(revisar)} disabled={guardando} onClick={() => abrirComp(c)} aria-label={"Quién ve " + c.titulo}>🔒 Quién la ve</button>}
         <button style={boton(false)} disabled={guardando} onClick={() => setEditor({ previa: c })}>✎ Corregir</button>
         <button style={{ ...boton(false), color: "#e08a84" }} disabled={guardando} onClick={() => borrar(c)}>Borrar</button>
       </div>
@@ -56,14 +70,35 @@ export function ContenidoTab() {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10, flexWrap: "wrap", margin: "4px 0 6px" }}>
         <div>
           <h2 style={{ fontFamily: "'Libre Baskerville',serif", fontSize: 20, fontWeight: 700, color: "#f2d77a", margin: 0 }}>Contenido</h2>
-          <p style={{ fontSize: 12.5, color: "#8a8a90", margin: "4px 0 0", lineHeight: 1.5 }}>Las canciones que ven los alumnos y los dedos de la Práctica guiada.</p>
+          <p style={{ fontSize: 12.5, color: "#8a8a90", margin: "4px 0 0", lineHeight: 1.5 }}>Las canciones (privadas por defecto: las ve quien las carga y el administrador, más las personas con quienes las compartas) y los dedos de la Práctica guiada.</p>
         </div>
         <button style={boton(true)} onClick={() => setEditor({ previa: null })}>＋ Nueva canción</button>
       </div>
       {fallo && <p role="alert" style={{ color: "#e08a84", fontSize: 13 }}>{fallo}</p>}
       {bd.error && <p role="alert" style={{ color: "#e08a84", fontSize: 13 }}>{bd.error}</p>}
-      <Sec>Por revisar ({porRevisar.length})</Sec>
-      {bd.cargando ? <p style={{ fontSize: 13, color: "#9a9aa0" }}>Cargando…</p> : porRevisar.length ? porRevisar.map((c) => fila(c, true)) : <p style={{ fontSize: 13, color: "#9a9aa0", margin: 0 }}>No hay canciones esperando.</p>}
+      {comp && (
+        <div role="dialog" aria-label="Quién ve la canción" style={{ ...tarjeta, borderColor: "#5a4a10" }}>
+          <b style={{ fontSize: 15 }}>🔒 Quién ve «{comp.c.titulo}»</b>
+          <p style={{ fontSize: 12.5, color: "#9a9aa0", lineHeight: 1.5, margin: "4px 0 8px" }}>La ven su dueño, el administrador y las personas que marques. Si no marcás a nadie, queda privada. Nunca sale en el código ni en el sitio público.</p>
+          {comp.gente === null ? <p style={{ fontSize: 13, color: "#9a9aa0" }}>Cargando personas…</p> : comp.gente.length ? (
+            <div style={{ maxHeight: 260, overflowY: "auto", display: "grid", gap: 4 }}>
+              {comp.gente.map((p) => (
+                <label key={p.id} style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 40, fontSize: 14, cursor: "pointer" }}>
+                  <input type="checkbox" checked={comp.sel.has(p.id)} onChange={() => marcar(p.id)} style={{ width: 20, height: 20 }} />
+                  <span>{nombre(p)}<span style={{ color: "#8a8a90", fontSize: 12 }}> · {p.rol === "docente" ? "docente" : p.rol === "admin" ? "administrador" : "alumno"}</span></span>
+                </label>
+              ))}
+            </div>
+          ) : <p style={{ fontSize: 13, color: "#9a9aa0" }}>No hay otras personas con cuenta activa.</p>}
+          {comp.error && <p role="alert" style={{ color: "#e08a84", fontSize: 13 }}>{comp.error}</p>}
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 10 }}>
+            <button style={boton(true)} disabled={guardando || comp.gente === null} onClick={guardarComp} data-guardar-comp>{comp.sel.size ? `Compartir con ${comp.sel.size}` : "Dejar privada"}</button>
+            <button style={boton(false)} onClick={() => setComp(null)}>Cancelar</button>
+          </div>
+        </div>
+      )}
+      <Sec>Privadas y compartidas ({porRevisar.length})</Sec>
+      {bd.cargando ? <p style={{ fontSize: 13, color: "#9a9aa0" }}>Cargando…</p> : porRevisar.length ? porRevisar.map((c) => fila(c, true)) : <p style={{ fontSize: 13, color: "#9a9aa0", margin: 0 }}>No hay canciones privadas ni compartidas.</p>}
       <Sec>Publicadas desde la base ({publicadas.length})</Sec>
       {publicadas.length ? publicadas.map((c) => fila(c, false)) : <p style={{ fontSize: 13, color: "#9a9aa0", margin: 0 }}>Todavía no hay ninguna: las que el sitio ya trae (abajo) no están acá.</p>}
       <Sec>Las que trae el sitio ({CANCIONES.length})</Sec>
@@ -82,6 +117,7 @@ export function ContenidoTab() {
 }
 
 // Lo que se guarda de una canción de la base (sin las marcas que agrega la pantalla)
+const nombre = (p) => (p && (p.nombre || (p.mail || "").split("@")[0])) || "—";
 function sinMarcas(c) {
   const { id, dbId, origen, ...resto } = c;
   return resto;

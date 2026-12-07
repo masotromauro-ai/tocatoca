@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // firestore.rules — Reglas de la base de BandoMaps (proyecto tocatoca-621a5). v6: el Entrenador modo por modo.
-// Versión v6 (7-dic-2026): `extras` de habilitaciones admite también los seis modos del Entrenador (`entrenador:forma`, `:lineas`, `:notas`, `:colores`, `:escalas`, `:acordes`; C14 de Mariano) y hasta 16 elementos. Nada más cambia. Versión v5 (7-dic-2026): canciones/{id} (las que carga el administrador y las que sube cada alumno; el alumno no publica: las aprueba un
+// Versión v7 (7-dic-2026): canciones PRIVADAS por defecto: `para` (hasta 30 uid con quienes las comparte el administrador; una canción con `para` no puede estar publicada; sólo el administrador lo cambia). Versión v6 (7-dic-2026): `extras` de habilitaciones admite también los seis modos del Entrenador (`entrenador:forma`, `:lineas`, `:notas`, `:colores`, `:escalas`, `:acordes`; C14 de Mariano) y hasta 16 elementos. Nada más cambia. Versión v5 (7-dic-2026): canciones/{id} (las que carga el administrador y las que sube cada alumno; el alumno no publica: las aprueba un
 // administrador) y contenido/digitaciones (qué dedo en cada paso de la Práctica guiada; sólo el administrador). Versión v4 (6-dic-2026): habilitaciones/{uid} (qué herramientas tiene cada alumno; el profesor PROPONE, el administrador
 // aprueba) y su registro. v3 (20-nov-2026): sin invitación, la persona puede dejar una SOLICITUD
 // (ficha inactiva, rol alumno, con lo que pidió en «pidio») que un admin aprueba.
@@ -207,9 +207,10 @@ service cloud.firestore {
     // ── Contenido editable (v5, 7-dic-2026; etapa 5 de PROPUESTA-ALUMNO-ADMIN.md) ───────────────
     // canciones/{id}: una melodía para la pestaña Canciones. Cualquiera con ficha activa lee las PUBLICADAS y las suyas; un alumno sube las suyas
     // (siempre sin publicar: editar una suya ya publicada la vuelve a «sin publicar»); sólo un administrador publica, edita lo de todos y borra.
+    // v7: `para` = los uid con quienes el administrador la comparte (los ve además de su dueño). Una canción con `para` no puede estar publicada; el dueño no cambia `para`.
     // Las notas viajan como lista ({t, d, midi, nom?, dedo?}); la forma fina la valida la app (cancion.js) y acá se acota el tamaño.
     function cancionOk(c) {
-      return c.keys().hasOnly(["titulo", "autor", "credito", "tempo", "compas", "mano", "tonalidad", "notas", "publicada", "dueno", "duenoNombre", "creada", "editada"])
+      return c.keys().hasOnly(["titulo", "autor", "credito", "tempo", "compas", "mano", "tonalidad", "notas", "publicada", "para", "dueno", "duenoNombre", "creada", "editada"])
         && c.titulo is string && c.titulo.size() > 0 && c.titulo.size() <= 120
         && c.get("autor", "") is string && c.get("autor", "").size() <= 120
         && c.get("credito", "") is string && c.get("credito", "").size() <= 400
@@ -219,17 +220,21 @@ service cloud.firestore {
         && c.compas is list && c.compas.size() == 2
         && c.mano in ["L", "R"]
         && c.notas is list && c.notas.size() >= 1 && c.notas.size() <= 400
+        && c.get("para", []) is list && c.get("para", []).size() <= 30
+        && !(c.get("para", []).size() > 0 && c.publicada == true)
         && c.publicada is bool && c.dueno is string
         && c.creada is number && c.editada is number;
     }
     match /canciones/{id} {
       allow read: if esAgente() || esAdmin()
-        || (activo() && (resource.data.publicada == true || resource.data.dueno == request.auth.uid));
+        || (activo() && (resource.data.publicada == true || resource.data.dueno == request.auth.uid
+                         || request.auth.uid in resource.data.get("para", [])));
       allow create: if activo() && request.resource.data.dueno == request.auth.uid && cancionOk(request.resource.data)
-        && (esAdmin() || request.resource.data.publicada == false);
+        && (esAdmin() || (request.resource.data.publicada == false && request.resource.data.get("para", []).size() == 0));
       allow update: if cancionOk(request.resource.data) && request.resource.data.dueno == resource.data.dueno
         && (esAdmin()
-            || (activo() && resource.data.dueno == request.auth.uid && request.resource.data.publicada == false));
+            || (activo() && resource.data.dueno == request.auth.uid && request.resource.data.publicada == false
+                && request.resource.data.get("para", []) == resource.data.get("para", [])));
       allow delete: if esAdmin() || (activo() && resource.data.dueno == request.auth.uid);
     }
 

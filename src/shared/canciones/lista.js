@@ -8,9 +8,10 @@ export function aCancion(d) {
 }
 export const esDeBase = (c) => c && c.origen === "base";
 
-/** Junta las del sitio y las de la base (las válidas) en el orden en que se ofrecen: del sitio, publicadas de otros y, al final, las propias. */
+/** Junta las del sitio y las de la base (las válidas) en el orden en que se ofrecen: del sitio, publicadas de otros, las que el administrador compartió con la persona y, al final, las propias. */
 export function juntar(base, yoId) {
   const buenas = (base || []).map(aCancion).filter((c) => validar(c).length === 0);
   const publicadas = buenas.filter((c) => c.publicada && c.dueno !== yoId), mias = buenas.filter((c) => c.dueno === yoId);
-  return [...CANCIONES.map((c) => ({ ...c, origen: "sitio" })), ...publicadas, ...mias];
+  const conmigo = buenas.filter((c) => !c.publicada && c.dueno !== yoId && Array.isArray(c.para) && c.para.includes(yoId));
+  return [...CANCIONES.map((c) => ({ ...c, origen: "sitio" })), ...publicadas, ...conmigo, ...mias];
 }
