@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // firestore.rules — Reglas de la base de BandoMaps (proyecto tocatoca-621a5). v6: el Entrenador modo por modo.
-// Versión v9 (7-dic-2026): el agente (la ronda / el chat de Mauro) puede crear, corregir y borrar SUS canciones —siempre privadas, sin `para`: compartir y publicar siguen siendo del administrador— y escribir contenido/digitaciones. Versión v8 (7-dic-2026): canciones/{id} admite `partes` (lista de {nombre, t}, hasta 40: las tandas o estrofas que se practican por separado). Versión v7 (7-dic-2026): canciones PRIVADAS por defecto: `para` (hasta 30 uid con quienes las comparte el administrador; una canción con `para` no puede estar publicada; sólo el administrador lo cambia). Versión v6 (7-dic-2026): `extras` de habilitaciones admite también los seis modos del Entrenador (`entrenador:forma`, `:lineas`, `:notas`, `:colores`, `:escalas`, `:acordes`; C14 de Mariano) y hasta 16 elementos. Nada más cambia. Versión v5 (7-dic-2026): canciones/{id} (las que carga el administrador y las que sube cada alumno; el alumno no publica: las aprueba un
+// Versión v10 (7-dic-2026, Mauro: «el agente tiene que poder hacer absolutamente todo dentro de la página»): el agente corrige fichas (usuarios.update: rol docente/alumno, activo, docente; NUNCA da ni quita admin ni borra personas), borra invitaciones, escribe config, habilitaciones y su registro, borra clases, y hace con las canciones lo que el administrador (compartir, publicar, corregir, borrar). Versión v9 (7-dic-2026): el agente (la ronda / el chat de Mauro) puede crear, corregir y borrar SUS canciones —siempre privadas, sin `para`: compartir y publicar siguen siendo del administrador— y escribir contenido/digitaciones. Versión v8 (7-dic-2026): canciones/{id} admite `partes` (lista de {nombre, t}, hasta 40: las tandas o estrofas que se practican por separado). Versión v7 (7-dic-2026): canciones PRIVADAS por defecto: `para` (hasta 30 uid con quienes las comparte el administrador; una canción con `para` no puede estar publicada; sólo el administrador lo cambia). Versión v6 (7-dic-2026): `extras` de habilitaciones admite también los seis modos del Entrenador (`entrenador:forma`, `:lineas`, `:notas`, `:colores`, `:escalas`, `:acordes`; C14 de Mariano) y hasta 16 elementos. Nada más cambia. Versión v5 (7-dic-2026): canciones/{id} (las que carga el administrador y las que sube cada alumno; el alumno no publica: las aprueba un
 // administrador) y contenido/digitaciones (qué dedo en cada paso de la Práctica guiada; sólo el administrador). Versión v4 (6-dic-2026): habilitaciones/{uid} (qué herramientas tiene cada alumno; el profesor PROPONE, el administrador
 // aprueba) y su registro. v3 (20-nov-2026): sin invitación, la persona puede dejar una SOLICITUD
 // (ficha inactiva, rol alumno, con lo que pidió en «pidio») que un admin aprueba.
@@ -83,6 +83,7 @@ service cloud.firestore {
       // Cada uno cambia sólo su nombre y sus preferencias. Rol, activo,
       // permisos y probador: sólo un admin.
       allow update: if (esAdmin() && rolValido(request.resource.data.rol))
+        || (esAgente() && rolValido(request.resource.data.rol) && request.resource.data.rol != "admin" && resource.data.rol != "admin")
         || (request.auth.uid == uid && activo() && soloCambia(["nombre", "prefs", "actualizado"]));
       allow delete: if esAdmin();
     }
@@ -91,15 +92,15 @@ service cloud.firestore {
       allow get: if logueado() && (miMail() == mail || esDocente() || esAgente());
       allow list: if esDocente() || esAgente();
       // Un docente invita sólo alumnos; un admin (o el agente, en la migración), a cualquiera.
-      allow create, update: if (esAdmin() || esAgente()) && rolValido(request.resource.data.rol)
+      allow create, update: if (esAdmin() || (esAgente() && request.resource.data.rol != "admin")) && rolValido(request.resource.data.rol)
         || (esDocente() && request.resource.data.rol == "alumno");
-      allow delete: if esDocente();
+      allow delete: if esDocente() || esAgente();
     }
 
     // ── Configuración del sitio ─────────────────────────────────────────────
     match /config/{doc} {
       allow read: if logueado();
-      allow write: if esAdmin();
+      allow write: if esAdmin() || esAgente();
     }
 
     // ── Cursos ──────────────────────────────────────────────────────────────
@@ -110,7 +111,7 @@ service cloud.firestore {
       allow update: if esAdmin() || esAgente()
         || (esDocente() && resource.data.docente == request.auth.uid
             && request.resource.data.docente == request.auth.uid);
-      allow delete: if esAdmin() || (esDocente() && resource.data.docente == request.auth.uid);
+      allow delete: if esAdmin() || esAgente() || (esDocente() && resource.data.docente == request.auth.uid);
     }
 
     // Lo de cada alumno: acordes, tareas hechas, resultados. Lo escribe él.
@@ -178,7 +179,7 @@ service cloud.firestore {
       allow get: if logueado() && (request.auth.uid == uid || esAdmin() || esSuDocente(uid) || esAgente());
       allow list: if esAdmin() || esAgente();
       // El administrador escribe todo (con la forma exacta); nunca un campo inventado.
-      allow create, update: if esAdmin()
+      allow create, update: if (esAdmin() || esAgente())
         && request.resource.data.keys().hasOnly(["perfil", "extras", "aprobadoPor", "aprobadoEn", "pedido"])
         && hExtrasOk(request.resource.data.get("extras", []));
       // El profesor del alumno: sólo `pedido`, nuevo (pendiente) o retirado (el campo se borra). Lo vigente no lo toca.
@@ -186,12 +187,12 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(["pedido"]) && hPedidoOk(request.resource.data.pedido);
       allow update: if esSuDocente(uid) && soloCambia(["pedido"])
         && (!("pedido" in request.resource.data) || hPedidoOk(request.resource.data.pedido));
-      allow delete: if esAdmin();
+      allow delete: if esAdmin() || esAgente();
 
       // El registro: quién, cuándo y qué cambió. Se crea y no se toca más.
       match /registro/{id} {
         allow read: if esAdmin() || esAgente() || esSuDocente(uid);
-        allow create: if (esAdmin() || esSuDocente(uid))
+        allow create: if (esAdmin() || esAgente() || esSuDocente(uid))
           && request.resource.data.keys().hasOnly(["tipo", "por", "en", "perfil", "extras", "de", "nota"])
           && request.resource.data.tipo in ["habilito", "propuso", "aprobo", "rechazo", "retiro"]
           && request.resource.data.por == request.auth.uid
@@ -231,12 +232,12 @@ service cloud.firestore {
         || (activo() && (resource.data.publicada == true || resource.data.dueno == request.auth.uid
                          || request.auth.uid in resource.data.get("para", [])));
       allow create: if (activo() || esAgente()) && request.resource.data.dueno == request.auth.uid && cancionOk(request.resource.data)
-        && (esAdmin() || (request.resource.data.publicada == false && request.resource.data.get("para", []).size() == 0));
+        && (esAdmin() || esAgente() || (request.resource.data.publicada == false && request.resource.data.get("para", []).size() == 0));
       allow update: if cancionOk(request.resource.data) && request.resource.data.dueno == resource.data.dueno
-        && (esAdmin()
+        && (esAdmin() || esAgente()
             || ((activo() || esAgente()) && resource.data.dueno == request.auth.uid && request.resource.data.publicada == false
                 && request.resource.data.get("para", []) == resource.data.get("para", [])));
-      allow delete: if esAdmin() || ((activo() || esAgente()) && resource.data.dueno == request.auth.uid);
+      allow delete: if esAdmin() || esAgente() || (activo() && resource.data.dueno == request.auth.uid);
     }
 
     // contenido/digitaciones: { mapa: { <id del ejercicio>: "2 1 2 3 …" }, por, en }. Todos los activos lo leen (la Práctica guiada muestra el dedo); lo escribe un administrador.
