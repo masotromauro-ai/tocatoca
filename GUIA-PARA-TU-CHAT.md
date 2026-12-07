@@ -116,6 +116,7 @@ que lo sepa quien sube.
 - `src/shared/ui/` — estilos y piezas visuales (piano, círculo, tarjetas).
 - `src/shared/audio/` — el sonido y el micrófono. Las grabaciones de cada botón: `public/muestras/` (cosidas) y `public/muestras-originales/` (tal cual); para tocarlas, `MUESTRAS.md`.
 - `src/features/` — una carpeta por pestaña: `entrenador/`, `codigo/`, `teoria/`, `clases/`, `herramientas/` (Acorde, Progresión, Biblioteca, Quintas, Modos, Colores), `bandoneon/` y `aviso/`.
+- Desde el 6 y 7-dic-2026 también hay: `src/features/alumno/` (el inicio del alumno), `administracion/` (la franja de rol y la Administración), `habilitaciones/` (Mis alumnos, la ficha de cada uno, Ver como), `estadisticas/` (el avance), `contenido/` (canciones y dedos que carga el administrador) y, dentro de `bandoneon/`, la **Práctica guiada**, **Canciones** y **Ejecución**. En `src/shared/`: `roles.js` (qué ve cada vista), `canciones/` (el editor de canciones) y `bandoneon/guiada*.js` y `cancion*.js` (la lógica pura, con sus pruebas).
 
 ### Vocabulario
 
@@ -135,7 +136,7 @@ Menos opciones y más claridad (lo avanzado, plegado) · **nunca sólo color**: 
 
 - Las claves `bandomaps_*` de `localStorage` que ya existen (los alumnos perderían lo suyo). Una clave NUEVA sí se agrega, pero sólo en `src/shared/claves.js` (regla 4 de arriba).
 - `medir()`, `medirLote()`, `window.__tab`, `window.__ALUMNO`, `window.__USUARIO`: miden el avance de cada alumno; sacarlos no da error, **sólo deja de medirse**.
-- `src/Puerta.jsx`, `public/cuenta/` y `firestore.rules`.
+- `src/Puerta.jsx`, `public/cuenta/` y `firestore.rules`. (Los paquetes de las áreas nuevas —habilitaciones, contenido, estadísticas— **no los incluyen**: si algo necesita un cambio ahí, se pide en el panel.)
 - Contraseñas, claves o datos de alumnos: **nunca** en una respuesta ni en un archivo.
 - El nombre de un archivo o de una pieza que usan otras partes (las de `solo-leer/` del .zip). Si hace falta renombrar o agregar uno, decilo para que se actualice el mapa (`areas.json`).
 

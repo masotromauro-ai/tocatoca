@@ -14,7 +14,7 @@ nuevo que existe es el mapa de áreas (`areas.json`), la herramienta que lo lee
   carpeta**. Cada área se puede entender, probar y cambiar sola.
 - Se hace **moviendo, no reescribiendo**: cada paso mueve código tal cual, con una red de
   seguridad que comprueba que la pantalla y los datos no cambiaron.
-- Del total, **22 de 23 áreas pesan hasta unas 14 mil unidades**: caben en un chat gratuito con
+- Del total (hasta el 6-nov), **22 de 23 áreas pesan hasta unas 14 mil unidades** (las áreas de la fase 7, del 7-dic, se suman al mapa: tres de ellas —Práctica guiada, Canciones y Ejecución— pesan unas 17 mil, y conviene pedirles un cambio por vez): caben en un chat gratuito con
   lugar para la guía. La única grande es el Entrenador (30 mil), que se parte al final.
 - **Lo primero que se vuelve trabajable**: las formas recomendadas (47 líneas de lógica pura).
 

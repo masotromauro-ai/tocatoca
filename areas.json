@@ -2,7 +2,7 @@
   "version": 1,
   "archivo": "src/App.jsx",
   "guia": "GUIA-PARA-TU-CHAT.md",
-  "nota": "El mapa de App.jsx por áreas. Cada área es uno o más tramos [desde, hasta] de declaraciones de primer nivel, en el orden del archivo; juntas cubren TODO el archivo (lo comprueba pruebas/areas.mjs). 'destino' dice dónde va cuando se parta de verdad (ARQUITECTURA.md). 'fase' es el orden de esa división.",
+  "nota": "El mapa de App.jsx por áreas. Cada área es uno o más tramos [desde, hasta] de declaraciones de primer nivel, en el orden del archivo; juntas cubren TODO el archivo (lo comprueba pruebas/areas.mjs). 'destino' dice dónde va cuando se parta de verdad (ARQUITECTURA.md). 'fase' es el orden de esa división. Desde el 7-dic-2026 el mapa también lista, como áreas de archivos (fase 7), lo que se construyó después de partir App.jsx: Práctica guiada, Canciones, Ejecución, las vistas por rol, la Administración, las habilitaciones y las estadísticas.",
   "areas": [
     {
       "id": "notas-y-color",
@@ -191,7 +191,8 @@
       "movida": "14-nov-2026 (fase 5)",
       "archivos": [
         "src/features/bandoneon/BandoneonTab.jsx",
-        "src/features/bandoneon/hooks.jsx"
+        "src/features/bandoneon/hooks.jsx",
+        "src/features/bandoneon/Pantalla.jsx"
       ]
     },
     {
@@ -375,6 +376,197 @@
         "src/features/teoria/TeoriaTab.jsx",
         "src/features/teoria/lecciones.jsx",
         "src/features/teoria/piezas.jsx"
+      ]
+    },
+    {
+      "id": "practica-guiada",
+      "titulo": "Pestaña Práctica guiada",
+      "fase": 7,
+      "riesgo": "medio",
+      "que": "Los ejercicios que iluminan de a un botón y esperan el toque (escalas, grados, arpegios, acordes, las series de las tareas), con el dedo de cada botón. La lógica de qué ejercicios hay y cuándo avanza es pura y tiene su banco.",
+      "tramos": [],
+      "destino": "src/features/bandoneon/ y src/shared/bandoneon/guiada*.js",
+      "probar": "node pruebas/guiada.mjs y la pestaña Práctica guiada",
+      "movida": "7-dic-2026 (se suma al mapa)",
+      "archivos": [
+        "src/features/bandoneon/PracticaGuiadaTab.jsx",
+        "src/features/bandoneon/GuiadaPiezas.jsx",
+        "src/features/bandoneon/useGuiada.js",
+        "src/shared/bandoneon/guiada.js",
+        "src/shared/bandoneon/guiada-series.js"
+      ],
+      "nota": "Sólo LEE la clave de Ejecución (CLAVES.ejecucion), nunca la escribe. Un ejercicio nuevo se agrega en catalogo() de guiada-series.js, no en la pantalla. El botón «✎ Dedos» es del administrador."
+    },
+    {
+      "id": "canciones-pestana",
+      "titulo": "Pestaña Canciones",
+      "fase": 7,
+      "riesgo": "medio",
+      "que": "Una melodía cae en barras con el color de cada botón; modos Ver, Espera y Ritmo, con la cuenta de «a tiempo» y «casi». Las canciones que vienen en el código y la lógica de qué botón toca cada nota.",
+      "tramos": [],
+      "destino": "src/features/bandoneon/ y src/shared/bandoneon/cancion*.js",
+      "probar": "node pruebas/cancion.mjs y la pestaña Canciones",
+      "movida": "7-dic-2026 (se suma al mapa)",
+      "archivos": [
+        "src/features/bandoneon/PracticaCancionTab.jsx",
+        "src/features/bandoneon/CancionPiezas.jsx",
+        "src/features/bandoneon/useCancion.js",
+        "src/shared/bandoneon/cancion.js",
+        "src/shared/bandoneon/canciones.js"
+      ],
+      "nota": "Cada canción lleva su crédito. El toque se juzga con event.timeStamp y el retraso del aparato se mide, no se adivina."
+    },
+    {
+      "id": "canciones-editables",
+      "titulo": "Canciones que se cargan desde la app",
+      "fase": 7,
+      "riesgo": "medio",
+      "que": "Escribir una canción como texto («Re4:1 Fa#4:0.5@2 R:1»), el editor, la lista que junta las del código con las de la base, y la pantalla Contenido del administrador (publicar, corregir, dedos cargados). No incluye el acceso a la base (public/cuenta/contenido-datos.js), que se pide en el panel.",
+      "tramos": [],
+      "destino": "src/shared/canciones/ y src/features/contenido/",
+      "probar": "node pruebas/contenido.mjs y Canciones → Mis canciones",
+      "movida": "7-dic-2026 (se suma al mapa)",
+      "archivos": [
+        "src/shared/canciones/texto.js",
+        "src/shared/canciones/lista.js",
+        "src/shared/canciones/useCanciones.js",
+        "src/shared/canciones/EditorCancion.jsx",
+        "src/features/contenido/ContenidoTab.jsx"
+      ],
+      "nota": "La forma del texto y la cuenta de tiempos viven en texto.js, nunca en la pantalla. Un alumno guarda siempre SIN publicar; sólo el administrador publica (lo exigen las reglas)."
+    },
+    {
+      "id": "ejecucion-pestana",
+      "titulo": "Pestaña Ejecución",
+      "fase": 7,
+      "riesgo": "alto",
+      "que": "Los teclados reales dibujados con las medidas de cada agujero, el ajuste fino de cada mano y el sonido propio. La cuenta vive en funciones puras; las medidas salen de los dibujos del profesor.",
+      "tramos": [],
+      "destino": "src/features/bandoneon/",
+      "probar": "la pestaña Ejecución (desde Avanzado)",
+      "movida": "7-dic-2026 (se suma al mapa)",
+      "archivos": [
+        "src/features/bandoneon/EjecucionTab.jsx",
+        "src/features/bandoneon/EjecucionPiezas.jsx",
+        "src/features/bandoneon/ejecucionGeometria.js",
+        "src/features/bandoneon/disposicionReal.js",
+        "src/features/bandoneon/sonidoEjecucion.js"
+      ],
+      "nota": "Las medidas reales de los agujeros NO se corrigen a ojo. Sus ajustes se guardan con CLAVES.ejecucion, que se importa y no se escribe a mano."
+    },
+    {
+      "id": "vista-del-alumno",
+      "titulo": "Inicio del alumno",
+      "fase": 7,
+      "riesgo": "bajo",
+      "que": "La pantalla de inicio del alumno: dos tarjetas (Práctica guiada y Canciones), «Más herramientas» con lo que se le habilitó y tres enlaces chicos.",
+      "tramos": [],
+      "destino": "src/features/alumno/",
+      "probar": "entrar como alumno",
+      "movida": "7-dic-2026 (se suma al mapa)",
+      "archivos": [
+        "src/features/alumno/InicioAlumno.jsx"
+      ]
+    },
+    {
+      "id": "roles-y-vistas",
+      "titulo": "Roles, vistas y habilitaciones (lógica)",
+      "fase": 7,
+      "riesgo": "alto",
+      "que": "Qué ve cada rol (alumno, profesor, administrador), qué pestaña le toca, qué modos del Entrenador tiene y cómo se leen sus herramientas habilitadas. Es lo que ordena la pantalla; la seguridad real son las reglas de Firestore.",
+      "tramos": [],
+      "destino": "src/shared/",
+      "probar": "node pruebas/alumno.mjs",
+      "movida": "7-dic-2026 (se suma al mapa)",
+      "archivos": [
+        "src/shared/roles.js",
+        "src/shared/useHabilitaciones.js"
+      ],
+      "nota": "Una herramienta nueva que se pueda habilitar entra en CATALOGO de public/cuenta/habilitaciones.js, en HABILITABLES de roles.js y en firestore.rules: esas dos últimas no las toca este chat (se piden en el panel)."
+    },
+    {
+      "id": "administracion",
+      "titulo": "Administración y franja de rol",
+      "fase": 7,
+      "riesgo": "medio",
+      "que": "La franja de arriba (Profesor / Administrador), la pantalla Administración con sus puertas y «Avanzado» (el índice de lo técnico).",
+      "tramos": [],
+      "destino": "src/features/administracion/",
+      "probar": "entrar como administrador",
+      "movida": "7-dic-2026 (se suma al mapa)",
+      "archivos": [
+        "src/features/administracion/Franja.jsx",
+        "src/features/administracion/AdministracionTab.jsx",
+        "src/features/administracion/AvanzadoTab.jsx"
+      ]
+    },
+    {
+      "id": "habilitaciones-y-alumnos",
+      "titulo": "Mis alumnos y habilitaciones",
+      "fase": 7,
+      "riesgo": "alto",
+      "que": "La lista de alumnos, la ficha de cada uno con sus herramientas (y los modos del Entrenador), proponer y aprobar, asignar profesor, y «Ver como» alumno o profesor. Toca datos de personas.",
+      "tramos": [],
+      "destino": "src/features/habilitaciones/",
+      "probar": "node pruebas/habilitaciones.mjs y node pruebas/alumno.mjs",
+      "movida": "7-dic-2026 (se suma al mapa)",
+      "archivos": [
+        "src/features/habilitaciones/MisAlumnosTab.jsx",
+        "src/features/habilitaciones/FichaAlumno.jsx",
+        "src/features/habilitaciones/HabilitacionesTab.jsx",
+        "src/features/habilitaciones/ProfesoresTab.jsx",
+        "src/features/habilitaciones/BotonesVerComo.jsx",
+        "src/features/habilitaciones/BannerVerComo.jsx",
+        "src/features/habilitaciones/habUi.jsx"
+      ],
+      "nota": "El acceso a la base (public/cuenta/habilitaciones*.js) y las reglas no viajan: se piden en el panel."
+    },
+    {
+      "id": "estadisticas-de-avance",
+      "titulo": "Estadísticas de avance",
+      "fase": 7,
+      "riesgo": "medio",
+      "que": "El tablero del administrador (todos los alumnos) y el avance de cada profesor (los suyos): minutos, racha, aciertos, notas flojas. Sólo lee; los derivados se calculan al leer.",
+      "tramos": [],
+      "destino": "src/features/estadisticas/ y src/shared/useAvance.js",
+      "probar": "node pruebas/estadisticas.mjs y Administración → Estadísticas",
+      "movida": "7-dic-2026 (se suma al mapa)",
+      "archivos": [
+        "src/features/estadisticas/EstadisticasTab.jsx",
+        "src/features/estadisticas/AvanceAlumno.jsx",
+        "src/features/estadisticas/estUi.jsx",
+        "src/shared/useAvance.js"
+      ],
+      "nota": "Las cuentas viven en public/cuenta/estadisticas.js (no viaja)."
+    },
+    {
+      "id": "herramientas-acorde-progresion-biblioteca",
+      "titulo": "Pestañas Acorde, Progresión y Biblioteca",
+      "fase": 7,
+      "riesgo": "medio",
+      "que": "Analizar un acorde, analizar una progresión y la Biblioteca de progresiones de tango y jazz. Reciben su estado de la raíz como props.",
+      "tramos": [],
+      "destino": "src/features/herramientas/",
+      "probar": "pestañas Acorde, Progresión y Biblioteca",
+      "movida": "7-dic-2026 (se suma al mapa)",
+      "archivos": [
+        "src/features/herramientas/acorde/AcordeTab.jsx",
+        "src/features/herramientas/progresion/ProgresionTab.jsx",
+        "src/features/herramientas/biblioteca/BibliotecaTab.jsx"
+      ]
+    },
+    {
+      "id": "aviso-inicial",
+      "titulo": "Aviso inicial",
+      "fase": 7,
+      "riesgo": "bajo",
+      "que": "El aviso que se ve al entrar por primera vez.",
+      "tramos": [],
+      "destino": "src/features/aviso/",
+      "probar": "entrar con un navegador limpio",
+      "movida": "7-dic-2026 (se suma al mapa)",
+      "archivos": [
+        "src/features/aviso/AvisoInicial.jsx"
       ]
     },
     {
