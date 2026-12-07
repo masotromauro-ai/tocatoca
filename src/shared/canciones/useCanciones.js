@@ -15,7 +15,7 @@ export function useCanciones() {
   }, [api]);
   useEffect(() => { recargar(); }, [recargar]);
   const yoId = api ? api.yo.id : "";
-  const canciones = useMemo(() => juntar(base, yoId), [base, yoId]);
+  const canciones = useMemo(() => juntar(base, yoId, !!api && api.yo.rol === "admin"), [base, yoId, api]);
   /** Todas las de la base, sin filtrar por válidas (para que el administrador vea y arregle una rota). */
   const deBase = useMemo(() => base.map(aCancion), [base]);
   return { api, canciones, deBase, cargando, error, recargar, esAdmin: !!api && api.yo.rol === "admin", yoId };

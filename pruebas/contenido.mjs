@@ -180,6 +180,9 @@ await t("canciones privadas: el administrador las comparte con personas puntuale
   assert.deepEqual((await baja.canciones()), [], "una ficha inactiva sigue sin ver nada");
   await assert.rejects(() => adm.publicar(doc0(), true), /dejá de compartirla/);
   await ana.guardar({ ...base1, titulo: "Con derechos 2" }, doc0()); assert.deepEqual(BD.get("canciones/" + id).para, ["b2"], "corregirla no cambia con quién se comparte");
+  { const ajena = { ...doc0(), id: "zz", titulo: "Privada del agente", dueno: "agente", publicada: false, para: [] };
+    assert.ok(!juntar([ajena], "adm").some((c) => c.titulo === ajena.titulo), "un usuario común no ve la privada de otro");
+    assert.ok(juntar([ajena], "adm", true).some((c) => c.titulo === ajena.titulo), "el administrador ve las privadas de otros"); }
   const l = juntar([aCancion0(doc0())].map((c) => ({ ...c })), "b2"); assert.equal(l.at(-1).titulo, "Con derechos 2", "a Beto le aparece en su lista para practicar");
   await adm.compartir(doc0(), []); assert.deepEqual(await deBeto(), [], "sin nadie vuelve a ser privada");
   await ana.borrar({ id, dueno: "a1" });
