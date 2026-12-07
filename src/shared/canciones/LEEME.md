@@ -1,0 +1,15 @@
+# shared/canciones — canciones y dedos que se cargan a mano (etapa 5)
+
+Etapa 5 de `PROPUESTA-ALUMNO-ADMIN.md` (7-dic-2026). Las canciones que vienen en el código (`shared/bandoneon/canciones.js`) se completan con las que están en la base (`canciones/{id}`): las que **publica el administrador** y, para cada alumno, **las suyas** (siempre sin publicar hasta que un administrador las revise). Además, el administrador deja **los dedos** de cada ejercicio de la Práctica guiada (`contenido/digitaciones`).
+
+| Archivo | Qué es |
+|---|---|
+| `texto.js` | **lógica pura**: una canción escrita como texto (`Re4:3 Fa#4:1@2 R:1`) ↔ sus notas; el formulario del editor ↔ la canción (`cancionDeFormulario`, que usa `validar` de `cancion.js`); los dedos de un ejercicio como texto (`leerDedos`, `conDigitacion`) |
+| `useCanciones.js` | la lista que ve cada persona: las del sitio + las de la base (válidas) que le tocan; lee por `window.__CONT.api` |
+| `EditorCancion.jsx` | el formulario (título, tempo, compás, mano, notas como texto, vista previa de errores); no guarda: devuelve la canción con `onGuardar` |
+
+**Dónde está el acceso a la base:** `public/cuenta/contenido-datos.js` (sin SDK; `Puerta.jsx` lo deja en `window.__CONT`). Reglas: `firestore.rules` v5 (**hay que publicarlas**): un alumno sube y edita las suyas pero **nunca las publica** (editar una ya publicada la deja sin publicar); sólo el administrador publica, corrige las de todos y escribe las digitaciones.
+
+**Intocable:** `preparar` (`bandoneon/cancion.js`) sigue eligiendo botón y fuelle; el dedo sólo viaja con la nota. La forma de una nota es `{t, d, midi, nom?, dedo?}`; si cambia, cambian `validar`, las reglas (`cancionOk`) y `texto.js`.
+
+Cómo se prueba: `node pruebas/contenido.mjs` (texto, datos con una base de mentira, dedos y tareas), `pruebas/reglas.mjs` (casos «v5», emulador) y `node pruebas/alumno.mjs` (las pantallas).

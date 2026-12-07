@@ -4,6 +4,7 @@
 // Una canción: {id, titulo, autor, credito, tempo (negras por minuto), compas:[2,4], mano:"L"|"R", notas:[{t, d, midi, boton?, fuelle?}]}
 //   t y d van en TIEMPOS (la negra vale 1; una corchea, 0,5; una semicorchea, 0,25). Las ligaduras ya vienen sumadas en una sola nota.
 //   nom es opcional: cómo se escribe la nota en la partitura («Mib», «Fa#»); si falta se usa la ortografía por defecto del sitio.
+//   dedo es opcional: la digitación sugerida («2», o «1/2» si vale uno u otro); se muestra sobre el botón y en la barra.
 //   boton / fuelle son opcionales: si el profesor los fija se respetan; si no, `preparar` elige el botón y el fuelle que menos mueven la mano.
 // Una canción preparada: lo mismo pero cada nota lleva {id (el botón), fuelle, oks (los que suenan igual), lat (nombre de la nota para el color), sub}.
 
@@ -66,7 +67,7 @@ export function preparar(c, leftBtns, rightBtns) {
   for (let i = cand.length - 1; i >= 0; i--) { elegidas[i] = cand[i][k]; if (i) k = atras[i - 1][k]; }
   const notas = c.notas.map((n, i) => {
     const { it, f } = elegidas[i], x = nota(ctxs[f], mano, it, {});
-    return { ...x, t: n.t, d: n.d, fuelle: f, lat: f === "abre" ? it.b.abre : it.b.cierra, sub: n.nom ? n.nom + it.oct : nombreOct(it) };
+    return { ...x, t: n.t, d: n.d, fuelle: f, lat: f === "abre" ? it.b.abre : it.b.cierra, sub: n.nom ? n.nom + it.oct : nombreOct(it), ...(n.dedo ? { dedo: n.dedo } : {}) };
   });
   const fin = Math.max(...notas.map((n) => n.t + n.d));
   return { prep: { ...c, notas, fin, cambios: notas.filter((n, i) => i && n.fuelle !== notas[i - 1].fuelle).length } };

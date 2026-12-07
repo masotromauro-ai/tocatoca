@@ -6,6 +6,7 @@ import { loadBtns } from "../../shared/bandoneon/almacen.js";
 import { CLAVES } from "../../shared/claves.js";
 import { contexto, estadoInicial, luces, tocar } from "../../shared/bandoneon/guiada.js";
 import { catalogo, seriesDeTareas } from "../../shared/bandoneon/guiada-series.js";
+import { conDigitacion } from "../../shared/canciones/texto.js";
 
 const PREFS0 = { mano: "R", fuelle: "abre", dir: "sube", forma: "real", nombres: false, auto: false, serie: "esc-mayor", silicona: false, una: false };
 const SIN_LUZ = { pide: [], hechas: [] };
@@ -33,7 +34,8 @@ export function leerEjecucion() {
   } catch (e) { return null; }
 }
 
-export function useGuiada() {
+// `pedido`: {serie, ejId, fuelle?, nonce, tareaId?} cuando una tarea de «Mis tareas» abre ESE ejercicio (etapa 6 de PROPUESTA-ALUMNO-ADMIN.md).
+export function useGuiada(pedido = null) {
   const [prefs, setPrefs] = useState(leerPrefs);
   const setPref = useCallback((k, v) => setPrefs((p) => ({ ...p, [k]: v })), []);
   const datos = useMemo(() => loadBtns(), []);
@@ -48,7 +50,13 @@ export function useGuiada() {
   }, []);
   const series = useMemo(() => catalogo(seriesDeTareas(json, window.__USUARIO || "", !!window.__ALUMNO)), [json]);
   const serie = series.find((s) => s.id === prefs.serie) || series[0];
-  const lista = useMemo(() => serie.armar(ctx, { mano: prefs.mano, dir: prefs.dir }), [serie, ctx, prefs.mano, prefs.dir]);
+  const listaBase = useMemo(() => serie.armar(ctx, { mano: prefs.mano, dir: prefs.dir }), [serie, ctx, prefs.mano, prefs.dir]);
+  // Las digitaciones que cargó el administrador (contenido/digitaciones, etapa 5): un dedo por paso, por id de ejercicio. Una sola lectura al abrir.
+  const apiCont = typeof window !== "undefined" && window.__CONT ? window.__CONT.api : null;
+  const [dig, setDig] = useState({});
+  const recargarDig = useCallback(async () => { if (apiCont) { try { setDig(await apiCont.digitaciones()); } catch (e) {} } }, [apiCont]);
+  useEffect(() => { recargarDig(); }, [recargarDig]);
+  const lista = useMemo(() => listaBase.map((e) => conDigitacion(e, dig)), [listaBase, dig]);   // poner dedos no «reinicia»: la lista base es la que manda
 
   const [iEj, setIEj] = useState(0);
   const [st, setSt] = useState(estadoInicial);
@@ -63,7 +71,21 @@ export function useGuiada() {
 
   useEffect(() => { try { localStorage.setItem(CLAVES.guiada, JSON.stringify(prefs)); } catch (e) {} }, [prefs]);
   const reiniciar = useCallback((arranca) => { const s = estadoInicial(); viva.current.st = s; viva.current.fase = arranca ? "va" : "listo"; setSt(s); setFase(arranca ? "va" : "listo"); setSeg(0); setPrevia([]); setMalId(null); }, []);
-  useEffect(() => { setIEj(0); reiniciar(false); }, [lista, reiniciar]);   // otra serie, otra mano u otro fuelle: se vuelve al primero
+  useEffect(() => { setIEj(0); reiniciar(false); }, [listaBase, reiniciar]);   // otra serie, otra mano u otro fuelle: se vuelve al primero
+
+  // Una tarea pidió ESTE ejercicio: se elige su serie (y su fuelle) y, cuando la lista ya es la de esa serie, se va a ese ejercicio
+  const pendiente = useRef(null);
+  const nonce = pedido && pedido.nonce;
+  useEffect(() => {
+    if (!pedido) return;
+    pendiente.current = pedido;
+    setPrefs((p) => ({ ...p, serie: pedido.serie, ...(pedido.fuelle ? { fuelle: pedido.fuelle } : {}) }));
+  }, [nonce]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const p = pendiente.current; if (!p || serie.id !== p.serie || (p.fuelle && prefs.fuelle !== p.fuelle)) return;
+    const k = lista.findIndex((e) => e.id === p.ejId);
+    if (k >= 0) { setIEj(k); pendiente.current = null; }
+  }, [listaBase, lista, serie, prefs.fuelle, nonce]);
   useEffect(() => { if (fase !== "va") return; const t = setInterval(() => setSeg((s) => s + 1), 1000); return () => clearInterval(t); }, [fase]);
   useEffect(() => () => clearTimeout(tm.current), []);
 
@@ -103,5 +125,5 @@ export function useGuiada() {
 
   const luz = fase === "va" && ej ? luces(ej, st) : SIN_LUZ;
   const tareas = json === undefined ? "cargando" : series.some((s) => s.grupo === "profesor") ? "ok" : "sin";
-  return { anterior, ctx, datos, ej, elegirSerie, empezar, fase, iEj, irA, lista, luz, malId, menu, pausar, prefs, previa, seguir, seg, serie, series, setMenu, setPref, siguiente, st, tareas, toque };
+  return { anterior, ctx, datos, dig, recargarDig, apiCont, ej, elegirSerie, empezar, fase, iEj, irA, lista, luz, malId, menu, pausar, prefs, previa, seguir, seg, serie, series, setMenu, setPref, siguiente, st, tareas, toque };
 }

@@ -8,7 +8,7 @@
 //     --project tocatoca-prueba "node <ruta a este archivo>"
 // El marcador del UID del agente se cambia por «agente». «adm1» es un admin con ficha.
 import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, updateDoc, collection, getDocs, addDoc, deleteDoc, deleteField } from "firebase/firestore";
+import { doc, getDoc, setDoc, updateDoc, collection, getDocs, addDoc, deleteDoc, deleteField, query, where } from "firebase/firestore";
 import fs from "fs";
 const reglas = fs.readFileSync(process.env.REGLAS || new URL("../firestore.rules", import.meta.url), "utf8")
   .replace("UID-DEL-AGENTE", "agente");
@@ -162,4 +162,49 @@ await t("v4 registro: otro profesor no", assertFails(getDoc(doc(db("doc2"),"habi
 await t("v4 registro: nadie lo edita", assertFails(updateDoc(doc(db("adm1"),"habilitaciones/alu3/registro/r4"),{nota:"x"})));
 await t("v4 registro: nadie lo borra", assertFails(deleteDoc(doc(db("adm1"),"habilitaciones/alu3/registro/r4"))));
 await t("v4: el admin asigna profesor a un alumno (docente en su ficha)", assertSucceeds(updateDoc(doc(db("adm1"),"usuarios/alu1"),{docente:"doc2"})));
+// ── v5 (7-dic-2026): canciones y digitaciones. ──
+const nt = [{ t: 0, d: 1, midi: 62 }, { t: 1, d: 1, midi: 64, dedo: "2" }];
+const can = (dueno, extra = {}) => ({ titulo: "Mi canción", autor: "yo", tempo: 80, compas: [4, 4], mano: "R", notas: nt, publicada: false, dueno, creada: 1, editada: 1, ...extra });
+await env.withSecurityRulesDisabled(async c => { const d=c.firestore();
+  await setDoc(doc(d,"canciones/pub"),can("adm1",{publicada:true}));
+  await setDoc(doc(d,"canciones/deAna"),can("alu1"));
+  await setDoc(doc(d,"canciones/deAnaPub"),can("alu1",{publicada:true}));
+  await setDoc(doc(d,"contenido/digitaciones"),{mapa:{"dos-mayor-C-R":"1 2 3"},por:"adm1",en:1}); });
+await t("v5 canciones: un alumno lee las publicadas", assertSucceeds(getDoc(doc(db("alu3"),"canciones/pub"))));
+await t("v5 canciones: y lista las publicadas y las suyas (dos consultas)", assertSucceeds(Promise.all([getDocs(query(collection(db("alu1"),"canciones"),where("publicada","==",true))), getDocs(query(collection(db("alu1"),"canciones"),where("dueno","==","alu1")))])));
+await t("v5 canciones: no lee la sin publicar de otro", assertFails(getDoc(doc(db("alu3"),"canciones/deAna"))));
+await t("v5 canciones: no lista todas", assertFails(getDocs(collection(db("alu3"),"canciones"))));
+await t("v5 canciones: sin sesión no lee ni las publicadas", assertFails(getDoc(doc(anon,"canciones/pub"))));
+await t("v5 canciones: una ficha inactiva no lee", assertFails(getDoc(doc(db("baja"),"canciones/pub"))));
+await t("v5 canciones: su dueño lee la suya sin publicar", assertSucceeds(getDoc(doc(db("alu1"),"canciones/deAna"))));
+await t("v5 canciones: un admin lee todas", assertSucceeds(getDocs(collection(db("adm1"),"canciones"))));
+await t("v5 canciones: el agente lee", assertSucceeds(getDoc(doc(db("agente"),"canciones/deAna"))));
+await t("v5 canciones: el agente no escribe", assertFails(setDoc(doc(db("agente"),"canciones/x1"),can("agente"))));
+await t("v5 canciones: un alumno sube la suya (sin publicar)", assertSucceeds(setDoc(doc(db("alu3"),"canciones/deBeto"),can("alu3"))));
+await t("v5 canciones: no la sube ya publicada", assertFails(setDoc(doc(db("alu3"),"canciones/deBeto2"),can("alu3",{publicada:true}))));
+await t("v5 canciones: no la sube a nombre de otro", assertFails(setDoc(doc(db("alu3"),"canciones/deBeto3"),can("alu1"))));
+await t("v5 canciones: una ficha inactiva no sube", assertFails(setDoc(doc(db("baja"),"canciones/b1"),can("baja"))));
+await t("v5 canciones: no se aceptan campos inventados", assertFails(setDoc(doc(db("alu3"),"canciones/deBeto4"),can("alu3",{raro:1}))));
+await t("v5 canciones: tempo increíble no entra", assertFails(setDoc(doc(db("alu3"),"canciones/deBeto5"),can("alu3",{tempo:900}))));
+await t("v5 canciones: sin notas no entra", assertFails(setDoc(doc(db("alu3"),"canciones/deBeto6"),can("alu3",{notas:[]}))));
+await t("v5 canciones: más de 400 notas no entran", assertFails(setDoc(doc(db("alu3"),"canciones/deBeto7"),can("alu3",{notas:Array.from({length:401},(_,i)=>({t:i,d:1,midi:60}))}))));
+await t("v5 canciones: el dueño edita la suya", assertSucceeds(updateDoc(doc(db("alu1"),"canciones/deAna"),{titulo:"Otro título",editada:2})));
+await t("v5 canciones: el dueño no se la publica", assertFails(updateDoc(doc(db("alu1"),"canciones/deAna"),{publicada:true})));
+await t("v5 canciones: editar una suya ya publicada la deja sin publicar", assertSucceeds(updateDoc(doc(db("alu1"),"canciones/deAnaPub"),{titulo:"Cambiada",publicada:false,editada:3})));
+await t("v5 canciones: y no puede editarla manteniéndola publicada", assertFails(updateDoc(doc(db("alu1"),"canciones/pub"),{titulo:"x"})));
+await t("v5 canciones: nadie edita la de otro", assertFails(updateDoc(doc(db("alu3"),"canciones/deAna"),{titulo:"x"})));
+await t("v5 canciones: un profesor no publica", assertFails(updateDoc(doc(db("doc1"),"canciones/deAna"),{publicada:true})));
+await t("v5 canciones: el admin publica la de un alumno", assertSucceeds(updateDoc(doc(db("adm1"),"canciones/deAna"),{publicada:true,editada:4})));
+await t("v5 canciones: el admin no le cambia el dueño", assertFails(updateDoc(doc(db("adm1"),"canciones/deAna"),{dueno:"adm1"})));
+await t("v5 canciones: el admin crea una publicada", assertSucceeds(setDoc(doc(db("adm1"),"canciones/delAdmin"),can("adm1",{publicada:true}))));
+await t("v5 canciones: el dueño borra la suya", assertSucceeds(deleteDoc(doc(db("alu3"),"canciones/deBeto"))));
+await t("v5 canciones: nadie borra la de otro", assertFails(deleteDoc(doc(db("alu3"),"canciones/pub"))));
+await t("v5 canciones: el admin borra cualquiera", assertSucceeds(deleteDoc(doc(db("adm1"),"canciones/delAdmin"))));
+await t("v5 digitaciones: un alumno las lee", assertSucceeds(getDoc(doc(db("alu1"),"contenido/digitaciones"))));
+await t("v5 digitaciones: sin sesión no", assertFails(getDoc(doc(anon,"contenido/digitaciones"))));
+await t("v5 digitaciones: un alumno no las escribe", assertFails(updateDoc(doc(db("alu1"),"contenido/digitaciones"),{"mapa.x":"1"})));
+await t("v5 digitaciones: un profesor tampoco", assertFails(updateDoc(doc(db("doc1"),"contenido/digitaciones"),{"mapa.x":"1"})));
+await t("v5 digitaciones: el admin sí, con su nombre y fecha", assertSucceeds(updateDoc(doc(db("adm1"),"contenido/digitaciones"),{"mapa.dos-menor-A-R":"2 1 2",por:"adm1",en:2})));
+await t("v5 digitaciones: no a nombre de otro", assertFails(updateDoc(doc(db("adm1"),"contenido/digitaciones"),{"mapa.x":"1",por:"alu1",en:3})));
+await t("v5 contenido: no existe otro documento", assertFails(setDoc(doc(db("adm1"),"contenido/otro"),{mapa:{},por:"adm1",en:1})));
 console.log(`${ok} pasadas, ${mal} fallidas`); await env.cleanup(); process.exit(mal?1:0);

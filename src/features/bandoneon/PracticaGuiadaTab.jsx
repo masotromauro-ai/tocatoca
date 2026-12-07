@@ -12,16 +12,19 @@ import { nombreMano } from "../../shared/bandoneon/guiada.js";
 import { useSonidoEjecucion, PRESION_INICIAL } from "./sonidoEjecucion.js";
 import { GAP, U, geometria, conMedidas, colocar } from "./ejecucionGeometria.js";
 import { Opciones } from "./EjecucionPiezas.jsx";
-import { TeclaGuiada, MenuSeries, Resumen, ESTILO_GUIADA, reloj } from "./GuiadaPiezas.jsx";
+import { TeclaGuiada, MenuSeries, Resumen, PanelDedos, ESTILO_GUIADA, reloj } from "./GuiadaPiezas.jsx";
+import { dedosDeEjercicio } from "../../shared/canciones/texto.js";
 import { useGuiada, leerEjecucion } from "./useGuiada.js";
 
 const MAX_ESCALA = 3.2;
 const MARGEN_U = 4, EXTRA_MM = 2, RESTA_MM = 1;   // los mismos botones que en Ejecución: algo más grandes para el dedo, sin que se toquen
 
-export function PracticaGuiadaTab({ onSalir }) {
-  const g = useGuiada();
+// `pedido` + `onVolverTareas` + `onTerminada`: cuando una tarea de «Mis tareas» abre este ejercicio (etapa 6): al terminarlo se marca hecha y se ofrece volver.
+export function PracticaGuiadaTab({ onSalir, pedido = null, onVolverTareas = null, onTerminada = null }) {
+  const g = useGuiada(pedido);
   const { ej, fase, prefs, setPref, luz, st, lista, iEj, previa, malId, seg, series, serie, menu, setMenu, tareas } = g;
-  const [opciones, setOpciones] = useState(false);
+  const [opciones, setOpciones] = useState(false), [dedos, setDedos] = useState(false);
+  const esAdmin = !!g.apiCont && g.apiCont.yo.rol === "admin";
   const [pulsadas, setPulsadas] = useState([]);
   const [area, setArea] = useState({ w: 0, h: 0 });
   const [vista, setVista] = useState({ w: typeof window === "undefined" ? 1024 : window.innerWidth, h: typeof window === "undefined" ? 768 : window.innerHeight });
@@ -29,6 +32,10 @@ export function PracticaGuiadaTab({ onSalir }) {
   const raizRef = useRef(null), escenaRef = useRef(null);
   const { startNote, stopNote, stopAllNotes, setPresion } = useSonidoEjecucion({ bellows: prefs.fuelle });
   useEffect(() => { setPresion(PRESION_INICIAL); }, [setPresion]);
+
+  // La tarea que abrió este ejercicio se marca hecha cuando se termina (una sola vez por vuelta)
+  const tareaFin = fase === "fin" && pedido && ej && ej.id === pedido.ejId;
+  useEffect(() => { if (tareaFin && onTerminada) onTerminada(pedido.tareaId); }, [tareaFin]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // Mide la zona del teclado y la pantalla entera
   useEffect(() => {
@@ -134,6 +141,7 @@ export function PracticaGuiadaTab({ onSalir }) {
           <button onClick={() => setPref("una", !prefs.una)} aria-pressed={prefs.una} disabled={enReal} title={enReal ? "Sobre la silicona se ven siempre las dos manos" : undefined}
             style={{ ...(prefs.una && !enReal ? claro : boton), opacity: enReal ? .4 : 1 }}>{prefs.una ? "◧ Una mano" : "◫ Las dos"}</button>
           <button onClick={() => { g.pausar(); setOpciones((o) => !o); setMenu(false); }} style={{ ...boton, background: opciones ? "#ececec" : "#121214", color: opciones ? "#101012" : "#d6d6da" }} aria-expanded={opciones}>⚙ Opciones</button>
+          {esAdmin && ej && <button onClick={() => { g.pausar(); setDedos((d) => !d); setOpciones(false); setMenu(false); }} style={{ ...boton, background: dedos ? "#ececec" : "#121214", color: dedos ? "#101012" : "#d6d6da" }} aria-expanded={dedos}>✎ Dedos</button>}
           <button onClick={alternarCompleta} style={boton} aria-label="Pantalla completa del navegador">{completa ? "⤢" : "⛶"}</button>
         </div>
       </div>
@@ -148,6 +156,7 @@ export function PracticaGuiadaTab({ onSalir }) {
         </span>
       </div>
 
+      {dedos && ej && <PanelDedos key={ej.id} ej={ej} dedosHoy={dedosDeEjercicio(ej)} estilo={estilo} onCerrar={() => setDedos(false)} onGuardar={async (t) => { await g.apiCont.guardarDigitacion(ej.id, t); await g.recargarDig(); }} />}
       {menu && <MenuSeries series={series} actual={serie.id} onElegir={g.elegirSerie} onCerrar={() => setMenu(false)} estilo={estilo} />}
 
       {opciones && (
@@ -193,7 +202,7 @@ export function PracticaGuiadaTab({ onSalir }) {
         {fase === "va" && ej && luz.pide.length > 0 && <p style={{ position: "absolute", left: 0, right: 0, bottom: 8, textAlign: "center", margin: 0, fontSize: 14, color: "#c8c8cc", pointerEvents: "none" }}>
           {luz.pide.length > 1 ? "Tocá los botones iluminados, en el orden que quieras" : "Tocá el botón iluminado"} · mano {ej.mano === "LR" ? "izquierda y derecha" : nombreMano[ej.mano]}
         </p>}
-        {fase === "fin" && ej && <Resumen ej={ej} st={st} seg={seg} hayOtro={iEj < lista.length - 1} onOtro={g.siguiente} onRepetir={g.empezar} estilo={estilo} />}
+        {fase === "fin" && ej && <Resumen ej={ej} st={st} seg={seg} hayOtro={iEj < lista.length - 1} onOtro={g.siguiente} onRepetir={g.empezar} onVolver={tareaFin && onVolverTareas ? onVolverTareas : null} estilo={estilo} />}
       </div>
 
       {/* A tamaño real, sobre la silicona: capa sobre toda la pantalla, solo las teclas reciben toques */}

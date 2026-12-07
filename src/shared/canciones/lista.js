@@ -1,0 +1,16 @@
+// lista-1 (7-dic-2026) — cómo se arma la lista de canciones que ve una persona (lógica pura: la prueba es pruebas/contenido.mjs).
+import { CANCIONES } from "../bandoneon/canciones.js";
+import { validar } from "../bandoneon/cancion.js";
+
+/** Un documento de la base → una canción lista para `preparar` (con el id «b-…» para que no choque con el de las del sitio). */
+export function aCancion(d) {
+  return { ...d, id: "b-" + d.id, dbId: d.id, origen: "base" };
+}
+export const esDeBase = (c) => c && c.origen === "base";
+
+/** Junta las del sitio y las de la base (las válidas) en el orden en que se ofrecen: del sitio, publicadas de otros y, al final, las propias. */
+export function juntar(base, yoId) {
+  const buenas = (base || []).map(aCancion).filter((c) => validar(c).length === 0);
+  const publicadas = buenas.filter((c) => c.publicada && c.dueno !== yoId), mias = buenas.filter((c) => c.dueno === yoId);
+  return [...CANCIONES.map((c) => ({ ...c, origen: "sitio" })), ...publicadas, ...mias];
+}

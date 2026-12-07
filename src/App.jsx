@@ -53,6 +53,8 @@ import { HabilitacionesTab } from "./features/habilitaciones/HabilitacionesTab.j
 import { ProfesoresTab } from "./features/habilitaciones/ProfesoresTab.jsx";
 import { BannerVerComo } from "./features/habilitaciones/BannerVerComo.jsx";
 import { EstadisticasTab } from "./features/estadisticas/EstadisticasTab.jsx";
+import { ContenidoTab } from "./features/contenido/ContenidoTab.jsx";
+import { CLAVES } from "./shared/claves.js";
 import { BotonesVerComo } from "./features/habilitaciones/BotonesVerComo.jsx";
 import { useExtras, catalogo } from "./shared/useHabilitaciones.js";
 import { vistaDe, tabSegura, salaDe, SALAS, SALAS_DE, TAB_DE_SALA, FRANJA, INICIO_ALUMNO, CONSULTA_ALUMNO } from "./shared/roles.js";
@@ -138,7 +140,12 @@ export default function BandoMapsApp(){
     {id:"modos",label:"Modos",icon:"≋"},
   ];
   const TABS=[...ESTUDIO.map(t=>({...t,grupo:"estudio"})),...HERRAMIENTAS.map(t=>({...t,grupo:"herr"}))];
-  const practicar=(e)=>{ registrar("tarea"); setPreset({...e,nonce:Date.now()}); setTab("entrenador"); };
+  // Etapa 6: una tarea abre ESE ejercicio (Práctica guiada) o ESA canción; al terminarla se marca hecha en Mis tareas
+  const [pedidoGuiada,setPedidoGuiada]=useState(null), [pedidoCancion,setPedidoCancion]=useState(null);
+  const practicarGuiada=(p)=>{ registrar("tarea"); setPedidoGuiada({...p,nonce:Date.now()}); setTab("guiada"); };
+  const practicarCancion=(p)=>{ registrar("tarea"); setPedidoCancion({...p,nonce:Date.now()}); setTab("cancion"); };
+  const marcarHecha=(id)=>{ if(!id) return; try{ const k=CLAVES.hechas+(window.__USUARIO||""), h=JSON.parse(localStorage.getItem(k)||"{}"); if(!h[id]){ h[id]=true; localStorage.setItem(k,JSON.stringify(h)); } }catch(e){} };
+  const practicar=(e)=>{ if(e.tipo==="cancion"){ practicarCancion({cancion:e.cancion,modo:e.modo}); return; } registrar("tarea"); setPreset({...e,nonce:Date.now()}); setTab("entrenador"); };
 
   const organizadorEl=<>
     <OrganizadorTab onProbar={practicar}/>
@@ -192,7 +199,7 @@ export default function BandoMapsApp(){
         </div>
         <div className="ml-auto flex items-center gap-2" style={{fontFamily:UI_FONT,fontSize:12,color:"#9a9aa0",letterSpacing:"0.04em"}}>
           <span style={{opacity:.6}}>{TABS.find(t=>t.id===tab)?.icon}</span>
-          <span style={{fontWeight:600,color:"#d6d6da"}}>{TABS.find(t=>t.id===tab)?.label||({admin:"Administración",avanzado:"Avanzado",alumnos:"Mis alumnos",habilitaciones:"Habilitaciones",profesores:"Profesores",estadisticas:"Estadísticas"}[tab]||"")}</span>
+          <span style={{fontWeight:600,color:"#d6d6da"}}>{TABS.find(t=>t.id===tab)?.label||({admin:"Administración",avanzado:"Avanzado",alumnos:"Mis alumnos",habilitaciones:"Habilitaciones",profesores:"Profesores",estadisticas:"Estadísticas",contenido:"Contenido"}[tab]||"")}</span>
         </div>
       </div>
 
@@ -235,7 +242,7 @@ export default function BandoMapsApp(){
 
         {/* ── CONTENIDO PRINCIPAL ── */}
         <div className="flex-1 overflow-y-auto">
-          <div className={`${(tab==="bandoneon"||tab==="entrenador")?"max-w-[1700px]":tab==="codigo"?"max-w-3xl":(tab==="organizador"||tab==="tareas"||tab==="alumnos"||tab==="habilitaciones"||tab==="profesores"||tab==="estadisticas")?"max-w-4xl":"max-w-2xl"} mx-auto ${(tab==="bandoneon"||tab==="entrenador")?"px-2 py-4 md:px-5 md:py-6":"px-3 py-4 md:px-8 md:py-8"}`}>
+          <div className={`${(tab==="bandoneon"||tab==="entrenador")?"max-w-[1700px]":tab==="codigo"?"max-w-3xl":(tab==="organizador"||tab==="tareas"||tab==="alumnos"||tab==="habilitaciones"||tab==="profesores"||tab==="estadisticas"||tab==="contenido")?"max-w-4xl":"max-w-2xl"} mx-auto ${(tab==="bandoneon"||tab==="entrenador")?"px-2 py-4 md:px-5 md:py-6":"px-3 py-4 md:px-8 md:py-8"}`}>
 
             {/* ══ INICIO DEL ALUMNO (lanzamiento básico) ══ */}
             {tab==="inicio"&&<InicioAlumno irA={setTab} principales={INICIO_ALUMNO} consulta={CONSULTA_ALUMNO} extras={catalogo().filter(c=>extras.includes(c.id))}/>}
@@ -246,6 +253,7 @@ export default function BandoMapsApp(){
             {tab==="habilitaciones"&&<HabilitacionesTab/>}
             {tab==="profesores"&&<ProfesoresTab/>}
             {tab==="estadisticas"&&<EstadisticasTab alcance="todos"/>}
+            {tab==="contenido"&&<ContenidoTab/>}
             {tab==="alumnos"&&!window.__ALUMNO&&<MisAlumnosTab verComo={verComoAlumno} organizador={organizadorEl} avance={<EstadisticasTab alcance={vistaDe(window.__ROL)==="admin"?"todos":"mios"}/>} previa={!!(verComo&&verComo.previa)}/>}
 
             {/* ══ EL CÓDIGO ══ */}
@@ -287,13 +295,13 @@ export default function BandoMapsApp(){
             {tab==="ejecucion"&&<EjecucionTab onSalir={()=>setTab("bandoneon")}/>}
 
             {/* ══ PRÁCTICA GUIADA (experimental, pantalla completa) ══ */}
-            {tab==="guiada"&&<PracticaGuiadaTab onSalir={()=>setTab(esAlumno?"inicio":"bandoneon")}/>}
-            {tab==="cancion"&&<PracticaCancionTab onSalir={()=>setTab(esAlumno?"inicio":"bandoneon")}/>}
+            {tab==="guiada"&&<PracticaGuiadaTab pedido={pedidoGuiada} onTerminada={marcarHecha} onVolverTareas={()=>{ setPedidoGuiada(null); setTab("tareas"); }} onSalir={()=>{ const v=!!pedidoGuiada; setPedidoGuiada(null); setTab(v?"tareas":(esAlumno?"inicio":"bandoneon")); }}/>}
+            {tab==="cancion"&&<PracticaCancionTab pedido={pedidoCancion} onTerminada={marcarHecha} onVolverTareas={()=>{ setPedidoCancion(null); setTab("tareas"); }} onSalir={()=>{ const v=!!pedidoCancion; setPedidoCancion(null); setTab(v?"tareas":(esAlumno?"inicio":"bandoneon")); }}/>}
 
             {/* ══ ENTRENADOR ══ */}
             {tab==="entrenador"&&<EntrenadorTab preset={preset}/>}
             {tab==="organizador"&&!window.__ALUMNO&&organizadorEl}
-            {tab==="tareas"&&<MisTareasTab onPracticar={practicar}/>}
+            {tab==="tareas"&&<MisTareasTab onPracticar={practicar} onGuiada={practicarGuiada} onCancion={practicarCancion}/>}
 
             {/* ══ QUINTAS ══ */}
             {tab==="circle"&&<CirculoQuintas/>}

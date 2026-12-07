@@ -1,11 +1,13 @@
 // Las piezas visuales de la Práctica guiada: la tecla que se ilumina, el menú de series y el resumen del final.
 // Lo que se ilumina y cuándo avanza lo decide `useGuiada.js` (y, abajo de él, `shared/bandoneon/guiada.js`); acá sólo se dibuja.
 
+import { useState } from "react";
 import { LAT } from "../../shared/teoria/notas.js";
 import { nc } from "../../shared/teoria/color.js";
 import { UI_FONT } from "../../shared/ui/tema.js";
 import { BTN_SIZE } from "../../shared/bandoneon/layouts.js";
 import { GRUPOS } from "../../shared/bandoneon/guiada-series.js";
+import { dedosATexto, leerDedos } from "../../shared/canciones/texto.js";
 import { octDe } from "./EjecucionPiezas.jsx";
 
 const nombre = (lat) => lat.charAt(0) + lat.slice(1).toLowerCase();
@@ -81,7 +83,7 @@ export function MenuSeries({ series, actual, onElegir, onCerrar, estilo }) {
 // ── El cierre de un ejercicio: cuántos pasos, cuántos errores y cuánto tardó ──
 const reloj = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 export { reloj };
-export function Resumen({ ej, st, seg, hayOtro, onOtro, onRepetir, estilo }) {
+export function Resumen({ ej, st, seg, hayOtro, onOtro, onRepetir, onVolver, estilo }) {
   const total = ej.pasos.length, tocados = total + st.errores;
   const limpio = st.errores === 0;
   return (
@@ -92,7 +94,33 @@ export function Resumen({ ej, st, seg, hayOtro, onOtro, onRepetir, estilo }) {
       <p style={{ fontSize: 14, color: "#b8b8be", margin: "0 0 14px", fontFamily: UI_FONT }}>{ej.titulo}<br />{total} pasos en {reloj(seg)} · {st.errores === 0 ? "ningún error" : st.errores === 1 ? "1 error" : `${st.errores} errores`}{limpio ? "" : ` (de ${tocados} toques)`}</p>
       <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
         <button onClick={onRepetir} style={estilo.boton}>↺ Repetir</button>
-        {hayOtro && <button onClick={onOtro} style={{ ...estilo.boton, background: "#ececec", color: "#101012" }}>Siguiente ejercicio ▶</button>}
+        {hayOtro && !onVolver && <button onClick={onOtro} style={{ ...estilo.boton, background: "#ececec", color: "#101012" }}>Siguiente ejercicio ▶</button>}
+        {onVolver && <button onClick={onVolver} style={{ ...estilo.boton, background: "#ececec", color: "#101012" }}>✓ Volver a mis tareas</button>}
+      </div>
+    </div>
+  );
+}
+
+// ── Los dedos de un ejercicio (sólo el administrador): un dedo por paso, «-» si el paso no lleva ──
+export function PanelDedos({ ej, dedosHoy, onGuardar, onCerrar, estilo }) {
+  const [texto, setTexto] = useState(dedosATexto(dedosHoy)), [estado, setEstado] = useState("");
+  const { dedos, malos } = leerDedos(texto), pasos = ej.pasos.length;
+  const guardar = async (t) => { setEstado("guardando"); try { await onGuardar(t); setEstado("ok"); } catch (e) { setEstado(e && e.code === "permission-denied" ? "La base no lo permitió (reglas v5 sin publicar)." : "No se pudo guardar."); } };
+  return (
+    <div role="dialog" aria-label="Dedos del ejercicio" style={{ position: "absolute", top: 58, right: 12, zIndex: 8, boxSizing: "border-box", width: 460, maxWidth: "calc(100vw - 24px)", background: "#101012", border: "1px solid #2a2a2e", borderRadius: 14, padding: 14, boxShadow: "0 18px 40px rgba(0,0,0,.7)" }}>
+      <div style={{ display: "flex", alignItems: "center", marginBottom: 6 }}>
+        <p style={{ ...estilo.etq, flex: 1, margin: 0 }}>Dedos de «{ej.titulo}»</p>
+        <button onClick={onCerrar} style={{ ...estilo.boton, minHeight: 36, minWidth: 36, padding: 0 }} aria-label="Cerrar">✕</button>
+      </div>
+      <p style={{ fontFamily: UI_FONT, fontSize: 12.5, color: "#9a9aa0", margin: "0 0 8px", lineHeight: 1.5 }}>Un dedo (1 a 5) por cada paso, en orden y separados por espacios; «-» si ese paso no lleva (por ejemplo, un acorde). Este ejercicio tiene {pasos} pasos.</p>
+      <textarea aria-label="Dedos" value={texto} onChange={(e) => { setTexto(e.target.value); setEstado(""); }} spellCheck={false}
+        style={{ width: "100%", boxSizing: "border-box", minHeight: 76, padding: 9, borderRadius: 8, border: "1px solid #2a2a2e", background: "#0e0e10", color: "#ececec", fontSize: 15, fontFamily: "'Courier New',monospace" }} />
+      <p role="status" style={{ fontFamily: UI_FONT, fontSize: 12.5, margin: "6px 0 10px", color: malos.length || dedos.length > pasos ? "#e08a84" : "#9a9aa0" }}>
+        {malos.length ? `No se entiende: ${malos.slice(0, 4).join(", ")}.` : dedos.length > pasos ? `Sobran ${dedos.length - pasos}.` : `${dedos.filter(Boolean).length} dedos puestos de ${pasos} pasos.`}{estado === "ok" ? " ✓ Guardado." : estado && estado !== "guardando" ? " " + estado : ""}
+      </p>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <button onClick={() => guardar(texto)} disabled={!!malos.length || dedos.length > pasos || estado === "guardando"} style={{ ...estilo.boton, background: "#ececec", color: "#101012", opacity: malos.length || dedos.length > pasos ? .4 : 1 }}>Guardar</button>
+        <button onClick={() => { setTexto(""); guardar(""); }} style={estilo.boton}>Quitar los dedos</button>
       </div>
     </div>
   );

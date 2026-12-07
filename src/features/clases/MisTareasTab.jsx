@@ -10,7 +10,8 @@ import { uiPill, uiPlay } from "../../shared/ui/tema.js";
 import { txtSobre } from "../../shared/teoria/etiquetas.js";
 import { CLAVES } from "../../shared/claves.js";
 
-export function MisTareasTab({onPracticar}){
+// onGuiada({serie, ejId, fuelle, tareaId}) abre ESE ejercicio en la Práctica guiada; onCancion({cancion, modo, tareaId}) abre la canción; onPracticar(e) es el Entrenador de siempre.
+export function MisTareasTab({onPracticar,onGuiada,onCancion}){
   const u = window.__USUARIO || "";
   const [romano]=useRomanos();
   const [datos,setDatos]=useState(null), [err,setErr]=useState(false);
@@ -28,7 +29,7 @@ export function MisTareasTab({onPracticar}){
     <div>
       <div className="mb-4">
         <h2 className="text-xl font-bold mb-1" style={{fontFamily:"'Libre Baskerville',serif"}}>Mis tareas</h2>
-        <p className="text-xs text-gray-500">{u ? `Tareas de ${u}. ` : ""}Tocá "Practicar" para abrir el ejercicio ya preparado en el Entrenador, con sus notas, octavas y dedos.</p>
+        <p className="text-xs text-gray-500">{u ? `Tareas de ${u}. ` : ""}Tocá "Practicar" para abrir justo ese ejercicio, ya preparado, con sus notas, octavas y dedos. Al terminarlo se marca hecho.</p>
       </div>
       {!datos && !err && <p style={{fontSize:13,color:"#8a8a8a"}}>Cargando…</p>}
       {err && <div style={card}><p style={{fontSize:13,margin:0,color:"#a0a0a6"}}>Todavía no hay tareas publicadas.</p></div>}
@@ -41,7 +42,9 @@ export function MisTareasTab({onPracticar}){
             <div key={e.id} style={{padding:"8px 0",borderTop:"1px solid #1c1c1f"}}>
               <div className="flex flex-wrap gap-2 items-center">
                 <span style={{flex:"1 1 240px",fontSize:13,opacity:hechas[e.id]?0.5:1,textDecoration:hechas[e.id]?"line-through":"none"}}><b style={{color:"#8a8a8a",marginRight:6}}>{k+1}.</b>{descEj(e)}</span>
-                {e.tipo!=="texto" && <button style={uiPlay(false,{padding:"6px 14px"})} onClick={()=>onPracticar(e)}>▶ Practicar</button>}
+                {e.tipo==="cancion" && onCancion && <button style={uiPlay(false,{padding:"6px 14px"})} onClick={()=>onCancion({cancion:e.cancion,modo:e.modo,tareaId:e.id})}>▶ Practicar</button>}
+                {(e.tipo==="escala"||e.tipo==="acorde") && onGuiada && <button style={uiPlay(false,{padding:"6px 14px"})} onClick={()=>onGuiada({serie:"tarea-"+c.id,ejId:`tarea-${c.id}-${k}`,fuelle:e.fuelle==="cierra"?"cierra":"abre",tareaId:e.id})}>▶ Practicar</button>}
+                {(e.tipo==="escala"||e.tipo==="acorde") && onPracticar && <button style={uiPill(false,{padding:"6px 12px"})} onClick={()=>onPracticar(e)}>En el Entrenador</button>}
                 <button style={uiPill(!!hechas[e.id],{padding:"6px 12px"})} onClick={()=>marcar(e.id)}>{hechas[e.id]?"✓ Hecha":"Marcar hecha"}</button>
               </div>
               {e.ruta && (

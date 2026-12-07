@@ -1,4 +1,4 @@
-// AdministracionTab-3 (etapa 4: Estadísticas; etapa 3: Habilitaciones y Profesores) (6-dic-2026) — el inicio de la Administración (sólo administrador): puertas grandes a lo que ya existe.
+// AdministracionTab-4 (etapa 5: Contenido; etapa 4: Estadísticas; etapa 3: Habilitaciones y Profesores) (6-dic-2026) — el inicio de la Administración (sólo administrador): puertas grandes a lo que ya existe.
 // Lo que todavía no está (profesores, habilitaciones, estadísticas, contenido) se dice con su etapa, en gris, y no se puede tocar.
 // No decide nada: `irA` lo pasa App.jsx. Plan: PROPUESTA-ALUMNO-ADMIN.md.
 import { UI_FONT } from "../../shared/ui/tema.js";
@@ -9,10 +9,11 @@ const PUERTAS = [
   { id: "habilitaciones", icono: "✔", titulo: "Habilitaciones", texto: "Lo que proponen los profesores, para aprobar; y lo que tiene cada alumno.", tab: "habilitaciones" },
   { id: "profesores", icono: "🎓", titulo: "Profesores", texto: "Elegir qué profesor acompaña a cada alumno.", tab: "profesores" },
   { id: "estadisticas", icono: "📈", titulo: "Estadísticas", texto: "Cuánto practica cada alumno, con qué herramientas y cómo le va.", tab: "estadisticas" },
+  { id: "contenido", icono: "♫", titulo: "Contenido", texto: "Canciones (las de los alumnos, para publicar) y los dedos de la Práctica guiada.", tab: "contenido" },
   { id: "organizador", icono: "☰", titulo: "Alumnos y clases", texto: "Clases, tareas, el avance y las herramientas de cada alumno.", tab: "alumnos" },
   { id: "avanzado", icono: "⚙", titulo: "Avanzado", texto: "Lo técnico: Ejecución, editor del bandoneón y el ajuste del retraso.", tab: "avanzado" },
 ];
-const PRONTO = [["Edición de contenido", "etapa 5"]];
+const PRONTO = [];   // lo que todavía no está (se dice con su etapa); hoy está todo lo planeado para esta vista
 const tarjeta = { textAlign: "left", background: "#131315", border: "1px solid #2a2a2e", borderRadius: 16, padding: "18px 16px", color: "#ececec", cursor: "pointer", textDecoration: "none", display: "block" };
 
 export function AdministracionTab({ irA, acciones }) {
@@ -31,12 +32,14 @@ export function AdministracionTab({ irA, acciones }) {
             : <button key={p.id} className="puerta-admin" onClick={() => irA(p.tab)} style={tarjeta}>{cuerpo}</button>;
         })}
       </div>
-      <p style={{ fontSize: 10.5, letterSpacing: ".16em", textTransform: "uppercase", color: "#6a6a70", margin: "22px 0 8px" }}>Próximamente</p>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        {PRONTO.map(([t, e]) => (
-          <span key={t} aria-disabled="true" style={{ fontSize: 12, padding: "7px 12px", borderRadius: 999, border: "1px dashed #2a2a2e", color: "#6a6a70" }}>{t} · {e}</span>
-        ))}
-      </div>
+      {PRONTO.length > 0 && (<>
+        <p style={{ fontSize: 10.5, letterSpacing: ".16em", textTransform: "uppercase", color: "#6a6a70", margin: "22px 0 8px" }}>Próximamente</p>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {PRONTO.map(([t, e]) => (
+            <span key={t} aria-disabled="true" style={{ fontSize: 12, padding: "7px 12px", borderRadius: 999, border: "1px dashed #2a2a2e", color: "#6a6a70" }}>{t} · {e}</span>
+          ))}
+        </div>
+      </>)}
     </div>
   );
 }

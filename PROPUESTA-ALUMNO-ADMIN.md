@@ -1,6 +1,6 @@
 # Alumno, profesor y administrador: qué ve y qué puede cada uno
 
-> 5-dic-2026, reformulado el 6-dic-2026 · **Etapas 1, 2, 3 y 4 HECHAS** (la vista del alumno, `roles-1`; las vistas de profesor y administrador, `roles-2`; las habilitaciones y su aprobación, `roles-3`, **con reglas nuevas: hay que publicar `firestore.rules`**; las estadísticas, `estadisticas-1`, sin reglas nuevas); el resto es **propuesta** a la espera de las respuestas de Mariano (`harmonia:C7`–`C24`).
+> 5-dic-2026, reformulado el 6-dic-2026 · **Etapas 1 a 6 HECHAS** (la vista del alumno, `roles-1`; las vistas de profesor y administrador, `roles-2`; las habilitaciones y su aprobación, `roles-3`, **con reglas nuevas**; las estadísticas, `estadisticas-1`, sin reglas nuevas; el contenido editable, `contenido-datos-1`, **con reglas v5**; las tareas con ejercicio puntual, sin reglas): **hay que publicar `firestore.rules`** (v4 y v5 en el mismo archivo); lo que queda es **propuesta** a la espera de las respuestas de Mariano (`harmonia:C7`–`C24`).
 > Boceto para mirar: `public/propuesta-interfaz.html` (se abre desde el sitio; es sólo dibujo).
 
 ## 1 · La idea
@@ -62,8 +62,8 @@ Las plataformas de clases (Google Classroom, Moodle, y las apps de música con a
 | **2** | Vistas diferenciadas de profesor y administrador: **franja de rol** (verde / dorada) con sus salas (*Practicar*, *Mis alumnos*, *Administración*), **Administración** (puertas: Cuentas, Alumnos y clases, Avanzado; en gris lo que viene) y **Avanzado** (índice de lo técnico que existe). | no | **HECHA** (`features/administracion/`, `shared/roles.js`, banco `alumno.mjs` 59 casos) |
 | **3** | `habilitaciones/{uid}` (lo vigente + el pedido del profesor) y el profesor de cada alumno; «Mis alumnos» con ficha e interruptores, «Ver como este alumno»; asignar profesor; **pedidos del profesor y su aprobación por el administrador** (§ 4). | **sí: regla nueva** (hay que publicar `firestore.rules`, con sus casos en `reglas.mjs`) | **HECHA** (`public/cuenta/habilitaciones*.js`, `features/habilitaciones/`, reglas v4, bancos `habilitaciones.mjs` y `alumno.mjs`) |
 | **4** | Estadísticas (el tablero del administrador y el de cada profesor; ya se guarda `progreso/{uid}/dias`). | no | **HECHA** (`public/cuenta/estadisticas.js`, `features/estadisticas/`, bancos `estadisticas.mjs` y `alumno.mjs`) |
-| **5** | Edición de contenido por el administrador: canciones publicadas, series, **digitaciones (qué dedo en cada botón)**; que cada alumno pueda subir sus canciones (C9). | sí | pendiente |
-| **6** | Tareas que abren un ejercicio puntual desde «Mis tareas». | no | pendiente |
+| **5** | Edición de contenido por el administrador: canciones publicadas, series, **digitaciones (qué dedo en cada botón)**; que cada alumno pueda subir sus canciones (C9). | sí: regla nueva (v5) | **HECHA** (`public/cuenta/contenido-datos.js`, `shared/canciones/`, `features/contenido/`, bancos `contenido.mjs`, `reglas.mjs` y `alumno.mjs`); las series se siguen cambiando en el código |
+| **6** | Tareas que abren un ejercicio puntual desde «Mis tareas». | no | **HECHA** (`App.jsx`, `features/clases/`, `useGuiada`, `useCancion`; banco `alumno.mjs`) |
 
 ## 6 · Lo que decidió Mariano (resumen del cuestionario)
 
@@ -111,3 +111,16 @@ Alumno: Práctica guiada y Canciones (C7); todas las canciones publicadas, y que
 - **Uso de Firestore**: ventana de 56 días, un documento por día de práctica: ≤ 56 lecturas por alumno cada vez que se abre o se toca «Actualizar» (unas 560 para 10 alumnos; el cupo gratuito es de 50 000 al día). Un alumno que la base no deja leer no rompe a los demás: se avisa cuántos faltaron.
 - **Lo que no está**: avance por tarea con meta (etapa 6) y gráficos de más de 8 semanas.
 - **Antes de usarlo en vivo**: nada que publicar por esta etapa (las reglas v4 de la etapa 3 siguen pendientes).
+
+## 11 · Lo hecho en la etapa 5 (contenido editable)
+
+- **Reglas v5** (`firestore.rules`, 37 casos nuevos en `reglas.mjs`): `canciones/{id}` y `contenido/digitaciones`. Las canciones publicadas las leen todos los activos; cada alumno lee, crea, edita y borra las suyas **y siempre sin publicar** (si edita una ya publicada, vuelve a esperar al administrador); el administrador publica, corrige y borra todo. Las digitaciones las lee todo activo y las escribe sólo el administrador.
+- **Administrador**: Administración → **Contenido** (siete puertas): las canciones de los alumnos «por revisar», las suyas, publicar / sacar de publicadas / corregir / borrar, y las digitaciones cargadas. Los dedos se cargan desde la Práctica guiada con el ejercicio a la vista («✎ Dedos»; se avisa si hay un dedo que no existe) y se muestran sobre el botón pedido. En Canciones, la nota puede llevar su dedo (`@2`).
+- **Alumno**: «Mis canciones» dentro de Canciones: escribe la suya como texto (con ayuda de «¿Cómo se escribe?» y la cuenta de tiempos), la prueba y espera a que el administrador la publique.
+- **Uso de Firestore**: una lectura de `canciones` (dos consultas) al abrir Canciones y una de `digitaciones` por ejercicio abierto; unas decenas por alumno y día contra 50 000.
+- **Lo que no está**: editar desde la app las canciones y series que vienen en el código; la pregunta `C24` (digitaciones) sigue sin respuesta de Mariano: la carga es del administrador hasta que conteste.
+
+## 12 · Lo hecho en la etapa 6 (tareas con ejercicio puntual)
+
+- «Practicar» en «Mis tareas» ya no abre la pestaña en general: abre la Práctica guiada **en el ejercicio de la tarea** (el 2 de 2, por ejemplo) o Canciones con **esa canción y ese modo**. Al terminar, la tarea queda hecha y «Salir» vuelve a «Mis tareas».
+- Una tarea con un botón que el teclado no tiene no se inventa: se arma con la escala o se saltea. Sin reglas ni datos nuevos.

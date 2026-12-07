@@ -12,13 +12,18 @@ import { TeclaGuiada, ESTILO_GUIADA } from "./GuiadaPiezas.jsx";
 import { Cascada, MenuCanciones, ResumenCancion, Calibrador } from "./CancionPiezas.jsx";
 import { leerEjecucion } from "./useGuiada.js";
 import { useCancion } from "./useCancion.js";
+import { useCanciones } from "../../shared/canciones/useCanciones.js";
+import { EditorCancion } from "../../shared/canciones/EditorCancion.jsx";
 
 const MAX_ESCALA = 3.2, MARGEN_U = 4, EXTRA_MM = 2, RESTA_MM = 1;
 const MODOS = [["ver", "👂 Ver"], ["espera", "⏸ Espera"], ["ritmo", "🎯 Ritmo"]];
 const AYUDA = { ver: "Mirá cómo baja cada nota y escuchala.", espera: "Se frena en cada nota hasta que toques el botón iluminado.", ritmo: "Tocá cada botón cuando la barra llegue a él y se encienda." };
 
-export function PracticaCancionTab({ onSalir }) {
-  const g = useCancion();
+// `pedido` + `onVolverTareas` + `onTerminada`: cuando una tarea de «Mis tareas» abre esta canción (etapa 6): al terminarla (en Espera o Ritmo) se marca hecha y se ofrece volver.
+export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = null, onTerminada = null }) {
+  const bd = useCanciones();
+  const g = useCancion(bd.canciones, pedido);
+  const [editor, setEditor] = useState(null), [guardando, setGuardando] = useState(false), [fallo, setFallo] = useState("");
   const { fase, prefs, setPref, prep, falta, cancion, vista, flash, lit, fuelle, resumen } = g;
   const [menu, setMenu] = useState(false), [opciones, setOpciones] = useState(false), [calibrando, setCalibrando] = useState(false);
   const [area, setArea] = useState({ w: 0, h: 0 });
@@ -26,6 +31,8 @@ export function PracticaCancionTab({ onSalir }) {
   const [completa, setCompleta] = useState(false);
   const raizRef = useRef(null), escenaRef = useRef(null), pos = useRef(new Map());
   const { startNote, stopNote, stopAllNotes } = g.sonido;
+  const tareaFin = fase === "fin" && !!pedido && cancion.id === pedido.cancion && prefs.modo !== "ver";
+  useEffect(() => { if (tareaFin && onTerminada) onTerminada(pedido.tareaId); }, [tareaFin]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const medir = () => {
@@ -89,7 +96,7 @@ export function PracticaCancionTab({ onSalir }) {
   }, [k, area, pantalla, forma, enReal, colocados, extra, prep, fase]);
 
   // ── Qué se ve en cada botón ──
-  const litMap = useMemo(() => new Map(lit.map((n) => [n.id, { rot: "", sub: n.sub }])), [lit]);
+  const litMap = useMemo(() => new Map(lit.map((n) => [n.id, { rot: "", sub: n.sub, ...(n.dedo ? { dedo: n.dedo } : {}) }])), [lit]);
   const estadoDe = (id) => (flash && flash.id === id && flash.tipo === "mal") ? "mal" : litMap.has(id) ? "pide" : (flash && flash.id === id) ? "hecha" : "";
   const abajo = useCallback((b, lat, oct, ts) => { startNote(b.id, LAT[lat] || lat, oct); g.toque(b.id, ts); }, [startNote, g.toque]);   // eslint-disable-line react-hooks/exhaustive-deps
   const arriba = useCallback((id) => { stopNote(id); }, [stopNote]);
@@ -103,10 +110,43 @@ export function PracticaCancionTab({ onSalir }) {
   const pct = (v) => `${Math.round(v * 100)} %`;
   const claseFuelle = fuelle === "abre" ? "#4aa3ff" : "#ff8a3d";
 
+  // Cargar o corregir una canción (la propia; el administrador, cualquiera de la base)
+  const previaDe = (c) => (c ? { id: c.dbId, dueno: c.dueno, duenoNombre: c.duenoNombre, creada: c.creada, publicada: c.publicada } : null);
+  const guardarCancion = async (c) => {
+    setGuardando(true); setFallo("");
+    try {
+      const r = await bd.api.guardar(c, previaDe(editor.previa));
+      await bd.recargar(); setPref("cancion", "b-" + r.id); setEditor(null);
+    } catch (e) { setFallo(e && e.code === "permission-denied" ? "La base no lo permitió: falta publicar las reglas nuevas (firestore.rules) o tu cuenta no está activa." : "No se pudo guardar. Probá de nuevo."); }
+    setGuardando(false);
+  };
+  const borrarCancion = async () => {
+    if (!editor.previa || !window.confirm("¿Borrar esta canción?")) return;
+    setGuardando(true); setFallo("");
+    try { await bd.api.borrar({ id: editor.previa.dbId, dueno: editor.previa.dueno }); await bd.recargar(); setPref("cancion", bd.canciones[0].id); setEditor(null); }
+    catch (e) { setFallo("No se pudo borrar. Probá de nuevo."); }
+    setGuardando(false);
+  };
+  const overlayEditor = editor && (
+    <div role="dialog" aria-label="Editor de canciones" style={{ position: "absolute", inset: 0, zIndex: 20, background: "#0b0b0cf5", overflowY: "auto", padding: "16px 14px", touchAction: "pan-y" }}>
+      <div style={{ maxWidth: 560, margin: "0 auto" }}>
+        <EditorCancion previa={editor.previa} guardando={guardando} onGuardar={guardarCancion} onCancelar={() => { setEditor(null); setFallo(""); }}
+          aviso={bd.esAdmin ? "Como administrador, lo que guardás acá queda publicado para todos." : "Queda guardada para vos. Para que la vean los demás la tiene que revisar y publicar el administrador."} />
+        {fallo && <p role="alert" style={{ color: "#e08a84", fontSize: 13, margin: "10px 0 0" }}>{fallo}</p>}
+        {editor.previa && <button onClick={borrarCancion} disabled={guardando} style={{ ...boton, marginTop: 14, color: "#e08a84" }}>🗑 Borrar esta canción</button>}
+      </div>
+    </div>
+  );
+
   if (!prep) return (
     <div style={{ position: "fixed", inset: 0, zIndex: 2147483000, background: "#0b0b0c", color: "#ececec", fontFamily: UI_FONT, padding: 24 }}>
       <button onClick={onSalir} style={boton}>✕ Salir</button>
       <p style={{ marginTop: 20 }}>Esta canción tiene notas que la mano {cancion.mano === "L" ? "izquierda" : "derecha"} no puede tocar (notas {(falta || []).map((i) => i + 1).join(", ")}).</p>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        {cancion.origen === "base" && (cancion.dueno === bd.yoId || bd.esAdmin) && <button onClick={() => setEditor({ previa: cancion })} style={boton}>✎ Corregirla</button>}
+        <button onClick={() => setPref("cancion", bd.canciones[0].id)} style={boton}>♫ Volver a la primera canción</button>
+      </div>
+      {overlayEditor}
     </div>
   );
 
@@ -135,7 +175,9 @@ export function PracticaCancionTab({ onSalir }) {
         <span style={{ fontSize: 13, color: "#c8c8cc", minWidth: 170, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{hechas} de {total} · velocidad {pct(prefs.vel)}{vista.errores ? ` · ✖ ${vista.errores}` : ""}</span>
       </div>
 
-      {menu && <MenuCanciones actual={cancion.id} onElegir={(id) => { setPref("cancion", id); setMenu(false); }} onCerrar={() => setMenu(false)} estilo={estilo} />}
+      {menu && <MenuCanciones lista={bd.canciones} actual={cancion.id} onElegir={(id) => { setPref("cancion", id); setMenu(false); }} onCerrar={() => setMenu(false)} estilo={estilo}
+        yoId={bd.yoId} esAdmin={bd.esAdmin} onNueva={bd.api ? () => { setMenu(false); setEditor({ previa: null }); } : null} onEditar={bd.api ? (c) => { setMenu(false); setEditor({ previa: c }); } : null} />}
+      {overlayEditor}
 
       {opciones && (
         <div style={{ position: "absolute", top: 58, right: 12, zIndex: 8, boxSizing: "border-box", width: 480, maxWidth: "calc(100vw - 24px)", maxHeight: "calc(100% - 140px)", overflowY: "auto", touchAction: "pan-y",
@@ -170,7 +212,7 @@ export function PracticaCancionTab({ onSalir }) {
         {fase === "listo" && <p style={{ position: "absolute", left: 0, right: 0, bottom: 10, textAlign: "center", margin: 0, fontSize: 15, color: "#b8b8be", pointerEvents: "none" }}>Tocá <b>▶ Empezar</b>: hay una cuenta de dos tiempos y empiezan a bajar las notas.</p>}
         {fase === "pausa" && <p style={{ position: "absolute", left: 0, right: 0, top: 10, textAlign: "center", margin: 0, fontSize: 16, fontWeight: 700, color: "#ffd400", pointerEvents: "none" }}>⏸ En pausa</p>}
         {fase === "va" && vista.bt < 0 && <p data-cuenta style={{ position: "absolute", left: 0, right: 0, top: 10, textAlign: "center", margin: 0, fontSize: 26, fontWeight: 800, color: "#ffd400", pointerEvents: "none" }}>{Math.ceil(-vista.bt)}</p>}
-        {fase === "fin" && <ResumenCancion r={resumen} onRepetir={g.empezar} onCerrar={g.alPrincipio} estilo={estilo} />}
+        {fase === "fin" && <ResumenCancion r={resumen} onRepetir={g.empezar} onCerrar={g.alPrincipio} onVolver={tareaFin && onVolverTareas ? onVolverTareas : null} estilo={estilo} />}
       </div>
 
       {enReal && (

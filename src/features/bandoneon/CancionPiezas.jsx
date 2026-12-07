@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import { LAT } from "../../shared/teoria/notas.js";
 import { nc } from "../../shared/teoria/color.js";
 import { UI_FONT } from "../../shared/ui/tema.js";
-import { CANCIONES } from "../../shared/bandoneon/canciones.js";
 import { retrasoMedido } from "../../shared/bandoneon/cancion.js";
 
 export const LEAD_SEG = 2.2;      // cuántos segundos antes se ve venir una nota
@@ -40,7 +39,7 @@ export function Cascada({ viva, clk, activa, pos, escenaRef, raizRef }) {
         ctx.globalAlpha = 0.55 + 0.4 * (1 - dt / lead);
         ctx.fillStyle = col; ctx.strokeStyle = "#ffffffcc"; ctx.lineWidth = 1.5;
         ctx.beginPath(); (ctx.roundRect ? ctx.roundRect(b.x - ancho / 2, cabeza - alto, ancho, alto, Math.min(10, ancho / 2)) : ctx.rect(b.x - ancho / 2, cabeza - alto, ancho, alto)); ctx.fill(); ctx.stroke();
-        if (alto > 24 && n.sub) { ctx.globalAlpha = 1; ctx.fillStyle = "#fff"; ctx.font = "700 11px sans-serif"; ctx.textAlign = "center"; ctx.fillText(n.sub, b.x, cabeza - alto + 14); }
+        if (alto > 24 && n.sub) { ctx.globalAlpha = 1; ctx.fillStyle = "#fff"; ctx.font = "700 11px sans-serif"; ctx.textAlign = "center"; ctx.fillText(n.dedo ? n.sub + " ☝" + n.dedo : n.sub, b.x, cabeza - alto + 14); }
         if (dt <= ani) {   // anillo que se cierra
           const f = 1 - Math.max(0, dt) / ani;
           ctx.globalAlpha = 0.35 + 0.65 * f; ctx.strokeStyle = COL_PIDE; ctx.lineWidth = 3;
@@ -57,7 +56,7 @@ export function Cascada({ viva, clk, activa, pos, escenaRef, raizRef }) {
 }
 
 // ── El menú de canciones ──
-export function MenuCanciones({ actual, onElegir, onCerrar, estilo }) {
+export function MenuCanciones({ lista, actual, onElegir, onCerrar, onNueva, onEditar, estilo, yoId = "", esAdmin = false }) {
   return (
     <div role="dialog" aria-label="Elegir una canción" style={{ position: "absolute", top: 58, left: 12, zIndex: 8, boxSizing: "border-box", width: 440, maxWidth: "calc(100vw - 24px)", maxHeight: "calc(100% - 140px)", overflowY: "auto", touchAction: "pan-y",
       background: "#101012", border: "1px solid #2a2a2e", borderRadius: 14, padding: 12, boxShadow: "0 18px 40px rgba(0,0,0,.7)" }}>
@@ -65,20 +64,27 @@ export function MenuCanciones({ actual, onElegir, onCerrar, estilo }) {
         <p style={{ ...estilo.etq, flex: 1, margin: 0 }}>¿Qué canción?</p>
         <button onClick={onCerrar} style={{ ...estilo.boton, minHeight: 36, minWidth: 36, padding: 0 }} aria-label="Cerrar">✕</button>
       </div>
-      {CANCIONES.map((c) => (
-        <button key={c.id} onClick={() => onElegir(c.id)} aria-pressed={c.id === actual}
-          style={{ display: "block", width: "100%", textAlign: "left", fontFamily: UI_FONT, padding: "9px 12px", minHeight: 44, marginBottom: 4, borderRadius: 10, cursor: "pointer",
-            border: "1px solid " + (c.id === actual ? "#ececec" : "#2a2a2e"), background: c.id === actual ? "#ececec" : "#161618", color: c.id === actual ? "#101012" : "#d6d6da" }}>
-          <span style={{ display: "block", fontSize: 14, fontWeight: 700 }}>{c.titulo}</span>
-          <span style={{ display: "block", fontSize: 12, opacity: .75, marginTop: 2 }}>{c.autor} · {c.tonalidad} · {c.notas.length} notas</span>
-        </button>
-      ))}
+      {lista.map((c) => {
+        const mia = c.origen === "base" && c.dueno === yoId, puedeEditar = c.origen === "base" && (mia || esAdmin) && onEditar;
+        return (
+          <div key={c.id} style={{ display: "flex", gap: 6, marginBottom: 4 }}>
+            <button onClick={() => onElegir(c.id)} aria-pressed={c.id === actual}
+              style={{ flex: 1, display: "block", textAlign: "left", fontFamily: UI_FONT, padding: "9px 12px", minHeight: 44, borderRadius: 10, cursor: "pointer",
+                border: "1px solid " + (c.id === actual ? "#ececec" : "#2a2a2e"), background: c.id === actual ? "#ececec" : "#161618", color: c.id === actual ? "#101012" : "#d6d6da" }}>
+              <span style={{ display: "block", fontSize: 14, fontWeight: 700 }}>{c.titulo}</span>
+              <span style={{ display: "block", fontSize: 12, opacity: .75, marginTop: 2 }}>{[c.autor, c.tonalidad, c.notas.length + " notas"].filter(Boolean).join(" · ")}{mia ? (c.publicada ? " · tuya, publicada" : " · tuya, sin publicar") : ""}</span>
+            </button>
+            {puedeEditar && <button onClick={() => onEditar(c)} style={{ ...estilo.boton, padding: "0 12px" }} aria-label={"Corregir " + c.titulo}>✎</button>}
+          </div>
+        );
+      })}
+      {onNueva && <button onClick={onNueva} style={{ ...estilo.boton, width: "100%", marginTop: 6, borderStyle: "dashed" }}>＋ Cargar una canción mía</button>}
     </div>
   );
 }
 
 // ── El cierre de una vuelta ──
-export function ResumenCancion({ r, onRepetir, onCerrar, estilo }) {
+export function ResumenCancion({ r, onRepetir, onCerrar, onVolver, estilo }) {
   if (!r) return null;
   const caja = { position: "absolute", left: "50%", top: "50%", transform: "translate(-50%,-50%)", zIndex: 9, boxSizing: "border-box", width: 400, maxWidth: "calc(100vw - 32px)", textAlign: "center",
     background: "#101012ee", border: `2px solid ${COL_HECHA}`, borderRadius: 18, padding: "20px 18px", boxShadow: "0 22px 50px rgba(0,0,0,.8)" };
@@ -98,6 +104,7 @@ export function ResumenCancion({ r, onRepetir, onCerrar, estilo }) {
       <p style={{ fontSize: 14, color: "#b8b8be", margin: "0 0 14px", fontFamily: UI_FONT }}>{cuerpo}</p>
       <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
         <button onClick={onRepetir} style={{ ...estilo.boton, background: "#ececec", color: "#101012" }}>↺ Otra vuelta</button>
+        {onVolver && <button onClick={onVolver} style={{ ...estilo.boton, background: "#ececec", color: "#101012" }}>✓ Volver a mis tareas</button>}
         <button onClick={onCerrar} style={estilo.boton}>Cerrar</button>
       </div>
     </div>

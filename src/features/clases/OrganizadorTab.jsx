@@ -12,10 +12,13 @@ import { uiLabel, uiPill } from "../../shared/ui/tema.js";
 import { playBand } from "../../shared/audio/audio.js";
 import { loadBtns } from "../../shared/bandoneon/almacen.js";
 import { ESC_ENT } from "../../shared/bandoneon/camino.js";
+import { useCanciones } from "../../shared/canciones/useCanciones.js";
 import { ACORDE_BASES, ACORDE_NOV, ACORDE_RAICES, ACORDE_SEPT, ACORDE_TRE, ACORDE_UND } from "../../shared/bandoneon/acordes-base.js";
 
 export function OrganizadorTab({onProbar}){
   const [org,setOrg]=useState(cargarOrg);
+  const bdCan=useCanciones();
+  const cancionesTarea=useMemo(()=>bdCan.canciones.filter(c=>c.origen==="sitio"||c.publicada),[bdCan.canciones]);   // las que cualquier alumno puede abrir: las del sitio y las publicadas
   const btns=useMemo(()=>loadBtns(),[]);
   const [romano]=useRomanos();
   const [nuevoAl,setNuevoAl]=useState("");
@@ -55,6 +58,10 @@ export function OrganizadorTab({onProbar}){
   const guardarEj=(cid)=>{
     let nuevo={...ej,id:ej.id||idn()};
     if(nuevo.tipo==="texto"&&!nuevo.texto.trim()) return aviso("Escribí la consigna de la tarea.");
+    if(nuevo.tipo==="cancion"){
+      const c=cancionesTarea.find(x=>x.id===nuevo.cancion); if(!c) return aviso("Elegí la canción de la tarea.");
+      nuevo.cancionTitulo=c.titulo; nuevo.modo=["ver","espera","ritmo"].includes(nuevo.modo)?nuevo.modo:"espera";
+    }
     if(nuevo.tipo==="escala"){
       if(!rutaForm||!rutaForm.pasos.length) return aviso("Con este fuelle y esta mano no hay camino para esa escala. Probá otro fuelle, otra mano u otra nota de inicio.");
       nuevo.ruta=rutaForm.pasos.map((p,i)=>({...p,d:(ej.dedos&&ej.dedos[i])||""}));
@@ -147,7 +154,11 @@ export function OrganizadorTab({onProbar}){
               <div style={{marginTop:10,padding:10,border:"1px dashed #333",borderRadius:10}}>
                 <p style={{...uiLabel,marginBottom:8}}>{ej.id?"Editar ejercicio":"Nuevo ejercicio"}</p>
                 <div className="flex flex-wrap gap-2 mb-2">
-                  <Sel v={ej.tipo} set={v=>setP({tipo:v})} opts={[["escala","Escala"],["acorde","Acorde"],["texto","Tarea libre (texto)"]]}/>
+                  <Sel v={ej.tipo} set={v=>setP({tipo:v})} opts={[["escala","Escala"],["acorde","Acorde"],["cancion","Canción"],["texto","Tarea libre (texto)"]]}/>
+                  {ej.tipo==="cancion" && <>
+                    <Sel v={ej.cancion||""} set={v=>setP({cancion:v},false)} opts={[["","— Elegí la canción —"],...cancionesTarea.map(c=>[c.id,c.titulo])]}/>
+                    <Sel v={ej.modo||"espera"} set={v=>setP({modo:v},false)} opts={[["ver","Para escuchar (Ver)"],["espera","Esperando cada nota (Espera)"],["ritmo","A tiempo (Ritmo)"]]}/>
+                  </>}
                   {ej.tipo==="escala" && <>
                     <Sel v={ej.root} set={v=>setP({root:v,inicio:-1})} opts={ACORDE_RAICES.map(x=>[x,nombreLat(x)])}/>
                     <Sel v={ej.escala} set={v=>setP({escala:v,inicio:-1})} opts={ESC_ENT.map(x=>[x.id,x.nombre])}/>

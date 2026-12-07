@@ -82,3 +82,5 @@ cada escala** (`PATRONES` de `guiada.js`: tónica y cada grado, saltos de tercer
   capa de silicona real sobre un aparato:** con silicona encima, el vidrio capacitivo puede no registrar el toque sobre el botón; hay que probarlo con el molde.
 - **Experimental:** sus ajustes (`CLAVES.guiada`) y la forma de los ejercicios pueden cambiar. No guarda nada en la nube ni el progreso de cada alumno (eso sigue en `progreso/` y en «Mis tareas»).
 - Prueba: `node pruebas/guiada.mjs` (19 casos, sin pantalla) y `node pruebas/humo.mjs` (la pestaña abre y se toca sin errores).
+
+**Etapas 5 y 6 (7-dic-2026):** la Práctica guiada muestra el dedo de cada botón (`PanelDedos` en `GuiadaPiezas.jsx`; el administrador los carga con «✎ Dedos» → `contenido/digitaciones`; el dedo que puso el profesor en una tarea manda) y Canciones lleva el dedo por nota (`@2` en el texto) y la lista junta las del código con las de la base (`shared/canciones/`); «Mis canciones» abre `EditorCancion`. Ambas aceptan un `pedido` de «Mis tareas» (ver `features/clases/LEEME.md`).

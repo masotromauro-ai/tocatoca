@@ -27,12 +27,17 @@ function leerPrefs() {
   } catch (e) { return { ...PREFS0 }; }
 }
 
-export function useCancion() {
+// `lista`: las canciones que se ofrecen (las del sitio + las de la base, ver shared/canciones/useCanciones.js). `pedido`: {cancion, modo?, nonce} si una tarea abre una canción puntual.
+export function useCancion(lista = CANCIONES, pedido = null) {
   const [prefs, setPrefs] = useState(leerPrefs);
   const setPref = useCallback((k, v) => setPrefs((p) => ({ ...p, [k]: v })), []);
   useEffect(() => { try { localStorage.setItem(CLAVES.cancion, JSON.stringify(prefs)); } catch (e) {} }, [prefs]);
 
-  const cancion = CANCIONES.find((c) => c.id === prefs.cancion) || CANCIONES[0];
+  const cancion = lista.find((c) => c.id === prefs.cancion) || lista[0];
+  const pedidoNonce = pedido && pedido.nonce, pedidoId = pedido && pedido.cancion, pedidoModo = pedido && pedido.modo;
+  useEffect(() => {   // una tarea pidió ESTA canción: se elige apenas esté en la lista (las de la base llegan después)
+    if (pedidoId && lista.some((c) => c.id === pedidoId)) setPrefs((p) => ({ ...p, cancion: pedidoId, ...(pedidoModo ? { modo: pedidoModo } : {}) }));
+  }, [pedidoNonce, pedidoId, pedidoModo, lista]);
   const datos = useMemo(() => loadBtns(), []);
   const { prep, falta } = useMemo(() => preparar(cancion, datos.left, datos.right), [cancion, datos]);
   const ej = useMemo(() => (prep ? ejercicioDeCancion(prep) : null), [prep]);

@@ -1,0 +1,51 @@
+// EditorCancion-1 (7-dic-2026) — el formulario para cargar o corregir una canción (la usa el administrador y cada alumno con las suyas).
+// Las notas se escriben como texto («Re4:3 Fa#4:1@2 R:1»): la forma y la cuenta están en texto.js. No guarda nada por su cuenta: devuelve la canción con `onGuardar`.
+import { useState, useMemo } from "react";
+import { cancionDeFormulario, formularioDeCancion } from "./texto.js";
+
+const F = "'DM Sans',system-ui,sans-serif";
+const campo = { width: "100%", boxSizing: "border-box", padding: "9px 10px", borderRadius: 8, border: "1px solid #2a2a2e", background: "#0e0e10", color: "#ececec", fontSize: 14, fontFamily: F };
+const etq = { display: "block", fontSize: 12, color: "#9a9aa0", margin: "10px 0 4px", fontFamily: F };
+const boton = (claro) => ({ fontFamily: F, fontSize: 14, fontWeight: 600, minHeight: 44, padding: "0 16px", borderRadius: 10, cursor: "pointer", border: "1px solid #2a2a2e", background: claro ? "#ececec" : "#121214", color: claro ? "#101012" : "#d6d6da" });
+
+export function EditorCancion({ previa = null, titulo, onGuardar, onCancelar, guardando = false, aviso = "" }) {
+  const [f, setF] = useState(() => (previa ? formularioDeCancion(previa) : { titulo: "", autor: "", credito: "", tonalidad: "", tempo: "80", compas: "4/4", mano: "R", texto: "" }));
+  const [ver, setVer] = useState(false);
+  const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
+  const r = useMemo(() => cancionDeFormulario(f), [f]);
+  const hay = f.texto.trim().length > 0;
+  const total = r.c ? Math.max(...r.c.notas.map((n) => n.t + n.d)) : 0;
+  return (
+    <div style={{ fontFamily: F, color: "#ececec" }} className="editor-cancion">
+      <h3 style={{ margin: "0 0 4px", fontSize: 18 }}>{titulo || (previa ? "Corregir la canción" : "Una canción nueva")}</h3>
+      {aviso && <p style={{ margin: "0 0 6px", fontSize: 12.5, color: "#9a9aa0", lineHeight: 1.5 }}>{aviso}</p>}
+      <label style={etq} htmlFor="ec-titulo">Título</label>
+      <input id="ec-titulo" aria-label="Título" style={campo} value={f.titulo} onChange={set("titulo")} maxLength={120} />
+      <label style={etq} htmlFor="ec-autor">Autor (si lo sabés)</label>
+      <input id="ec-autor" aria-label="Autor" style={campo} value={f.autor} onChange={set("autor")} maxLength={120} />
+      <div style={{ display: "grid", gap: 10, gridTemplateColumns: "repeat(auto-fit,minmax(110px,1fr))" }}>
+        <div><label style={etq} htmlFor="ec-tempo">Tempo (negras por minuto)</label><input id="ec-tempo" aria-label="Tempo" style={campo} inputMode="numeric" value={f.tempo} onChange={set("tempo")} /></div>
+        <div><label style={etq} htmlFor="ec-compas">Compás</label><input id="ec-compas" aria-label="Compás" style={campo} value={f.compas} onChange={set("compas")} placeholder="4/4" /></div>
+        <div><label style={etq} htmlFor="ec-mano">Mano</label>
+          <select id="ec-mano" aria-label="Mano" style={campo} value={f.mano} onChange={set("mano")}><option value="R">Derecha</option><option value="L">Izquierda</option></select></div>
+        <div><label style={etq} htmlFor="ec-ton">Tonalidad</label><input id="ec-ton" aria-label="Tonalidad" style={campo} value={f.tonalidad} onChange={set("tonalidad")} placeholder="Sol menor" maxLength={40} /></div>
+      </div>
+      <label style={etq} htmlFor="ec-texto">Las notas, una tras otra</label>
+      <textarea id="ec-texto" aria-label="Las notas" style={{ ...campo, minHeight: 130, fontFamily: "'Courier New',monospace", lineHeight: 1.5 }} value={f.texto} onChange={set("texto")} spellCheck={false} placeholder="Re4:1 Mi4:1 Fa#4:2 R:1 Sol4:1@2" />
+      <button type="button" onClick={() => setVer((v) => !v)} aria-expanded={ver} style={{ ...boton(false), minHeight: 36, marginTop: 6, fontSize: 12.5 }}>{ver ? "Ocultar cómo se escribe" : "¿Cómo se escribe?"}</button>
+      {ver && (
+        <p style={{ fontSize: 12.5, color: "#b8b8be", lineHeight: 1.6, margin: "8px 0 0" }}>
+          Cada nota es <b>nombre + octava + : + duración</b>. La duración va en <b>tiempos</b> (la negra vale 1, la corchea 0,5, la blanca 2). Ejemplos: <code>Re4:1</code> · <code>Fa#4:0.5</code> · <code>Mib4:3</code>.
+          Un silencio es <code>R:1</code>. Para sugerir el dedo se agrega <code>@2</code> (dedos 1 a 5; <code>@1/2</code> si vale uno u otro): <code>Sol4:1@3</code>. El Do central es <code>Do4</code>; los nombres son en castellano (Do Re Mi Fa Sol La Si) con # o b.
+        </p>
+      )}
+      <div role="status" style={{ margin: "12px 0 0", fontSize: 13, lineHeight: 1.5, color: r.errores.length && hay ? "#e08a84" : "#9a9aa0" }}>
+        {r.c ? `✓ ${r.c.notas.length} notas, ${Math.round(total * 100) / 100} tiempos (${Math.round(total * 60 / r.c.tempo)} segundos al tempo escrito).` : hay || f.titulo ? r.errores.map((e, i) => <span key={i} style={{ display: "block" }}>• {e}</span>) : "Escribí el título y las notas."}
+      </div>
+      <div style={{ display: "flex", gap: 8, marginTop: 14, flexWrap: "wrap" }}>
+        <button type="button" disabled={!r.c || guardando} onClick={() => r.c && onGuardar(r.c)} style={{ ...boton(true), opacity: !r.c || guardando ? 0.45 : 1 }} data-guardar-cancion>{guardando ? "Guardando…" : "Guardar"}</button>
+        <button type="button" onClick={onCancelar} style={boton(false)}>Cancelar</button>
+      </div>
+    </div>
+  );
+}
