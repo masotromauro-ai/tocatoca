@@ -21,6 +21,7 @@ export function validar(c) {
   if (!c.id || !c.titulo) mal.push("falta el id o el título");
   if (!(c.tempo > 20 && c.tempo < 300)) mal.push("el tempo no es creíble");
   if (!MANOS.includes(c.mano)) mal.push("la mano tiene que ser L o R");
+  if (c.partes !== undefined && (!Array.isArray(c.partes) || c.partes.length > 40 || c.partes.some((p) => !p || typeof p.nombre !== "string" || !p.nombre || p.nombre.length > 40 || !Number.isFinite(p.t) || p.t < 0))) mal.push("las partes están mal escritas");
   if (!Array.isArray(c.notas) || !c.notas.length) { mal.push("no tiene notas"); return mal; }
   let fin = -Infinity;
   c.notas.forEach((n, i) => {
@@ -71,6 +72,26 @@ export function preparar(c, leftBtns, rightBtns) {
   });
   const fin = Math.max(...notas.map((n) => n.t + n.d));
   return { prep: { ...c, notas, fin, cambios: notas.filter((n, i) => i && n.fuelle !== notas[i - 1].fuelle).length } };
+}
+
+// ─── Partes (tandas, estrofas) de una canción ───
+// c.partes = [{nombre, t}]: dónde empieza cada una (en tiempos). Se practica una parte sola o la canción entera; los botones y el fuelle se eligen sobre la canción ENTERA
+// (así una parte se toca igual que dentro de la canción) y la parte se recorta después.
+const r4 = (x) => Math.round(x * 10000) / 10000;
+/** Las partes de una canción como [{nombre, desde, hasta}] (hasta = donde empieza la siguiente). Vacío si no hay al menos dos con notas. */
+export function partesDe(c) {
+  const ps = Array.isArray(c && c.partes) ? c.partes.filter((p) => p && typeof p.nombre === "string" && Number.isFinite(p.t) && p.t >= 0).sort((a, b) => a.t - b.t) : [];
+  if (!ps.length || !Array.isArray(c.notas)) return [];
+  if (ps[0].t > 1e-6) ps.unshift({ nombre: "Comienzo", t: 0 });
+  const out = ps.map((p, i) => ({ nombre: p.nombre, desde: p.t, hasta: i + 1 < ps.length ? ps[i + 1].t : Infinity }))
+    .filter((p) => c.notas.some((n) => n.t >= p.desde - 1e-6 && n.t < p.hasta - 1e-6));
+  return out.length >= 2 ? out : [];
+}
+/** Una canción preparada, recortada a una parte (los tiempos vuelven a empezar en cero). Null si la parte no tiene notas. */
+export function tramo(prep, p) {
+  const notas = prep.notas.filter((n) => n.t >= p.desde - 1e-6 && n.t < p.hasta - 1e-6).map((n) => ({ ...n, t: r4(n.t - p.desde) }));
+  if (!notas.length) return null;
+  return { ...prep, titulo: `${prep.titulo} · ${p.nombre}`, notas, fin: Math.max(...notas.map((n) => n.t + n.d)), cambios: notas.filter((n, i) => i && n.fuelle !== notas[i - 1].fuelle).length };
 }
 
 // El fuelle que hay que tener en el tiempo bt: el de la nota que suena o la que viene (en una pausa ya se ve el del próximo)

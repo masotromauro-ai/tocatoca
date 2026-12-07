@@ -8,6 +8,7 @@ Etapa 5 de `PROPUESTA-ALUMNO-ADMIN.md` (7-dic-2026). Las canciones que vienen en
 |---|---|
 | `texto.js` | **lógica pura**: una canción escrita como texto (`Re4:3 Fa#4:1@2 R:1`) ↔ sus notas; el formulario del editor ↔ la canción (`cancionDeFormulario`, que usa `validar` de `cancion.js`); los dedos de un ejercicio como texto (`leerDedos`, `conDigitacion`) |
 | `useCanciones.js` | la lista que ve cada persona: las del sitio + las de la base (válidas) que le tocan; lee por `window.__CONT.api` |
+| `texto.js` (partes) | `[Estrofa_1]` en el texto marca dónde empieza una tanda: `textoANotas` devuelve `partes` y `notasATexto(notas, partes)` las vuelve a escribir (ida y vuelta). La lógica de recortar una parte está en `shared/bandoneon/cancion.js` (`partesDe`, `tramo`) |
 | `EditorCancion.jsx` | el formulario (título, tempo, compás, mano, notas como texto, vista previa de errores); no guarda: devuelve la canción con `onGuardar` |
 
 **Dónde está el acceso a la base:** `public/cuenta/contenido-datos.js` (sin SDK; `Puerta.jsx` lo deja en `window.__CONT`). Reglas: `firestore.rules` v7 (**hay que publicarlas**): un alumno sube y edita las suyas pero **nunca las publica ni las comparte** (editar una ya publicada la deja sin publicar); sólo el administrador publica, corrige las de todos y escribe las digitaciones.

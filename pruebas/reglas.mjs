@@ -230,6 +230,9 @@ await t("v7 canciones: el admin la deja privada otra vez", assertSucceeds(update
 await t("v7 canciones: un alumno no sube una ya compartida", assertFails(setDoc(doc(db("alu3"),"canciones/deCaro"),can("alu3",{para:["alu1"]}))));
 await t("v7 canciones: más de 30 personas no entran", assertFails(setDoc(doc(db("adm1"),"canciones/muchas"),can("adm1",{para:Array.from({length:31},(_,i)=>"u"+i)}))));
 await t("v7 canciones: una lista inventada (no es lista) no entra", assertFails(setDoc(doc(db("adm1"),"canciones/rara"),can("adm1",{para:"alu1"}))));
+await t("v8 canciones: con partes (tandas) entra", assertSucceeds(setDoc(doc(db("adm1"),"canciones/conPartes"),can("adm1",{partes:[{nombre:"Estrofa 1",t:0},{nombre:"Estribillo",t:8}]}))));
+await t("v8 canciones: más de 40 partes no entran", assertFails(setDoc(doc(db("adm1"),"canciones/muchasPartes"),can("adm1",{partes:Array.from({length:41},(_,i)=>({nombre:"p"+i,t:i}))}))));
+await t("v8 canciones: partes que no son una lista no entran", assertFails(setDoc(doc(db("adm1"),"canciones/partesRaras"),can("adm1",{partes:"estrofa"}))));
 await t("v5 digitaciones: un alumno las lee", assertSucceeds(getDoc(doc(db("alu1"),"contenido/digitaciones"))));
 await t("v5 digitaciones: sin sesión no", assertFails(getDoc(doc(anon,"contenido/digitaciones"))));
 await t("v5 digitaciones: un alumno no las escribe", assertFails(updateDoc(doc(db("alu1"),"contenido/digitaciones"),{"mapa.x":"1"})));

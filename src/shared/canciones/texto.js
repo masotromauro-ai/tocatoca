@@ -4,6 +4,7 @@
 // Cada nota se escribe «Nombre Octava : duración [@ dedo]»; las duraciones van en TIEMPOS (la negra vale 1) y las notas van una tras otra:
 //   Re4:3 Fa#4:1@2 Sol4:3 Mib4:1       (Re negra con puntillo y media, Fa sostenido, …)
 //   R:2                                 un silencio de dos tiempos
+//   [Estrofa_1] Re4:1 …  [Estribillo] …   una parte (tanda, estrofa): se practica sola o la canción entera; «_» vale espacio
 // Nombres en castellano (Do Re Mi Fa Sol La Si) con # o b (también ♯ ♭); Do4 = el do central (midi 60). El dedo es 1 a 5, o «1/2» si vale uno u otro.
 
 import { validar } from "../bandoneon/cancion.js";
@@ -13,6 +14,7 @@ const NOMBRES = ["Do", "Do#", "Re", "Re#", "Mi", "Fa", "Fa#", "Sol", "Sol#", "La
 const LETRA = { 0: "Do", 2: "Re", 4: "Mi", 5: "Fa", 7: "Sol", 9: "La", 11: "Si" };
 export const DEDO_RE = /^[1-5](\/[1-5])?$/;
 const NOTA_RE = /^(do|re|mi|fa|sol|la|si)([#b♯♭]?)(-?\d)(?::([\d.,]+))?(?:@(\S+))?$/i;
+const PARTE_RE = /^\[([^\]]{1,40})\]$/;   // «[Estrofa_1]»: empieza una parte (tanda) de la canción; el «_» es un espacio
 const SILENCIO_RE = /^(?:r|-)(?::([\d.,]+))?$/i;
 const redondear = (x) => Math.round(x * 10000) / 10000;
 const numero = (s) => Number(String(s).replace(",", "."));
@@ -26,11 +28,13 @@ export function leerNota(nombre) {
   return { midi, nom: alt ? letra + (alt > 0 ? "#" : "b") : undefined };
 }
 
-/** El texto de una canción → { notas, errores }. Cada error dice qué pieza no se entendió. */
+/** El texto de una canción → { notas, partes, errores }. Cada error dice qué pieza no se entendió. `partes` = [{nombre, t}] (donde empieza cada tanda marcada con «[Nombre]»). */
 export function textoANotas(texto) {
-  const notas = [], errores = [];
+  const notas = [], partes = [], errores = [];
   let t = 0;
   for (const pieza of String(texto || "").split(/[\s;]+/).filter(Boolean)) {
+    const pa = PARTE_RE.exec(pieza);
+    if (pa) { partes.push({ nombre: pa[1].replace(/_/g, " ").trim() || "Parte", t: redondear(t) }); continue; }
     const s = SILENCIO_RE.exec(pieza);
     if (s) { const d = s[1] === undefined ? 1 : numero(s[1]); if (!(d > 0)) errores.push(`«${pieza}»: el silencio no dura`); else t = redondear(t + d); continue; }
     const m = NOTA_RE.exec(pieza);
@@ -43,7 +47,9 @@ export function textoANotas(texto) {
     notas.push({ t, d: redondear(d), midi, ...(alt ? { nom: letra + (alt > 0 ? "#" : "b") } : {}), ...(m[5] ? { dedo: m[5] } : {}) });
     t = redondear(t + d);
   }
-  return { notas, errores };
+  partes.forEach((p, i) => { const hasta = i + 1 < partes.length ? partes[i + 1].t : Infinity; if (!notas.some((n) => n.t >= p.t - 1e-6 && n.t < hasta - 1e-6)) errores.push(`la parte «${p.nombre}» no tiene notas`); });
+  if (partes.length > 40) errores.push("Una canción puede tener hasta 40 partes.");
+  return { notas, partes, errores };
 }
 
 /** El nombre con que se escribe una nota (con su octava): usa la ortografía de la partitura (nom) y si no, sostenidos. */
@@ -59,9 +65,14 @@ export function nombreDeNota(n) {
 }
 
 /** Las notas de una canción → el mismo texto, con los silencios entre notas. */
-export function notasATexto(notas) {
-  const out = []; let fin = 0;
+export function notasATexto(notas, partes = []) {
+  const out = [], ps = [...(partes || [])].sort((a, b) => a.t - b.t); let fin = 0, ip = 0;
   for (const n of notas || []) {
+    while (ip < ps.length && ps[ip].t <= n.t + 1e-6) {   // una parte que empieza en el silencio antes de esta nota (o justo en ella)
+      const p = ps[ip++];
+      if (p.t - fin > 1e-6) { out.push("R:" + redondear(p.t - fin)); fin = p.t; }
+      out.push("[" + String(p.nombre).trim().replace(/\s+/g, "_") + "]");
+    }
     if (n.t - fin > 1e-6) out.push("R:" + redondear(n.t - fin));
     out.push(nombreDeNota(n) + ":" + redondear(n.d) + (n.dedo ? "@" + n.dedo : ""));
     fin = n.t + n.d;
@@ -85,21 +96,21 @@ export function cancionDeFormulario(f) {
   const compas = leerCompas(f.compas);
   if (!compas) errores.push("El compás se escribe así: 4/4, 3/4, 2/4, 6/8…");
   if (!["L", "R"].includes(f.mano)) errores.push("Elegí la mano.");
-  const { notas, errores: malas } = textoANotas(f.texto);
+  const { notas, partes, errores: malas } = textoANotas(f.texto);
   errores.push(...malas.slice(0, 5));
   if (malas.length > 5) errores.push(`…y ${malas.length - 5} piezas más sin entender.`);
   if (!notas.length && !malas.length) errores.push("Escribí al menos una nota.");
   if (notas.length > 400) errores.push("Una canción puede tener hasta 400 notas.");
   if (errores.length) return { c: null, errores };
   const c = { titulo: titulo.slice(0, 120), autor: String(f.autor || "").trim().slice(0, 120), credito: String(f.credito || "").trim().slice(0, 400),
-    tonalidad: String(f.tonalidad || "").trim().slice(0, 40), tempo: Math.round(tempo), compas, mano: f.mano, notas };
+    tonalidad: String(f.tonalidad || "").trim().slice(0, 40), tempo: Math.round(tempo), compas, mano: f.mano, notas, ...(partes.length ? { partes } : {}) };
   const mal = validar({ ...c, id: "x" });
   return mal.length ? { c: null, errores: mal } : { c, errores: [] };
 }
 
 /** Una canción guardada → los campos del editor. */
 export const formularioDeCancion = (c) => ({ titulo: c.titulo || "", autor: c.autor || "", credito: c.credito || "", tonalidad: c.tonalidad || "", tempo: String(c.tempo || 80),
-  compas: (c.compas || [4, 4]).join("/"), mano: c.mano || "R", texto: notasATexto(c.notas) });
+  compas: (c.compas || [4, 4]).join("/"), mano: c.mano || "R", texto: notasATexto(c.notas, c.partes) });
 
 // ─── Los dedos de un ejercicio de la Práctica guiada ───
 /** «2 1 2 3 1/2 -» → ["2", "1", "2", "3", "1/2", ""] (el «-» es un paso sin dedo) y los que no valen. */

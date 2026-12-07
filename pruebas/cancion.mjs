@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { DEFS_L, DEFS_R } from "../src/shared/bandoneon/layouts.js";
 import { contexto, estadoInicial, tocar } from "../src/shared/bandoneon/guiada.js";
-import { VENTANAS, VEL_MAX, VEL_MIN, ejercicioDeCancion, fuelleEn, preparar, retrasoMedido, ritmoAvanza, ritmoInicial, ritmoResumen, ritmoTerminado, ritmoToque, validar, velocidadSiguiente } from "../src/shared/bandoneon/cancion.js";
+import { VENTANAS, VEL_MAX, VEL_MIN, ejercicioDeCancion, fuelleEn, preparar, retrasoMedido, ritmoAvanza, ritmoInicial, ritmoResumen, ritmoTerminado, ritmoToque, validar, partesDe, tramo, velocidadSiguiente } from "../src/shared/bandoneon/cancion.js";
 import { CANCIONES } from "../src/shared/bandoneon/canciones.js";
 
 let ok = 0, mal = 0;
@@ -144,6 +144,27 @@ t("calibrar el retraso: la mediana de los toques, sin los que no son números, c
   assert.equal(retrasoMedido([10, 20, NaN, 30, 40]), 25);
   assert.equal(retrasoMedido([10, 20, 30]), null, "con menos de cuatro toques no se mide");
   assert.equal(retrasoMedido([900, 950, 1000, 980]), 300); assert.equal(retrasoMedido([-500, -400, -450, -480]), -100);
+});
+
+// ── Partes (tandas, estrofas) ──
+const conPartes = { ...cum, partes: [{ nombre: "Entrada", t: 0 }, { nombre: "Segunda frase", t: 16 }] };
+t("una canción con partes: cada parte va desde donde empieza hasta donde empieza la siguiente", () => {
+  assert.deepEqual(validar(conPartes), []);
+  const ps = partesDe(conPartes);
+  assert.deepEqual(ps.map((p) => [p.nombre, p.desde, p.hasta]), [["Entrada", 0, 16], ["Segunda frase", 16, Infinity]]);
+  assert.deepEqual(partesDe(cum), [], "sin partes marcadas no hay selector");
+  assert.deepEqual(partesDe({ ...cum, partes: [{ nombre: "Sola", t: 0 }] }), [], "una sola parte no es una división");
+  assert.equal(partesDe({ ...cum, partes: [{ nombre: "Segunda", t: 16 }] })[0].nombre, "Comienzo", "lo que queda antes de la primera marca es la parte «Comienzo»");
+  assert.notDeepEqual(validar({ ...cum, partes: [{ nombre: "", t: 0 }] }), [], "una parte sin nombre no vale");
+});
+t("recortar una parte: mismas notas, mismos botones y fuelle que en la canción entera, y el tiempo vuelve a empezar en cero", () => {
+  const { prep: p } = preparar(conPartes, L, R), [a, b] = partesDe(conPartes), pb = tramo(p, b), pa = tramo(p, a);
+  assert.equal(pa.notas.length + pb.notas.length, p.notas.length, "entre las dos partes están todas las notas");
+  assert.equal(pb.notas[0].t, 0, "la segunda parte empieza en cero");
+  assert.deepEqual(pb.notas.map((n) => [n.id, n.fuelle]), p.notas.filter((n) => n.t >= 16).map((n) => [n.id, n.fuelle]), "se toca igual que dentro de la canción");
+  assert.equal(pb.notas.at(-1).t + pb.notas.at(-1).d, pb.fin);
+  assert.match(pb.titulo, /Segunda frase/);
+  assert.equal(tramo(p, { nombre: "x", desde: 500, hasta: 600 }), null, "una parte sin notas no se ofrece");
 });
 
 console.log(`\n  ${ok} pasan, ${mal} fallan`);

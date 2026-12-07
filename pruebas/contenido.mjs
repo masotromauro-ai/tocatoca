@@ -89,6 +89,20 @@ await t("un ejercicio recibe los dedos del mapa por su id, sin pisar lo que dej�
   assert.equal(T.conDigitacion(escala, { [escala.id]: "1 2" }).pasos[5].notas[0].dedo, undefined, "si faltan dedos, los pasos de más quedan sin dedo");
 });
 
+// ── Partes (tandas): «[Estrofa_1]» en el texto ──
+await t("las partes se marcan con [Nombre] en el texto y viajan de ida y vuelta", () => {
+  const txt = "[Estrofa_1] Re4:1 Mi4:1 R:1 [Estribillo] Fa4:2 Sol4:1";
+  const r = T.textoANotas(txt);
+  assert.deepEqual(r.errores, []); assert.deepEqual(r.partes, [{ nombre: "Estrofa 1", t: 0 }, { nombre: "Estribillo", t: 3 }]);
+  assert.equal(T.notasATexto(r.notas, r.partes), txt, "el texto vuelve igual");
+  const sil = T.textoANotas("Re4:1 R:1 [B] Mi4:1"); assert.equal(sil.partes[0].t, 2, "un silencio antes de la marca queda en la parte anterior");
+  assert.equal(T.notasATexto(sil.notas, sil.partes), "Re4:1 R:1 [B] Mi4:1");
+  const vac = T.textoANotas("[A] Re4:1 [B]"); assert.match(vac.errores.join(), /«B» no tiene notas/);
+  assert.deepEqual(T.textoANotas("Re4:1 Mi4:1").partes, [], "sin marcas no hay partes");
+  const c = T.cancionDeFormulario({ ...FORM, texto: txt }).c; assert.equal(c.partes.length, 2); assert.equal(T.formularioDeCancion(c).texto, txt);
+  assert.equal(T.cancionDeFormulario(FORM).c.partes, undefined, "una canción sin partes no lleva el campo");
+});
+
 // ── La lista que ve cada persona ──
 const doc = (id, extra = {}) => ({ id, titulo: "T" + id, autor: "", tempo: 80, compas: [4, 4], mano: "R", notas: T.textoANotas("Do4:1 Re4:1").notas, publicada: false, dueno: "a1", duenoNombre: "Ana", creada: 1, editada: 1, ...extra });
 await t("la lista junta las del sitio con las de la base y deja afuera las rotas", () => {

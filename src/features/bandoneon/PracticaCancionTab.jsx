@@ -31,7 +31,7 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
   const [completa, setCompleta] = useState(false);
   const raizRef = useRef(null), escenaRef = useRef(null), pos = useRef(new Map());
   const { startNote, stopNote, stopAllNotes } = g.sonido;
-  const tareaFin = fase === "fin" && !!pedido && cancion.id === pedido.cancion && prefs.modo !== "ver";
+  const tareaFin = fase === "fin" && !!pedido && cancion.id === pedido.cancion && prefs.modo !== "ver" && g.iParte < 0;   // una tarea se da por hecha con la canción entera, no con una parte
   useEffect(() => { if (tareaFin && onTerminada) onTerminada(pedido.tareaId); }, [tareaFin]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -175,6 +175,14 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
         <span style={{ fontSize: 13, color: "#c8c8cc", minWidth: 170, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{hechas} de {total} · velocidad {pct(prefs.vel)}{vista.errores ? ` · ✖ ${vista.errores}` : ""}</span>
       </div>
 
+      {g.partes.length > 0 && (
+        <div role="group" aria-label="Parte de la canción" style={{ position: "relative", zIndex: 6, display: "flex", gap: 6, overflowX: "auto", padding: "6px 12px", flexShrink: 0, background: "#0b0b0c", borderBottom: "1px solid #1a1a1c", touchAction: "pan-x" }}>
+          {[["Toda", -1], ...g.partes.map((p, i) => [p.nombre, i])].map(([n, i]) => (
+            <button key={i} data-parte={i} onClick={() => { g.pausar(); g.elegirParte(i); }} aria-pressed={g.iParte === i}
+              style={{ ...(g.iParte === i ? claro : boton), minHeight: 36, padding: "0 12px", fontSize: 13, whiteSpace: "nowrap", flexShrink: 0 }}>{n}</button>
+          ))}
+        </div>
+      )}
       {menu && <MenuCanciones lista={bd.canciones} actual={cancion.id} onElegir={(id) => { setPref("cancion", id); setMenu(false); }} onCerrar={() => setMenu(false)} estilo={estilo}
         yoId={bd.yoId} esAdmin={bd.esAdmin} onNueva={bd.api ? () => { setMenu(false); setEditor({ previa: null }); } : null} onEditar={bd.api ? (c) => { setMenu(false); setEditor({ previa: c }); } : null} />}
       {overlayEditor}
@@ -212,7 +220,7 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
         {fase === "listo" && <p style={{ position: "absolute", left: 0, right: 0, bottom: 10, textAlign: "center", margin: 0, fontSize: 15, color: "#b8b8be", pointerEvents: "none" }}>Tocá <b>▶ Empezar</b>: hay una cuenta de dos tiempos y empiezan a bajar las notas.</p>}
         {fase === "pausa" && <p style={{ position: "absolute", left: 0, right: 0, top: 10, textAlign: "center", margin: 0, fontSize: 16, fontWeight: 700, color: "#ffd400", pointerEvents: "none" }}>⏸ En pausa</p>}
         {fase === "va" && vista.bt < 0 && <p data-cuenta style={{ position: "absolute", left: 0, right: 0, top: 10, textAlign: "center", margin: 0, fontSize: 26, fontWeight: 800, color: "#ffd400", pointerEvents: "none" }}>{Math.ceil(-vista.bt)}</p>}
-        {fase === "fin" && <ResumenCancion r={resumen} onRepetir={g.empezar} onCerrar={g.alPrincipio} onVolver={tareaFin && onVolverTareas ? onVolverTareas : null} estilo={estilo} />}
+        {fase === "fin" && <ResumenCancion r={resumen} onSiguiente={g.iParte >= 0 && g.iParte + 1 < g.partes.length ? () => g.elegirParte(g.iParte + 1) : null} siguienteNombre={g.iParte >= 0 && g.partes[g.iParte + 1] ? g.partes[g.iParte + 1].nombre : ""} onRepetir={g.empezar} onCerrar={g.alPrincipio} onVolver={tareaFin && onVolverTareas ? onVolverTareas : null} estilo={estilo} />}
       </div>
 
       {enReal && (

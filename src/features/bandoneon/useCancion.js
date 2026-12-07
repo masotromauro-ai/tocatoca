@@ -10,12 +10,12 @@ import { loadBtns } from "../../shared/bandoneon/almacen.js";
 import { CLAVES } from "../../shared/claves.js";
 import { estadoInicial, tocar } from "../../shared/bandoneon/guiada.js";
 import { CANCIONES } from "../../shared/bandoneon/canciones.js";
-import { VEL_MAX, VEL_MIN, ejercicioDeCancion, fuelleEn, preparar, ritmoAvanza, ritmoInicial, ritmoResumen, ritmoTerminado, ritmoToque, velocidadSiguiente } from "../../shared/bandoneon/cancion.js";
+import { VEL_MAX, VEL_MIN, ejercicioDeCancion, fuelleEn, partesDe, preparar, tramo, ritmoAvanza, ritmoInicial, ritmoResumen, ritmoTerminado, ritmoToque, velocidadSiguiente } from "../../shared/bandoneon/cancion.js";
 import { octDe } from "./EjecucionPiezas.jsx";
 import { useSonidoEjecucion, PRESION_INICIAL } from "./sonidoEjecucion.js";
 
 export const CUENTA = 2;   // tiempos de cuenta previa
-const PREFS0 = { cancion: CANCIONES[0].id, modo: "espera", vel: 0.6, autoVel: true, nombres: false, ajusteMs: 0, silicona: false };
+const PREFS0 = { cancion: CANCIONES[0].id, modo: "espera", vel: 0.6, autoVel: true, nombres: false, ajusteMs: 0, silicona: false, parte: null };   // parte: {c: id de la canción, i: número de la parte} o null = la canción entera
 const limita = (v, a, b) => Math.max(a, Math.min(b, v));
 
 function leerPrefs() {
@@ -23,7 +23,8 @@ function leerPrefs() {
     const a = JSON.parse(localStorage.getItem(CLAVES.cancion) || "{}");
     return { cancion: typeof a.cancion === "string" ? a.cancion : PREFS0.cancion, modo: ["ver", "espera", "ritmo"].includes(a.modo) ? a.modo : PREFS0.modo,
       vel: Number.isFinite(a.vel) ? limita(a.vel, VEL_MIN, VEL_MAX) : PREFS0.vel, autoVel: a.autoVel !== false, nombres: a.nombres === true, silicona: a.silicona === true,
-      ajusteMs: Number.isFinite(a.ajusteMs) ? limita(a.ajusteMs, -100, 300) : 0 };
+      ajusteMs: Number.isFinite(a.ajusteMs) ? limita(a.ajusteMs, -100, 300) : 0,
+      parte: a.parte && typeof a.parte.c === "string" && Number.isInteger(a.parte.i) ? { c: a.parte.c, i: a.parte.i } : null };
   } catch (e) { return { ...PREFS0 }; }
 }
 
@@ -39,7 +40,11 @@ export function useCancion(lista = CANCIONES, pedido = null) {
     if (pedidoId && lista.some((c) => c.id === pedidoId)) setPrefs((p) => ({ ...p, cancion: pedidoId, ...(pedidoModo ? { modo: pedidoModo } : {}) }));
   }, [pedidoNonce, pedidoId, pedidoModo, lista]);
   const datos = useMemo(() => loadBtns(), []);
-  const { prep, falta } = useMemo(() => preparar(cancion, datos.left, datos.right), [cancion, datos]);
+  const { prep: prepTodo, falta } = useMemo(() => preparar(cancion, datos.left, datos.right), [cancion, datos]);
+  const partes = useMemo(() => partesDe(cancion), [cancion]);
+  const iParte = prefs.parte && prefs.parte.c === cancion.id && partes[prefs.parte.i] ? prefs.parte.i : -1;   // -1 = toda la canción
+  const prep = useMemo(() => (prepTodo && iParte >= 0 ? tramo(prepTodo, partes[iParte]) || prepTodo : prepTodo), [prepTodo, partes, iParte]);
+  const elegirParte = useCallback((i) => setPrefs((p) => ({ ...p, parte: i >= 0 ? { c: cancion.id, i } : null })), [cancion.id]);
   const ej = useMemo(() => (prep ? ejercicioDeCancion(prep) : null), [prep]);
   const bPorId = useMemo(() => new Map([...datos.left, ...datos.right].map((b) => [b.id, b])), [datos]);
 
@@ -144,5 +149,5 @@ export function useCancion(lista = CANCIONES, pedido = null) {
   }, [flashea, terminar]);
 
   const cambiarVel = useCallback((d) => setPrefs((p) => ({ ...p, vel: limita(Math.round((p.vel + d) * 20) / 20, VEL_MIN, VEL_MAX) })), []);
-  return { alPrincipio, cambiarVel, cancion, clk, datos, ej, empezar, falta, fase, flash, fuelle, lit, pausar, prefs, prep, resumen, seguir, setPref, sonido, toque, viva, vista };
+  return { alPrincipio, cambiarVel, cancion, clk, elegirParte, iParte, partes, datos, ej, empezar, falta, fase, flash, fuelle, lit, pausar, prefs, prep, resumen, seguir, setPref, sonido, toque, viva, vista };
 }

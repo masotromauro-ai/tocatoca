@@ -84,7 +84,7 @@ export function MenuCanciones({ lista, actual, onElegir, onCerrar, onNueva, onEd
 }
 
 // ── El cierre de una vuelta ──
-export function ResumenCancion({ r, onRepetir, onCerrar, onVolver, estilo }) {
+export function ResumenCancion({ r, onRepetir, onCerrar, onVolver, onSiguiente = null, siguienteNombre = "", estilo }) {
   if (!r) return null;
   const caja = { position: "absolute", left: "50%", top: "50%", transform: "translate(-50%,-50%)", zIndex: 9, boxSizing: "border-box", width: 400, maxWidth: "calc(100vw - 32px)", textAlign: "center",
     background: "#101012ee", border: `2px solid ${COL_HECHA}`, borderRadius: 18, padding: "20px 18px", boxShadow: "0 22px 50px rgba(0,0,0,.8)" };
@@ -104,6 +104,7 @@ export function ResumenCancion({ r, onRepetir, onCerrar, onVolver, estilo }) {
       <p style={{ fontSize: 14, color: "#b8b8be", margin: "0 0 14px", fontFamily: UI_FONT }}>{cuerpo}</p>
       <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
         <button onClick={onRepetir} style={{ ...estilo.boton, background: "#ececec", color: "#101012" }}>↺ Otra vuelta</button>
+        {onSiguiente && <button onClick={onSiguiente} data-parte-siguiente style={{ ...estilo.boton, background: "#ececec", color: "#101012" }}>Siguiente: {siguienteNombre} ▶</button>}
         {onVolver && <button onClick={onVolver} style={{ ...estilo.boton, background: "#ececec", color: "#101012" }}>✓ Volver a mis tareas</button>}
         <button onClick={onCerrar} style={estilo.boton}>Cerrar</button>
       </div>

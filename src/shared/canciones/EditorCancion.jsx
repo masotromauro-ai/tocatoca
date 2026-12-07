@@ -36,7 +36,7 @@ export function EditorCancion({ previa = null, titulo, onGuardar, onCancelar, gu
       {ver && (
         <p style={{ fontSize: 12.5, color: "#b8b8be", lineHeight: 1.6, margin: "8px 0 0" }}>
           Cada nota es <b>nombre + octava + : + duración</b>. La duración va en <b>tiempos</b> (la negra vale 1, la corchea 0,5, la blanca 2). Ejemplos: <code>Re4:1</code> · <code>Fa#4:0.5</code> · <code>Mib4:3</code>.
-          Un silencio es <code>R:1</code>. Para sugerir el dedo se agrega <code>@2</code> (dedos 1 a 5; <code>@1/2</code> si vale uno u otro): <code>Sol4:1@3</code>. El Do central es <code>Do4</code>; los nombres son en castellano (Do Re Mi Fa Sol La Si) con # o b.
+          Un silencio es <code>R:1</code>. Para sugerir el dedo se agrega <code>@2</code> (dedos 1 a 5; <code>@1/2</code> si vale uno u otro): <code>Sol4:1@3</code>. El Do central es <code>Do4</code>; los nombres son en castellano (Do Re Mi Fa Sol La Si) con # o b. Para dividir la canción en <b>tandas o estrofas</b> que se practican por separado, se marca dónde empieza cada una: <code>[Estrofa_1]</code> <code>[Estribillo]</code> (el «_» es un espacio).
         </p>
       )}
       <div role="status" style={{ margin: "12px 0 0", fontSize: 13, lineHeight: 1.5, color: r.errores.length && hay ? "#e08a84" : "#9a9aa0" }}>

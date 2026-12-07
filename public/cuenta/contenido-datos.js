@@ -1,17 +1,17 @@
 /* ═══════════════════════════════════════════════════════════
    cuenta/contenido-datos.js — el acceso a la base del contenido editable: canciones y digitaciones.
-   Sello: contenido-datos-2 (7-dic-2026: canciones PRIVADAS por defecto y compartidas con personas) · etapa 5 de PROPUESTA-ALUMNO-ADMIN.md
+   Sello: contenido-datos-3 (7-dic-2026: partes/tandas) · contenido-datos-2 (canciones PRIVADAS por defecto y compartidas con personas) · etapa 5 de PROPUESTA-ALUMNO-ADMIN.md
 
    No importa el SDK: recibe `fb` (cuenta/firebase.js: { F, db }) y `yo` ({ id, rol, activo, nombre }). La prueba es pruebas/contenido.mjs, con una base de mentira.
    Colecciones (firestore.rules v5):
-     canciones/{id}            { titulo, autor, credito, tonalidad, tempo, compas, mano, notas, publicada, para, dueno, duenoNombre, creada, editada }
+     canciones/{id}            { titulo, autor, credito, tonalidad, tempo, compas, mano, notas, partes?, publicada, para, dueno, duenoNombre, creada, editada }
                                PRIVADA por defecto (publicada:false, para:[]): sólo la ven su dueño y el administrador. `para` = los uid con quienes el ADMINISTRADOR la comparte
                                (una canción con `para` no puede estar publicada). Las PUBLICADAS las leen todos. Cada alumno ve y edita las suyas (siempre sin publicar).
                                Una canción con derechos o interna vive SÓLO acá, nunca en el código (el código y el repositorio son públicos).
      contenido/digitaciones    { mapa: { <id del ejercicio>: "2 1 2 3 …" }, por, en }   (sólo el administrador escribe)
    Las canciones que vienen en el código (shared/bandoneon/canciones.js) no pasan por acá: la pantalla las junta con éstas.
    ═══════════════════════════════════════════════════════════ */
-export const VERSION = "contenido-datos-2";
+export const VERSION = "contenido-datos-3";
 
 const PUEDE = (yo) => !!yo && yo.activo === true;
 const negado = (m) => Object.assign(new Error(m), { code: "permission-denied" });
@@ -47,7 +47,7 @@ export function crearApi(fb, yo, ahora = () => Date.now()) {
       if (previa && !esAdmin() && previa.dueno !== yo.id) throw negado("Sólo podés editar tus canciones.");
       const publicada = esAdmin() && previa ? previa.publicada === true : false;
       const doc = {
-        titulo: c.titulo, autor: c.autor || "", credito: c.credito || "", tonalidad: c.tonalidad || "", tempo: c.tempo, compas: c.compas, mano: c.mano, notas: c.notas,
+        titulo: c.titulo, autor: c.autor || "", credito: c.credito || "", tonalidad: c.tonalidad || "", tempo: c.tempo, compas: c.compas, mano: c.mano, notas: c.notas, ...(Array.isArray(c.partes) && c.partes.length ? { partes: c.partes } : {}),
         publicada, para: previa && Array.isArray(previa.para) ? previa.para : [], dueno: previa ? previa.dueno : yo.id, duenoNombre: previa ? previa.duenoNombre || "" : String(yo.nombre || "").slice(0, 80),
         creada: previa ? previa.creada : t, editada: t,
       };

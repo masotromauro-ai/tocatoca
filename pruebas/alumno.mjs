@@ -372,6 +372,19 @@ const SEM_CONT = { "canciones/pend": cancionBD({ titulo: "De Ana" }), "canciones
   await pag.click("[data-guardar-cancion]"); await pag.waitForSelector('button[aria-expanded]:has-text("Mi primera")', { timeout: 5000 });
   const mia = Object.entries(await BD()).find(([k, v]) => k.startsWith("canciones/auto") && v.titulo === "Mi primera");
   ok(!!mia && mia[1].publicada === false && mia[1].dueno === "prueba" && mia[1].duenoNombre === "Prueba", "queda a su nombre y SIN publicar, y la canción nueva queda elegida para practicarla");
+  // una canción por tandas: el selector de partes aparece y recorta lo que se practica
+  await pag.click('button[aria-expanded]:has-text("♫")'); await pag.click('button:has-text("Cargar una canción mía")'); await pag.waitForSelector(".editor-cancion");
+  await pag.fill('input[aria-label="Título"]', "Con tandas"); await pag.fill('textarea[aria-label="Las notas"]', "[Estrofa_1] Do4:1 Re4:1 [Estribillo] Mi4:1 Re4:1 Do4:2");
+  
+  await pag.click("[data-guardar-cancion]"); await pag.waitForSelector('button[aria-expanded]:has-text("Con tandas")', { timeout: 5000 });
+  const tandas = Object.entries(await BD()).find(([k, v]) => k.startsWith("canciones/auto") && v.titulo === "Con tandas");
+  ok(!!tandas && tandas[1].partes.length === 2 && tandas[1].partes[1].nombre === "Estribillo" && tandas[1].partes[1].t === 2, "las partes se guardan con su nombre y dónde empiezan");
+  await pag.waitForSelector('[role="group"][aria-label="Parte de la canción"]');
+  ok(/0 de 5/.test(await txt()), "al principio se practica la canción entera (5 notas)");
+  await pag.click('[data-parte="1"]'); await pag.waitForTimeout(300);
+  ok(/0 de 3/.test(await txt()) && await pag.getAttribute('[data-parte="1"]', "aria-pressed") === "true", "elegir «Estribillo» deja sólo sus 3 notas");
+  await pag.click('[data-parte="-1"]'); await pag.waitForTimeout(300);
+  ok(/0 de 5/.test(await txt()), "«Toda» vuelve a la canción entera");
   ok(errores.length === 0, "sin errores en la consola del alumno (canciones): " + errores.join(" | ").slice(0, 200));
   await ctx.close();
 }

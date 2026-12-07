@@ -5,11 +5,11 @@
 ## Para Mariano (4 pasos)
 
 1. **Conseguí la partitura con la melodía** (un PDF o una foto; mejor si está bien impresa: una versión limpia, no un escaneo borroso). Una sola voz, la que cantaría o tocaría la mano que practica.
-2. **Abrí un chat nuevo en claude.ai**, subí la partitura y este archivo, y escribí: *«Quiero cargar esta canción en BandoMaps siguiendo CARGAR-CANCIONES.md. Armame el texto y la ficha, por partes de 8 compases.»* (El panel también trae este archivo en el paquete «Canciones que se cargan desde la app».)
+2. **Abrí un chat nuevo en claude.ai**, subí la partitura y este archivo, y escribí: *«Quiero cargar esta canción en BandoMaps siguiendo CARGAR-CANCIONES.md. Armame la ficha y el texto, dividido en estrofas con marcas [Nombre].»* (El panel también trae este archivo en el paquete «Canciones que se cargan desde la app».)
 3. **Tu chat te devuelve la ficha y el texto.** Leé el resumen que te da (compás, tonalidad, cuántas notas, qué dudó) y, si podés, **escuchala tocada** contra la partitura. Lo que no te convenza, se lo decís con tus palabras y lo corrige.
 4. **En BandoMaps:** Canciones → el menú de canciones → **«＋ Cargar una canción mía»**. Pegá cada dato en su campo y el texto de las notas en «Notas». El editor te marca al instante lo que no entiende. **Guardar**. Queda **PRIVADA** (sólo la ves vos y el administrador). Después **el administrador decide quién la ve** (Administración → Contenido): «🔒 Quién la ve» la comparte con las personas que elija, o «Publicar para TODOS» si no tiene derechos que cuidar. **Una canción con derechos o interna no se publica para todos.**
 
-Una canción larga se carga **en partes** (una canción por parte: «Por una cabeza · 1 · estrofa», «… · 2 · estribillo»…). Así se aprende de a poco, y si hay un error se corrige una parte sola.
+Una canción larga se carga **entera, dividida en tandas o estrofas** con marcas `[Estrofa_1]`, `[Estribillo]`… en el texto. En la pestaña Canciones aparece «Toda · Estrofa 1 · Estribillo…»: se practica una tanda sola o la canción completa, y al terminar una tanda ofrece la siguiente.
 
 ---
 
@@ -21,7 +21,7 @@ Sos el ayudante de Mariano, profesor de bandoneón. Tu trabajo es **leer la part
 
 | Campo | Qué poner |
 |---|---|
-| **Título** | «Por una cabeza · 1 · estrofa» (la parte, si es una canción larga) |
+| **Título** | el de la canción entera («Por una cabeza») |
 | **Autor** | compositor (años de vida), por ejemplo «Carlos Gardel (1890–1935)» |
 | **Crédito** | de dónde salió la partitura y su licencia: «Melodía transcrita de … (IMSLP n.º …, dominio público / CC BY …). Transcripción a botones de BandoMaps.» **Obligatorio**: la edición, el arreglador y la licencia que dice la fuente |
 | **Tonalidad** | «La mayor», «Sol menor»… (la que dice la armadura de clave) |
@@ -45,13 +45,13 @@ Re4:3 Fa#4:1 Sol4:3 Mib4:1 R:1 Do5:2
 - **Una sola voz.** Si la partitura trae acordes o dos voces, **sólo la melodía** (la nota más aguda). Nada de la mano izquierda del piano ni del acompañamiento.
 - **Alteraciones:** valen hasta el final del compás. **La armadura de clave** (los sostenidos o bemoles del principio) **afecta a todas las notas de ese nombre**: en La mayor (3 sostenidos) todo Fa, Do y Sol es `Fa#`, `Do#`, `Sol#` salvo que haya un becuadro. **Escribí siempre el sostenido o bemol en el nombre**: el texto no tiene armadura.
 - **Dedos (opcional):** `@2` al final de la nota (`Fa#4:1@2`), 1 a 5 o `1/2`. Sólo si la partitura o Mariano los dan; si no, no los inventes.
-- **Repeticiones y casillas (1.ª, 2.ª):** escribí la pasada completa **dos veces** (o cada parte por separado). El texto no tiene signos de repetición.
+- **Repeticiones y casillas (1.ª, 2.ª):** escribí la pasada completa **dos veces** (si es el estribillo que vuelve, repetí su marca: `[Estribillo_2]`). El texto no tiene signos de repetición.
 - **Hasta 400 notas por canción.** Si no entra, partila.
 
 ### 3 · Cómo hacerlo bien (tu lista)
 
 1. **Contá los compases.** Cada compás tiene que sumar exactamente lo que dice el compás (2/4 = 2 tiempos, 4/4 = 4, 6/8 = 3, 3/4 = 3), **salvo la anacrusa y el último**. Escribilo en tu respuesta como `compás 5: 0.5+0.5+0.25+0.25+0.5 = 2`; si no suma, releé.
-2. **Una parte por vez, de 8 compases.** Mostrale a Mariano los compases de cada parte para que los compare con la partitura.
+2. **Dividí en tandas con `[Nombre]`**, una por estrofa, estribillo o frase (que cada una tenga al menos 4 compases, y que no pasen de 40). Mostrale a Mariano los compases de cada tanda para que los compare con la partitura. La marca va **antes** de la primera nota (o de su silencio) y no cuenta tiempo. Ejemplo: `[Estrofa_1] Re4:1 Mi4:1 R:1 [Estribillo] Fa4:2`.
 3. **Decí lo que no estás seguro** (nota borrosa, ritmo dudoso, alteración que no se ve): «compás 12, 3.ª nota: ¿Fa o Fa#?». **No inventes.** Si el escaneo está tan borroso que no se lee, pedí una edición más limpia (en IMSLP suele haber una tipografiada).
 4. **No escribas la canción de memoria.** Sólo lo que está en la partitura que te dieron. Una nota inventada la aprende un alumno como si fuera de Gardel.
 5. **El crédito es obligatorio y exacto**, con la licencia de la edición. Una edición moderna con licencia «NonCommercial» o «todos los derechos reservados» **no se transcribe**: usá una de dominio público o CC BY.

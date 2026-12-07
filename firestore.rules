@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // firestore.rules — Reglas de la base de BandoMaps (proyecto tocatoca-621a5). v6: el Entrenador modo por modo.
-// Versión v7 (7-dic-2026): canciones PRIVADAS por defecto: `para` (hasta 30 uid con quienes las comparte el administrador; una canción con `para` no puede estar publicada; sólo el administrador lo cambia). Versión v6 (7-dic-2026): `extras` de habilitaciones admite también los seis modos del Entrenador (`entrenador:forma`, `:lineas`, `:notas`, `:colores`, `:escalas`, `:acordes`; C14 de Mariano) y hasta 16 elementos. Nada más cambia. Versión v5 (7-dic-2026): canciones/{id} (las que carga el administrador y las que sube cada alumno; el alumno no publica: las aprueba un
+// Versión v8 (7-dic-2026): canciones/{id} admite `partes` (lista de {nombre, t}, hasta 40: las tandas o estrofas que se practican por separado). Versión v7 (7-dic-2026): canciones PRIVADAS por defecto: `para` (hasta 30 uid con quienes las comparte el administrador; una canción con `para` no puede estar publicada; sólo el administrador lo cambia). Versión v6 (7-dic-2026): `extras` de habilitaciones admite también los seis modos del Entrenador (`entrenador:forma`, `:lineas`, `:notas`, `:colores`, `:escalas`, `:acordes`; C14 de Mariano) y hasta 16 elementos. Nada más cambia. Versión v5 (7-dic-2026): canciones/{id} (las que carga el administrador y las que sube cada alumno; el alumno no publica: las aprueba un
 // administrador) y contenido/digitaciones (qué dedo en cada paso de la Práctica guiada; sólo el administrador). Versión v4 (6-dic-2026): habilitaciones/{uid} (qué herramientas tiene cada alumno; el profesor PROPONE, el administrador
 // aprueba) y su registro. v3 (20-nov-2026): sin invitación, la persona puede dejar una SOLICITUD
 // (ficha inactiva, rol alumno, con lo que pidió en «pidio») que un admin aprueba.
@@ -210,7 +210,7 @@ service cloud.firestore {
     // v7: `para` = los uid con quienes el administrador la comparte (los ve además de su dueño). Una canción con `para` no puede estar publicada; el dueño no cambia `para`.
     // Las notas viajan como lista ({t, d, midi, nom?, dedo?}); la forma fina la valida la app (cancion.js) y acá se acota el tamaño.
     function cancionOk(c) {
-      return c.keys().hasOnly(["titulo", "autor", "credito", "tempo", "compas", "mano", "tonalidad", "notas", "publicada", "para", "dueno", "duenoNombre", "creada", "editada"])
+      return c.keys().hasOnly(["titulo", "autor", "credito", "tempo", "compas", "mano", "tonalidad", "notas", "partes", "publicada", "para", "dueno", "duenoNombre", "creada", "editada"])
         && c.titulo is string && c.titulo.size() > 0 && c.titulo.size() <= 120
         && c.get("autor", "") is string && c.get("autor", "").size() <= 120
         && c.get("credito", "") is string && c.get("credito", "").size() <= 400
@@ -220,6 +220,7 @@ service cloud.firestore {
         && c.compas is list && c.compas.size() == 2
         && c.mano in ["L", "R"]
         && c.notas is list && c.notas.size() >= 1 && c.notas.size() <= 400
+        && c.get("partes", []) is list && c.get("partes", []).size() <= 40
         && c.get("para", []) is list && c.get("para", []).size() <= 30
         && !(c.get("para", []).size() > 0 && c.publicada == true)
         && c.publicada is bool && c.dueno is string
