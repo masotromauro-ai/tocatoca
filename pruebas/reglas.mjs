@@ -11,7 +11,7 @@ import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebas
 import { doc, getDoc, setDoc, updateDoc, collection, getDocs, addDoc, deleteDoc, deleteField, query, where } from "firebase/firestore";
 import fs from "fs";
 const reglas = fs.readFileSync(process.env.REGLAS || new URL("../firestore.rules", import.meta.url), "utf8")
-  .replace("UID-DEL-AGENTE", "agente");
+  .replaceAll("UID-DEL-AGENTE", "agente");
 const env = await initializeTestEnvironment({ projectId: "tocatoca-prueba", firestore: { rules: reglas, host:"127.0.0.1", port:8089 } });
 await env.withSecurityRulesDisabled(async c => { const d=c.firestore();
   await setDoc(doc(d,"usuarios/adm1"),{nombre:"Admin",rol:"admin",activo:true});
@@ -166,6 +166,11 @@ await t("v4 registro: el profesor deja constancia de lo que propuso", assertSucc
 await t("v4 registro: el profesor no registra una aprobación", assertFails(setDoc(doc(db("doc1"),"habilitaciones/alu3/registro/r2"),reg("doc1","aprobo"))));
 await t("v4 registro: no se firma a nombre de otro", assertFails(setDoc(doc(db("doc1"),"habilitaciones/alu3/registro/r3"),reg("adm1","propuso"))));
 await t("v4 registro: el admin aprueba y queda anotado", assertSucceeds(setDoc(doc(db("adm1"),"habilitaciones/alu3/registro/r4"),reg("adm1","aprobo"))));
+await t("v13 sonda: cualquiera pregunta por el sello publicado (no hay documento)", assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(),"_reglas/"+reglas.match(/allow get: if v == "([^"]+)"/)[1]))));
+await t("v13 sonda: otro sello no", assertFails(getDoc(doc(env.unauthenticatedContext().firestore(),"_reglas/v0-00000000"))));
+await t("v13 sonda: el agente se reconoce", assertSucceeds(getDoc(doc(db("agente"),"_reglas/agente"))));
+await t("v13 sonda: nadie más pasa por agente", assertFails(getDoc(doc(db("adm1"),"_reglas/agente"))));
+await t("v13 sonda: no se lista ni se escribe", assertFails(getDocs(collection(db("agente"),"_reglas"))));
 await t("v12 registro: el agente deja constancia de lo que habilitó", assertSucceeds(setDoc(doc(db("agente"),"habilitaciones/alu3/registro/r5"),reg("agente","habilito"))));
 await t("v12 registro: el agente no firma a nombre del administrador", assertFails(setDoc(doc(db("agente"),"habilitaciones/alu3/registro/r6"),reg("adm1","habilito"))));
 await t("v4 registro: el alumno no lo lee", assertFails(getDoc(doc(db("alu3"),"habilitaciones/alu3/registro/r4"))));
