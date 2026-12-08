@@ -1,7 +1,8 @@
-// pruebas/acordeon.mjs — la lógica del acordeón a piano (shared/acordeon/acordeon.js, acordeon-1). Sin npm ni red:  node pruebas/acordeon.mjs
+// pruebas/acordeon.mjs — la lógica del acordeón a piano (shared/acordeon/acordeon.js, acordeon-2). Sin npm ni red:  node pruebas/acordeon.mjs
 // Lo que importa: que el teclado y los bajos de cada modelo sean los de un acordeón de verdad, que cada ejercicio que se ofrece se pueda tocar
 // entero en ese instrumento (no se inventa una tecla), que un toque equivocado no avance, que los niveles se abran sólo con vueltas limpias,
 // que una canción entre en el teclado corrida de octava sin cambiar la melodía, y que esté habilitable igual en los tres lugares.
+// acordeon-2 (8-dic): el modelo real por defecto (17 teclas de Do a Mi, 8 bajos), la meta de minutos, el avance en la cuenta y «mi canción».
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import * as A from "../src/shared/acordeon/acordeon.js";
@@ -81,12 +82,75 @@ t("el Acordeón se habilita igual en roles.js, en habilitaciones.js y en las reg
   assert.match(fs.readFileSync("firestore.rules", "utf8"), /hasOnly\(\[[^\]]*"acordeon"/);
   const app = fs.readFileSync("src/App.jsx", "utf8");
   assert.match(app, /id:"acordeon"/); assert.match(app, /tab==="acordeon"&&<AcordeonTab/);
-  for (const f of ["src/features/acordeon/AcordeonTab.jsx", "src/features/acordeon/Instrumento.jsx", "src/shared/acordeon/acordeon.js"])
+  for (const f of ["src/features/acordeon/AcordeonTab.jsx", "src/features/acordeon/Instrumento.jsx", "src/features/acordeon/Seguimiento.jsx", "src/features/acordeon/useAvanceAcordeon.js", "src/features/estadisticas/AcordeonAlumno.jsx", "src/shared/acordeon/acordeon.js"])
     assert.ok(fs.readFileSync(f, "utf8").split("\n").length <= 400, f + " pasa de 400 líneas");
 });
 t("en el código no hay nombres de personas: el instrumento se habilita en la base, a quien lo usa", () => {
-  for (const f of ["src/features/acordeon/AcordeonTab.jsx", "src/features/acordeon/Instrumento.jsx", "src/shared/acordeon/acordeon.js"])
+  for (const f of ["src/features/acordeon/AcordeonTab.jsx", "src/features/acordeon/Instrumento.jsx", "src/features/acordeon/Seguimiento.jsx", "src/features/acordeon/useAvanceAcordeon.js", "src/features/estadisticas/AcordeonAlumno.jsx", "src/shared/acordeon/acordeon.js"])
     assert.ok(!/\b(kala|yacko)\b/i.test(fs.readFileSync(f, "utf8")), f);
+});
+
+t("el instrumento de todos los días es el modelo por defecto: 17 teclas de Do4 a Mi5 (10 blancas y 7 negras) y 8 bajos (Fa Do Sol Re, bajo y mayor)", () => {
+  assert.equal(A.MODELO_INICIAL, "17-8-do");
+  const tec = A.teclado("17-8-do");
+  assert.equal(tec[0].nombre, "Do4"); assert.equal(tec.at(-1).nombre, "Mi5");
+  assert.equal(tec.filter((x) => !x.negra).length, 10); assert.equal(tec.filter((x) => x.negra).length, 7);
+  const b = A.bajos("17-8-do");
+  assert.deepEqual(b.raices, [5, 0, 7, 2]);
+  assert.deepEqual(b.botones.map((x) => x.id).sort(), ["M:0", "M:2", "M:5", "M:7", "bajo:0", "bajo:2", "bajo:5", "bajo:7"]);
+  const ej = A.ejerciciosPara("17-8-do");
+  assert.ok(ej.some((e) => e.id === "escala-do"), "la escala de Do entra");
+  assert.ok(new Set(ej.map((e) => e.nivel)).size >= 3, "hay al menos tres niveles");
+});
+t("lo guardado se sanea: una cuenta vacía o un dato raro no rompen nada", () => {
+  assert.deepEqual(A.normalizar(undefined), { meta: A.META_INICIAL, hechos: {}, cancion: null });
+  const n = A.normalizar({ meta: 7, hechos: { "cinco-do": { limpias: "2", vueltas: 3.7 }, "MAL ID!": { limpias: 9 } }, cancion: { id: "x", historial: [{ d: "nada", p: 5 }, { d: "2026-12-08", p: 140 }] } });
+  assert.equal(n.meta, A.META_INICIAL);
+  assert.deepEqual(n.hechos, { "cinco-do": { limpias: 2, vueltas: 3 } });
+  assert.deepEqual(n.cancion.historial, [{ d: "2026-12-08", p: 100 }]);
+  assert.equal(A.normalizar({ meta: 20 }).meta, 20);
+});
+t("lo del teléfono se junta con lo de la cuenta sin perder nada: de cada ejercicio, lo mejor de los dos", () => {
+  const j = A.juntar({ meta: 20, hechos: { a: { limpias: 1, vueltas: 4 } } }, { meta: 10, hechos: { a: { limpias: 3, vueltas: 3 }, b: { limpias: 0, vueltas: 1 } } });
+  assert.equal(j.meta, 20);
+  assert.deepEqual(j.hechos, { a: { limpias: 3, vueltas: 4 }, b: { limpias: 0, vueltas: 1 } });
+});
+t("«mi canción»: elegirla empieza de cero, cada vuelta entera anota la última, la mejor y una marca por día", () => {
+  assert.equal(A.precision(20, 0), 100); assert.equal(A.precision(20, 5), 80); assert.equal(A.precision(0, 0), 0);
+  let a = A.elegirCancion({}, { id: "cumparsita", titulo: "La Cumparsita" });
+  a = A.anotarCancion(a, "cumparsita", 60, "2026-12-08");
+  a = A.anotarCancion(a, "cumparsita", 75, "2026-12-08");
+  a = A.anotarCancion(a, "otra", 100, "2026-12-08");             // otra canción no cuenta
+  a = A.anotarCancion(a, "cumparsita", 70, "2026-12-09");
+  assert.deepEqual({ ...a.cancion, historial: undefined }, { id: "cumparsita", titulo: "La Cumparsita", intentos: 3, mejor: 75, ultima: 70, historial: undefined });
+  assert.deepEqual(a.cancion.historial, [{ d: "2026-12-08", p: 75 }, { d: "2026-12-09", p: 70 }]);
+  assert.equal(A.elegirCancion(a, { id: "cumparsita" }).cancion.intentos, 3, "volver a elegir la misma no la borra");
+  assert.equal(A.elegirCancion(a, { id: "otra", titulo: "Otra" }).cancion.intentos, 0);
+  for (let k = 0; k < 20; k++) a = A.anotarCancion(a, "cumparsita", 50, "2027-01-" + String(k + 1).padStart(2, "0"));
+  assert.equal(a.cancion.historial.length, 12);
+});
+t("los minutos de la meta salen de lo que ya mide la app (min.acordeon por día), con los días sin práctica en cero", () => {
+  const docs = [{ id: "2026-12-08", min: { acordeon: 16, guiada: 30 } }, { id: "2026-12-06", min: { acordeon: 4 } }, { id: "2026-11-01", min: { acordeon: 99 } }];
+  const d = A.minutosPorDia(docs, "2026-12-08", 15);
+  assert.equal(d.length, 7); assert.equal(d[0].dia, "2026-12-02"); assert.equal(d.at(-1).dia, "2026-12-08");
+  assert.deepEqual(d.slice(-3).map((x) => [x.min, x.llego]), [[4, false], [0, false], [16, true]]);
+  assert.equal(A.minutosPorDia([], "2026-03-01", 15)[0].dia, "2026-02-23", "cruza el mes");
+});
+t("el resumen para quien acompaña: meta, minutos de hoy y de la semana, nivel, dominados y la canción", () => {
+  const ej = A.ejerciciosPara("17-8-do"), n1 = ej.filter((e) => e.nivel === 1).map((e) => e.id);
+  let h = {}; for (let k = 0; k < A.DOMINADO; k++) for (const id of n1) h = A.anotarVuelta(h, id, 0);
+  const r = A.resumen({ meta: 10, hechos: h }, [{ id: "2026-12-08", min: { acordeon: 12 } }, { id: "2026-12-07", min: { acordeon: 3 } }], "2026-12-08");
+  assert.equal(r.meta, 10); assert.equal(r.hoy, 12); assert.equal(r.semana, 15); assert.equal(r.diasConMeta, 1);
+  assert.equal(r.nivel, 2); assert.equal(r.dominados, n1.length); assert.equal(r.ejercicios, ej.length); assert.equal(r.cancion, null);
+  assert.ok(r.siguiente);
+});
+t("el avance va a la cuenta (progreso/{uid}) y en «Ver como» no se guarda nada", () => {
+  const hook = fs.readFileSync("src/features/acordeon/useAvanceAcordeon.js", "utf8");
+  assert.match(hook, /__PROG/); assert.match(hook, /!previa/);
+  assert.match(fs.readFileSync("src/App.jsx", "utf8"), /<AcordeonTab previa=\{!!verComo\}/);
+  assert.match(fs.readFileSync("src/Puerta.jsx", "utf8"), /window\.__PROG = /);
+  const reglas = fs.readFileSync("firestore.rules", "utf8");
+  assert.match(reglas, /match \/progreso\/\{uid\} \{\s*allow read: if veAvance\(uid\);/, "lo lee quien acompaña, sin regla nueva");
 });
 
 console.log(`\n  ${ok} pasadas, ${mal} fallidas\n`);

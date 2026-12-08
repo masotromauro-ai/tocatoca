@@ -11,7 +11,7 @@
 // El modelo exacto del instrumento (cuántas teclas, desde qué nota, cuántos bajos) se elige en la pantalla: son modelos comunes de acordeones
 // chicos y se corrigen acá si el instrumento real es otro.
 
-export const VERSION = "acordeon-1";
+export const VERSION = "acordeon-2";   // acordeon-2 (8-dic-2026): el instrumento real de la casa (17 teclas de Do a Mi, 8 bajos) como modelo inicial, la meta de minutos por día, «mi canción» y el avance guardado en la cuenta
 
 const NOMBRES = ["Do", "Do#", "Re", "Mib", "Mi", "Fa", "Fa#", "Sol", "Lab", "La", "Sib", "Si"];
 const INGLES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
@@ -24,13 +24,14 @@ export const ingles = (pc) => INGLES[((pc % 12) + 12) % 12];
 
 /** Modelos comunes de acordeón a piano chico. `desde` es la tecla más grave (midi); `teclas` cuenta blancas y negras. */
 export const MODELOS = {
+  "17-8-do": { etiqueta: "17 teclas (Do a Mi) · 8 bajos", desde: 60, teclas: 17, bajos: 8 },   // Do4 a Mi5: el de la casa (foto del 8-dic-2026, teclas rotuladas Do…Mi)
   "17-8": { etiqueta: "17 teclas · 8 bajos", desde: 65, teclas: 17, bajos: 8 },     // Fa4 a La5
   "22-8": { etiqueta: "22 teclas · 8 bajos", desde: 55, teclas: 22, bajos: 8 },     // Sol3 a Mi5
   "25-12": { etiqueta: "25 teclas · 12 bajos", desde: 55, teclas: 25, bajos: 12 },  // Sol3 a Sol5
   "26-48": { etiqueta: "26 teclas · 48 bajos", desde: 55, teclas: 26, bajos: 48 },  // Sol3 a La5
   "30-60": { etiqueta: "30 teclas · 60 bajos", desde: 53, teclas: 30, bajos: 60 },  // Fa3 a La#5
 };
-export const MODELO_INICIAL = "25-12";
+export const MODELO_INICIAL = "17-8-do";
 export const modeloDe = (id) => MODELOS[id] || MODELOS[MODELO_INICIAL];
 
 /** Las teclas de la mano derecha, de la más grave a la más aguda. */
@@ -138,4 +139,58 @@ export function cancionEnAcordeon(c, modelo) {
   if (!mejor) return { pasos: [], corrimiento: 0, faltan: 0 };
   return { corrimiento: mejor.k, faltan: mejor.faltan,
     pasos: notas.filter((n) => tec.has(n.midi + mejor.k)).map((n) => ({ mano: "R", midi: n.midi + mejor.k, t: n.t, d: n.d, ...(n.dedo ? { dedo: String(n.dedo) } : {}) })) };
+}
+
+// ── El seguimiento (acordeon-2, 8-dic-2026, Mauro: «habrá objetivo de tiempo de práctica con la versión virtual del instrumento, un seguimiento del progreso
+// en los ejercicios planteados y el progreso en el aprendizaje de alguna canción que ella eligió») ─────────────────────────────────────────────
+// Se guarda en la cuenta, en progreso/{uid}.acordeon (lo escribe el alumno; lo leen él, su profesor y el administrador, como el resto del avance):
+//   { meta: minutos por día, hechos: { id: { limpias, vueltas } }, cancion: { id, titulo, intentos, mejor, ultima, historial: [{ d, p }] }, en }
+// Los minutos NO se guardan acá: salen de lo que ya mide la app por día (progreso/{uid}/dias, `min.acordeon`).
+export const METAS = [10, 15, 20, 30];
+export const META_INICIAL = 15;
+const num = (x, def = 0) => (Number.isFinite(Number(x)) ? Number(x) : def);
+/** Lo guardado, saneado (una cuenta nueva o un dato viejo no rompen nada). */
+export function normalizar(a) {
+  const o = a && typeof a === "object" ? a : {};
+  const hechos = {};
+  for (const [k, v] of Object.entries(o.hechos && typeof o.hechos === "object" ? o.hechos : {})) if (/^[a-z0-9-]{1,40}$/.test(k)) hechos[k] = { limpias: Math.max(0, Math.floor(num(v && v.limpias))), vueltas: Math.max(0, Math.floor(num(v && v.vueltas))) };
+  const c = o.cancion && typeof o.cancion === "object" && o.cancion.id ? o.cancion : null;
+  return { meta: METAS.includes(num(o.meta)) ? num(o.meta) : META_INICIAL, hechos,
+    cancion: c ? { id: String(c.id).slice(0, 80), titulo: String(c.titulo || "").slice(0, 100), intentos: Math.max(0, Math.floor(num(c.intentos))), mejor: Math.min(100, Math.max(0, Math.round(num(c.mejor)))),
+      ultima: Math.min(100, Math.max(0, Math.round(num(c.ultima)))), historial: (Array.isArray(c.historial) ? c.historial : []).filter((h) => h && /^\d{4}-\d{2}-\d{2}$/.test(h.d)).slice(-12).map((h) => ({ d: h.d, p: Math.min(100, Math.max(0, Math.round(num(h.p)))) })) } : null };
+}
+/** Junta lo de la cuenta con lo que había quedado en este teléfono (de antes de guardarse en la cuenta): de cada ejercicio, lo mejor de los dos. */
+export function juntar(cuenta, local) {
+  const a = normalizar(cuenta), b = normalizar(local), hechos = { ...a.hechos };
+  for (const [k, v] of Object.entries(b.hechos)) { const x = hechos[k] || { limpias: 0, vueltas: 0 }; hechos[k] = { limpias: Math.max(x.limpias, v.limpias), vueltas: Math.max(x.vueltas, v.vueltas) }; }
+  return { ...a, hechos, cancion: a.cancion || b.cancion };
+}
+/** Qué tan limpia salió una vuelta de una canción: los pasos sobre los toques (100 = sin errores). */
+export const precision = (pasos, errores) => (pasos > 0 ? Math.round((pasos / (pasos + Math.max(0, errores))) * 100) : 0);
+/** Elegir «mi canción» (si es otra, empieza de cero). */
+export function elegirCancion(a, c) {
+  const x = normalizar(a);
+  if (x.cancion && x.cancion.id === c.id) return x;
+  return { ...x, cancion: { id: String(c.id), titulo: String(c.titulo || ""), intentos: 0, mejor: 0, ultima: 0, historial: [] } };
+}
+/** Anotar una vuelta entera de «mi canción»: intentos, la última, la mejor y una marca por día (la mejor del día), hasta 12 días. */
+export function anotarCancion(a, id, p, dia) {
+  const x = normalizar(a);
+  if (!x.cancion || x.cancion.id !== id) return x;
+  const c = x.cancion, h = c.historial.slice(), u = h[h.length - 1];
+  if (u && u.d === dia) u.p = Math.max(u.p, p); else h.push({ d: dia, p });
+  return { ...x, cancion: { ...c, intentos: c.intentos + 1, ultima: p, mejor: Math.max(c.mejor, p), historial: h.slice(-12) } };
+}
+/** Los minutos de acordeón de los últimos `n` días (de los resúmenes por día de la app), con la meta: [{ dia, min, llego }]. */
+export function minutosPorDia(docs, hoy, meta = META_INICIAL, n = 7) {
+  const por = Object.fromEntries((docs || []).map((d) => [d.id, num(d.min && d.min.acordeon)]));
+  const [y, m, dd] = hoy.split("-").map(Number);
+  return Array.from({ length: n }, (_, i) => { const t = new Date(y, m - 1, dd - (n - 1 - i)); const dia = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; const min = Math.round(por[dia] || 0); return { dia, min, llego: min >= meta }; });
+}
+/** El resumen para quien acompaña: nivel, ejercicios dominados, minutos y meta, y «mi canción». */
+export function resumen(a, docs, hoy, modelo = MODELO_INICIAL) {
+  const x = normalizar(a), ej = ejerciciosPara(modelo), dias = minutosPorDia(docs, hoy, x.meta, 7);
+  return { meta: x.meta, nivel: nivelAbierto(ej, x.hechos), niveles: NIVELES.length, ejercicios: ej.length,
+    dominados: ej.filter((e) => (x.hechos[e.id] || {}).limpias >= DOMINADO).length, empezados: ej.filter((e) => (x.hechos[e.id] || {}).vueltas > 0).length,
+    hoy: dias[dias.length - 1].min, semana: dias.reduce((s, d) => s + d.min, 0), diasConMeta: dias.filter((d) => d.llego).length, dias, cancion: x.cancion, siguiente: (siguiente(ej, x.hechos) || {}).titulo || "" };
 }

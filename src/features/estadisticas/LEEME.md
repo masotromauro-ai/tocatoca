@@ -6,6 +6,7 @@ Etapa 4 de `PROPUESTA-ALUMNO-ADMIN.md` (7-dic-2026). El **administrador** ve el 
 |---|---|
 | `EstadisticasTab.jsx` | el tablero: cuántos practicaron esta semana, minutos, aciertos, los que llevan una semana sin practicar, lo más usado y la lista de alumnos (ordenable; el administrador puede filtrar por profesor) |
 | `AvanceAlumno.jsx` | el avance de uno: minutos y días, aciertos, minutos por semana (8 semanas), qué herramientas usa, cómo le va con cada nota y los ejercicios con más errores |
+| `AcordeonAlumno.jsx` | (8-dic-2026) el bloque «Acordeón» del avance de uno, si lo usa: minutos de hoy contra su meta, días que llegó en la semana, nivel y ejercicios dominados, «su canción». Una lectura de `progreso/{uid}` (`leer.perfil`, regla `veAvance`) y la cuenta `resumen` de `shared/acordeon/acordeon.js` (la misma que ve el alumno) |
 | `estUi.jsx` | piezas visuales (número con rótulo, barras, columnas por semana) |
 
 **Dónde vive la cuenta:** `public/cuenta/estadisticas.js` (pura, sin SDK: `resumir`, `resumirGrupo`, `ordenar`, `crearLector`; banco `pruebas/estadisticas.mjs`). `Puerta.jsx` la deja en `window.__EST` y `shared/useAvance.js` la usa. Un día cuenta como práctica con al menos 0,1 minutos o una respuesta; **entrar sin practicar no suma un día**; la racha sigue viva hasta el final del día de hoy; «sin practicar hace una semana o más» incluye a quien nunca practicó.

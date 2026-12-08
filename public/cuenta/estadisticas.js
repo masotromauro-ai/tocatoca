@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════
    cuenta/estadisticas.js — el avance de cada alumno y del grupo, a partir de lo que ya se guarda por día.
-   Sello: estadisticas-1 (7-dic-2026) · etapa 4 de PROPUESTA-ALUMNO-ADMIN.md
+   Sello: estadisticas-2 (8-dic-2026: `perfil` lee progreso/{uid}, para el Acordeón) · estadisticas-1 (7-dic-2026) · etapa 4 de PROPUESTA-ALUMNO-ADMIN.md
 
    Lógica PURA (sin pantalla ni Firebase; la prueba pruebas/estadisticas.mjs con node a secas) y la lectura de la base
    (`crearLector`, que recibe `fb` = { F, db } y no importa el SDK). No hay colección nueva ni regla nueva: se LEE
@@ -10,7 +10,7 @@
    Lo que se calcula (nada se guarda: los derivados no se escriben): minutos, días con práctica, racha, precisión (aciertos sobre
    aciertos + fallos), minutos por herramienta, precisión por nota, ejercicios con más fallos y minutos por semana.
    ═══════════════════════════════════════════════════════════ */
-export const VERSION = "estadisticas-1";
+export const VERSION = "estadisticas-2";
 
 /** Cuántos días hacia atrás se leen (8 semanas): alcanza para la evolución y mantiene la lectura chica (≤ 56 documentos por alumno). */
 export const VENTANA = 56;
@@ -133,6 +133,11 @@ export function crearLector(fb) {
       const q = F.documentId && F.where && F.query ? F.query(base, F.where(F.documentId(), ">=", desde)) : base;
       const s = await F.getDocs(q);
       return s.docs.map((d) => ({ id: d.id, ...d.data() }));
+    },
+    /** La ficha de avance de un alumno (progreso/{uid}: p. ej. `acordeon`, la meta y los ejercicios del Acordeón). Una lectura; {} si no hay. */
+    async perfil(uid) {
+      const d = await F.getDoc(F.doc(db, "progreso", uid));
+      return d.exists() ? d.data() : {};
     },
     /** Los días de varios alumnos a la vez. Si uno falla (no es su alumno), ese queda sin datos y se avisa en `fallaron`. */
     async diasDe(alumnos, desde) {

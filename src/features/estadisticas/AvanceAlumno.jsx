@@ -1,6 +1,7 @@
-// AvanceAlumno-1 (7-dic-2026) — el avance de UN alumno: cuánto practicó, con qué, qué notas le cuestan y cómo viene por semana.
+// AvanceAlumno-2 (8-dic-2026: suma el Acordeón, AcordeonAlumno.jsx) · AvanceAlumno-1 (7-dic-2026) — el avance de UN alumno: cuánto practicó, con qué, qué notas le cuestan y cómo viene por semana.
 // Todo sale de lo que ya se guarda por día (progreso/{uid}/dias); nada se escribe. Cuentas: public/cuenta/estadisticas.js.
 import { F, COLOR, tarjeta, boton, Dato, Seccion, Barras, Semanas } from "./estUi.jsx";
+import { AcordeonAlumno } from "./AcordeonAlumno.jsx";
 
 export function AvanceAlumno({ fila, volver }) {
   const { E } = window.__EST, { alumno, r } = fila;
@@ -44,6 +45,7 @@ export function AvanceAlumno({ fila, volver }) {
           )}
         </>
       )}
+      <AcordeonAlumno uid={alumno.id} docs={fila.docs || []} hoy={window.__EST.E.hoyLocal()} />
     </div>
   );
 }

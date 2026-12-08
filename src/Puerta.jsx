@@ -1,4 +1,4 @@
-// Puerta-5 (7-dic-2026): carga también las habilitaciones (etapa 3: window.__HAB / window.__EXTRAS), las estadísticas (etapa 4: window.__EST) y el contenido editable (etapa 5: window.__CONT).
+// Puerta-6 (8-dic-2026): deja `window.__PROG` (el avance del acordeón en la cuenta). Puerta-5 (7-dic-2026): carga también las habilitaciones (etapa 3: window.__HAB / window.__EXTRAS), las estadísticas (etapa 4: window.__EST) y el contenido editable (etapa 5: window.__CONT).
 // src/Puerta.jsx — la entrada a la app con la cuenta de BandoMaps (8-nov-2026).
 // Cableado: lo que se decide está en public/cuenta/puerta.js (pruebas/puerta.mjs).
 // El SDK de Firebase se pide a public/cuenta/firebase.js, el ÚNICO contacto con
@@ -89,9 +89,15 @@ export default function Puerta({ children }) {
     document.addEventListener("visibilitychange", cambio);
     window.addEventListener("pagehide", cambio);
     const t1 = setInterval(tic, 15000), t2 = setInterval(() => { tic(); mandar(); }, me.CADA_MS);
+    // Acordeón (acordeon-2, 8-dic-2026): su avance en la cuenta (progreso/{uid}.acordeon) y los minutos de los últimos días; lo usa features/acordeon/.
+    window.__PROG = {
+      leer: () => fb.F.getDoc(fb.F.doc(fb.db, "progreso", uid)).then((d) => (d.exists() ? d.data() : {})),
+      guardar: (campos) => fb.F.setDoc(fb.F.doc(fb.db, "progreso", uid), campos, { merge: true }),
+      dias: (desde) => mandar().then(() => fb.F.getDocs(fb.F.query(fb.F.collection(fb.db, "progreso", uid, "dias"), fb.F.where(fb.F.documentId(), ">=", desde)))).then((s) => s.docs.map((d) => ({ id: d.id, ...d.data() }))),
+    };
     return () => { tic(); mandar(); clearInterval(t1); clearInterval(t2); evs.forEach((e) => window.removeEventListener(e, toque));
       document.removeEventListener("visibilitychange", cambio); window.removeEventListener("pagehide", cambio);
-      delete window.__medir; delete window.__medirLote; vaciarRef.current = null; };
+      delete window.__medir; delete window.__medirLote; delete window.__PROG; vaciarRef.current = null; };
   }, [uid, m]);
 
   // ── Habilitaciones (etapa 3): el acceso a la base de quien mira (`window.__HAB`) y, si es alumno, sus herramientas vigentes (`window.__EXTRAS`).

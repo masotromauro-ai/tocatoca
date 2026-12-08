@@ -1,22 +1,22 @@
-// AcordeonTab.jsx (acordeon-1, 7-dic-2026) — la pestaña «Acordeón» (experimental): el acordeón a piano chico, con las mismas herramientas del
+// AcordeonTab.jsx (acordeon-2, 8-dic-2026) — la pestaña «Acordeón» (experimental): el acordeón a piano chico, con las mismas herramientas del
 // bandoneón llevadas a ese instrumento (Mauro, 7-dic-2026). Tres modos:
 //   · Ejercicios: por NIVELES que se abren según cómo le va (se ilumina lo que hay que tocar y se espera el toque, como la Práctica guiada);
 //   · Canciones: las mismas canciones del sitio y de la base, corridas de octava para que entren en el teclado, para escuchar y tocar;
 //   · Libre: el instrumento para tocar y escuchar, con el color de cada nota.
 // Se habilita a quien lo usa (Habilitaciones → «Acordeón»); el profesor y el administrador la ven siempre. La lógica: shared/acordeon/acordeon.js.
-// El avance se mide con `medir` (el mismo resumen por día que el resto: Estadísticas lo muestra) y, en el teléfono, qué ejercicios hizo (CLAVES.acordeon).
+// El avance se mide con `medir` (el mismo resumen por día que el resto: Estadísticas lo muestra). Desde acordeon-2 (Mauro, 8-dic: «objetivo de tiempo de práctica…
+// seguimiento del progreso en los ejercicios… y en alguna canción que eligió») la META de minutos, los ejercicios y «mi canción» se guardan en la CUENTA
+// (useAvanceAcordeon.js → progreso/{uid}.acordeon) y se ven arriba (Seguimiento.jsx). En «Ver como» no se guarda nada.
 import { useState, useMemo, useCallback, useRef, useEffect } from "react";
 import { UI_FONT, uiPill, uiPlay, uiVista, uiLabel } from "../../shared/ui/tema.js";
 import { playTone } from "../../shared/audio/audio.js";
 import { medir } from "../../shared/medicion.js";
-import { CLAVES } from "../../shared/claves.js";
 import { useCanciones } from "../../shared/canciones/useCanciones.js";
-import { MODELOS, modeloDe, MODELO_INICIAL, NIVELES, DOMINADO, ejerciciosPara, juzgar, pcDePaso, anotarVuelta, nivelAbierto, siguiente,
-  cancionEnAcordeon, bajos, ingles, nombreConOctava, nombreBajo } from "../../shared/acordeon/acordeon.js";
+import { MODELOS, modeloDe, NIVELES, DOMINADO, ejerciciosPara, juzgar, pcDePaso, anotarVuelta, nivelAbierto, siguiente,
+  cancionEnAcordeon, bajos, ingles, nombreConOctava, nombreBajo, precision, elegirCancion, anotarCancion } from "../../shared/acordeon/acordeon.js";
 import { Teclado, Bajos } from "./Instrumento.jsx";
-
-const leer = () => { try { return JSON.parse(localStorage.getItem(CLAVES.acordeon) || "{}") || {}; } catch (e) { return {}; } };
-const guardar = (o) => { try { localStorage.setItem(CLAVES.acordeon, JSON.stringify(o)); } catch (e) { /* sin almacenamiento: sigue igual */ } };
+import { Seguimiento } from "./Seguimiento.jsx";
+import { useAvanceAcordeon, hoyLocal } from "./useAvanceAcordeon.js";
 const caja = { background: "#141416", border: "1px solid #26262b", borderRadius: 14, padding: 14 };
 
 function sonar(paso, modelo) {
@@ -25,12 +25,12 @@ function sonar(paso, modelo) {
   if (b.fila === "bajo") playTone(ingles(b.raiz), 2, 0.7); else b.pcs.forEach((pc, i) => setTimeout(() => playTone(ingles(pc), 3, 0.6), i * 12));
 }
 
-export function AcordeonTab() {
-  const [prefs, setPrefsSt] = useState(() => ({ modelo: MODELO_INICIAL, nombres: true, modo: "ejercicios", hechos: {}, ...leer() }));
-  const setPref = useCallback((k, v) => setPrefsSt((p) => { const n = { ...p, [k]: v }; guardar(n); return n; }), []);
+export function AcordeonTab({ previa = false }) {
+  const { prefs, setPref, av, cambiar, enCuenta, dias } = useAvanceAcordeon(previa);
   const modelo = modeloDe(prefs.modelo);
   const ejercicios = useMemo(() => ejerciciosPara(modelo), [modelo]);
-  const abierto = nivelAbierto(ejercicios, prefs.hechos), sugerido = siguiente(ejercicios, prefs.hechos);
+  const abierto = nivelAbierto(ejercicios, av.hechos), sugerido = siguiente(ejercicios, av.hechos);
+  const dominados = ejercicios.filter((e) => (av.hechos[e.id] || {}).limpias >= DOMINADO).length;
   const { canciones } = useCanciones();
   const [act, setAct] = useState(null);   // { id, titulo, texto, pasos, medirId, i, errores, fin }
   const [mal, setMal] = useState(null);
@@ -45,13 +45,12 @@ export function AcordeonTab() {
     const bien = juzgar(paso, t);
     medir(act.medirId, bien, pcDePaso(paso));
     if (!bien) { setMal(t.mano === "R" ? t.midi : t.bajo); clearTimeout(malRef.current); malRef.current = setTimeout(() => setMal(null), 400); setAct((a) => ({ ...a, errores: a.errores + 1 })); return; }
-    setAct((a) => {
-      const i = a.i + 1;
-      if (i < a.pasos.length) return { ...a, i };
-      if (a.ejercicio) setPref("hechos", anotarVuelta(prefs.hechos, a.id, a.errores));
-      return { ...a, i, fin: true };
-    });
-  }, [paso, act, modelo, prefs.hechos, setPref]);
+    const i = act.i + 1;   // fuera del actualizador de estado: lo que se anota, se anota una sola vez
+    if (i < act.pasos.length) { setAct((a) => ({ ...a, i })); return; }
+    if (act.ejercicio) cambiar((x) => ({ ...x, hechos: anotarVuelta(x.hechos, act.id, act.errores) }));
+    if (act.cancionId) cambiar((x) => anotarCancion(x, act.cancionId, precision(act.pasos.length, act.errores), hoyLocal()));
+    setAct((a) => ({ ...a, i, fin: true }));
+  }, [paso, act, modelo, cambiar]);
 
   const escuchar = (c) => {
     sonandoRef.current.forEach(clearTimeout); sonandoRef.current = [];
@@ -59,6 +58,8 @@ export function AcordeonTab() {
     r.pasos.forEach((p) => sonandoRef.current.push(setTimeout(() => playTone(ingles(p.midi % 12), Math.floor(p.midi / 12) - 1, Math.max(0.2, p.d * seg)), p.t * seg * 1000)));
   };
 
+  const miCancion = av.cancion && canciones.find((c) => String(c.id) === av.cancion.id);
+  const tocar = (c) => { const r = cancionEnAcordeon(c, modelo); if (r.pasos.length) empezar({ id: "c-" + c.id, cancionId: av.cancion && av.cancion.id === String(c.id) ? String(c.id) : null, titulo: c.titulo, texto: c.credito || "", pasos: r.pasos }, "acordeon-cancion"); };
   const luzR = paso && paso.mano === "R" ? paso.midi : null, luzL = paso && paso.mano === "L" ? paso.bajo : null;
   return (
     <div style={{ fontFamily: UI_FONT, color: "#ececec", display: "flex", flexDirection: "column", gap: 14 }}>
@@ -73,6 +74,9 @@ export function AcordeonTab() {
         </select>
         <button type="button" style={uiVista(prefs.nombres)} onClick={() => setPref("nombres", !prefs.nombres)}>{prefs.nombres ? "Con nombres" : "Sólo colores"}</button>
       </div>
+
+      {!act && <Seguimiento av={av} dias={dias} ejercicios={ejercicios.length} nivel={abierto} niveles={NIVELES.length} dominados={dominados} enCuenta={enCuenta}
+        cambiarMeta={(m) => cambiar((x) => ({ ...x, meta: m }))} escucharCancion={() => miCancion && escuchar(miCancion)} tocarCancion={() => miCancion && tocar(miCancion)} />}
 
       {act && (
         <div style={{ ...caja, borderColor: act.fin ? "#2dd4bf" : "#26262b" }} aria-live="polite">
@@ -105,7 +109,7 @@ export function AcordeonTab() {
               <div key={n} style={{ marginTop: 12, opacity: cerrado ? 0.45 : 1 }}>
                 <div style={uiLabel}>Nivel {n} · {nombre}{cerrado ? " · se abre al terminar el anterior" : ""}</div>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 6 }}>
-                  {del.map((e) => { const h = prefs.hechos[e.id] || {}; const est = "★".repeat(Math.min(DOMINADO, h.limpias || 0)) + "☆".repeat(Math.max(0, DOMINADO - (h.limpias || 0)));
+                  {del.map((e) => { const h = av.hechos[e.id] || {}; const est = "★".repeat(Math.min(DOMINADO, h.limpias || 0)) + "☆".repeat(Math.max(0, DOMINADO - (h.limpias || 0)));
                     return <button key={e.id} type="button" disabled={cerrado} style={uiPill(false, { minHeight: 44 })} onClick={() => empezar({ ...e, ejercicio: true }, "acordeon-" + e.id)}>{e.titulo} <span aria-label={(h.limpias || 0) + " vueltas limpias"} style={{ color: "#f2d77a" }}>{est}</span></button>; })}
                 </div>
               </div>
@@ -116,14 +120,16 @@ export function AcordeonTab() {
 
       {!act && prefs.modo === "canciones" && (
         <div style={caja}>
-          <p style={{ marginTop: 0, color: "#c9c9cf" }}>Las mismas canciones de la pestaña Canciones, llevadas al teclado del acordeón (si hace falta, una octava más arriba o más abajo).</p>
-          {canciones.map((c) => { const r = cancionEnAcordeon(c, modelo);
+          <p style={{ marginTop: 0, color: "#c9c9cf" }}>Las mismas canciones de la pestaña Canciones, llevadas al teclado del acordeón (si hace falta, una octava más arriba o más abajo). Con ★ elegís la que querés aprender: se sigue cómo te va.</p>
+          {canciones.map((c) => { const r = cancionEnAcordeon(c, modelo), mia = av.cancion && av.cancion.id === String(c.id);
             return (
               <div key={c.id} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, padding: "8px 0", borderTop: "1px solid #26262b" }}>
-                <b style={{ flex: "1 1 180px" }}>{c.titulo}</b>
+                <button type="button" aria-pressed={!!mia} aria-label={mia ? "Es mi canción" : "Elegir como mi canción"} title={mia ? "Es mi canción" : "Elegir como mi canción"} disabled={mia || !r.pasos.length}
+                  onClick={() => cambiar((x) => elegirCancion(x, c))} style={{ background: "none", border: "none", color: "#f2d77a", fontSize: 22, minWidth: 44, minHeight: 44, cursor: mia ? "default" : "pointer" }}>{mia ? "★" : "☆"}</button>
+                <b style={{ flex: "1 1 160px" }}>{c.titulo}</b>
                 <span style={{ color: "#9a9aa2", fontSize: 12 }}>{r.corrimiento ? (r.corrimiento > 0 ? "+" : "") + r.corrimiento / 12 + " octava" : ""}{r.faltan ? " · " + r.faltan + " notas no entran" : ""}</span>
                 <button type="button" style={uiPlay(false)} onClick={() => escuchar(c)}>Escuchar</button>
-                <button type="button" style={uiPlay(true)} disabled={!r.pasos.length} onClick={() => empezar({ id: "c-" + c.id, titulo: c.titulo, texto: c.credito || "", pasos: r.pasos }, "acordeon-cancion")}>Tocar</button>
+                <button type="button" style={uiPlay(true)} disabled={!r.pasos.length} onClick={() => tocar(c)}>Tocar</button>
               </div>
             ); })}
         </div>

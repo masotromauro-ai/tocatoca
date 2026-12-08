@@ -299,7 +299,7 @@ export default function BandoMapsApp(){
             {/* ══ PRÁCTICA GUIADA (experimental, pantalla completa) ══ */}
             {tab==="guiada"&&<PracticaGuiadaTab pedido={pedidoGuiada} onTerminada={marcarHecha} onVolverTareas={()=>{ setPedidoGuiada(null); setTab("tareas"); }} onSalir={()=>{ const v=!!pedidoGuiada; setPedidoGuiada(null); setTab(v?"tareas":(esAlumno?"inicio":"bandoneon")); }}/>}
             {tab==="cancion"&&<PracticaCancionTab pedido={pedidoCancion} onTerminada={marcarHecha} onVolverTareas={()=>{ setPedidoCancion(null); setTab("tareas"); }} onSalir={()=>{ const v=!!pedidoCancion; setPedidoCancion(null); setTab(v?"tareas":(esAlumno?"inicio":"bandoneon")); }}/>}
-            {tab==="acordeon"&&<AcordeonTab/>}
+            {tab==="acordeon"&&<AcordeonTab previa={!!verComo}/>}
 
             {/* ══ ENTRENADOR ══ */}
             {tab==="entrenador"&&<EntrenadorTab preset={preset} modos={modosDelEntrenador(vista,extras,preset&&preset.tipo)}/>}
