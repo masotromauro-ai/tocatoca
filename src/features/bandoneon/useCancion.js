@@ -3,6 +3,8 @@
 //
 // Relojes: el tiempo de la canción se mide en TIEMPOS (la negra vale 1) y avanza con performance.now(), la misma base que event.timeStamp de un toque:
 // así un toque se juzga con la hora en que el dedo tocó el vidrio, no con la hora en que React se enteró. Empieza antes de la primera nota (cuenta previa).
+// acomp-1 (8-dic-2026): con `grab` ({ url, meta }: 🎧 la grabación de la canción) el reloj es el AUDIO (shared/audio/acompanamiento.js): las barras
+// corren con la música, en Espera la música se para en la nota y sigue al tocarla, y en Escuchar no suena el bandoneón (la melodía está en la grabación).
 
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { LAT } from "../../shared/teoria/notas.js";
@@ -14,6 +16,8 @@ import { VEL_MAX, VEL_MIN, ejercicioDeCancion, fuelleEn, partesDe, preparar, tra
 import { octDe } from "./EjecucionPiezas.jsx";
 import { useSonidoEjecucion, PRESION_INICIAL } from "./sonidoEjecucion.js";
 import { anotarCancion } from "../../shared/clase.js";
+import { crearReproductor } from "../../shared/audio/acompanamiento.js";
+import { useAcompanamiento } from "../../shared/canciones/useAcompanamiento.js";
 
 export const CUENTA = 2;   // tiempos de cuenta previa
 const PREFS0 = { cancion: CANCIONES[0].id, modo: "espera", vel: 0.6, autoVel: true, nombres: false, ajusteMs: 0, silicona: false, parte: null };   // parte: {c: id de la canción, i: número de la parte} o null = la canción entera
@@ -30,7 +34,8 @@ function leerPrefs() {
 }
 
 // `lista`: las canciones que se ofrecen (las del sitio + las de la base, ver shared/canciones/useCanciones.js). `pedido`: {cancion, modo?, nonce} si una tarea abre una canción puntual.
-export function useCancion(lista = CANCIONES, pedido = null) {
+// `conGrab`: con 🎧 la grabación de la canción detrás, si la tiene (la trae useAcompanamiento; `ac` vuelve para el botón).
+export function useCancion(lista = CANCIONES, pedido = null, conGrab = false) {
   const [prefs, setPrefs] = useState(leerPrefs);
   const setPref = useCallback((k, v) => setPrefs((p) => ({ ...p, [k]: v })), []);
   useEffect(() => { try { localStorage.setItem(CLAVES.cancion, JSON.stringify(prefs)); } catch (e) {} }, [prefs]);
@@ -63,16 +68,27 @@ export function useCancion(lista = CANCIONES, pedido = null) {
   const clk = useRef({ t0: 0, bt0: -CUENTA, bt: -CUENTA, esp: estadoInicial(), rit: null, iVer: 0, sonando: [], visto: 0, litKey: "" });
   const viva = useRef({}); viva.current = { prep, ej, modo: prefs.modo, vel: prefs.vel, ajusteMs: prefs.ajusteMs, autoVel: prefs.autoVel, fase };
   const tmFlash = useRef(null);
+  const ac = useAcompanamiento(cancion && cancion.dbId);
+  const gUrl = conGrab && ac.meta ? ac.url : null, gMeta = gUrl ? ac.meta : null;
+  const rep = useRef(null), tmGrab = useRef(null);   // el reproductor de la grabación (o null)
+  useEffect(() => {
+    rep.current = gUrl && gMeta ? crearReproductor(gUrl, gMeta) : null;
+    return () => { clearTimeout(tmGrab.current); if (rep.current) rep.current.parar(); rep.current = null; };
+  }, [gUrl, gMeta]);
+  useEffect(() => { if (rep.current) rep.current.velocidad(prefs.vel); }, [prefs.vel]);
 
   const reiniciar = useCallback(() => {
-    const c = clk.current; c.bt0 = -CUENTA; c.bt = -CUENTA; c.esp = estadoInicial(); c.rit = prep ? ritmoInicial(prep) : null; c.iVer = 0; c.sonando = []; c.litKey = "";
+    const c = clk.current; clearTimeout(tmGrab.current); if (rep.current) rep.current.parar(); c.bt0 = -CUENTA; c.bt = -CUENTA; c.esp = estadoInicial(); c.rit = prep ? ritmoInicial(prep) : null; c.iVer = 0; c.sonando = []; c.litKey = "";
     stopAllNotes(); setLit([]); setFlash(null); setResumen(null); setVista({ bt: -CUENTA, hechas: 0, errores: 0 }); if (prep) setFuelle(prep.notas[0].fuelle);
   }, [prep, stopAllNotes]);
-  useEffect(() => { reiniciar(); setFase("listo"); }, [prep, prefs.modo, reiniciar]);   // otra canción u otro modo: de vuelta al principio
+  useEffect(() => { reiniciar(); setFase("listo"); }, [prep, prefs.modo, reiniciar, gUrl]);   // otra canción u otro modo: de vuelta al principio
 
-  const empezar = useCallback(() => { reiniciar(); clk.current.t0 = performance.now(); setFase("va"); if (cancion) anotarCancion(cancion.titulo); }, [reiniciar, cancion]);
-  const pausar = useCallback(() => { if (viva.current.fase !== "va") return; clk.current.bt0 = clk.current.bt; stopAllNotes(); setFase("pausa"); }, [stopAllNotes]);
-  const seguir = useCallback(() => { if (viva.current.fase !== "pausa") return; clk.current.t0 = performance.now(); clk.current.bt0 = clk.current.bt; setFase("va"); }, []);
+  const empezar = useCallback(() => {
+    reiniciar(); clk.current.t0 = performance.now(); setFase("va"); if (cancion) anotarCancion(cancion.titulo);
+    if (rep.current && prep) rep.current.empezar((prep.desde || 0) - CUENTA, viva.current.vel);
+  }, [reiniciar, cancion, prep]);
+  const pausar = useCallback(() => { if (viva.current.fase !== "va") return; clk.current.bt0 = clk.current.bt; stopAllNotes(); if (rep.current) rep.current.pausar(); setFase("pausa"); }, [stopAllNotes]);
+  const seguir = useCallback(() => { if (viva.current.fase !== "pausa") return; if (rep.current) rep.current.seguir(); clk.current.t0 = performance.now(); clk.current.bt0 = clk.current.bt; setFase("va"); }, []);
   const alPrincipio = useCallback(() => { reiniciar(); setFase("listo"); }, [reiniciar]);
 
   const flashea = useCallback((id, tipo) => {
@@ -83,7 +99,7 @@ export function useCancion(lista = CANCIONES, pedido = null) {
   // Termina la canción: en Ritmo se cuenta cómo salió y se decide la velocidad de la próxima vuelta
   const terminar = useCallback(() => {
     const v = viva.current, c = clk.current;
-    stopAllNotes(); setLit([]);
+    stopAllNotes(); setLit([]); clearTimeout(tmGrab.current); tmGrab.current = setTimeout(() => { if (rep.current) rep.current.parar(); }, 2500);   // la grabación termina su frase
     if (v.modo === "ritmo") {
       const r = ritmoResumen(c.rit), nueva = v.autoVel ? velocidadSiguiente(v.vel, r.pct) : v.vel;
       setResumen({ modo: "ritmo", ...r, velAntes: v.vel, velNueva: nueva }); if (nueva !== v.vel) setPrefs((p) => ({ ...p, vel: nueva }));
@@ -101,8 +117,13 @@ export function useCancion(lista = CANCIONES, pedido = null) {
     const paso = (ahora) => {
       const v = viva.current, c = clk.current, p = v.prep; if (!p) return;
       const rate = p.tempo * v.vel / 60;
-      let b = c.bt0 + (ahora - c.t0) / 1000 * rate;
-      if (v.modo === "espera" && !c.esp.fin) { const tp = p.notas[c.esp.paso].t; if (b > tp) { b = tp; c.bt0 = tp; c.t0 = ahora; } }   // espera el toque
+      const g = rep.current;
+      let b = g ? g.tiempo(ahora) - (p.desde || 0) : c.bt0 + (ahora - c.t0) / 1000 * rate;
+      if (g) { c.bt0 = b; c.t0 = ahora; }
+      if (v.modo === "espera" && !c.esp.fin) {   // espera el toque (con la grabación, la música también espera)
+        const tp = p.notas[c.esp.paso].t;
+        if (b > tp) { b = tp; c.bt0 = tp; c.t0 = ahora; if (g) g.esperar(); } else if (g && g.esperando) g.soltar();
+      }
       c.bt = b;
       let encendidas = [];
       if (v.modo === "ver") {
@@ -114,7 +135,7 @@ export function useCancion(lista = CANCIONES, pedido = null) {
         while (c.iVer < p.notas.length && p.notas[c.iVer].t <= b) {
           const n = p.notas[c.iVer++];
           if (c.sonando.some((q) => q.id === n.id)) { stopNote(n.id); c.sonando = c.sonando.filter((q) => q.id !== n.id); }   // el mismo botón otra vez: se vuelve a pulsar
-          sonarNota(n); c.sonando.push(n);
+          if (!g) sonarNota(n); c.sonando.push(n);
         }
         encendidas = c.sonando;
         if (b > p.fin + 0.5) { terminar(); return; }
@@ -158,5 +179,5 @@ export function useCancion(lista = CANCIONES, pedido = null) {
   }, [flashea, terminar]);
 
   const cambiarVel = useCallback((d) => setPrefs((p) => ({ ...p, vel: limita(Math.round((p.vel + d) * 20) / 20, VEL_MIN, VEL_MAX) })), []);
-  return { alPrincipio, cambiarVel, cancion, clk, elegirParte, iParte, partes, datos, ej, empezar, falta, fase, flash, fuelle, lit, pausar, prefs, prep, resumen, seguir, setPref, sonido, toque, viva, vista };
+  return { ac, alPrincipio, cambiarVel, cancion, clk, elegirParte, iParte, partes, datos, ej, empezar, falta, fase, flash, fuelle, lit, pausar, prefs, prep, resumen, seguir, setPref, sonido, toque, viva, vista };
 }

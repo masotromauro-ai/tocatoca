@@ -25,7 +25,9 @@ const AYUDA = { ver: "Mirá cómo baja cada nota y escuchala.", espera: "Se fren
 // con ESTA canción y, si hay una elegida, esta parte.
 export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = null, onTerminada = null, onAcordeon = null }) {
   const bd = useCanciones();
-  const g = useCancion(bd.canciones, pedido);
+  const [conGrab, setConGrab] = useState(false);   // acomp-1: 🎧 la grabación de la canción detrás (si la tiene)
+  const g = useCancion(bd.canciones, pedido, conGrab);
+  const alternarGrab = () => { if (conGrab) { setConGrab(false); return; } setConGrab(true); if (!g.ac.url) g.ac.cargar(); };
   const [editor, setEditor] = useState(null), [guardando, setGuardando] = useState(false), [fallo, setFallo] = useState("");
   const { fase, prefs, setPref, prep, falta, cancion, vista, flash, lit, fuelle, resumen } = g;
   const [menu, setMenu] = useState(false), [opciones, setOpciones] = useState(false), [calibrando, setCalibrando] = useState(false);
@@ -256,6 +258,8 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
           : fase === "pausa" ? <button onClick={g.seguir} style={{ ...claro, minWidth: 150 }}>▶ Seguir</button>
           : <button onClick={g.empezar} style={{ ...claro, minWidth: 150 }}>{fase === "fin" ? "↺ Otra vez" : "▶ Empezar"}</button>}
         <button onClick={g.alPrincipio} disabled={fase === "listo"} style={{ ...boton, opacity: fase === "listo" ? .4 : 1 }} aria-label="Volver al principio">⏮ Al principio</button>
+        {g.ac.hay && <button data-grabacion="" onClick={alternarGrab} aria-pressed={conGrab} style={conGrab ? claro : boton} title="La grabación de la canción suena detrás y las barras corren con ella">
+          {conGrab && g.ac.estado === "cargando" ? "🎧 Trayendo…" : conGrab && g.ac.estado === "error" ? "🎧 No se pudo traer" : "🎧 Con la grabación"}</button>}
       </div>
     </div>
   );

@@ -91,7 +91,7 @@ export function partesDe(c) {
 export function tramo(prep, p) {
   const notas = prep.notas.filter((n) => n.t >= p.desde - 1e-6 && n.t < p.hasta - 1e-6).map((n) => ({ ...n, t: r4(n.t - p.desde) }));
   if (!notas.length) return null;
-  return { ...prep, titulo: `${prep.titulo} · ${p.nombre}`, notas, fin: Math.max(...notas.map((n) => n.t + n.d)), cambios: notas.filter((n, i) => i && n.fuelle !== notas[i - 1].fuelle).length };
+  return { ...prep, titulo: `${prep.titulo} · ${p.nombre}`, desde: (prep.desde || 0) + p.desde, notas, fin: Math.max(...notas.map((n) => n.t + n.d)), cambios: notas.filter((n, i) => i && n.fuelle !== notas[i - 1].fuelle).length };
 }
 
 // El fuelle que hay que tener en el tiempo bt: el de la nota que suena o la que viene (en una pausa ya se ve el del próximo)

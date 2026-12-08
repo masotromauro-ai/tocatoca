@@ -264,6 +264,25 @@ await t("v8 canciones: partes que no son una lista no entran", assertFails(setDo
 await t("v10: el agente comparte una canción", assertSucceeds(setDoc(doc(db("agente"),"canciones/vx"),can("agente",{para:["alu3"]}))));
 await t("v10: el agente publica una canción", assertSucceeds(setDoc(doc(db("agente"),"canciones/vy"),can("agente",{publicada:true}))));
 await t("v10: el agente corrige la de otro", assertSucceeds(updateDoc(doc(db("agente"),"canciones/conPartes"),{titulo:"Corregida por el agente"})));
+// ── v15 (8-dic-2026): la grabación de una canción (canciones/{id}/acompanamiento/{n}). ──
+const meta = (por, extra = {}) => ({ tipo: "grabacion", partes: 2, desde: -8, marcas: [0, 0.5, 1], semitonos: 4, nota: "recortada", mime: "audio/mp4", dur: 146, por, en: 1, ...extra });
+await env.withSecurityRulesDisabled(async c => { const d=c.firestore();
+  await setDoc(doc(d,"canciones/conAudio"),can("agente",{para:["alu3"]}));
+  await setDoc(doc(d,"canciones/conAudio/acompanamiento/meta"),meta("agente"));
+  await setDoc(doc(d,"canciones/conAudio/acompanamiento/0"),{i:0,datos:"AAAA"}); });
+await t("v15 grabación: con quien se compartió la canción la lee", assertSucceeds(getDocs(collection(db("alu3"),"canciones/conAudio/acompanamiento"))));
+await t("v15 grabación: otra persona no", assertFails(getDoc(doc(db("doc2"),"canciones/conAudio/acompanamiento/meta"))));
+await t("v15 grabación: sin sesión no", assertFails(getDoc(doc(anon,"canciones/conAudio/acompanamiento/0"))));
+await t("v15 grabación: el agente sube la de su canción", assertSucceeds(setDoc(doc(db("agente"),"canciones/conAudio/acompanamiento/1"),{i:1,datos:"BBBB"})));
+await t("v15 grabación: con quien se compartió no la escribe", assertFails(setDoc(doc(db("alu3"),"canciones/conAudio/acompanamiento/1"),{i:1,datos:"CCCC"})));
+await t("v15 grabación: ni la borra", assertFails(deleteDoc(doc(db("alu3"),"canciones/conAudio/acompanamiento/0"))));
+await t("v15 grabación: el trozo tiene que decir su número", assertFails(setDoc(doc(db("agente"),"canciones/conAudio/acompanamiento/2"),{i:3,datos:"DD"})));
+await t("v15 grabación: la meta lleva quién la subió", assertFails(setDoc(doc(db("adm1"),"canciones/conAudio/acompanamiento/meta"),meta("agente"))));
+await t("v15 grabación: el admin la reemplaza a su nombre", assertSucceeds(setDoc(doc(db("adm1"),"canciones/conAudio/acompanamiento/meta"),meta("adm1"))));
+await t("v15 grabación: campos inventados no", assertFails(setDoc(doc(db("adm1"),"canciones/conAudio/acompanamiento/meta"),meta("adm1",{raro:1}))));
+await t("v15 grabación: el dueño de una canción sube la suya", assertSucceeds(setDoc(doc(db("alu1"),"canciones/comp/acompanamiento/meta"),meta("alu1"))));
+await t("v15 grabación: no a la canción de otro", assertFails(setDoc(doc(db("alu3"),"canciones/comp/acompanamiento/meta"),meta("alu3"))));
+await t("v15 grabación: sin canción no hay grabación", assertFails(setDoc(doc(db("alu3"),"canciones/noHay/acompanamiento/meta"),meta("alu3"))));
 await t("v5 digitaciones: un alumno las lee", assertSucceeds(getDoc(doc(db("alu1"),"contenido/digitaciones"))));
 await t("v5 digitaciones: sin sesión no", assertFails(getDoc(doc(anon,"contenido/digitaciones"))));
 await t("v5 digitaciones: un alumno no las escribe", assertFails(updateDoc(doc(db("alu1"),"contenido/digitaciones"),{"mapa.x":"1"})));

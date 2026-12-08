@@ -175,7 +175,7 @@ t("cascada: la canción conserva tiempos y duraciones; una parte empieza en cero
   const p = A.prepAcordeon(c, "17-8-do");
   assert.deepEqual(p.notas.map((n) => [n.id, n.t, n.d, n.dedo || ""]), [["R:60", 0, 1, ""], ["R:62", 1, 0.5, "2"], ["R:64", 2, 2, ""]]);
   assert.equal(p.fin, 4); assert.equal(p.tempo, 80);
-  const b = A.prepAcordeon(c, "17-8-do", "B"); assert.equal(b.titulo, "Prueba · B"); assert.deepEqual(b.notas.map((n) => [n.midi, n.t]), [[64, 0]]);
+  const b = A.prepAcordeon(c, "17-8-do", "B"); assert.equal(b.titulo, "Prueba · B"); assert.deepEqual(b.notas.map((n) => [n.midi, n.t]), [[64, 0]]); assert.equal(b.desde, c.partes.find((x) => x.nombre === "B").t, "la parte sabe dónde empieza (para la grabación)"); assert.equal(p.desde, 0);
   assert.equal(A.prepAcordeon({ id: "v", notas: [] }, "17-8-do"), null);
 });
 t("cascada: los ejercicios de la derecha van con su dedo, una negra por paso; los que usan los bajos, no", () => {

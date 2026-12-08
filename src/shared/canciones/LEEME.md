@@ -16,3 +16,5 @@ Etapa 5 de `PROPUESTA-ALUMNO-ADMIN.md` (7-dic-2026). Las canciones que vienen en
 **Intocable:** `preparar` (`bandoneon/cancion.js`) sigue eligiendo botón y fuelle; el dedo sólo viaja con la nota. La forma de una nota es `{t, d, midi, nom?, dedo?}`; si cambia, cambian `validar`, las reglas (`cancionOk`) y `texto.js`.
 
 Cómo se prueba: `node pruebas/contenido.mjs` (texto, datos con una base de mentira, dedos y tareas), `pruebas/reglas.mjs` (casos «v5», emulador) y `node pruebas/alumno.mjs` (las pantallas).
+
+**🎧 Con la grabación (acomp-1, 8-dic-2026, reglas v15):** `useAcompanamiento(dbId)` pregunta UNA vez por canción de la base si tiene grabación (`canciones/{id}/acompanamiento/meta`, por `acompanamiento()` de `contenido-datos.js`) y trae el audio (`audioAcompanamiento()`, 2 lecturas) sólo cuando se pide oírlo. Lo usan la pestaña Canciones del bandoneón y la cascada del Acordeón. La grabación llega ya recortada y alineada; la app no corta nada.

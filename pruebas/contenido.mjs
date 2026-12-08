@@ -222,5 +222,15 @@ await t("un ejercicio de tarea con dedos del profesor los lleva, y los del admin
   const c = T.conDigitacion(e, { [e.id]: "4 4 4 4" }); assert.deepEqual(T.dedosDeEjercicio(c).slice(0, 4), ["1", "2", "4", "4"]);
 });
 
+await t("v15 la grabación: una lectura dice si hay; el audio se junta en orden; sin grabación o sin cuenta, null", async () => {
+  BD.set("canciones/sun/acompanamiento/meta", { tipo: "grabacion", partes: 2, desde: -8, marcas: [0, 0.5, 1], mime: "audio/mp4", dur: 1 });
+  BD.set("canciones/sun/acompanamiento/0", { i: 0, datos: "AAA" }); BD.set("canciones/sun/acompanamiento/1", { i: 1, datos: "BBB" });
+  const m = await ana.acompanamiento("sun"); assert.equal(m.partes, 2);
+  assert.equal(await ana.audioAcompanamiento("sun", m), "AAABBB");
+  assert.equal(await ana.acompanamiento("otra"), null); assert.equal(await baja.acompanamiento("sun"), null);
+  BD.delete("canciones/sun/acompanamiento/1");
+  await assert.rejects(() => ana.audioAcompanamiento("sun", m), /incompleta/);
+});
+
 console.log(`\n${ok} pasadas, ${mal} fallidas`);
 process.exit(mal ? 1 : 0);

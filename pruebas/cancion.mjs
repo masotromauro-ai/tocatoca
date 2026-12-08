@@ -6,6 +6,7 @@ import { DEFS_L, DEFS_R } from "../src/shared/bandoneon/layouts.js";
 import { contexto, estadoInicial, tocar } from "../src/shared/bandoneon/guiada.js";
 import { VENTANAS, VEL_MAX, VEL_MIN, ejercicioDeCancion, fuelleEn, preparar, retrasoMedido, ritmoAvanza, ritmoInicial, ritmoResumen, ritmoTerminado, ritmoToque, validar, partesDe, tramo, velocidadSiguiente } from "../src/shared/bandoneon/cancion.js";
 import { CANCIONES } from "../src/shared/bandoneon/canciones.js";
+import { aAudio, aTiempo, grabacionValida } from "../src/shared/audio/acompanamiento.js";
 
 let ok = 0, mal = 0;
 const t = (n, f) => { try { f(); ok++; console.log("  ✓ " + n); } catch (e) { mal++; console.log("  ✗ " + n + "\n      " + e.message); } };
@@ -165,6 +166,19 @@ t("recortar una parte: mismas notas, mismos botones y fuelle que en la canción 
   assert.equal(pb.notas.at(-1).t + pb.notas.at(-1).d, pb.fin);
   assert.match(pb.titulo, /Segunda frase/);
   assert.equal(tramo(p, { nombre: "x", desde: 500, hasta: 600 }), null, "una parte sin notas no se ofrece");
+});
+
+t("acomp-1: la grabación y la partitura se traducen de un reloj al otro (ida y vuelta), también fuera de las marcas", () => {
+  const ac = { desde: -2, marcas: [0, 0.5, 1.1, 1.6, 2.2] };   // tiempos -2..2, con el pulso que se mueve un poco
+  assert.equal(aAudio(ac, -2), 0); assert.equal(aAudio(ac, 0), 1.1); assert.ok(Math.abs(aAudio(ac, 0.5) - 1.35) < 1e-9);
+  for (const b of [-2, -1.25, 0, 0.7, 1.9, 2]) assert.ok(Math.abs(aTiempo(ac, aAudio(ac, b)) - b) < 1e-9, "ida y vuelta en " + b);
+  assert.ok(Math.abs(aAudio(ac, 3) - 2.8) < 1e-9, "después de la última marca sigue con el último pulso");
+  assert.ok(Math.abs(aTiempo(ac, -0.5) - (-3)) < 1e-9, "antes de la primera, con el primero");
+  assert.ok(grabacionValida(ac)); assert.ok(!grabacionValida({ desde: 0, marcas: [0, 1, 1] }), "marcas que no avanzan no sirven"); assert.ok(!grabacionValida(null));
+});
+t("acomp-1: una parte recuerda dónde empieza en la canción (para buscar ese lugar en la grabación)", () => {
+  const ps = partesDe({ ...cum, partes: [{ nombre: "A", t: 0 }, { nombre: "B", t: 8 }] });
+  const tr = tramo(prep, ps[1]); assert.equal(tr.desde, 8); assert.equal(tr.notas[0].t >= 0, true);
 });
 
 console.log(`\n  ${ok} pasan, ${mal} fallan`);

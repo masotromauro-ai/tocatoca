@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════
    cuenta/contenido-datos.js — el acceso a la base del contenido editable: canciones y digitaciones.
-   Sello: contenido-datos-3 (7-dic-2026: partes/tandas) · contenido-datos-2 (canciones PRIVADAS por defecto y compartidas con personas) · etapa 5 de PROPUESTA-ALUMNO-ADMIN.md
+   Sello: contenido-datos-4 (8-dic-2026: la grabación para tocar encima, reglas v15) · contenido-datos-3 (7-dic-2026: partes/tandas) · contenido-datos-2 (canciones PRIVADAS por defecto y compartidas con personas) · etapa 5 de PROPUESTA-ALUMNO-ADMIN.md
 
    No importa el SDK: recibe `fb` (cuenta/firebase.js: { F, db }) y `yo` ({ id, rol, activo, nombre }). La prueba es pruebas/contenido.mjs, con una base de mentira.
    Colecciones (firestore.rules v5):
@@ -8,10 +8,12 @@
                                PRIVADA por defecto (publicada:false, para:[]): sólo la ven su dueño y el administrador. `para` = los uid con quienes el ADMINISTRADOR la comparte
                                (una canción con `para` no puede estar publicada). Las PUBLICADAS las leen todos. Cada alumno ve y edita las suyas (siempre sin publicar).
                                Una canción con derechos o interna vive SÓLO acá, nunca en el código (el código y el repositorio son públicos).
+     canciones/{id}/acompanamiento/meta y /{i}   (v15) la GRABACIÓN de la canción, recortada y alineada con la partitura: `meta` { tipo, partes, desde, marcas,
+                               semitonos, nota, mime, dur } y el audio en base64 partido en `partes` trozos { i, datos }. La lee quien lee la canción.
      contenido/digitaciones    { mapa: { <id del ejercicio>: "2 1 2 3 …" }, por, en }   (sólo el administrador escribe)
    Las canciones que vienen en el código (shared/bandoneon/canciones.js) no pasan por acá: la pantalla las junta con éstas.
    ═══════════════════════════════════════════════════════════ */
-export const VERSION = "contenido-datos-3";
+export const VERSION = "contenido-datos-4";
 
 const PUEDE = (yo) => !!yo && yo.activo === true;
 const negado = (m) => Object.assign(new Error(m), { code: "permission-denied" });
@@ -77,6 +79,22 @@ export function crearApi(fb, yo, ahora = () => Date.now()) {
       if (!PUEDE(yo)) throw negado("Tu cuenta no está activa.");
       if (!esAdmin() && c.dueno !== yo.id) throw negado("Sólo podés borrar tus canciones.");
       await F.deleteDoc(F.doc(db, "canciones", c.id));
+    },
+
+    /** v15: si la canción `id` tiene grabación, su `meta` (una lectura); si no, null. Las canciones del sitio no tienen. */
+    async acompanamiento(id) {
+      if (!PUEDE(yo) || !id) return null;
+      try {
+        const d = await F.getDoc(F.doc(db, "canciones", String(id), "acompanamiento", "meta"));
+        return d.exists() ? d.data() : null;
+      } catch (e) { return null; }   // una canción del sitio, o reglas viejas: sin grabación
+    },
+    /** v15: el audio de la grabación, como texto base64 (junta los `meta.partes` trozos, en orden). */
+    async audioAcompanamiento(id, meta) {
+      const n = Math.max(1, Math.min(12, (meta && meta.partes) || 1));
+      const ds = await Promise.all(Array.from({ length: n }, (_, i) => F.getDoc(F.doc(db, "canciones", String(id), "acompanamiento", String(i)))));
+      if (ds.some((d) => !d.exists())) throw Object.assign(new Error("La grabación está incompleta."), { code: "incompleta" });
+      return ds.map((d) => d.data().datos).join("");
     },
 
     /** Las digitaciones de la Práctica guiada: { <id del ejercicio>: "2 1 2 …" } (vacío si todavía no hay). */

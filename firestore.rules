@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // firestore.rules — Reglas de la base de BandoMaps (proyecto tocatoca-621a5). v6: el Entrenador modo por modo.
-// Versión v14 (8-dic-2026, Mauro: «un registro de la clase tomada… que se guarde como evolución dentro de la escuela»): `extras` de habilitaciones admite también "escuela" (🎓 Mi clase: la clase se manda a la base de la escuela, no a ésta). Nada más cambia. Versión v13 (8-dic-2026): la SONDA `_reglas/{v}` (datos: reglas-sonda.js): el panel pregunta a la base qué versión está publicada y si el agente entra; no hay documentos ni datos. Versión v12 (8-dic-2026, Mauro: «que puedas resolver las cosas que se piden sin las limitaciones propias»): el agente deja en el registro de habilitaciones la misma constancia que el administrador («habilito», «aprobo», «rechazo»), para que lo que habilita a pedido quede anotado como corresponde. Nada más cambia. Versión v11 (7-dic-2026, Mauro: «una sección para el acordeón a piano pequeño»): `extras` de habilitaciones admite también "acordeon". Nada más cambia. Versión v10 (7-dic-2026, Mauro: «el agente tiene que poder hacer absolutamente todo dentro de la página»): el agente corrige fichas (usuarios.update: rol docente/alumno, activo, docente; NUNCA da ni quita admin ni borra personas), borra invitaciones, escribe config, habilitaciones y su registro, borra clases, y hace con las canciones lo que el administrador (compartir, publicar, corregir, borrar). Versión v9 (7-dic-2026): el agente (la ronda / el chat de Mauro) puede crear, corregir y borrar SUS canciones —siempre privadas, sin `para`: compartir y publicar siguen siendo del administrador— y escribir contenido/digitaciones. Versión v8 (7-dic-2026): canciones/{id} admite `partes` (lista de {nombre, t}, hasta 40: las tandas o estrofas que se practican por separado). Versión v7 (7-dic-2026): canciones PRIVADAS por defecto: `para` (hasta 30 uid con quienes las comparte el administrador; una canción con `para` no puede estar publicada; sólo el administrador lo cambia). Versión v6 (7-dic-2026): `extras` de habilitaciones admite también los seis modos del Entrenador (`entrenador:forma`, `:lineas`, `:notas`, `:colores`, `:escalas`, `:acordes`; C14 de Mariano) y hasta 16 elementos. Nada más cambia. Versión v5 (7-dic-2026): canciones/{id} (las que carga el administrador y las que sube cada alumno; el alumno no publica: las aprueba un
+// Versión v15 (8-dic-2026, Mauro: «que quede la canción como opción para el acompañamiento detrás… corriendo las barritas sincronizadas con la canción»): canciones/{id}/acompanamiento/{n}: la GRABACIÓN de una canción, recortada y alineada con la partitura (`meta`: las marcas tiempo a tiempo; `0`, `1`…: el audio en base64, partido para que entre en un documento). La lee quien lee la canción; la escriben el administrador, el agente o el dueño de la canción. La canción misma no cambia. Versión v14 (8-dic-2026, Mauro: «un registro de la clase tomada… que se guarde como evolución dentro de la escuela»): `extras` de habilitaciones admite también "escuela" (🎓 Mi clase: la clase se manda a la base de la escuela, no a ésta). Nada más cambia. Versión v13 (8-dic-2026): la SONDA `_reglas/{v}` (datos: reglas-sonda.js): el panel pregunta a la base qué versión está publicada y si el agente entra; no hay documentos ni datos. Versión v12 (8-dic-2026, Mauro: «que puedas resolver las cosas que se piden sin las limitaciones propias»): el agente deja en el registro de habilitaciones la misma constancia que el administrador («habilito», «aprobo», «rechazo»), para que lo que habilita a pedido quede anotado como corresponde. Nada más cambia. Versión v11 (7-dic-2026, Mauro: «una sección para el acordeón a piano pequeño»): `extras` de habilitaciones admite también "acordeon". Nada más cambia. Versión v10 (7-dic-2026, Mauro: «el agente tiene que poder hacer absolutamente todo dentro de la página»): el agente corrige fichas (usuarios.update: rol docente/alumno, activo, docente; NUNCA da ni quita admin ni borra personas), borra invitaciones, escribe config, habilitaciones y su registro, borra clases, y hace con las canciones lo que el administrador (compartir, publicar, corregir, borrar). Versión v9 (7-dic-2026): el agente (la ronda / el chat de Mauro) puede crear, corregir y borrar SUS canciones —siempre privadas, sin `para`: compartir y publicar siguen siendo del administrador— y escribir contenido/digitaciones. Versión v8 (7-dic-2026): canciones/{id} admite `partes` (lista de {nombre, t}, hasta 40: las tandas o estrofas que se practican por separado). Versión v7 (7-dic-2026): canciones PRIVADAS por defecto: `para` (hasta 30 uid con quienes las comparte el administrador; una canción con `para` no puede estar publicada; sólo el administrador lo cambia). Versión v6 (7-dic-2026): `extras` de habilitaciones admite también los seis modos del Entrenador (`entrenador:forma`, `:lineas`, `:notas`, `:colores`, `:escalas`, `:acordes`; C14 de Mariano) y hasta 16 elementos. Nada más cambia. Versión v5 (7-dic-2026): canciones/{id} (las que carga el administrador y las que sube cada alumno; el alumno no publica: las aprueba un
 // administrador) y contenido/digitaciones (qué dedo en cada paso de la Práctica guiada; sólo el administrador). Versión v4 (6-dic-2026): habilitaciones/{uid} (qué herramientas tiene cada alumno; el profesor PROPONE, el administrador
 // aprueba) y su registro. v3 (20-nov-2026): sin invitación, la persona puede dejar una SOLICITUD
 // (ficha inactiva, rol alumno, con lo que pidió en «pidio») que un admin aprueba.
@@ -31,7 +31,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // ── SONDA (datos: reglas-sonda.js): dice desde afuera qué versión está publicada y si el agente entra. No hay documentos ni datos.
-    match /_reglas/{v} { allow get: if v == "v14-bfe86e69" || (v == "agente" && request.auth != null && request.auth.uid == "UID-DEL-AGENTE"); }
+    match /_reglas/{v} { allow get: if v == "v15-0d62266f" || (v == "agente" && request.auth != null && request.auth.uid == "UID-DEL-AGENTE"); }
 
 
     function logueado()  { return request.auth != null; }
@@ -242,6 +242,30 @@ service cloud.firestore {
             || ((activo() || esAgente()) && resource.data.dueno == request.auth.uid && request.resource.data.publicada == false
                 && request.resource.data.get("para", []) == resource.data.get("para", [])));
       allow delete: if esAdmin() || esAgente() || (activo() && resource.data.dueno == request.auth.uid);
+    }
+
+    // v15 (8-dic-2026): la grabación de una canción para tocar encima (🎧 Con la grabación). Es audio con derechos: vive SÓLO acá, nunca en el repositorio.
+    //   canciones/{id}/acompanamiento/meta  { tipo, partes, desde, marcas, semitonos, nota, mime, dur, por, en }   marcas[i] = segundo del audio en el tiempo `desde + i`
+    //   canciones/{id}/acompanamiento/{i}   { i, datos }   el audio en base64, en `partes` trozos (i = 0, 1…)
+    function laCancion(id) { return get(/databases/$(database)/documents/canciones/$(id)).data; }
+    function veLaCancion(id) {
+      return activo() && (laCancion(id).publicada == true || laCancion(id).dueno == request.auth.uid || request.auth.uid in laCancion(id).get("para", []));
+    }
+    function acompOk(n, a) {
+      return n == "meta"
+        ? (a.keys().hasOnly(["tipo", "partes", "desde", "marcas", "semitonos", "nota", "mime", "dur", "por", "en"])
+           && a.tipo in ["grabacion"] && a.partes is int && a.partes >= 1 && a.partes <= 12
+           && a.desde is number && a.marcas is list && a.marcas.size() >= 2 && a.marcas.size() <= 2000
+           && a.get("semitonos", 0) is number && a.get("nota", "") is string && a.get("nota", "").size() <= 400
+           && a.mime in ["audio/mp4", "audio/mpeg", "audio/ogg", "audio/webm"] && a.dur is number && a.dur > 0 && a.dur < 900
+           && a.por == request.auth.uid && a.en is number)
+        : (a.keys().hasOnly(["i", "datos"]) && a.i is int && string(a.i) == n && a.i >= 0 && a.i < 12
+           && a.datos is string && a.datos.size() > 0 && a.datos.size() <= 900000);
+    }
+    match /canciones/{id}/acompanamiento/{n} {
+      allow read: if esAgente() || esAdmin() || veLaCancion(id);
+      allow create, update: if (esAdmin() || esAgente() || (activo() && laCancion(id).dueno == request.auth.uid)) && acompOk(n, request.resource.data);
+      allow delete: if esAdmin() || esAgente() || (activo() && laCancion(id).dueno == request.auth.uid);
     }
 
     // contenido/digitaciones: { mapa: { <id del ejercicio>: "2 1 2 3 …" }, por, en }. Todos los activos lo leen (la Práctica guiada muestra el dedo); lo escribe un administrador.

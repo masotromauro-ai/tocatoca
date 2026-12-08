@@ -21,3 +21,5 @@ Reglas:
 - Toda animación nueva respeta `prefers-reduced-motion`.
 
 **El toque largo** (8-dic-2026): la pantalla usa `shared/ui/toqueLimpio.js`; las teclas y los bajos llevan `data-tecla` y cada mano `data-escena`, así un dedo sostenido no selecciona texto ni abre menús en el iPad ni en Android.
+
+**🎧 Con la grabación** (acomp-1, 8-dic-2026): si la canción de la base tiene grabación, `Escenario.jsx` muestra el botón y `useCancionAcordeon` toma el reloj del audio (`grab`): las barras corren con la música, en Espera la música espera el toque y en Escuchar no suena el sintetizador. Una parte arranca en su lugar de la grabación (`desde` de `prepAcordeon`).

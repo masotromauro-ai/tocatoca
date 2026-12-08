@@ -13,7 +13,7 @@
 
 import { partesDe } from "../bandoneon/cancion.js";
 
-export const VERSION = "acordeon-6";   // acordeon-6 (8-dic-2026): la CASCADA, como en Canciones del bandoneón: barras que bajan sobre cada tecla con la duración de la nota (`geometriaTeclado`, `prepAcordeon`, `prepEjercicio`)
+export const VERSION = "acordeon-7";   // acordeon-7 (8-dic-2026): 🎧 con la grabación detrás (`desde` en `prepAcordeon`; shared/audio/acompanamiento.js) · acordeon-6 (8-dic-2026): la CASCADA, como en Canciones del bandoneón: barras que bajan sobre cada tecla con la duración de la nota (`geometriaTeclado`, `prepAcordeon`, `prepEjercicio`)
 // acordeon-4 (8-dic-2026): se llega desde la pestaña Canciones con «🪗 Acordeón» (la misma canción y parte)
 // acordeon-3 (8-dic-2026): una canción se practica también por PARTES (`partesEnAcordeon`), como en la pestaña Canciones
 // acordeon-2 (8-dic-2026): el instrumento real de la casa (17 teclas de Do a Mi, 8 bajos) como modelo inicial, la meta de minutos por día, «mi canción» y el avance guardado en la cuenta
@@ -178,7 +178,7 @@ export function prepAcordeon(c, modelo, parte = null) {
   }
   if (!pasos.length) return null;
   const notas = pasos.map((x) => notaCascada(x.midi, r4a(x.t - desde), x.d, x.dedo));
-  return { id: String(c.id), titulo, tempo: c.tempo || 90, notas, fin: Math.max(...notas.map((n) => n.t + n.d)), corrimiento: r.corrimiento, faltan: r.faltan };
+  return { id: String(c.id), titulo, tempo: c.tempo || 90, notas, fin: Math.max(...notas.map((n) => n.t + n.d)), corrimiento: r.corrimiento, faltan: r.faltan, desde };   // desde: dónde empieza en la canción (para la grabación)
 }
 /** Un ejercicio de la mano derecha como canción para la cascada: una negra por paso a 60 por minuto. Null si usa los bajos (se toca como antes). */
 export function prepEjercicio(e) {

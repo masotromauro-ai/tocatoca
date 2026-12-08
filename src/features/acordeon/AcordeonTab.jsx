@@ -74,8 +74,8 @@ export function AcordeonTab({ previa = false, pedido = null, onBandoneon = null 
   const miCancion = av.cancion && canciones.find((c) => String(c.id) === av.cancion.id);
   // Por partes (acordeon-3): «Por una cabeza» y las demás se aprenden de a una parte; «mi canción» sólo anota las vueltas ENTERAS.
   // acordeon-6: las canciones se tocan en la cascada (Escenario.jsx), enteras o por partes.
-  const tocarParte = (c, partes, k) => { const p = prepAcordeon(c, modelo, partes[k].nombre); if (p) { anotarEnClase(c.titulo); setAct(null); setEsc({ prep: p, medirId: "acordeon-cancion", cancion: c, partes, k }); } };
-  const tocar = (c) => { const p = prepAcordeon(c, modelo); if (p) { anotarEnClase(c.titulo); setAct(null); setEsc({ prep: p, medirId: "acordeon-cancion", cancionId: av.cancion && av.cancion.id === String(c.id) ? String(c.id) : null }); } };
+  const tocarParte = (c, partes, k) => { const p = prepAcordeon(c, modelo, partes[k].nombre); if (p) { anotarEnClase(c.titulo); setAct(null); setEsc({ prep: p, medirId: "acordeon-cancion", cancion: c, partes, k, dbId: c.dbId || "" }); } };
+  const tocar = (c) => { const p = prepAcordeon(c, modelo); if (p) { anotarEnClase(c.titulo); setAct(null); setEsc({ prep: p, medirId: "acordeon-cancion", dbId: c.dbId || "", cancionId: av.cancion && av.cancion.id === String(c.id) ? String(c.id) : null }); } };
   // El pedido de Canciones se atiende una vez por nonce, cuando ya llegaron las canciones (las de la base tardan un momento).
   const atendido = useRef(null);
   useEffect(() => {
@@ -90,7 +90,7 @@ export function AcordeonTab({ previa = false, pedido = null, onBandoneon = null 
   return (
     <div ref={raizRef} data-toque-limpio="" style={{ fontFamily: UI_FONT, color: "#ececec", display: "flex", flexDirection: "column", gap: 14 }}>
       <style>{ESTILO_TOQUE}</style>
-      {esc && <Escenario key={esc.prep.id + esc.prep.titulo} prep={esc.prep} modelo={modelo} nombres={prefs.nombres} prefs={prefs} setPref={setPref} onSalir={() => setEsc(null)} onFin={finCascada}
+      {esc && <Escenario key={esc.prep.id + esc.prep.titulo} prep={esc.prep} modelo={modelo} nombres={prefs.nombres} prefs={prefs} setPref={setPref} dbId={esc.dbId || ""} onSalir={() => setEsc(null)} onFin={finCascada}
         onToque={(t) => medir(esc.medirId, t.bien, pcDe(t.midi))}
         siguiente={esc.partes && esc.k + 1 < esc.partes.length ? { nombre: esc.partes[esc.k + 1].nombre, ir: () => tocarParte(esc.cancion, esc.partes, esc.k + 1) } : null} />}
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: 10 }}>

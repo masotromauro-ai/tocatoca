@@ -3,13 +3,15 @@
 // para eso quizás proponerse el teclado de la mano en el largo de la pantalla para tener más lugar para poner los dedos y practicar la digitación».
 // Ocupa la pantalla entera: arriba caen las barras (el color de la nota, el largo es lo que dura, con el nombre y el DEDO), abajo el teclado grande.
 // Con el teléfono parado, el escenario se GIRA (el teclado va a lo largo de la pantalla); «⟳ Girar» cambia de lado. Las cuentas: useCancionAcordeon.js.
-import { useEffect, useRef, useState } from "react";
+// acomp-1 (8-dic-2026): si la canción de la base tiene GRABACIÓN, «🎧 Con la grabación» la pone detrás y las barras corren con ella (useAcompanamiento).
+import { useEffect, useMemo, useRef, useState } from "react";
 import { nc } from "../../shared/teoria/color.js";
 import { UI_FONT, uiPlay, uiPill, uiLabel } from "../../shared/ui/tema.js";
 import { geometriaTeclado } from "../../shared/acordeon/acordeon.js";
 import { ESTILO_TOQUE, useToqueLimpio } from "../../shared/ui/toqueLimpio.js";
 import { Teclado } from "./Instrumento.jsx";
 import { useCancionAcordeon } from "./useCancionAcordeon.js";
+import { useAcompanamiento } from "../../shared/canciones/useAcompanamiento.js";
 
 const LEAD_SEG = 2.4;   // cuántos segundos antes se ve venir una nota
 const MODOS = [["ver", "Escuchar"], ["espera", "Espera"], ["ritmo", "Ritmo"]];
@@ -61,10 +63,14 @@ function Cascada({ prep, modelo, clk, vel, activa }) {
 }
 
 /** `prep`: la canción preparada. `onToque({midi, bien})` para medir; `onFin(resumen)` al terminar; `onSalir`; `siguiente`: {nombre, ir} si hay otra parte. */
-export function Escenario({ prep, modelo, nombres = true, prefs, setPref, onToque, onFin, onSalir, siguiente = null }) {
+export function Escenario({ prep, modelo, nombres = true, prefs, setPref, onToque, onFin, onSalir, siguiente = null, dbId = "" }) {
   const modo = MODOS.some(([k]) => k === prefs.cmodo) ? prefs.cmodo : "espera";
   const vel = Number.isFinite(prefs.vel) ? Math.min(VEL_MAX, Math.max(VEL_MIN, prefs.vel)) : 0.7;
-  const m = useCancionAcordeon({ prep, modo, vel, onFin });
+  const ac = useAcompanamiento(dbId);
+  const [conGrab, setConGrab] = useState(false);
+  const grab = useMemo(() => (conGrab && ac.url && ac.meta ? { url: ac.url, meta: ac.meta } : null), [conGrab, ac.url, ac.meta]);
+  const m = useCancionAcordeon({ prep, modo, vel, onFin, grab });
+  const alternarGrab = () => { if (conGrab) { setConGrab(false); return; } setConGrab(true); if (!ac.url) ac.cargar(); };
   const raiz = useRef(null); useToqueLimpio(raiz);
   const [giro, setGiro] = useState(() => (parado() ? 90 : 0));
   const [vp, setVp] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
@@ -95,6 +101,8 @@ export function Escenario({ prep, modelo, nombres = true, prefs, setPref, onToqu
           : m.fase === "pausa" ? <button type="button" style={{ ...uiPlay(true), minHeight: 40 }} onClick={m.seguir}>▶ Seguir</button>
           : <button type="button" style={{ ...uiPlay(true), minHeight: 40 }} onClick={m.empezar}>▶ Empezar</button>}
         <button type="button" style={boton} onClick={m.alPrincipio} aria-label="Al principio">⏮</button>
+        {ac.hay && <button type="button" data-grabacion="" aria-pressed={conGrab} style={uiPill(conGrab, { minHeight: 40 })} onClick={alternarGrab}
+          title="La grabación de la canción suena detrás y las barras corren con ella">{conGrab && ac.estado === "cargando" ? "🎧 Trayendo…" : "🎧 Con la grabación"}</button>}
         <button type="button" style={boton} onClick={() => setGiro((x) => (x === 0 ? 90 : x === 90 ? 270 : 0))} title="El teclado a lo largo de la pantalla">⟳ Girar</button>
         <button type="button" style={boton} onClick={onSalir}>Salir</button>
       </div>
@@ -103,6 +111,8 @@ export function Escenario({ prep, modelo, nombres = true, prefs, setPref, onToqu
         {modo !== "ver" && <span>{m.vista.errores} {m.vista.errores === 1 ? "error" : "errores"}</span>}
         {pide && modo !== "ver" && <span style={{ color: "#f2d77a" }}>Ahora: {pide.sub}{pide.dedo ? " · dedo " + pide.dedo : ""}</span>}
         {m.fase === "listo" && prep.texto && <span style={{ color: "#c9c9cf", textTransform: "none", letterSpacing: 0, fontSize: 13 }}>{prep.texto}</span>}
+        {conGrab && ac.estado === "error" && <span style={{ color: "#ff8a80" }}>No se pudo traer la grabación</span>}
+        {grab && m.fase === "listo" && <span style={{ color: "#9fe0b0" }}>🎧 Suena la grabación: las barras van con ella{ac.meta.semitonos ? " (subida al tono de la partitura)" : ""}</span>}
         {m.fase === "listo" && <span>{modo === "espera" ? "Espera: se frena en cada nota hasta que la toques" : modo === "ritmo" ? "Ritmo: tocá cuando la barra llega a la tecla" : "Escuchar: suena sola"}</span>}
       </div>
       <div style={{ flex: 1, minHeight: 0, padding: "0 12px", position: "relative" }}>
