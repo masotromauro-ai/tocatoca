@@ -13,6 +13,7 @@ import { CANCIONES } from "../../shared/bandoneon/canciones.js";
 import { VEL_MAX, VEL_MIN, ejercicioDeCancion, fuelleEn, partesDe, preparar, tramo, ritmoAvanza, ritmoInicial, ritmoResumen, ritmoTerminado, ritmoToque, velocidadSiguiente } from "../../shared/bandoneon/cancion.js";
 import { octDe } from "./EjecucionPiezas.jsx";
 import { useSonidoEjecucion, PRESION_INICIAL } from "./sonidoEjecucion.js";
+import { anotarCancion } from "../../shared/clase.js";
 
 export const CUENTA = 2;   // tiempos de cuenta previa
 const PREFS0 = { cancion: CANCIONES[0].id, modo: "espera", vel: 0.6, autoVel: true, nombres: false, ajusteMs: 0, silicona: false, parte: null };   // parte: {c: id de la canción, i: número de la parte} o null = la canción entera
@@ -69,7 +70,7 @@ export function useCancion(lista = CANCIONES, pedido = null) {
   }, [prep, stopAllNotes]);
   useEffect(() => { reiniciar(); setFase("listo"); }, [prep, prefs.modo, reiniciar]);   // otra canción u otro modo: de vuelta al principio
 
-  const empezar = useCallback(() => { reiniciar(); clk.current.t0 = performance.now(); setFase("va"); }, [reiniciar]);
+  const empezar = useCallback(() => { reiniciar(); clk.current.t0 = performance.now(); setFase("va"); if (cancion) anotarCancion(cancion.titulo); }, [reiniciar, cancion]);
   const pausar = useCallback(() => { if (viva.current.fase !== "va") return; clk.current.bt0 = clk.current.bt; stopAllNotes(); setFase("pausa"); }, [stopAllNotes]);
   const seguir = useCallback(() => { if (viva.current.fase !== "pausa") return; clk.current.t0 = performance.now(); clk.current.bt0 = clk.current.bt; setFase("va"); }, []);
   const alPrincipio = useCallback(() => { reiniciar(); setFase("listo"); }, [reiniciar]);

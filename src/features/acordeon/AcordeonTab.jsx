@@ -18,6 +18,7 @@ import { Teclado, Bajos } from "./Instrumento.jsx";
 import { Seguimiento } from "./Seguimiento.jsx";
 import { useAvanceAcordeon, hoyLocal } from "./useAvanceAcordeon.js";
 import { ESTILO_TOQUE, useToqueLimpio } from "../../shared/ui/toqueLimpio.js";
+import { anotarCancion as anotarEnClase } from "../../shared/clase.js";
 const caja = { background: "#141416", border: "1px solid #26262b", borderRadius: 14, padding: 14 };
 
 function sonar(paso, modelo) {
@@ -63,8 +64,8 @@ export function AcordeonTab({ previa = false, pedido = null, onBandoneon = null 
 
   const miCancion = av.cancion && canciones.find((c) => String(c.id) === av.cancion.id);
   // Por partes (acordeon-3): «Por una cabeza» y las demás se aprenden de a una parte; «mi canción» sólo anota las vueltas ENTERAS.
-  const tocarParte = (c, partes, k) => empezar({ id: "c-" + c.id + "-" + k, titulo: c.titulo + " · " + partes[k].nombre, texto: "", pasos: partes[k].pasos, cancion: c, partes, k }, "acordeon-cancion");
-  const tocar = (c) => { const r = cancionEnAcordeon(c, modelo); if (r.pasos.length) empezar({ id: "c-" + c.id, cancionId: av.cancion && av.cancion.id === String(c.id) ? String(c.id) : null, titulo: c.titulo, texto: c.credito || "", pasos: r.pasos }, "acordeon-cancion"); };
+  const tocarParte = (c, partes, k) => anotarEnClase(c.titulo) || empezar({ id: "c-" + c.id + "-" + k, titulo: c.titulo + " · " + partes[k].nombre, texto: "", pasos: partes[k].pasos, cancion: c, partes, k }, "acordeon-cancion");
+  const tocar = (c) => { const r = cancionEnAcordeon(c, modelo); if (r.pasos.length) { anotarEnClase(c.titulo); empezar({ id: "c-" + c.id, cancionId: av.cancion && av.cancion.id === String(c.id) ? String(c.id) : null, titulo: c.titulo, texto: c.credito || "", pasos: r.pasos }, "acordeon-cancion"); } };
   // El pedido de Canciones se atiende una vez por nonce, cuando ya llegaron las canciones (las de la base tardan un momento).
   const atendido = useRef(null);
   useEffect(() => {

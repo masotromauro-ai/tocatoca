@@ -190,6 +190,8 @@ await t("v6: más de 16 elementos se rechaza", assertFails(setDoc(doc(db("adm1")
 await t("v11: el administrador habilita el Acordeón", assertSucceeds(setDoc(doc(db("adm1"),"habilitaciones/alu3"),vig(["acordeon"]))));
 await t("v11: el profesor propone el Acordeón (vale cuando aprueba el administrador)", assertSucceeds(updateDoc(doc(db("doc1"),"habilitaciones/alu3"),ped("doc1",["acordeon","teoria"]))));
 await t("v11: el alumno no se habilita el Acordeón", assertFails(setDoc(doc(db("alu3"),"habilitaciones/alu3"),vig(["acordeon"],{aprobadoPor:"alu3"}))));
+await t("v14: el administrador habilita 🎓 Mi clase", assertSucceeds(setDoc(doc(db("adm1"),"habilitaciones/alu3"),vig(["acordeon","escuela"]))));
+await t("v14: el alumno no se habilita 🎓 Mi clase", assertFails(setDoc(doc(db("alu3"),"habilitaciones/alu3"),vig(["escuela"],{aprobadoPor:"alu3"}))));
 await t("v11: un instrumento que no existe se rechaza", assertFails(setDoc(doc(db("adm1"),"habilitaciones/alu3"),vig(["acordeon:magia"]))));
 // ── v5 (7-dic-2026): canciones y digitaciones. ──
 const nt = [{ t: 0, d: 1, midi: 62 }, { t: 1, d: 1, midi: 64, dedo: "2" }];

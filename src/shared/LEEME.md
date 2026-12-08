@@ -15,4 +15,4 @@ Reglas: un archivo, un tema, hasta 300 líneas; la lógica pura no usa React, `w
 
 Historia: salió de `src/App.jsx` en la fase 1 (14-nov-2026), moviendo sin reescribir. Plan: `ARQUITECTURA.md`.
 
-`medicion.js` (`@motor`): **INTOCABLE.** `medir()` y `medirLote()` avisan a `src/Puerta.jsx` qué se practicó; sacarlas no da error, sólo deja de medirse. `claves.js`: el único lugar donde se escriben las claves `bandomaps_…`.
+`medicion.js` (`@motor`): **INTOCABLE.** `medir()` y `medirLote()` avisan a `src/Puerta.jsx` qué se practicó; sacarlas no da error, sólo deja de medirse. `claves.js`: el único lugar donde se escriben las claves `bandomaps_…`. `clase.js` (clase-1, 8-dic-2026): la clase que va a la escuela de los chicos (ver `features/escuela/LEEME.md`).

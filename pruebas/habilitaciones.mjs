@@ -7,11 +7,12 @@ const ok = (c, m) => { if (c) pasadas++; else { fallidas++; console.log("✖", m
 const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 // ── lo puro ──
-ok(igual(H.IDS, ["teoria", "codigo", "bandoneon", "entrenador", "chord", "prog", "biblioteca", "modos", "acordeon"]), "el catálogo lleva los ids de las pestañas");
+ok(igual(H.IDS, ["teoria", "codigo", "bandoneon", "entrenador", "chord", "prog", "biblioteca", "modos", "acordeon", "escuela"]), "el catálogo lleva los ids de las pestañas");
 ok(H.CATALOGO.every((x) => x.etiqueta && x.icono && x.texto), "cada herramienta tiene etiqueta, ícono y texto");
 ok(igual(H.limpiar(["modos", "magia", "teoria", "teoria"]), ["teoria", "modos"]), "limpiar saca lo desconocido y lo repetido, en el orden del catálogo");
 ok(igual(H.limpiar(null), []) && igual(H.limpiar("x"), []), "limpiar tolera cualquier cosa");
-ok(H.perfilDe([]) === "basico" && H.perfilDe(["codigo", "teoria"]) === "teoria" && H.perfilDe(H.IDS) === "completo" && H.perfilDe(["modos"]) === "personalizado", "el perfil sale de la lista");
+ok(H.perfilDe([]) === "basico" && H.perfilDe(["codigo", "teoria"]) === "teoria" && H.perfilDe(H.PERFILES.completo.extras) === "completo" && H.perfilDe(["modos"]) === "personalizado", "el perfil sale de la lista");
+ok(!H.PERFILES.completo.extras.includes("escuela") && H.perfilDe(H.IDS) === "personalizado", "«Completo» no trae 🎓 Mi clase (sólo para quien tiene cuenta en la escuela; se marca a mano)");
 ok(igual(H.vigente(null).extras, []) && H.vigente(null).perfil === "basico", "sin documento el alumno es básico");
 ok(igual(H.vigente({ extras: ["teoria", "x"], pedido: { extras: ["modos"], estado: "pendiente" } }).extras, ["teoria"]), "lo vigente no mira el pedido");
 ok(!!H.pendiente({ pedido: { estado: "pendiente" } }) && !H.pendiente({ pedido: { estado: "rechazado" } }) && !H.pendiente(null), "pendiente");
@@ -139,7 +140,7 @@ ok(igual(H.alternar(H.MODOS.filter((m) => m !== "lineas").map(H.idModo), "entren
 ok(H.estaOn(["entrenador"], "entrenador:escalas") && !H.estaOn(["entrenador:forma"], "entrenador:escalas") && H.estaOn(["entrenador:forma"], "entrenador:forma"), "estaOn: el entero cuenta por todos los modos");
 ok(H.modosHabilitados(["entrenador"]) === null && igual(H.modosHabilitados(["entrenador:acordes", "entrenador:forma"]), ["forma", "acordes"]) && igual(H.modosHabilitados(["teoria"]), []), "modosHabilitados: todos, algunos o ninguno");
 ok(H.etiquetaDe("entrenador:escalas") === "Entrenador · Escalas" && H.etiquetaDe("entrenador") === "Entrenador", "las etiquetas dicen de qué modo se trata");
-ok(H.perfilDe(["entrenador:forma"]) === "personalizado" && H.perfilDe(H.IDS) === "completo", "un modo suelto es un perfil personalizado; el completo sigue igual");
+ok(H.perfilDe(["entrenador:forma"]) === "personalizado" && H.perfilDe(H.PERFILES.completo.extras) === "completo", "un modo suelto es un perfil personalizado; el completo sigue igual");
 ok(igual(H.diferencia(["entrenador:forma"], ["entrenador:forma", "entrenador:notas"]), { suma: ["entrenador:notas"], quita: [] }) && /Suma Entrenador · Poner las notas/.test(H.resumen(H.diferencia([], ["entrenador:notas"]))), "la diferencia y el resumen nombran el modo");
 ok(H.docVigente(["entrenador:escalas", "entrenador"], { id: "a" }, 1).extras.join() === "entrenador" && H.docPedido(["entrenador:escalas"], { id: "p" }, 1).extras.join() === "entrenador:escalas", "los documentos que se escriben llevan la lista limpia");
 console.log(`${pasadas} pasadas, ${fallidas} fallidas`);

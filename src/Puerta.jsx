@@ -1,4 +1,4 @@
-// Puerta-6 (8-dic-2026): deja `window.__PROG` (el avance del acordeón en la cuenta). Puerta-5 (7-dic-2026): carga también las habilitaciones (etapa 3: window.__HAB / window.__EXTRAS), las estadísticas (etapa 4: window.__EST) y el contenido editable (etapa 5: window.__CONT).
+// Puerta-7 (8-dic-2026): deja `window.__CLASE` (la clase en curso, para mandarla a la escuela: src/shared/clase.js). Puerta-6 (8-dic-2026): deja `window.__PROG` (el avance del acordeón en la cuenta). Puerta-5 (7-dic-2026): carga también las habilitaciones (etapa 3: window.__HAB / window.__EXTRAS), las estadísticas (etapa 4: window.__EST) y el contenido editable (etapa 5: window.__CONT).
 // src/Puerta.jsx — la entrada a la app con la cuenta de BandoMaps (8-nov-2026).
 // Cableado: lo que se decide está en public/cuenta/puerta.js (pruebas/puerta.mjs).
 // El SDK de Firebase se pide a public/cuenta/firebase.js, el ÚNICO contacto con
@@ -69,6 +69,8 @@ export default function Puerta({ children }) {
   useEffect(() => {
     if (!uid || !m) return;
     const { fb, me } = m, acc = me.crearAcumulador();
+    // La clase en curso (Puerta-7): lo mismo que se mide, pero no se vacía al mandar; se vacía al guardarla en la escuela (🎓 Mi clase).
+    let cl = me.crearAcumulador(), clInicio = Date.now(), clCanciones = [];
     const mandar = () => {
       if (!acc.hayAlgo()) return Promise.resolve();
       const p = acc.vaciar();
@@ -76,13 +78,18 @@ export default function Puerta({ children }) {
         .catch(() => acc.devolver(p));
     };
     const visible = () => document.visibilityState === "visible";
-    const tic = () => acc.tic(window.__tab || "codigo", Date.now(), visible());
-    const toque = () => acc.actividad();
+    const tic = () => { const t = window.__tab || "codigo", ms = Date.now(), v = visible(); acc.tic(t, ms, v); cl.tic(t, ms, v); };
+    const toque = () => { acc.actividad(); cl.actividad(); };
     vaciarRef.current = () => { tic(); return mandar(); };
-    window.__medir = (ej, bien, pc) => { try { acc.resultado(ej, bien, pc); acc.actividad(); } catch (e) {} };
-    window.__medirLote = (ej, a, f) => { try { acc.lote(ej, a, f); acc.actividad(); } catch (e) {} };
+    window.__medir = (ej, bien, pc) => { try { acc.resultado(ej, bien, pc); acc.actividad(); cl.resultado(ej, bien, pc); cl.actividad(); } catch (e) {} };
+    window.__medirLote = (ej, a, f) => { try { acc.lote(ej, a, f); acc.actividad(); cl.lote(ej, a, f); cl.actividad(); } catch (e) {} };
     try { const k = "bandomaps_ingreso_" + uid; if (!sessionStorage.getItem(k)) { sessionStorage.setItem(k, "1"); acc.ingreso(); } } catch (e) { acc.ingreso(); }
-    acc.actividad(); tic();
+    window.__CLASE = {
+      leer: () => { tic(); const p = cl.vaciar(); cl.devolver(p); return { inicio: clInicio, p, canciones: clCanciones.slice() }; },
+      cancion: (t) => { const x = String(t || "").trim().slice(0, 80); if (x && !clCanciones.includes(x)) clCanciones = [...clCanciones, x].slice(-8); },
+      reiniciar: () => { cl = me.crearAcumulador(); clInicio = Date.now(); clCanciones = []; cl.actividad(); },
+    };
+    acc.actividad(); cl.actividad(); tic();
     const evs = ["pointerdown", "keydown", "wheel", "touchstart"];
     evs.forEach((e) => window.addEventListener(e, toque, { passive: true }));
     const cambio = () => { tic(); if (!visible()) mandar(); };
@@ -97,7 +104,7 @@ export default function Puerta({ children }) {
     };
     return () => { tic(); mandar(); clearInterval(t1); clearInterval(t2); evs.forEach((e) => window.removeEventListener(e, toque));
       document.removeEventListener("visibilitychange", cambio); window.removeEventListener("pagehide", cambio);
-      delete window.__medir; delete window.__medirLote; delete window.__PROG; vaciarRef.current = null; };
+      delete window.__medir; delete window.__medirLote; delete window.__PROG; delete window.__CLASE; vaciarRef.current = null; };
   }, [uid, m]);
 
   // ── Habilitaciones (etapa 3): el acceso a la base de quien mira (`window.__HAB`) y, si es alumno, sus herramientas vigentes (`window.__EXTRAS`).

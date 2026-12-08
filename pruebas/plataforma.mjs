@@ -101,7 +101,7 @@ t("la base guarda en el aparato, y si el navegador no deja, anda igual", () => {
   const f = leer("public/cuenta/firebase.js");
   assert.match(f, /persistentLocalCache\(\{ tabManager: fs\.persistentMultipleTabManager\(\) \}\)/);
   assert.match(f, /catch \(e\) \{\s*db = fs\.getFirestore\(app\);/);
-  assert.match(f, /VERSION = "cuenta-init-2"/);
+  assert.match(f, /VERSION = "cuenta-init-3"/);
 });
 
 await Promise.all(asinc);
