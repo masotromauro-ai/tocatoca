@@ -1,15 +1,16 @@
 /* ═══════════════════════════════════════════════════════════
    cuenta/escuela.js — el ÚNICO contacto de BandoMaps con la escuela de los chicos.
-   Sello: escuela-1 (8-dic-2026)
+   Sello: escuela-2 (8-dic-2026: una sola sesión de la escuela para los dos chicos, conector-1.9) · escuela-1 (8-dic-2026)
 
    Mauro, 8-dic-2026: la clase que se toma en BandoMaps (tiempo, qué se trabajó, con qué propuesta) se guarda «como evolución
    dentro de la escuela, para dejar registro sellado del proceso». La escuela vive en otra base (`roli-467a4`, repo
    maurogasta-crypto/roli) y se usa SÓLO por su contrato, `conector-1.js` (lo que lista `OFRECE.musica`: estado, entrar,
    salir, miChico, musicaDeHoy, registrarClase, modalidades). El contrato abre su propia app de Firebase («escuela») con el
-   SDK de BandoMaps (`SDK` de cuenta/firebase.js), así la sesión de la escuela no pisa la de BandoMaps. Entra el chico con
-   SU cuenta de la escuela (rol «nino»): sólo puede crear su clase. Nada de la escuela se guarda acá.
+   SDK de BandoMaps (`SDK` de cuenta/firebase.js), así la sesión de la escuela no pisa la de BandoMaps. En el aparato de los
+   chicos se entra con la cuenta de la CASA de la escuela (una sola sesión; la pantalla elige el chico y lo manda como `kidId`);
+   con la cuenta de un chico (rol «nino») sólo puede crear su clase. Nada de la escuela se guarda acá.
    ═══════════════════════════════════════════════════════════ */
-export const VERSION = "escuela-1";
+export const VERSION = "escuela-2";
 export const CONECTOR = "https://maurogasta-crypto.github.io/roli/conector-1.js";
 /** Lo que se usa del contrato (el banco lo compara con su OFRECE.musica si `roli` está al lado). */
 export const USA = ["estado", "entrar", "salir", "miChico", "musicaDeHoy", "registrarClase", "modalidades"];

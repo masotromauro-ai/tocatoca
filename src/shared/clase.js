@@ -9,7 +9,7 @@
 // La FORMA de lo que se manda (`musica`) la decide la escuela (`docMusica` de su educacion.js y su regla v13): modalidad, instrumento, herramientas,
 // ejercicios, canciones, inicio, fin. Si allá cambia, cambia acá en la misma tanda.
 
-export const VERSION = "clase-1";
+export const VERSION = "clase-2";   // clase-2 (8-dic-2026): una sola sesión de la escuela para los dos chicos (`chicoPorNombre`)
 
 /** Las cuatro propuestas de la escuela (mismos ids que `MUSICA.modalidades` de su educacion.js; el banco los compara si `roli` está al lado). */
 export const MODALIDADES = [
@@ -52,3 +52,13 @@ export function hoyLocal(ms = Date.now()) {
 
 /** Una canción que se empezó a tocar (Canciones, Acordeón): entra a la clase en curso. Sin la Puerta, no hace nada. */
 export function anotarCancion(titulo) { try { window.__CLASE && window.__CLASE.cancion(titulo); } catch (e) { /* sin clase: nada */ } }
+
+const plano = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+/** clase-2 · Con la sesión compartida de la escuela (la cuenta de la casa), qué chico viene elegido: el que se llama como la cuenta de BandoMaps
+ *  (sin mayúsculas ni tildes; también si uno empieza con el otro). Si no coincide ninguno, null: elige la persona. */
+export function chicoPorNombre(chicos = [], nombre = "") {
+  const n = plano(nombre); if (!n) return null;
+  const igual = chicos.find((c) => plano(c.alias) === n); if (igual) return igual.kidId;
+  const casi = chicos.filter((c) => plano(c.alias) && (n.startsWith(plano(c.alias)) || plano(c.alias).startsWith(n)));
+  return casi.length === 1 ? casi[0].kidId : null;
+}

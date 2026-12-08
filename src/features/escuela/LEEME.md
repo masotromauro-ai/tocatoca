@@ -4,7 +4,7 @@ Mauro, 8-dic-2026: «un registro de la clase tomada, del tiempo de lo que trabaj
 
 | Archivo | Qué es |
 |---|---|
-| `EscuelaTab.jsx` | la pestaña: lo practicado en esta clase (minutos por herramienta, ejercicios, canciones), **qué fue** (Entrenamiento, Canción, Experimentación libre, Clase con el profe; la sugerida lleva ✦), **¿cómo te fue?** (😕 🙂 😄), un comentario y **«🎓 Terminé la clase»**. La primera vez pide entrar con la cuenta de la ESCUELA del chico. Recibe `previa` (Ver como: no guarda nada) |
+| `EscuelaTab.jsx` | la pestaña: lo practicado en esta clase (minutos por herramienta, ejercicios, canciones), **qué fue** (Entrenamiento, Canción, Experimentación libre, Clase con el profe; la sugerida lleva ✦), **¿cómo te fue?** (😕 🙂 😄), un comentario y **«🎓 Terminé la clase»**. La primera vez pide entrar con la cuenta de la ESCUELA (en el aparato de los chicos, la de la casa); con esa sesión compartida, arriba está **¿Quién tomó la clase?** con los chicos. Recibe `previa` (Ver como: no guarda nada) |
 
 Dónde está cada cosa:
 - **La clase en curso** la junta `src/Puerta.jsx` con la misma medición de siempre (`window.__CLASE`: `leer`, `cancion`, `reiniciar`): empieza al abrir la app o al guardar la anterior. Las canciones entran con `anotarCancion` (Canciones y Acordeón).
@@ -13,6 +13,6 @@ Dónde está cada cosa:
 
 Reglas:
 - **Se habilita como cualquier herramienta** (`escuela` en `HABILITABLES`, `CATALOGO` y `hExtrasOk` de `firestore.rules` v14): ningún nombre de persona entra al código.
-- **Entra el chico con SU cuenta de la escuela** (rol «nino»): sólo puede crear su clase, como un `trabajo` de tipo `musica` (área «Música y arte»), ligado a la ficha de la propuesta —o a la de hoy, si hay una de música programada—. Allá se sella esa noche con las demás evidencias y los padres la ven en Revisión, el Registro y el Informe.
+- **Una sola sesión para los dos** (escuela-2, 8-dic-2026, Mauro: «es una sola sesión y cada uno elige quién es»): con la cuenta de la **casa** de la escuela, `miChico()` del contrato (conector-1.9) da los chicos, viene elegido el que se llama como la cuenta de BandoMaps (`chicoPorNombre` de `shared/clase.js`) y `registrarClase` lleva su `kidId`. Con la cuenta de un chico (rol «nino») es sólo él. La clase queda como un `trabajo` de tipo `musica` (área «Música y arte»), ligado a la ficha de la propuesta —o a la de hoy, si hay una de música programada—. Allá se sella esa noche con las demás evidencias y los padres la ven en Revisión, el Registro y el Informe.
 - **Nada de la escuela se guarda en el navegador** (sólo la sesión que guarda Firebase): el banco lo revisa.
 - Si cambia la forma de la clase en la escuela (`docMusica`, `MUSICA.modalidades`, `OFRECE.musica`), cambia acá en la misma tanda: el banco las compara si `roli` está al lado.

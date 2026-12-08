@@ -31,6 +31,13 @@ await t("la escuela se toca en UN lugar (public/cuenta/escuela.js) y la pantalla
 });
 await t("en el navegador no se guarda nada de la escuela", () => assert.ok(!/localStorage|sessionStorage/.test(fs.readFileSync("src/features/escuela/EscuelaTab.jsx", "utf8") + fs.readFileSync("src/shared/clase.js", "utf8"))));
 // propuestas-1 (8-dic-2026): qué conviene proponerle a cada alumno («Mis alumnos» → Propuestas)
+await t("una sola sesión de la escuela: viene elegido el chico que se llama como la cuenta de BandoMaps (sin tildes ni mayúsculas); si no, nadie", () => {
+  const ch = [{ kidId: "k1", alias: "Ana" }, { kidId: "k2", alias: "Beto" }];
+  assert.equal(C.chicoPorNombre(ch, "ana"), "k1"); assert.equal(C.chicoPorNombre(ch, " Bétó "), "k2"); assert.equal(C.chicoPorNombre(ch, "Beto Pérez"), "k2");
+  assert.equal(C.chicoPorNombre(ch, "Mauro"), null); assert.equal(C.chicoPorNombre(ch, ""), null); assert.equal(C.chicoPorNombre([], "Ana"), null);
+  const tab = fs.readFileSync("src/features/escuela/EscuelaTab.jsx", "utf8");
+  assert.ok(/kidId: elegido/.test(tab) && /chicoPorNombre\(c\.chicos/.test(tab), "la pantalla manda el chico elegido");
+});
 const P = await import("../src/shared/propuestas.js");
 await t("propuestas: sin práctica, empezar (por el Acordeón si lo tiene habilitado)", () => {
   const p = P.propuestas({ r: { ult: null }, hoy: "2026-12-08", extras: ["acordeon"] });
@@ -50,6 +57,7 @@ const roli = "../roli";
 if (fs.existsSync(roli + "/conector-1.js")) {
   await t("con la escuela al lado: las propuestas y lo que se usa coinciden con su contrato, y lo armado pasa su docMusica", async () => {
     const E = await import("../" + roli + "/educacion.js"), M = await import("../" + roli + "/conector-1.js"), Es = await import("../public/cuenta/escuela.js");
+    assert.ok(/async registrarClase\(\{[^}]*kidId/.test(fs.readFileSync(roli + "/conector-1.js", "utf8")), "el contrato de la escuela recibe el chico elegido (conector-1.9)");
     assert.deepEqual(C.MODALIDADES.map((m) => m.id), Object.keys(E.MUSICA.modalidades));
     Es.USA.forEach((u) => assert.ok(M.OFRECE.musica.includes(u), u + " no está en OFRECE.musica"));
     const r = resumenDe({ min: { acordeon: 12, cancion: 3 }, ej: { "acordeon-n1": { a: 4, f: 1 } } }, ["c1"]);

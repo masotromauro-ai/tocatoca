@@ -1,12 +1,13 @@
-// EscuelaTab.jsx (escuela-1, 8-dic-2026) — 🎓 Mi clase: al terminar de practicar, la clase va a la escuela de los chicos.
+// EscuelaTab.jsx (escuela-2, 8-dic-2026; escuela-2: una sola sesión de la escuela para los dos, cada uno elige quién es) — 🎓 Mi clase: al terminar de practicar, la clase va a la escuela de los chicos.
 //
 // Mauro, 8-dic-2026: «un registro de la clase tomada, del tiempo de lo que trabajó, que se guarde como evolución dentro de la escuela para dejar registro
 // sellado del proceso… que se suscriba a una propuesta de aprendizaje musical… que vaya junto con una ficha para los padres».
 // Lo que se practicó lo junta Puerta.jsx (`window.__CLASE`); la cuenta es shared/clase.js; la escuela se usa SÓLO por su contrato (public/cuenta/escuela.js).
-// Entra el chico con SU cuenta de la escuela, una vez por aparato. En «Ver como» (vista previa) no se guarda nada.
+// Se entra una vez por aparato: con la cuenta de la CASA de la escuela (Mauro, 8-dic: «es una sola sesión y cada uno elige quién es»), arriba están
+// los chicos y viene elegido el que se llama como la cuenta de BandoMaps; con la cuenta de un chico, es sólo él. En «Ver como» (vista previa) no se guarda nada.
 import { useCallback, useEffect, useState } from "react";
 import { UI_FONT, uiPlay, uiLabel } from "../../shared/ui/tema.js";
-import { MODALIDADES, resumenClase, hoyLocal } from "../../shared/clase.js";
+import { MODALIDADES, resumenClase, hoyLocal, chicoPorNombre } from "../../shared/clase.js";
 
 const caja = { background: "#141416", border: "1px solid #26262b", borderRadius: 14, padding: 16 };
 const campo = { width: "100%", boxSizing: "border-box", padding: "10px 12px", borderRadius: 10, border: "1px solid #2a2a2e", background: "#0e0e10", color: "#ececec", fontSize: 15, fontFamily: UI_FONT, margin: "4px 0 10px" };
@@ -19,7 +20,7 @@ export function EscuelaTab({ previa = false }) {
   const [api, setApi] = useState(null), [sesion, setSesion] = useState(undefined), [chico, setChico] = useState(null), [deHoy, setDeHoy] = useState(null);
   const [error, setError] = useState(""), [mail, setMail] = useState(""), [clave, setClave] = useState(""), [ocupado, setOcupado] = useState(false);
   const [clase, setClase] = useState(leerClase), [modalidad, setModalidad] = useState(""), [autoeval, setAutoeval] = useState(0), [comentario, setComentario] = useState("");
-  const [hecho, setHecho] = useState("");
+  const [hecho, setHecho] = useState(""), [elegido, setElegido] = useState(null);
 
   // La clase en curso se relee cada 10 s (mientras se mira esta pestaña).
   useEffect(() => { const t = setInterval(() => setClase(leerClase()), 10000); return () => clearInterval(t); }, []);
@@ -32,12 +33,23 @@ export function EscuelaTab({ previa = false }) {
     return () => { vivo = false; try { des(); } catch (e) { /* ya estaba cerrado */ } };
   }, []);
   useEffect(() => {
-    if (!api || !sesion) { setChico(null); setDeHoy(null); return; }
+    if (!api || !sesion) { setChico(null); setDeHoy(null); setElegido(null); return; }
     let vivo = true;
-    api.miChico().then((c) => { if (!vivo) return; setChico(c); setError(""); return api.musicaDeHoy(hoyLocal(), c.kidId).then((h) => vivo && setDeHoy(h)).catch(() => {}); })
-      .catch((e) => vivo && setError((e && e.message) || "No se pudo leer la cuenta de la escuela."));
+    api.miChico().then((c) => {
+      if (!vivo) return; setChico(c); setError("");
+      setElegido(c.compartida ? chicoPorNombre(c.chicos, window.__USUARIO) : c.kidId);
+    }).catch((e) => vivo && setError((e && e.message) || "No se pudo leer la cuenta de la escuela."));
     return () => { vivo = false; };
   }, [api, sesion]);
+  // Lo que la escuela propone hoy, para el chico elegido
+  useEffect(() => {
+    setDeHoy(null); if (!api || !elegido) return;
+    let vivo = true;
+    api.musicaDeHoy(hoyLocal(), elegido).then((h) => vivo && setDeHoy(h)).catch(() => {});
+    return () => { vivo = false; };
+  }, [api, elegido]);
+  const chicos = (chico && chico.compartida && chico.chicos) || [];
+  const quien = chico ? (chico.compartida ? chicos.find((c) => c.kidId === elegido) : chico) : null;
 
   const r = resumenClase({ ...clase, fin: Date.now() }, modalidad || (deHoy && deHoy.modalidad) || "");
   const entrar = useCallback(async (e) => {
@@ -46,20 +58,20 @@ export function EscuelaTab({ previa = false }) {
     setOcupado(false);
   }, [api, mail, clave]);
   const guardar = useCallback(async () => {
-    if (!api || !chico || previa) return;
+    if (!api || !chico || !elegido || previa) return;
     const c = leerClase(), rr = resumenClase({ ...c, fin: Date.now() }, r.musica.modalidad);
     setOcupado(true); setError("");
     try {
-      await api.registrarClase({ fecha: hoyLocal(), minutos: rr.minutos, comentario: comentario.trim(), autoeval: autoeval || undefined, musica: rr.musica });
+      await api.registrarClase({ fecha: hoyLocal(), minutos: rr.minutos, comentario: comentario.trim(), autoeval: autoeval || undefined, musica: rr.musica, kidId: elegido });
       if (window.__CLASE) window.__CLASE.reiniciar();
       setClase(leerClase()); setComentario(""); setAutoeval(0); setModalidad("");
       setHecho("✓ Guardada en la escuela: " + rr.minutos + " min de " + (MODALIDADES.find((m) => m.id === rr.musica.modalidad) || {}).nombre + ". Esta noche queda sellada.");
     } catch (x) {
       const c2 = (x && x.code) || "";
-      setError(c2 === "permission-denied" ? "La escuela no lo permitió: falta publicar sus reglas nuevas (v13) o esta cuenta no es la del chico." : "No se pudo guardar: " + ((x && x.message) || "sin conexión") + ". Probá de nuevo; la clase sigue acá.");
+      setError(c2 === "permission-denied" ? "La escuela no lo permitió: esta cuenta de la escuela no puede guardar la clase de ese chico." : "No se pudo guardar: " + ((x && x.message) || "sin conexión") + ". Probá de nuevo; la clase sigue acá.");
     }
     setOcupado(false);
-  }, [api, chico, previa, comentario, autoeval, r.musica.modalidad]);
+  }, [api, chico, elegido, previa, comentario, autoeval, r.musica.modalidad]);
 
   const herr = Object.entries(r.musica.herramientas).sort((a, b) => b[1] - a[1]);
   const bien = r.musica.ejercicios.reduce((s, e) => s + e.a, 0), mal = r.musica.ejercicios.reduce((s, e) => s + e.f, 0);
@@ -79,7 +91,7 @@ export function EscuelaTab({ previa = false }) {
       {sesion === null && (
         <form onSubmit={entrar} style={caja}>
           <div style={{ ...uiLabel, marginBottom: 6 }}>Entrar a la escuela (una sola vez en este aparato)</div>
-          <p style={{ margin: "0 0 8px", fontSize: 13, color: "#9a9aa0" }}>Con la cuenta de la escuela del chico, no la de BandoMaps.</p>
+          <p style={{ margin: "0 0 8px", fontSize: 13, color: "#9a9aa0" }}>Con la cuenta de la casa de la escuela (la que comparten los chicos), no la de BandoMaps.</p>
           <input type="email" autoComplete="username" placeholder="Mail de la escuela" value={mail} onChange={(e) => setMail(e.target.value)} style={campo} />
           <input type="password" autoComplete="current-password" placeholder="Contraseña de la escuela" value={clave} onChange={(e) => setClave(e.target.value)} style={campo} />
           <button type="submit" disabled={ocupado || !mail || !clave} style={uiPlay(true)}>{ocupado ? "Entrando…" : "Entrar"}</button>
@@ -88,6 +100,17 @@ export function EscuelaTab({ previa = false }) {
 
       {sesion && chico && (
         <div style={caja}>
+          {chico.compartida && (
+            <div style={{ marginBottom: 14 }}>
+              <div style={{ ...uiLabel, marginBottom: 8 }}>¿Quién tomó la clase?</div>
+              <div role="group" aria-label="Quién tomó la clase" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                {chicos.map((c) => (
+                  <button key={c.kidId} type="button" onClick={() => setElegido(c.kidId)} aria-pressed={elegido === c.kidId} className="chico-clase"
+                    style={{ ...uiPlay(elegido === c.kidId), padding: "10px 18px", fontSize: 15 }}>{c.alias}</button>
+                ))}
+              </div>
+            </div>
+          )}
           {deHoy && <p style={{ margin: "0 0 10px", fontSize: 14 }}>📘 Hoy la escuela propone: <b>{deHoy.titulo}</b></p>}
           <div style={{ ...uiLabel, marginBottom: 8 }}>¿Qué fue esta clase?</div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
@@ -105,11 +128,11 @@ export function EscuelaTab({ previa = false }) {
           </div>
           <div style={{ ...uiLabel, margin: "14px 0 4px" }}>Algo que quieras contar (si querés)</div>
           <textarea value={comentario} onChange={(e) => setComentario(e.target.value.slice(0, 600))} rows={3} style={{ ...campo, resize: "vertical" }} placeholder="Qué aprendí, qué me costó, qué inventé…" />
-          <button type="button" onClick={guardar} disabled={ocupado || previa || !r.hayAlgo} style={{ ...uiPlay(true), padding: "12px 20px", fontSize: 15 }}>
-            {ocupado ? "Guardando…" : "🎓 Terminé la clase"}
+          <button type="button" onClick={guardar} disabled={ocupado || previa || !r.hayAlgo || !elegido} style={{ ...uiPlay(true), padding: "12px 20px", fontSize: 15 }}>
+            {ocupado ? "Guardando…" : !elegido ? "Elegí quién sos" : "🎓 Terminé la clase de " + ((quien && quien.alias) || "")}
           </button>
           {previa && <p style={{ margin: "8px 0 0", fontSize: 12.5, color: "#9a9aa0" }}>Vista previa: no se guarda nada.</p>}
-          <p style={{ margin: "12px 0 0", fontSize: 12, color: "#7c7c82" }}>Cuenta de la escuela: {chico.alias || sesion.mail} · <button type="button" onClick={() => api.salir()} style={{ background: "none", border: "none", color: "#9a9aa0", textDecoration: "underline", cursor: "pointer", padding: 0, fontSize: 12 }}>salir</button></p>
+          <p style={{ margin: "12px 0 0", fontSize: 12, color: "#7c7c82" }}>Cuenta de la escuela: {chico.compartida ? "la de la casa" : chico.alias || sesion.mail} · <button type="button" onClick={() => api.salir()} style={{ background: "none", border: "none", color: "#9a9aa0", textDecoration: "underline", cursor: "pointer", padding: 0, fontSize: 12 }}>salir</button></p>
         </div>
       )}
 
