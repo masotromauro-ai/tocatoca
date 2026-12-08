@@ -11,6 +11,8 @@
 
 Una canción larga se carga **entera, dividida en tandas o estrofas** con marcas `[Estrofa_1]`, `[Estribillo]`… en el texto. En la pestaña Canciones aparece «Toda · Estrofa 1 · Estribillo…»: se practica una tanda sola o la canción completa, y al terminar una tanda ofrece la siguiente.
 
+> **Si además de la partitura querés la grabación original sonando detrás** (🎧 Con la grabación): `GRABACIONES.md`.
+
 ---
 
 ## Para el chat de Mariano (lo que tenés que entregar)
