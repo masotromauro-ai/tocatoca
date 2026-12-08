@@ -25,7 +25,8 @@ function sonar(paso, modelo) {
   if (b.fila === "bajo") playTone(ingles(b.raiz), 2, 0.7); else b.pcs.forEach((pc, i) => setTimeout(() => playTone(ingles(pc), 3, 0.6), i * 12));
 }
 
-export function AcordeonTab({ previa = false }) {
+// `pedido` (acordeon-4): {cancion, parte, nonce} desde la pestaña Canciones: abre esa canción (o esa parte) lista para tocar; `onBandoneon` vuelve.
+export function AcordeonTab({ previa = false, pedido = null, onBandoneon = null }) {
   const { prefs, setPref, av, cambiar, enCuenta, dias } = useAvanceAcordeon(previa);
   const modelo = modeloDe(prefs.modelo);
   const ejercicios = useMemo(() => ejerciciosPara(modelo), [modelo]);
@@ -62,12 +63,23 @@ export function AcordeonTab({ previa = false }) {
   // Por partes (acordeon-3): «Por una cabeza» y las demás se aprenden de a una parte; «mi canción» sólo anota las vueltas ENTERAS.
   const tocarParte = (c, partes, k) => empezar({ id: "c-" + c.id + "-" + k, titulo: c.titulo + " · " + partes[k].nombre, texto: "", pasos: partes[k].pasos, cancion: c, partes, k }, "acordeon-cancion");
   const tocar = (c) => { const r = cancionEnAcordeon(c, modelo); if (r.pasos.length) empezar({ id: "c-" + c.id, cancionId: av.cancion && av.cancion.id === String(c.id) ? String(c.id) : null, titulo: c.titulo, texto: c.credito || "", pasos: r.pasos }, "acordeon-cancion"); };
+  // El pedido de Canciones se atiende una vez por nonce, cuando ya llegaron las canciones (las de la base tardan un momento).
+  const atendido = useRef(null);
+  useEffect(() => {
+    if (!pedido || atendido.current === pedido.nonce) return;
+    const c = canciones.find((x) => String(x.id) === String(pedido.cancion)); if (!c) return;
+    atendido.current = pedido.nonce;
+    if (prefs.modo !== "canciones") setPref("modo", "canciones");
+    const ps = partesEnAcordeon(c, modelo), k = pedido.parte ? ps.findIndex((p) => p.nombre === pedido.parte) : -1;
+    if (k >= 0) tocarParte(c, ps, k); else tocar(c);
+  }, [pedido, canciones]);   // eslint-disable-line react-hooks/exhaustive-deps
   const luzR = paso && paso.mano === "R" ? paso.midi : null, luzL = paso && paso.mano === "L" ? paso.bajo : null;
   return (
     <div style={{ fontFamily: UI_FONT, color: "#ececec", display: "flex", flexDirection: "column", gap: 14 }}>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: 10 }}>
         <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800 }}>Acordeón a piano</h2>
         <span style={{ ...uiLabel, color: "#f2d77a" }}>experimental</span>
+        {onBandoneon && <button type="button" style={uiPlay(false)} onClick={onBandoneon}>⟵ Volver al bandoneón</button>}
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
         {[["ejercicios", "Ejercicios"], ["canciones", "Canciones"], ["libre", "Libre"]].map(([k, t]) => <button key={k} type="button" style={uiPill(prefs.modo === k)} onClick={() => { setAct(null); setPref("modo", k); }}>{t}</button>)}

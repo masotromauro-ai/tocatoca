@@ -58,7 +58,7 @@ import { ContenidoTab } from "./features/contenido/ContenidoTab.jsx";
 import { CLAVES } from "./shared/claves.js";
 import { BotonesVerComo } from "./features/habilitaciones/BotonesVerComo.jsx";
 import { useExtras, herramientasDelInicio } from "./shared/useHabilitaciones.js";
-import { vistaDe, tabSegura, salaDe, SALAS, SALAS_DE, TAB_DE_SALA, FRANJA, INICIO_ALUMNO, CONSULTA_ALUMNO, modosDelEntrenador } from "./shared/roles.js";
+import { vistaDe, tabSegura, salaDe, SALAS, SALAS_DE, TAB_DE_SALA, FRANJA, INICIO_ALUMNO, CONSULTA_ALUMNO, modosDelEntrenador, puedeVerTab } from "./shared/roles.js";
 
 export default function BandoMapsApp(){
   // Aviso inicial (solo en la versión de alumnos): se cuenta cada ingreso; desde el cuarto se puede ocultar
@@ -143,7 +143,9 @@ export default function BandoMapsApp(){
   ];
   const TABS=[...ESTUDIO.map(t=>({...t,grupo:"estudio"})),...HERRAMIENTAS.map(t=>({...t,grupo:"herr"}))];
   // Etapa 6: una tarea abre ESE ejercicio (Práctica guiada) o ESA canción; al terminarla se marca hecha en Mis tareas
-  const [pedidoGuiada,setPedidoGuiada]=useState(null), [pedidoCancion,setPedidoCancion]=useState(null);
+  const [pedidoGuiada,setPedidoGuiada]=useState(null), [pedidoCancion,setPedidoCancion]=useState(null), [pedidoAcordeon,setPedidoAcordeon]=useState(null);
+  // acordeon-4: de Canciones al acordeón con la misma canción y parte (sólo si puede ver la pestaña Acordeón)
+  const alAcordeon=puedeVerTab(vista,"acordeon",{extras})?(p)=>{ setPedidoAcordeon({...p,nonce:Date.now()}); setTab("acordeon"); }:null;
   const practicarGuiada=(p)=>{ registrar("tarea"); setPedidoGuiada({...p,nonce:Date.now()}); setTab("guiada"); };
   const practicarCancion=(p)=>{ registrar("tarea"); setPedidoCancion({...p,nonce:Date.now()}); setTab("cancion"); };
   const marcarHecha=(id)=>{ if(!id) return; try{ const k=CLAVES.hechas+(window.__USUARIO||""), h=JSON.parse(localStorage.getItem(k)||"{}"); if(!h[id]){ h[id]=true; localStorage.setItem(k,JSON.stringify(h)); } }catch(e){} };
@@ -298,8 +300,8 @@ export default function BandoMapsApp(){
 
             {/* ══ PRÁCTICA GUIADA (experimental, pantalla completa) ══ */}
             {tab==="guiada"&&<PracticaGuiadaTab pedido={pedidoGuiada} onTerminada={marcarHecha} onVolverTareas={()=>{ setPedidoGuiada(null); setTab("tareas"); }} onSalir={()=>{ const v=!!pedidoGuiada; setPedidoGuiada(null); setTab(v?"tareas":(esAlumno?"inicio":"bandoneon")); }}/>}
-            {tab==="cancion"&&<PracticaCancionTab pedido={pedidoCancion} onTerminada={marcarHecha} onVolverTareas={()=>{ setPedidoCancion(null); setTab("tareas"); }} onSalir={()=>{ const v=!!pedidoCancion; setPedidoCancion(null); setTab(v?"tareas":(esAlumno?"inicio":"bandoneon")); }}/>}
-            {tab==="acordeon"&&<AcordeonTab previa={!!verComo}/>}
+            {tab==="cancion"&&<PracticaCancionTab onAcordeon={alAcordeon} pedido={pedidoCancion} onTerminada={marcarHecha} onVolverTareas={()=>{ setPedidoCancion(null); setTab("tareas"); }} onSalir={()=>{ const v=!!pedidoCancion; setPedidoCancion(null); setTab(v?"tareas":(esAlumno?"inicio":"bandoneon")); }}/>}
+            {tab==="acordeon"&&<AcordeonTab previa={!!verComo} pedido={pedidoAcordeon} onBandoneon={pedidoAcordeon?(()=>{ setPedidoAcordeon(null); setTab("cancion"); }):null}/>}
 
             {/* ══ ENTRENADOR ══ */}
             {tab==="entrenador"&&<EntrenadorTab preset={preset} modos={modosDelEntrenador(vista,extras,preset&&preset.tipo)}/>}

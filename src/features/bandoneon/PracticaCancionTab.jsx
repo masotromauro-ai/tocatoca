@@ -20,7 +20,9 @@ const MODOS = [["ver", "👂 Ver"], ["espera", "⏸ Espera"], ["ritmo", "🎯 Ri
 const AYUDA = { ver: "Mirá cómo baja cada nota y escuchala.", espera: "Se frena en cada nota hasta que toques el botón iluminado.", ritmo: "Tocá cada botón cuando la barra llegue a él y se encienda." };
 
 // `pedido` + `onVolverTareas` + `onTerminada`: cuando una tarea de «Mis tareas» abre esta canción (etapa 6): al terminarla (en Espera o Ritmo) se marca hecha y se ofrece volver.
-export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = null, onTerminada = null }) {
+// `onAcordeon` (acordeon-4, 8-dic-2026, Mauro: «falta el botón… la opción de cambiar a acordeón»): si quien practica puede ver la pestaña Acordeón, «🪗 Acordeón» la abre
+// con ESTA canción y, si hay una elegida, esta parte.
+export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = null, onTerminada = null, onAcordeon = null }) {
   const bd = useCanciones();
   const g = useCancion(bd.canciones, pedido);
   const [editor, setEditor] = useState(null), [guardando, setGuardando] = useState(false), [fallo, setFallo] = useState("");
@@ -157,6 +159,7 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
       <div style={{ position: "relative", zIndex: 6, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, padding: "8px 12px", borderBottom: "1px solid #1f1f22", background: "rgba(10,10,11,.94)", flexShrink: 0 }}>
         <button onClick={onSalir} style={boton} aria-label="Salir de las canciones">✕ Salir</button>
         <button onClick={() => { g.pausar(); setMenu((m) => !m); setOpciones(false); }} style={{ ...boton, maxWidth: "46vw", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} aria-expanded={menu}>♫ {cancion.titulo}</button>
+        {onAcordeon && <button onClick={() => { g.pausar(); stopAllNotes(); onAcordeon({ cancion: String(cancion.id), parte: g.iParte >= 0 && g.partes[g.iParte] ? g.partes[g.iParte].nombre : null }); }} style={boton} aria-label="Tocar esta canción en el acordeón">🪗 Acordeón</button>}
         <div style={{ flex: 1, minWidth: 120 }}>
           <div style={{ fontSize: 12.5, color: "#9a9aa0" }}>{AYUDA[prefs.modo]}</div>
         </div>

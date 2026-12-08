@@ -11,6 +11,7 @@ Reglas:
 - **Se habilita como cualquier herramienta** (`acordeon` en `HABILITABLES` de `shared/roles.js`, en `CATALOGO` de `public/cuenta/habilitaciones.js` y en `hExtrasOk` de `firestore.rules`, v11): el alumno la ve sólo si se la habilitan; profesor y administrador, siempre (está en el menú «Estudio»).
 - **La meta es de tiempo con el instrumento virtual** (Mauro, 8-dic-2026): cuentan los minutos con esta pestaña abierta y algo tocado (la misma regla de `medir`: un minuto con actividad en los últimos 2). Quien acompaña lo ve en Estadísticas → el alumno → «Acordeón» (`features/estadisticas/AcordeonAlumno.jsx`, la misma cuenta: `resumen`).
 - **Por partes** (acordeon-3, 8-dic): una canción con `[Estrofa_1]`… muestra un botón por parte (en Canciones y en «Mi canción»); al terminar una, «Siguiente: …». Como en la pestaña Canciones.
+- **Desde la pestaña Canciones** (acordeon-4, 8-dic): «🪗 Acordeón» (sólo si quien practica puede ver esta pestaña) abre acá la misma canción y, si había una elegida, la misma parte, lista para tocar (`pedido` con `nonce`, desde `App.jsx`); «⟵ Volver al bandoneón» regresa a Canciones.
 - **«Mi canción» se sigue sólo con vueltas ENTERAS** (como las tareas del bandoneón): cada una anota qué tan limpia salió (`precision`: pasos sobre toques).
 - La medición usa los ids `acordeon-<ejercicio>` y `acordeon-cancion`; Estadísticas los muestra con el resto.
 - Qué hay que tocar y si estuvo bien **no se decide acá**: lo dice `shared/acordeon/acordeon.js`.

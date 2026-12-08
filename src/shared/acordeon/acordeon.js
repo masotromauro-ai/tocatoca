@@ -13,7 +13,8 @@
 
 import { partesDe } from "../bandoneon/cancion.js";
 
-export const VERSION = "acordeon-3";   // acordeon-3 (8-dic-2026): una canción se practica también por PARTES (`partesEnAcordeon`), como en la pestaña Canciones
+export const VERSION = "acordeon-4";   // acordeon-4 (8-dic-2026): se llega desde la pestaña Canciones con «🪗 Acordeón» (la misma canción y parte)
+// acordeon-3 (8-dic-2026): una canción se practica también por PARTES (`partesEnAcordeon`), como en la pestaña Canciones
 // acordeon-2 (8-dic-2026): el instrumento real de la casa (17 teclas de Do a Mi, 8 bajos) como modelo inicial, la meta de minutos por día, «mi canción» y el avance guardado en la cuenta
 
 const NOMBRES = ["Do", "Do#", "Re", "Mib", "Mi", "Fa", "Fa#", "Sol", "Lab", "La", "Sib", "Si"];
