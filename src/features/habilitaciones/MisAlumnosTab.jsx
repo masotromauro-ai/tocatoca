@@ -1,18 +1,22 @@
-// MisAlumnosTab-1 (6-dic-2026) — «Mis alumnos»: quién tiene qué y la ficha de cada uno (etapa 3), y al lado las clases y tareas del Organizador.
+// MisAlumnosTab-2 (8-dic-2026: «Propuestas» —qué proponerle a cada uno, PropuestasAlumnos.jsx— y, para un administrador que también da clase, «Los míos · Todos») · MisAlumnosTab-1 (6-dic-2026) — «Mis alumnos»: quién tiene qué y la ficha de cada uno (etapa 3), y al lado las clases y tareas del Organizador.
 // El profesor ve sólo a SUS alumnos (`usuarios/{uid}.docente`); el administrador, a todos. El Organizador llega por `organizador` (App.jsx
 // lo arma: un feature no importa de otro). Plan: PROPUESTA-ALUMNO-ADMIN.md.
 import { useState } from "react";
 import { useGente } from "../../shared/useHabilitaciones.js";
 import { FichaAlumno } from "./FichaAlumno.jsx";
+import { PropuestasAlumnos } from "./PropuestasAlumnos.jsx";
 import { F, tarjeta, boton, nombreDe, Titulo, Chip, Aviso, Herramientas } from "./habUi.jsx";
 
 export function MisAlumnosTab({ organizador, verComo, avance, previa = false }) {
-  const [sec, setSec] = useState("habilitaciones");
+  const [sec, setSec] = useState("propuestas");
+  const [todos, setTodos] = useState(false);   // el administrador que también da clase ve primero a los suyos
   const [abierto, setAbierto] = useState(null);
   const g = useGente();
   const hab = window.__HAB, H = hab && hab.H, yo = hab && hab.api.yo;
-  const alumnos = !H ? [] : g.personas.filter((p) => p.rol === "alumno" && p.activo === true && (yo.rol === "admin" || p.docente === yo.id))
-    .sort((a, b) => nombreDe(a).localeCompare(nombreDe(b), "es"));
+  const activos = !H ? [] : g.personas.filter((p) => p.rol === "alumno" && p.activo === true).sort((a, b) => nombreDe(a).localeCompare(nombreDe(b), "es"));
+  const mios = activos.filter((p) => yo && p.docente === yo.id);
+  const conMios = !!(yo && yo.rol === "admin" && mios.length && !previa);
+  const alumnos = yo && yo.rol === "admin" && !(conMios && !todos) ? activos : mios;
   const profesor = (p) => g.personas.find((x) => x.id === p.docente);
   const sel = alumnos.find((a) => a.id === abierto);
   const segmento = (id, rot) => (
@@ -21,10 +25,18 @@ export function MisAlumnosTab({ organizador, verComo, avance, previa = false }) 
   );
   return (
     <div className="stagger" style={{ fontFamily: F }}>
-      <Titulo sub={previa ? "Vista previa de lo que ve un profesor (acá aparecen todos los alumnos). Nada se guarda." : yo && yo.rol === "admin" ? "Todos los alumnos. Lo que habilitás vale al instante." : "Tus alumnos. Lo que proponés vale cuando el administrador lo aprueba."}>Mis alumnos</Titulo>
-      <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>{segmento("habilitaciones", "Herramientas")}{segmento("avance", "Avance")}{segmento("clases", "Clases y tareas")}</div>
+      <Titulo sub={previa ? "Vista previa de lo que ve un profesor (acá aparecen todos los alumnos). Nada se guarda." : yo && yo.rol === "admin" ? (conMios && !todos ? "Los alumnos que dependen de vos. Lo que habilitás vale al instante." : "Todos los alumnos. Lo que habilitás vale al instante.") : "Tus alumnos. Lo que proponés vale cuando el administrador lo aprueba."}>Mis alumnos</Titulo>
+      {conMios && (
+        <div style={{ display: "flex", gap: 6, marginBottom: 10, alignItems: "center", fontSize: 12.5, color: "#8a8a90" }}>
+          <button className="mios-todos" aria-pressed={!todos} onClick={() => setTodos(false)} style={{ ...boton(), ...(!todos ? { borderColor: "#ececec", color: "#ececec" } : {}) }}>Los míos ({mios.length})</button>
+          <button className="mios-todos" aria-pressed={todos} onClick={() => setTodos(true)} style={{ ...boton(), ...(todos ? { borderColor: "#ececec", color: "#ececec" } : {}) }}>Todos ({activos.length})</button>
+        </div>
+      )}
+      <div style={{ display: "flex", gap: 8, marginBottom: 14, flexWrap: "wrap" }}>{segmento("propuestas", "Propuestas")}{segmento("habilitaciones", "Herramientas")}{segmento("avance", "Avance")}{segmento("clases", "Clases y tareas")}</div>
 
       {sec === "clases" && organizador}
+      {sec === "propuestas" && (g.cargando ? <Aviso>Cargando…</Aviso> : g.error ? <Aviso mal>{g.error}</Aviso>
+        : <PropuestasAlumnos alumnos={alumnos} hab={g.hab} H={H} abrir={(id) => { setSec("habilitaciones"); setAbierto(id); }} verComo={previa ? null : verComo} />)}
       {sec === "avance" && avance}
       {sec === "habilitaciones" && (
         g.cargando ? <Aviso>Cargando…</Aviso>

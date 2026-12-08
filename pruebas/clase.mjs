@@ -30,6 +30,22 @@ await t("la escuela se toca en UN lugar (public/cuenta/escuela.js) y la pantalla
   return import("../public/cuenta/escuela.js").then((E) => usados.forEach((u) => assert.ok(E.USA.includes(u), "api." + u + " no está en USA")));
 });
 await t("en el navegador no se guarda nada de la escuela", () => assert.ok(!/localStorage|sessionStorage/.test(fs.readFileSync("src/features/escuela/EscuelaTab.jsx", "utf8") + fs.readFileSync("src/shared/clase.js", "utf8"))));
+// propuestas-1 (8-dic-2026): qué conviene proponerle a cada alumno («Mis alumnos» → Propuestas)
+const P = await import("../src/shared/propuestas.js");
+await t("propuestas: sin práctica, empezar (por el Acordeón si lo tiene habilitado)", () => {
+  const p = P.propuestas({ r: { ult: null }, hoy: "2026-12-08", extras: ["acordeon"] });
+  assert.equal(p[0].id, "empezar"); assert.match(p[0].detalle, /Acordeón/); assert.ok(p.some((x) => x.id === "acordeon"));
+});
+await t("propuestas: el «para hoy» del Acordeón, las notas flojas primero y los ejercicios con más errores por su nombre", () => {
+  const r = { ult: "2026-12-08", sinEntrar: 0, porHerr: [{ id: "guiada", min: 12 }], flojas: [{ nota: 2, a: 3, f: 4, prec: 0.43 }], ejercicios: [{ id: "acordeon-x-no-existe", a: 1, f: 3 }, { id: "g-serie-1", a: 0, f: 2 }] };
+  const p = P.propuestas({ r, acordeon: { meta: 15, hechos: {} }, docs: [], hoy: "2026-12-08", extras: ["acordeon", "bandoneon", "escuela"] });
+  assert.equal(p[0].id, "notas"); assert.match(p[0].texto, /Re/);
+  assert.match(p.find((x) => x.id === "acordeon").texto, /para hoy: «/);
+  assert.match(p.find((x) => x.id === "bandoneon").texto, /12 min/);
+  assert.match(p.find((x) => x.id === "errores").texto, /g serie 1/);
+  assert.ok(p.some((x) => x.id === "escuela"));
+});
+await t("propuestas: quien no practica hace días va arriba", () => assert.equal(P.propuestas({ r: { ult: "2026-12-01", sinEntrar: 7, porHerr: [], flojas: [], ejercicios: [] }, hoy: "2026-12-08" })[0].id, "volver"));
 const roli = "../roli";
 if (fs.existsSync(roli + "/conector-1.js")) {
   await t("con la escuela al lado: las propuestas y lo que se usa coinciden con su contrato, y lo armado pasa su docMusica", async () => {

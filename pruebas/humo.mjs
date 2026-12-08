@@ -92,7 +92,8 @@ for (let i = 0; i < cuantos; i++) {
   const etiqueta = ((await b.innerText()) || "").trim().replace(/\s+/g, " ");
   await b.evaluate((el) => el.click()); await pag.waitForTimeout(400);
   const id = await pag.evaluate(() => window.__tab);
-  const html = await pag.evaluate(() => document.getElementById("root").innerHTML);
+  // La hora del reloj (p. ej. «Desde las 16:57» de 🎓 Mi clase) cambia en cada corrida: se compara sin ella.
+  const html = (await pag.evaluate(() => document.getElementById("root").innerHTML)).replace(/\b\d{1,2}:\d{2}\b/g, "hh:mm");
   fotos[id] = { etiqueta, html };
 }
 // Después de las fotos: tocar. Una pestaña puede dibujar igual y romperse al usarla (un hook sin sus datos, una prop que falta).

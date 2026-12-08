@@ -190,7 +190,10 @@ for (const rol of ["admin", "docente"]) {
     await sala("Administración"); await sala("Practicar"); await pag.waitForTimeout(300);
     ok((await pag.$$(".nav-item")).length >= 14 && !(await pag.$$(".puerta-admin")).length, "«Practicar» de la franja vuelve a la práctica");
   } else {
-    await sala("Mis alumnos"); await pag.waitForSelector(".fila-alumno", { timeout: 5000 }).catch(() => {});
+    await sala("Mis alumnos"); await pag.waitForSelector(".propuestas-alumno", { timeout: 5000 }).catch(() => {});
+    { const pr = await pag.$$(".propuestas-alumno"), tp = pr.length ? await pr[0].innerText() : "";
+      ok(pr.length === 1 && /Ana/.test(tp) && /Herramientas/.test(tp), "«Mis alumnos» abre en Propuestas: una tarjeta por alumno suyo, con qué proponerle: " + tp.slice(0, 160)); }
+    await pag.click('button[aria-pressed]:has-text("Herramientas")'); await pag.waitForSelector(".fila-alumno", { timeout: 5000 }).catch(() => {});
     const filas = await pag.$$(".fila-alumno"); const tf = (await pag.evaluate(() => document.body.innerText)).replace(/\s+/g, " ");
     ok(filas.length === 1 && /Ana/.test(tf) && !/Beto/.test(tf), "«Mis alumnos» del profesor lista sólo a SUS alumnos: " + tf.slice(0, 160));
     await pag.click('button:has-text("Clases y tareas")'); await pag.waitForTimeout(400);
@@ -241,7 +244,7 @@ for (const rol of ["admin", "docente"]) {
   await pag.selectOption('select[aria-label="Profesor de Beto"]', "p1"); await pag.waitForTimeout(500);
   ok((await BD())["usuarios/a2"].docente === "p1" && (await BD())["usuarios/a2"].nombre === "Beto", "el administrador le asigna profesor a Beto (sin pisar su ficha)");
   // habilitar directo desde «Mis alumnos» y ver como el alumno
-  await pag.click('.franja-rol button:has-text("Mis alumnos")'); await pag.waitForSelector(".fila-alumno");
+  await pag.click('.franja-rol button:has-text("Mis alumnos")'); await pag.click('button[aria-pressed]:has-text("Herramientas")'); await pag.waitForSelector(".fila-alumno");
   await pag.click('.fila-alumno:has-text("Beto")'); await pag.waitForSelector(".interruptor");
   await pag.click('.perfil-boton:has-text("Con teoría")'); await pag.click('.interruptor[aria-label="Modos"]');
   ok(/Suma Teoría, El Código, Modos/.test(await txt()), "la ficha resume lo que se va a sumar");
@@ -301,7 +304,7 @@ for (const rol of ["admin", "docente"]) {
 {
   const { ctx, pag, errores } = await entrar("docente", SEM_PROF);
   await pag.waitForSelector(".franja-rol", { timeout: 15000 });
-  await pag.click('.franja-rol button:has-text("Mis alumnos")'); await pag.waitForSelector(".fila-alumno");
+  await pag.click('.franja-rol button:has-text("Mis alumnos")'); await pag.click('button[aria-pressed]:has-text("Herramientas")'); await pag.waitForSelector(".fila-alumno");
   await pag.click('button:has-text("Avance")'); await pag.waitForSelector(".fila-avance", { timeout: 5000 }).catch(() => {});
   const t = (await pag.evaluate(() => document.body.innerText)).replace(/\s+/g, " ");
   ok((await pag.$$(".fila-avance")).length === 1 && /Ana/.test(t) && !/Beto/.test(t), "el profesor ve el avance sólo de SUS alumnos (Ana, no Beto): " + t.slice(0, 200));
@@ -527,7 +530,7 @@ const SEM_CONT = { "canciones/pend": cancionBD({ titulo: "De Ana" }), "canciones
   const fr = (await (await pag.$(".franja-rol")).innerText()).replace(/\s+/g, " ");
   ok(/PROFESOR/i.test(fr) && /Practicar/.test(fr) && /Mis alumnos/.test(fr) && !/Administración/.test(fr) && !/Ver el sitio/.test(fr), "como profesor: franja verde con Practicar y Mis alumnos, sin Administración: " + fr);
   ok(/un profesor/.test(await txt()) && /nada se guarda/.test(await txt()), "el aviso dice que es una vista previa");
-  await pag.click('.franja-rol button:has-text("Mis alumnos")'); await pag.waitForSelector(".fila-alumno");
+  await pag.click('.franja-rol button:has-text("Mis alumnos")'); await pag.click('button[aria-pressed]:has-text("Herramientas")'); await pag.waitForSelector(".fila-alumno");
   const antes = await BD();
   await (await pag.$(".fila-alumno")).click(); await pag.waitForSelector(".interruptor");
   await pag.click('.interruptor[aria-label="Modos"]');

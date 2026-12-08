@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════
    cuenta/estadisticas.js — el avance de cada alumno y del grupo, a partir de lo que ya se guarda por día.
-   Sello: estadisticas-2 (8-dic-2026: `perfil` lee progreso/{uid}, para el Acordeón) · estadisticas-1 (7-dic-2026) · etapa 4 de PROPUESTA-ALUMNO-ADMIN.md
+   Sello: estadisticas-3 (8-dic-2026: el Acordeón y Mi clase con su nombre) · estadisticas-2 (8-dic-2026: `perfil` lee progreso/{uid}, para el Acordeón) · estadisticas-1 (7-dic-2026) · etapa 4 de PROPUESTA-ALUMNO-ADMIN.md
 
    Lógica PURA (sin pantalla ni Firebase; la prueba pruebas/estadisticas.mjs con node a secas) y la lectura de la base
    (`crearLector`, que recibe `fb` = { F, db } y no importa el SDK). No hay colección nueva ni regla nueva: se LEE
@@ -10,7 +10,7 @@
    Lo que se calcula (nada se guarda: los derivados no se escriben): minutos, días con práctica, racha, precisión (aciertos sobre
    aciertos + fallos), minutos por herramienta, precisión por nota, ejercicios con más fallos y minutos por semana.
    ═══════════════════════════════════════════════════════════ */
-export const VERSION = "estadisticas-2";
+export const VERSION = "estadisticas-3";
 
 /** Cuántos días hacia atrás se leen (8 semanas): alcanza para la evolución y mantiene la lectura chica (≤ 56 documentos por alumno). */
 export const VENTANA = 56;
@@ -21,7 +21,7 @@ export const NOTAS = ["Do", "Do♯", "Re", "Re♯", "Mi", "Fa", "Fa♯", "Sol", 
 export const HERRAMIENTAS = {
   codigo: "El Código", teoria: "Teoría", bandoneon: "Bandoneón", ejecucion: "Ejecución", guiada: "Práctica guiada", cancion: "Canciones",
   entrenador: "Entrenador", tareas: "Mis tareas", organizador: "Organizador", chord: "Acorde", prog: "Progresión", biblioteca: "Biblioteca",
-  circle: "Quintas", colors: "Colores", modos: "Modos", practica: "Práctica",
+  circle: "Quintas", colors: "Colores", modos: "Modos", practica: "Práctica", acordeon: "Acordeón", escuela: "Mi clase",
 };
 export const nombreHerramienta = (id) => HERRAMIENTAS[id] || id;
 

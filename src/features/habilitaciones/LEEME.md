@@ -5,6 +5,7 @@ Etapa 3 de `PROPUESTA-ALUMNO-ADMIN.md` (6-dic-2026). **Lo avanzado de un alumno 
 | Archivo | Qué es |
 |---|---|
 | `MisAlumnosTab.jsx` | la sala «Mis alumnos»: lista de quién tiene qué (el profesor ve sólo a los suyos, el administrador a todos) y, al lado, el **Avance** (las estadísticas de sus alumnos, que llegan por la propiedad `avance`: `features/estadisticas/`) y las clases y tareas del Organizador (propiedad `organizador`) |
+| `PropuestasAlumnos.jsx` | (8-dic-2026, Mauro: «la visualización de propuestas de ejercicios para los alumnos que dependen de él») el segmento **Propuestas**, con el que abre «Mis alumnos»: una tarjeta por alumno con qué proponerle (el «para hoy» del Acordeón, su canción, el bandoneón, las notas y los ejercicios que le cuestan, si dejó de practicar, si manda sus clases a la escuela). La cuenta es `shared/propuestas.js` (pura, banco `pruebas/clase.mjs`); lee sus días y su avance por `window.__EST`, sin reglas nuevas. Un administrador que también es profesor de alguien ve primero **Los míos** (con «Todos» al lado) |
 | `FichaAlumno.jsx` | la ficha de uno: perfil (Básico · Con teoría · Completo) e interruptores por herramienta; «Guardar» (administrador) o «Proponer al administrador» (profesor); «Ver como este alumno» |
 | `HabilitacionesTab.jsx` | Administración → Habilitaciones: pedidos pendientes (aprobar, rechazar con nota, aprobar todos) y lo vigente por profesor con su historial |
 | `ProfesoresTab.jsx` | Administración → Profesores: elegir el profesor de cada alumno |
