@@ -13,7 +13,8 @@
 
 import { partesDe } from "../bandoneon/cancion.js";
 
-export const VERSION = "acordeon-5";   // acordeon-4 (8-dic-2026): se llega desde la pestaña Canciones con «🪗 Acordeón» (la misma canción y parte)
+export const VERSION = "acordeon-6";   // acordeon-6 (8-dic-2026): la CASCADA, como en Canciones del bandoneón: barras que bajan sobre cada tecla con la duración de la nota (`geometriaTeclado`, `prepAcordeon`, `prepEjercicio`)
+// acordeon-4 (8-dic-2026): se llega desde la pestaña Canciones con «🪗 Acordeón» (la misma canción y parte)
 // acordeon-3 (8-dic-2026): una canción se practica también por PARTES (`partesEnAcordeon`), como en la pestaña Canciones
 // acordeon-2 (8-dic-2026): el instrumento real de la casa (17 teclas de Do a Mi, 8 bajos) como modelo inicial, la meta de minutos por día, «mi canción» y el avance guardado en la cuenta
 
@@ -39,6 +40,14 @@ export const MODELO_INICIAL = "17-8-do";
 export const modeloDe = (id) => MODELOS[id] || MODELOS[MODELO_INICIAL];
 
 /** Las teclas de la mano derecha, de la más grave a la más aguda. */
+/** Dónde está cada tecla, en % del ancho del teclado: { midi, pc, negra, x, w }. Las negras van encima, entre dos blancas. La usan el dibujo del
+ *  teclado y la cascada (así cada barra cae justo sobre su tecla). */
+export function geometriaTeclado(modelo) {
+  const teclas = teclado(modelo), ancho = 100 / teclas.filter((t) => !t.negra).length;
+  let i = -1;
+  return teclas.map((t) => { if (!t.negra) i++; return { ...t, x: t.negra ? (i + 1) * ancho - ancho * 0.32 : i * ancho, w: t.negra ? ancho * 0.64 : ancho }; });
+}
+
 export function teclado(modelo) {
   const m = typeof modelo === "string" ? modeloDe(modelo) : modelo;
   return Array.from({ length: m.teclas }, (_, i) => { const midi = m.desde + i; return { midi, pc: pcDe(midi), negra: NEGRAS.has(pcDe(midi)), nombre: nombreConOctava(midi) }; });
@@ -150,6 +159,32 @@ export function cancionEnAcordeon(c, modelo) {
 export function partesEnAcordeon(c, modelo) {
   const r = cancionEnAcordeon(c, modelo);
   return partesDe(c).map((p) => ({ nombre: p.nombre, pasos: r.pasos.filter((x) => x.t >= p.desde - 1e-6 && x.t < p.hasta - 1e-6) })).filter((p) => p.pasos.length);
+}
+
+// ── La cascada (acordeon-6, 8-dic-2026, Mauro: «tiene que ser igual que la del bandoneón, con las barras que van bajando en la duración de las notas
+// cayendo arriba de cada tecla… el teclado de la mano en el largo de la pantalla para tener más lugar para poner los dedos… practicar la digitación») ──
+// Una canción (o una parte, o un ejercicio de la derecha) se prepara con la MISMA forma que usan los motores de la pestaña Canciones del bandoneón
+// (`ritmoToque`, `ritmoAvanza`, `ejercicioDeCancion` + `tocar` de la guiada): notas { id, oks, midi, t, d, col, sub, dedo } con id = "R:<midi>".
+const notaCascada = (midi, t, d, dedo) => ({ id: "R:" + midi, oks: ["R:" + midi], midi, t, d, col: ingles(pcDe(midi)), sub: nombreConOctava(midi), ...(dedo ? { dedo: String(dedo) } : {}) });
+const r4a = (x) => Math.round(x * 10000) / 10000;
+/** La canción `c` en este acordeón, para la cascada: { titulo, tempo, notas, fin, corrimiento, faltan } (o null si no entra nada). Con `parte` (su
+ *  nombre), sólo esa parte, con los tiempos desde cero (la octava se elige sobre la canción entera). */
+export function prepAcordeon(c, modelo, parte = null) {
+  const r = cancionEnAcordeon(c, modelo);
+  let pasos = r.pasos, desde = 0, titulo = (c && c.titulo) || "";
+  if (parte) {
+    const p = partesDe(c).find((x) => x.nombre === parte);
+    if (p) { pasos = pasos.filter((x) => x.t >= p.desde - 1e-6 && x.t < p.hasta - 1e-6); desde = p.desde; titulo += " · " + p.nombre; }
+  }
+  if (!pasos.length) return null;
+  const notas = pasos.map((x) => notaCascada(x.midi, r4a(x.t - desde), x.d, x.dedo));
+  return { id: String(c.id), titulo, tempo: c.tempo || 90, notas, fin: Math.max(...notas.map((n) => n.t + n.d)), corrimiento: r.corrimiento, faltan: r.faltan };
+}
+/** Un ejercicio de la mano derecha como canción para la cascada: una negra por paso a 60 por minuto. Null si usa los bajos (se toca como antes). */
+export function prepEjercicio(e) {
+  if (!e || !e.pasos.length || e.pasos.some((p) => p.mano !== "R")) return null;
+  const notas = e.pasos.map((p, i) => notaCascada(p.midi, i, 1, p.dedo));
+  return { id: e.id, titulo: e.titulo, texto: e.texto || "", tempo: 60, notas, fin: notas.length, corrimiento: 0, faltan: 0 };
 }
 
 // ── El seguimiento (acordeon-2, 8-dic-2026, Mauro: «habrá objetivo de tiempo de práctica con la versión virtual del instrumento, un seguimiento del progreso

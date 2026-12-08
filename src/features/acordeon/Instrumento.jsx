@@ -1,33 +1,31 @@
-// Instrumento.jsx (acordeon-1, 7-dic-2026) — el acordeón a piano en pantalla: el TECLADO de la mano derecha (blancas y negras, cada una con el
+// Instrumento.jsx (acordeon-6, 8-dic-2026: el alto se puede elegir —en la cascada ocupa el largo de la pantalla— y el toque lleva su hora, `ts`, para el modo Ritmo · acordeon-1, 7-dic-2026) — el acordeón a piano en pantalla: el TECLADO de la mano derecha (blancas y negras, cada una con el
 // color de su nota, la paleta del manual) y los BAJOS de la mano izquierda (columnas por quintas, filas de bajo y acordes).
 // Sólo dibuja y avisa el toque (`onToque({mano, midi})` / `onToque({mano, bajo})`); qué hay que tocar y si estuvo bien lo decide shared/acordeon/acordeon.js.
 import { nc } from "../../shared/teoria/color.js";
 import { UI_FONT } from "../../shared/ui/tema.js";
-import { teclado, bajos, ingles, nombreNota } from "../../shared/acordeon/acordeon.js";
+import { geometriaTeclado, bajos, ingles, nombreNota } from "../../shared/acordeon/acordeon.js";
 
 const claro = (hex) => { const n = parseInt(String(hex).slice(1), 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 > 150; };
 const LUZ = "0 0 0 3px #fff, 0 0 18px 6px rgba(255,255,255,.75)";
 
 /** El teclado de la derecha. `luz` = midi que hay que tocar; `mal` = midi que se tocó mal (un instante); `dedo` = el dedo sugerido. */
-export function Teclado({ modelo, luz = null, mal = null, dedo = "", nombres = true, onToque }) {
-  const teclas = teclado(modelo), blancas = teclas.filter((t) => !t.negra), ancho = 100 / blancas.length;
-  let iBlanca = -1;
-  const pos = teclas.map((t) => { if (!t.negra) iBlanca++; return { ...t, x: t.negra ? (iBlanca + 1) * ancho - ancho * 0.32 : iBlanca * ancho }; });
+export function Teclado({ modelo, luz = null, mal = null, hecha = null, dedo = "", nombres = true, onToque, alto = "clamp(150px, 32vh, 260px)" }) {
+  const pos = geometriaTeclado(modelo);
   const tecla = (t) => {
-    const col = nc(ingles(t.pc)), encendida = luz === t.midi, errada = mal === t.midi;
+    const col = nc(ingles(t.pc)), encendida = luz === t.midi, errada = mal === t.midi, bien = hecha === t.midi;
     const estilo = t.negra
-      ? { left: t.x + "%", width: ancho * 0.64 + "%", height: "60%", zIndex: 2, background: `linear-gradient(#1a1a1d 0 45%, ${col} 45%)`, borderRadius: "0 0 6px 6px", border: "1px solid #000" }
-      : { left: t.x + "%", width: ancho + "%", height: "100%", zIndex: 1, background: `linear-gradient(#f4f1ea 0 55%, ${col} 55%)`, borderRadius: "0 0 8px 8px", border: "1px solid #2a2a2e" };
+      ? { left: t.x + "%", width: t.w + "%", height: "60%", zIndex: 2, background: `linear-gradient(#1a1a1d 0 45%, ${col} 45%)`, borderRadius: "0 0 6px 6px", border: "1px solid #000" }
+      : { left: t.x + "%", width: t.w + "%", height: "100%", zIndex: 1, background: `linear-gradient(#f4f1ea 0 55%, ${col} 55%)`, borderRadius: "0 0 8px 8px", border: "1px solid #2a2a2e" };
     return (
-      <button key={t.midi} type="button" data-tecla aria-label={t.nombre} onPointerDown={(e) => { e.preventDefault(); onToque && onToque({ mano: "R", midi: t.midi }); }}
-        style={{ position: "absolute", top: 0, padding: 0, cursor: "pointer", touchAction: "none", boxShadow: encendida ? LUZ : errada ? "0 0 0 3px #ef4444" : "none",
+      <button key={t.midi} type="button" data-tecla aria-label={t.nombre} onPointerDown={(e) => { e.preventDefault(); onToque && onToque({ mano: "R", midi: t.midi, ts: e.timeStamp }); }}
+        style={{ position: "absolute", top: 0, padding: 0, cursor: "pointer", touchAction: "none", boxShadow: encendida ? LUZ : errada ? "0 0 0 3px #ef4444" : bien ? "0 0 0 3px #3ddc84" : "none",
           transform: encendida ? "translateY(2px)" : "none", transition: "box-shadow .12s", ...estilo }}>
         {nombres && <span style={{ position: "absolute", bottom: 6, left: 0, right: 0, textAlign: "center", fontFamily: UI_FONT, fontSize: t.negra ? 9 : 11, fontWeight: 700, color: claro(col) ? "#111" : "#fff" }}>{nombreNota(t.midi)}</span>}
-        {encendida && dedo && <span style={{ position: "absolute", top: t.negra ? 6 : "22%", left: 0, right: 0, textAlign: "center", fontFamily: UI_FONT, fontSize: 18, fontWeight: 900, color: t.negra ? "#fff" : "#111" }}>{dedo}</span>}
+        {encendida && dedo && <span style={{ position: "absolute", top: t.negra ? 6 : "22%", left: 0, right: 0, textAlign: "center", fontFamily: UI_FONT, fontSize: "clamp(18px, 4vmin, 30px)", fontWeight: 900, color: t.negra ? "#fff" : "#111" }}>{dedo}</span>}
       </button>
     );
   };
-  return <div role="group" aria-label="Teclado de la mano derecha" style={{ position: "relative", width: "100%", height: "clamp(150px, 32vh, 260px)", userSelect: "none" }}>{pos.map(tecla)}</div>;
+  return <div role="group" aria-label="Teclado de la mano derecha" style={{ position: "relative", width: "100%", height: alto, userSelect: "none" }}>{pos.map(tecla)}</div>;
 }
 
 /** Los bajos de la izquierda. `luz` / `mal` = id del botón («M:0» = Do mayor). La fila del bajo de Do lleva una marca, como el botón con relieve del instrumento. */

@@ -161,5 +161,38 @@ t("el avance va a la cuenta (progreso/{uid}) y en «Ver como» no se guarda nada
   assert.match(reglas, /match \/progreso\/\{uid\} \{\s*allow read: if veAvance\(uid\);/, "lo lee quien acompaña, sin regla nueva");
 });
 
+// acordeon-6 (8-dic-2026): la cascada, con los motores de la pestaña Canciones del bandoneón
+const CB = await import("../src/shared/bandoneon/cancion.js"), G = await import("../src/shared/bandoneon/guiada.js");
+t("cascada: cada tecla tiene su lugar en el teclado (las blancas lo llenan sin huecos; cada negra entre sus dos blancas)", () => {
+  for (const id of Object.keys(A.MODELOS)) {
+    const g = A.geometriaTeclado(id), bl = g.filter((x) => !x.negra);
+    assert.ok(Math.abs(bl.reduce((s, x) => s + x.w, 0) - 100) < 1e-6 && bl.every((x, i) => i === 0 || Math.abs(x.x - (bl[i - 1].x + bl[i - 1].w)) < 1e-6), id);
+    g.forEach((x, i) => { if (x.negra && g[i - 1] && g[i + 1]) assert.ok(x.x > g[i - 1].x && x.x + x.w < g[i + 1].x + g[i + 1].w, id + " " + x.nombre); });
+  }
+});
+t("cascada: la canción conserva tiempos y duraciones; una parte empieza en cero y con la octava de la canción entera", () => {
+  const c = { id: "x", titulo: "Prueba", tempo: 80, notas: [{ t: 0, d: 1, midi: 60 }, { t: 1, d: 0.5, midi: 62, dedo: 2 }, { t: 2, d: 2, midi: 64 }], partes: [{ nombre: "A", t: 0 }, { nombre: "B", t: 2 }] };
+  const p = A.prepAcordeon(c, "17-8-do");
+  assert.deepEqual(p.notas.map((n) => [n.id, n.t, n.d, n.dedo || ""]), [["R:60", 0, 1, ""], ["R:62", 1, 0.5, "2"], ["R:64", 2, 2, ""]]);
+  assert.equal(p.fin, 4); assert.equal(p.tempo, 80);
+  const b = A.prepAcordeon(c, "17-8-do", "B"); assert.equal(b.titulo, "Prueba · B"); assert.deepEqual(b.notas.map((n) => [n.midi, n.t]), [[64, 0]]);
+  assert.equal(A.prepAcordeon({ id: "v", notas: [] }, "17-8-do"), null);
+});
+t("cascada: los ejercicios de la derecha van con su dedo, una negra por paso; los que usan los bajos, no", () => {
+  const ej = A.ejerciciosPara("17-8-do"), d = ej.find((e) => e.id === "cinco-do"), p = A.prepEjercicio(d);
+  assert.deepEqual(p.notas.map((n) => n.dedo).join(""), "123454321"); assert.deepEqual(p.notas.map((n) => n.t), [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.equal(A.prepEjercicio(ej.find((e) => e.id === "bajo-do")), null); assert.equal(A.prepEjercicio(ej.find((e) => e.id === "juntas-do")), null);
+});
+t("cascada: Espera y Ritmo son los del bandoneón — la tecla equivocada no avanza, la justa sí, a tiempo dentro de 150 ms", () => {
+  const p = A.prepEjercicio(A.ejerciciosPara("17-8-do").find((e) => e.id === "do-re-mi"));
+  const ej = CB.ejercicioDeCancion({ ...p, mano: "R", notas: p.notas.map((n) => ({ ...n, fuelle: "abre" })) });
+  let st = G.estadoInicial(), r = G.tocar(ej, st, "R:62"); assert.equal(r.res, "mal"); assert.equal(r.st.paso, 0);
+  r = G.tocar(ej, r.st, "R:60"); assert.equal(r.res, "bien"); assert.equal(r.st.paso, 1);
+  const ms = 1000;   // 60 por minuto: un tiempo = 1000 ms
+  let rt = CB.ritmoToque(p, CB.ritmoInicial(p), "R:60", 0.1, ms); assert.equal(rt.res, "tiempo");
+  rt = CB.ritmoToque(p, rt.st, "R:62", 1.25, ms); assert.equal(rt.res, "casi");
+  rt = CB.ritmoToque(p, rt.st, "R:60", 2, ms); assert.equal(rt.res, "mal");
+});
+
 console.log(`\n  ${ok} pasadas, ${mal} fallidas\n`);
 process.exit(mal ? 1 : 0);

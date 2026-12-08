@@ -1,4 +1,4 @@
-// AcordeonTab.jsx (acordeon-3, 8-dic-2026: las canciones también por partes, como en Canciones) — la pestaña «Acordeón» (experimental): el acordeón a piano chico, con las mismas herramientas del
+// AcordeonTab.jsx (acordeon-6, 8-dic-2026: canciones y ejercicios de la derecha se practican con la CASCADA, como en Canciones del bandoneón — Escenario.jsx · acordeon-3: por partes) — la pestaña «Acordeón» (experimental): el acordeón a piano chico, con las mismas herramientas del
 // bandoneón llevadas a ese instrumento (Mauro, 7-dic-2026). Tres modos:
 //   · Ejercicios: por NIVELES que se abren según cómo le va (se ilumina lo que hay que tocar y se espera el toque, como la Práctica guiada);
 //   · Canciones: las mismas canciones del sitio y de la base, corridas de octava para que entren en el teclado, para escuchar y tocar;
@@ -13,9 +13,10 @@ import { playTone } from "../../shared/audio/audio.js";
 import { medir } from "../../shared/medicion.js";
 import { useCanciones } from "../../shared/canciones/useCanciones.js";
 import { MODELOS, modeloDe, NIVELES, DOMINADO, ejerciciosPara, juzgar, pcDePaso, anotarVuelta, nivelAbierto, siguiente,
-  cancionEnAcordeon, bajos, ingles, nombreConOctava, nombreBajo, precision, elegirCancion, anotarCancion, partesEnAcordeon } from "../../shared/acordeon/acordeon.js";
+  cancionEnAcordeon, bajos, ingles, nombreConOctava, nombreBajo, precision, elegirCancion, anotarCancion, partesEnAcordeon, prepAcordeon, prepEjercicio, pcDe } from "../../shared/acordeon/acordeon.js";
 import { Teclado, Bajos } from "./Instrumento.jsx";
 import { Seguimiento } from "./Seguimiento.jsx";
+import { Escenario } from "./Escenario.jsx";
 import { useAvanceAcordeon, hoyLocal } from "./useAvanceAcordeon.js";
 import { ESTILO_TOQUE, useToqueLimpio } from "../../shared/ui/toqueLimpio.js";
 import { anotarCancion as anotarEnClase } from "../../shared/clase.js";
@@ -37,11 +38,19 @@ export function AcordeonTab({ previa = false, pedido = null, onBandoneon = null 
   const { canciones } = useCanciones();
   const [act, setAct] = useState(null);   // { id, titulo, texto, pasos, medirId, i, errores, fin }
   const [mal, setMal] = useState(null);
+  const [esc, setEsc] = useState(null);   // la cascada: { prep, medirId, cancion?, partes?, k?, cancionId?, ejercicio? }
   const malRef = useRef(null), sonandoRef = useRef([]), raizRef = useRef(null);
   useToqueLimpio(raizRef);
   useEffect(() => () => { clearTimeout(malRef.current); sonandoRef.current.forEach(clearTimeout); }, []);
 
-  const empezar = (e, medirId) => setAct({ ...e, medirId, i: 0, errores: 0, fin: false });
+  // Un ejercicio de la derecha va a la cascada (en Espera, con su dedo); uno con bajos, como antes (se ilumina el botón y se espera).
+  const empezar = (e, medirId) => { const p = e.ejercicio ? prepEjercicio(e) : null; if (p) { setAct(null); setEsc({ prep: p, medirId, ejercicio: e.id }); } else setAct({ ...e, medirId, i: 0, errores: 0, fin: false }); };
+  const finCascada = (r) => {
+    if (!esc || r.modo === "ver") return;
+    const p = r.modo === "ritmo" ? Math.round(r.pct * 100) : precision(r.total, r.errores);
+    if (esc.ejercicio) cambiar((x) => ({ ...x, hechos: anotarVuelta(x.hechos, esc.ejercicio, r.modo === "ritmo" ? r.perdidas + r.errores : r.errores) }));
+    if (esc.cancionId) cambiar((x) => anotarCancion(x, esc.cancionId, p, hoyLocal()));
+  };
   const paso = act && !act.fin ? act.pasos[act.i] : null;
   const toque = useCallback((t) => {
     sonar(t, modelo);
@@ -64,8 +73,9 @@ export function AcordeonTab({ previa = false, pedido = null, onBandoneon = null 
 
   const miCancion = av.cancion && canciones.find((c) => String(c.id) === av.cancion.id);
   // Por partes (acordeon-3): «Por una cabeza» y las demás se aprenden de a una parte; «mi canción» sólo anota las vueltas ENTERAS.
-  const tocarParte = (c, partes, k) => anotarEnClase(c.titulo) || empezar({ id: "c-" + c.id + "-" + k, titulo: c.titulo + " · " + partes[k].nombre, texto: "", pasos: partes[k].pasos, cancion: c, partes, k }, "acordeon-cancion");
-  const tocar = (c) => { const r = cancionEnAcordeon(c, modelo); if (r.pasos.length) { anotarEnClase(c.titulo); empezar({ id: "c-" + c.id, cancionId: av.cancion && av.cancion.id === String(c.id) ? String(c.id) : null, titulo: c.titulo, texto: c.credito || "", pasos: r.pasos }, "acordeon-cancion"); } };
+  // acordeon-6: las canciones se tocan en la cascada (Escenario.jsx), enteras o por partes.
+  const tocarParte = (c, partes, k) => { const p = prepAcordeon(c, modelo, partes[k].nombre); if (p) { anotarEnClase(c.titulo); setAct(null); setEsc({ prep: p, medirId: "acordeon-cancion", cancion: c, partes, k }); } };
+  const tocar = (c) => { const p = prepAcordeon(c, modelo); if (p) { anotarEnClase(c.titulo); setAct(null); setEsc({ prep: p, medirId: "acordeon-cancion", cancionId: av.cancion && av.cancion.id === String(c.id) ? String(c.id) : null }); } };
   // El pedido de Canciones se atiende una vez por nonce, cuando ya llegaron las canciones (las de la base tardan un momento).
   const atendido = useRef(null);
   useEffect(() => {
@@ -80,6 +90,9 @@ export function AcordeonTab({ previa = false, pedido = null, onBandoneon = null 
   return (
     <div ref={raizRef} data-toque-limpio="" style={{ fontFamily: UI_FONT, color: "#ececec", display: "flex", flexDirection: "column", gap: 14 }}>
       <style>{ESTILO_TOQUE}</style>
+      {esc && <Escenario key={esc.prep.id + esc.prep.titulo} prep={esc.prep} modelo={modelo} nombres={prefs.nombres} prefs={prefs} setPref={setPref} onSalir={() => setEsc(null)} onFin={finCascada}
+        onToque={(t) => medir(esc.medirId, t.bien, pcDe(t.midi))}
+        siguiente={esc.partes && esc.k + 1 < esc.partes.length ? { nombre: esc.partes[esc.k + 1].nombre, ir: () => tocarParte(esc.cancion, esc.partes, esc.k + 1) } : null} />}
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: 10 }}>
         <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800 }}>Acordeón a piano</h2>
         <span style={{ ...uiLabel, color: "#f2d77a" }}>experimental</span>

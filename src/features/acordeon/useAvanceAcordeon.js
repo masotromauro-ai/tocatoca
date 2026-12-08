@@ -1,4 +1,4 @@
-// useAvanceAcordeon.js (acordeon-2, 8-dic-2026) — el avance del acordeón: se guarda en la CUENTA (progreso/{uid}.acordeon, por `window.__PROG` de Puerta.jsx),
+// useAvanceAcordeon.js (acordeon-6: también el modo y la velocidad de la cascada · acordeon-2, 8-dic-2026) — el avance del acordeón: se guarda en la CUENTA (progreso/{uid}.acordeon, por `window.__PROG` de Puerta.jsx),
 // así lo ve quien acompaña (Estadísticas) y no se pierde al cambiar de aparato. En el teléfono queda sólo una copia por si no hay conexión.
 // Los minutos de cada día salen de lo que ya mide la app (progreso/{uid}/dias, `min.acordeon`): se leen al abrir y cada 2 minutos.
 // En «Ver como» (vista previa) no se guarda nada. La cuenta: shared/acordeon/acordeon.js.
@@ -13,7 +13,7 @@ const haceDias = (n) => { const t = new Date(); t.setDate(t.getDate() - n); retu
 
 /** prefs: lo del aparato (modelo, nombres, modo). av: el avance (meta, hechos, canción). dias: minutos de los últimos 7 días. */
 export function useAvanceAcordeon(previa = false) {
-  const [prefs, setPrefsSt] = useState(() => { const l = leerLocal(); return { modelo: l.modelo, nombres: l.nombres !== false, modo: l.modo || "ejercicios" }; });
+  const [prefs, setPrefsSt] = useState(() => { const l = leerLocal(); return { modelo: l.modelo, nombres: l.nombres !== false, modo: l.modo || "ejercicios", cmodo: l.cmodo || "espera", vel: Number.isFinite(l.vel) ? l.vel : 0.7 }; });   // cmodo y vel: la cascada (acordeon-6)
   const [av, setAv] = useState(() => normalizar(leerLocal()));
   const [docs, setDocs] = useState([]);
   const [enCuenta, setEnCuenta] = useState(false);
