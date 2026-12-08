@@ -15,6 +15,7 @@ import { Opciones } from "./EjecucionPiezas.jsx";
 import { TeclaGuiada, MenuSeries, Resumen, PanelDedos, ESTILO_GUIADA, reloj } from "./GuiadaPiezas.jsx";
 import { dedosDeEjercicio } from "../../shared/canciones/texto.js";
 import { useGuiada, leerEjecucion } from "./useGuiada.js";
+import { ESTILO_TOQUE, useToqueLimpio } from "../../shared/ui/toqueLimpio.js";
 
 const MAX_ESCALA = 3.2;
 const ASOMA_MS = 5000;   // con la pantalla limpia, cuánto se quedan a la vista los mandos que se asomaron tocando una esquina (si no se los usa)
@@ -36,6 +37,7 @@ export function PracticaGuiadaTab({ onSalir, pedido = null, onVolverTareas = nul
   const [limpia, setLimpia] = useState(false), [asoma, setAsoma] = useState(false), [ayudaLimpia, setAyudaLimpia] = useState(false);
   const asomaRef = useRef(null);
   const raizRef = useRef(null), escenaRef = useRef(null);
+  useToqueLimpio(raizRef);
   const { startNote, stopNote, stopAllNotes, setPresion } = useSonidoEjecucion({ bellows: prefs.fuelle });
   useEffect(() => { setPresion(PRESION_INICIAL); }, [setPresion]);
 
@@ -152,8 +154,8 @@ export function PracticaGuiadaTab({ onSalir, pedido = null, onVolverTareas = nul
     transform: verMandos ? "none" : `translateY(${arriba ? -100 : 100}%)`, opacity: verMandos ? 1 : 0, pointerEvents: verMandos ? "auto" : "none" } : { position: "relative", zIndex: 3 };
 
   return (
-    <div ref={raizRef} data-guiada={fase} style={{ position: "fixed", inset: 0, zIndex: 2147483000, display: "flex", flexDirection: "column", background: "linear-gradient(160deg,#09090a 0%,#0f0f10 55%,#111113 100%)", color: "#ececec", fontFamily: UI_FONT }}>
-      <style>{ESTILO_GUIADA}</style>
+    <div ref={raizRef} data-guiada={fase} data-toque-limpio="" style={{ position: "fixed", inset: 0, zIndex: 2147483000, display: "flex", flexDirection: "column", background: "linear-gradient(160deg,#09090a 0%,#0f0f10 55%,#111113 100%)", color: "#ececec", fontFamily: UI_FONT }}>
+      <style>{ESTILO_GUIADA + ESTILO_TOQUE}</style>
 
       {/* Barra de arriba: salir, la serie, el ejercicio y el avance (con la pantalla limpia, flotando y escondida mientras se toca) */}
       <div data-mandos="arriba" aria-hidden={!verMandos} style={flota(true)}>
@@ -213,7 +215,7 @@ export function PracticaGuiadaTab({ onSalir, pedido = null, onVolverTareas = nul
       )}
 
       {/* El instrumento completo: las dos manos */}
-      <div ref={escenaRef} onPointerDown={tocaEsquina} style={{ flex: 1, minHeight: 0, minWidth: 0, display: "flex", position: "relative", overflow: "hidden", touchAction: "none" }}>
+      <div ref={escenaRef} data-escena="" onPointerDown={tocaEsquina} style={{ flex: 1, minHeight: 0, minWidth: 0, display: "flex", position: "relative", overflow: "hidden", touchAction: "none" }}>
         {!enReal && (
           <div style={{ margin: "auto", display: "flex", gap: GAP * k, padding: borde, alignItems: "center" }}>
             {G.map((x, i) => (

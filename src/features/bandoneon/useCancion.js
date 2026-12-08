@@ -105,8 +105,16 @@ export function useCancion(lista = CANCIONES, pedido = null) {
       c.bt = b;
       let encendidas = [];
       if (v.modo === "ver") {
-        while (c.iVer < p.notas.length && p.notas[c.iVer].t <= b) { const n = p.notas[c.iVer++]; sonarNota(n); c.sonando.push(n); }
-        c.sonando = c.sonando.filter((n) => { if (n.t + n.d <= b) { stopNote(n.id); return false; } return true; });
+        // Primero se apagan las que terminaron (y sólo si no queda otra sonando en el mismo botón); después arrancan las nuevas. Al revés, una nota
+        // repetida en el mismo botón no arrancaba (el botón ya sonaba) y el apagado de la anterior la cortaba al empezar (Mauro, 8-dic-2026: «en escuchar se está cortando»).
+        const quedan = c.sonando.filter((n) => n.t + n.d > b);
+        for (const n of c.sonando) if (n.t + n.d <= b && !quedan.some((q) => q.id === n.id)) stopNote(n.id);
+        c.sonando = quedan;
+        while (c.iVer < p.notas.length && p.notas[c.iVer].t <= b) {
+          const n = p.notas[c.iVer++];
+          if (c.sonando.some((q) => q.id === n.id)) { stopNote(n.id); c.sonando = c.sonando.filter((q) => q.id !== n.id); }   // el mismo botón otra vez: se vuelve a pulsar
+          sonarNota(n); c.sonando.push(n);
+        }
         encendidas = c.sonando;
         if (b > p.fin + 0.5) { terminar(); return; }
       } else if (v.modo === "ritmo") {

@@ -19,7 +19,7 @@ export function Teclado({ modelo, luz = null, mal = null, dedo = "", nombres = t
       ? { left: t.x + "%", width: ancho * 0.64 + "%", height: "60%", zIndex: 2, background: `linear-gradient(#1a1a1d 0 45%, ${col} 45%)`, borderRadius: "0 0 6px 6px", border: "1px solid #000" }
       : { left: t.x + "%", width: ancho + "%", height: "100%", zIndex: 1, background: `linear-gradient(#f4f1ea 0 55%, ${col} 55%)`, borderRadius: "0 0 8px 8px", border: "1px solid #2a2a2e" };
     return (
-      <button key={t.midi} type="button" aria-label={t.nombre} onPointerDown={(e) => { e.preventDefault(); onToque && onToque({ mano: "R", midi: t.midi }); }}
+      <button key={t.midi} type="button" data-tecla aria-label={t.nombre} onPointerDown={(e) => { e.preventDefault(); onToque && onToque({ mano: "R", midi: t.midi }); }}
         style={{ position: "absolute", top: 0, padding: 0, cursor: "pointer", touchAction: "none", boxShadow: encendida ? LUZ : errada ? "0 0 0 3px #ef4444" : "none",
           transform: encendida ? "translateY(2px)" : "none", transition: "box-shadow .12s", ...estilo }}>
         {nombres && <span style={{ position: "absolute", bottom: 6, left: 0, right: 0, textAlign: "center", fontFamily: UI_FONT, fontSize: t.negra ? 9 : 11, fontWeight: 700, color: claro(col) ? "#111" : "#fff" }}>{nombreNota(t.midi)}</span>}
@@ -38,7 +38,7 @@ export function Bajos({ modelo, luz = null, mal = null, nombres = true, onToque 
       {b.botones.map((x) => {
         const col = nc(ingles(x.raiz)), encendido = luz === x.id, errado = mal === x.id, esBajo = x.fila === "bajo";
         return (
-          <button key={x.id} type="button" aria-label={x.nombre} onPointerDown={(e) => { e.preventDefault(); onToque && onToque({ mano: "L", bajo: x.id }); }}
+          <button key={x.id} type="button" data-tecla aria-label={x.nombre} onPointerDown={(e) => { e.preventDefault(); onToque && onToque({ mano: "L", bajo: x.id }); }}
             style={{ aspectRatio: "1", borderRadius: "50%", cursor: "pointer", touchAction: "none", padding: 0, fontFamily: UI_FONT, fontWeight: 800, fontSize: 12,
               background: esBajo ? col : `radial-gradient(circle, ${col} 0 52%, #1c1c20 54%)`, color: esBajo ? (claro(col) ? "#111" : "#fff") : "#fff",
               border: x.id === "bajo:0" ? "3px dashed #fff" : "1px solid #3a3a40", boxShadow: encendido ? LUZ : errado ? "0 0 0 3px #ef4444" : "none" }}>

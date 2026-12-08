@@ -17,6 +17,7 @@ import { MODELOS, modeloDe, NIVELES, DOMINADO, ejerciciosPara, juzgar, pcDePaso,
 import { Teclado, Bajos } from "./Instrumento.jsx";
 import { Seguimiento } from "./Seguimiento.jsx";
 import { useAvanceAcordeon, hoyLocal } from "./useAvanceAcordeon.js";
+import { ESTILO_TOQUE, useToqueLimpio } from "../../shared/ui/toqueLimpio.js";
 const caja = { background: "#141416", border: "1px solid #26262b", borderRadius: 14, padding: 14 };
 
 function sonar(paso, modelo) {
@@ -35,7 +36,8 @@ export function AcordeonTab({ previa = false, pedido = null, onBandoneon = null 
   const { canciones } = useCanciones();
   const [act, setAct] = useState(null);   // { id, titulo, texto, pasos, medirId, i, errores, fin }
   const [mal, setMal] = useState(null);
-  const malRef = useRef(null), sonandoRef = useRef([]);
+  const malRef = useRef(null), sonandoRef = useRef([]), raizRef = useRef(null);
+  useToqueLimpio(raizRef);
   useEffect(() => () => { clearTimeout(malRef.current); sonandoRef.current.forEach(clearTimeout); }, []);
 
   const empezar = (e, medirId) => setAct({ ...e, medirId, i: 0, errores: 0, fin: false });
@@ -75,7 +77,8 @@ export function AcordeonTab({ previa = false, pedido = null, onBandoneon = null 
   }, [pedido, canciones]);   // eslint-disable-line react-hooks/exhaustive-deps
   const luzR = paso && paso.mano === "R" ? paso.midi : null, luzL = paso && paso.mano === "L" ? paso.bajo : null;
   return (
-    <div style={{ fontFamily: UI_FONT, color: "#ececec", display: "flex", flexDirection: "column", gap: 14 }}>
+    <div ref={raizRef} data-toque-limpio="" style={{ fontFamily: UI_FONT, color: "#ececec", display: "flex", flexDirection: "column", gap: 14 }}>
+      <style>{ESTILO_TOQUE}</style>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: 10 }}>
         <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800 }}>Acordeón a piano</h2>
         <span style={{ ...uiLabel, color: "#f2d77a" }}>experimental</span>
@@ -110,9 +113,9 @@ export function AcordeonTab({ previa = false, pedido = null, onBandoneon = null 
         </div>
       )}
 
-      <div style={caja}><div style={{ ...uiLabel, marginBottom: 8 }}>Mano derecha</div>
+      <div style={caja} data-escena=""><div style={{ ...uiLabel, marginBottom: 8 }}>Mano derecha</div>
         <Teclado modelo={modelo} luz={luzR} mal={typeof mal === "number" ? mal : null} dedo={paso && paso.dedo} nombres={prefs.nombres} onToque={toque} /></div>
-      <div style={caja}><div style={{ ...uiLabel, marginBottom: 8 }}>Mano izquierda · bajos</div>
+      <div style={caja} data-escena=""><div style={{ ...uiLabel, marginBottom: 8 }}>Mano izquierda · bajos</div>
         <Bajos modelo={modelo} luz={luzL} mal={typeof mal === "string" ? mal : null} nombres={prefs.nombres} onToque={toque} /></div>
 
       {!act && prefs.modo === "ejercicios" && (

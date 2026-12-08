@@ -14,6 +14,7 @@ import { leerEjecucion } from "./useGuiada.js";
 import { useCancion } from "./useCancion.js";
 import { useCanciones } from "../../shared/canciones/useCanciones.js";
 import { EditorCancion } from "../../shared/canciones/EditorCancion.jsx";
+import { ESTILO_TOQUE, useToqueLimpio } from "../../shared/ui/toqueLimpio.js";
 
 const MAX_ESCALA = 3.2, MARGEN_U = 4, EXTRA_MM = 2, RESTA_MM = 1;
 const MODOS = [["ver", "👂 Ver"], ["espera", "⏸ Espera"], ["ritmo", "🎯 Ritmo"]];
@@ -32,6 +33,7 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
   const [pantalla, setPantalla] = useState({ w: typeof window === "undefined" ? 1024 : window.innerWidth, h: typeof window === "undefined" ? 768 : window.innerHeight });
   const [completa, setCompleta] = useState(false);
   const raizRef = useRef(null), escenaRef = useRef(null), pos = useRef(new Map());
+  useToqueLimpio(raizRef);   // toque-1: un dedo apoyado es sólo un toque (sin seleccionar texto, sin lupa ni menú), en iPad y en Android
   const { startNote, stopNote, stopAllNotes } = g.sonido;
   const tareaFin = fase === "fin" && !!pedido && cancion.id === pedido.cancion && prefs.modo !== "ver" && g.iParte < 0;   // una tarea se da por hecha con la canción entera, no con una parte
   useEffect(() => { if (tareaFin && onTerminada) onTerminada(pedido.tareaId); }, [tareaFin]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -153,8 +155,8 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
   );
 
   return (
-    <div ref={raizRef} data-cancion={fase} data-modo={prefs.modo} style={{ position: "fixed", inset: 0, zIndex: 2147483000, display: "flex", flexDirection: "column", background: "linear-gradient(160deg,#09090a 0%,#0f0f10 55%,#111113 100%)", color: "#ececec", fontFamily: UI_FONT }}>
-      <style>{ESTILO_GUIADA}</style>
+    <div ref={raizRef} data-toque-limpio data-cancion={fase} data-modo={prefs.modo} style={{ position: "fixed", inset: 0, zIndex: 2147483000, display: "flex", flexDirection: "column", background: "linear-gradient(160deg,#09090a 0%,#0f0f10 55%,#111113 100%)", color: "#ececec", fontFamily: UI_FONT }}>
+      <style>{ESTILO_GUIADA + ESTILO_TOQUE}</style>
 
       <div style={{ position: "relative", zIndex: 6, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, padding: "8px 12px", borderBottom: "1px solid #1f1f22", background: "rgba(10,10,11,.94)", flexShrink: 0 }}>
         <button onClick={onSalir} style={boton} aria-label="Salir de las canciones">✕ Salir</button>
@@ -208,7 +210,7 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
         </div>
       )}
 
-      <div ref={escenaRef} style={{ flex: 1, minHeight: 0, minWidth: 0, display: "flex", position: "relative", overflow: "hidden", touchAction: "none" }}>
+      <div ref={escenaRef} data-escena style={{ flex: 1, minHeight: 0, minWidth: 0, display: "flex", position: "relative", overflow: "hidden", touchAction: "none" }}>
         {!enReal && (
           <div style={{ margin: "auto", display: "flex", gap: GAP * k, padding: 12, alignItems: "center" }}>
             {G.map((x, i) => (

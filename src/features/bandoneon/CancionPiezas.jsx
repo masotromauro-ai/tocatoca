@@ -32,15 +32,18 @@ export function Cascada({ viva, clk, activa, pos, escenaRef, raizRef }) {
       ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, er.width, er.height); ctx.clip();
       for (const n of p.notas) {
         const b = pos.current.get(n.id); if (!b) continue;
-        const dt = n.t - bt; if (dt < -1e-6 || dt > lead) continue;
-        const col = nc(LAT[n.lat] || n.lat), llega = b.y - b.r - 3, largo = llega - y0;
-        const cabeza = llega - Math.min(1, dt / lead) * largo, cola = Math.max(y0, llega - Math.min(1, (dt + n.d) / lead) * largo);
-        const ancho = Math.max(14, b.r * 1.15), alto = Math.max(10, cabeza - cola);
-        ctx.globalAlpha = 0.55 + 0.4 * (1 - dt / lead);
+        // Mauro, 8-dic-2026: «la barra tiene que mantener su duración visible»: llegada al botón, la barra no desaparece; se va consumiendo
+        // contra el borde del botón mientras la nota dura (en Espera el reloj se queda en la nota que sigue, así que dura lo que se la sostiene).
+        const dt = n.t - bt; if (dt + n.d <= 1e-6 || dt > lead) continue;
+        const col = nc(LAT[n.lat] || n.lat), llega = b.y - b.r - 3, largo = llega - y0, suena = dt < 0;
+        const cabeza = llega - Math.max(0, Math.min(1, dt / lead)) * largo, cola = Math.max(y0, llega - Math.min(1, (dt + n.d) / lead) * largo);
+        if (suena && cabeza - cola < 2) continue;
+        const ancho = Math.max(14, b.r * 1.15), alto = suena ? cabeza - cola : Math.max(10, cabeza - cola);
+        ctx.globalAlpha = suena ? 0.95 : 0.55 + 0.4 * (1 - dt / lead);
         ctx.fillStyle = col; ctx.strokeStyle = "#ffffffcc"; ctx.lineWidth = 1.5;
         ctx.beginPath(); (ctx.roundRect ? ctx.roundRect(b.x - ancho / 2, cabeza - alto, ancho, alto, Math.min(10, ancho / 2)) : ctx.rect(b.x - ancho / 2, cabeza - alto, ancho, alto)); ctx.fill(); ctx.stroke();
         if (alto > 24 && n.sub) { ctx.globalAlpha = 1; ctx.fillStyle = "#fff"; ctx.font = "700 11px sans-serif"; ctx.textAlign = "center"; ctx.fillText(n.dedo ? n.sub + " ☝" + n.dedo : n.sub, b.x, cabeza - alto + 14); }
-        if (dt <= ani) {   // anillo que se cierra
+        if (!suena && dt <= ani) {   // anillo que se cierra
           const f = 1 - Math.max(0, dt) / ani;
           ctx.globalAlpha = 0.35 + 0.65 * f; ctx.strokeStyle = COL_PIDE; ctx.lineWidth = 3;
           ctx.beginPath(); ctx.arc(b.x, b.y, b.r * (1.1 + 0.9 * (1 - f)), 0, Math.PI * 2); ctx.stroke();

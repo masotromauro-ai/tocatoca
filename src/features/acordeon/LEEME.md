@@ -16,3 +16,5 @@ Reglas:
 - La medición usa los ids `acordeon-<ejercicio>` y `acordeon-cancion`; Estadísticas los muestra con el resto.
 - Qué hay que tocar y si estuvo bien **no se decide acá**: lo dice `shared/acordeon/acordeon.js`.
 - Toda animación nueva respeta `prefers-reduced-motion`.
+
+**El toque largo** (8-dic-2026): la pantalla usa `shared/ui/toqueLimpio.js`; las teclas y los bajos llevan `data-tecla` y cada mano `data-escena`, así un dedo sostenido no selecciona texto ni abre menús en el iPad ni en Android.
