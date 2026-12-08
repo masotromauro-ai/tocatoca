@@ -166,6 +166,8 @@ await t("v4 registro: el profesor deja constancia de lo que propuso", assertSucc
 await t("v4 registro: el profesor no registra una aprobación", assertFails(setDoc(doc(db("doc1"),"habilitaciones/alu3/registro/r2"),reg("doc1","aprobo"))));
 await t("v4 registro: no se firma a nombre de otro", assertFails(setDoc(doc(db("doc1"),"habilitaciones/alu3/registro/r3"),reg("adm1","propuso"))));
 await t("v4 registro: el admin aprueba y queda anotado", assertSucceeds(setDoc(doc(db("adm1"),"habilitaciones/alu3/registro/r4"),reg("adm1","aprobo"))));
+await t("v12 registro: el agente deja constancia de lo que habilitó", assertSucceeds(setDoc(doc(db("agente"),"habilitaciones/alu3/registro/r5"),reg("agente","habilito"))));
+await t("v12 registro: el agente no firma a nombre del administrador", assertFails(setDoc(doc(db("agente"),"habilitaciones/alu3/registro/r6"),reg("adm1","habilito"))));
 await t("v4 registro: el alumno no lo lee", assertFails(getDoc(doc(db("alu3"),"habilitaciones/alu3/registro/r4"))));
 await t("v4 registro: su profesor lo lee", assertSucceeds(getDoc(doc(db("doc1"),"habilitaciones/alu3/registro/r4"))));
 await t("v4 registro: otro profesor no", assertFails(getDoc(doc(db("doc2"),"habilitaciones/alu3/registro/r4"))));
