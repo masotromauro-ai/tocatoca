@@ -11,7 +11,10 @@
 // El modelo exacto del instrumento (cuántas teclas, desde qué nota, cuántos bajos) se elige en la pantalla: son modelos comunes de acordeones
 // chicos y se corrigen acá si el instrumento real es otro.
 
-export const VERSION = "acordeon-2";   // acordeon-2 (8-dic-2026): el instrumento real de la casa (17 teclas de Do a Mi, 8 bajos) como modelo inicial, la meta de minutos por día, «mi canción» y el avance guardado en la cuenta
+import { partesDe } from "../bandoneon/cancion.js";
+
+export const VERSION = "acordeon-3";   // acordeon-3 (8-dic-2026): una canción se practica también por PARTES (`partesEnAcordeon`), como en la pestaña Canciones
+// acordeon-2 (8-dic-2026): el instrumento real de la casa (17 teclas de Do a Mi, 8 bajos) como modelo inicial, la meta de minutos por día, «mi canción» y el avance guardado en la cuenta
 
 const NOMBRES = ["Do", "Do#", "Re", "Mib", "Mi", "Fa", "Fa#", "Sol", "Lab", "La", "Sib", "Si"];
 const INGLES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
@@ -139,6 +142,13 @@ export function cancionEnAcordeon(c, modelo) {
   if (!mejor) return { pasos: [], corrimiento: 0, faltan: 0 };
   return { corrimiento: mejor.k, faltan: mejor.faltan,
     pasos: notas.filter((n) => tec.has(n.midi + mejor.k)).map((n) => ({ mano: "R", midi: n.midi + mejor.k, t: n.t, d: n.d, ...(n.dedo ? { dedo: String(n.dedo) } : {}) })) };
+}
+
+/** Las partes de una canción ([Estrofa_1]…, `partesDe` de la pestaña Canciones), cada una con sus pasos: la octava se elige sobre la canción ENTERA y la parte
+ *  se recorta después, así se toca igual que dentro de la canción. [] si no tiene partes. */
+export function partesEnAcordeon(c, modelo) {
+  const r = cancionEnAcordeon(c, modelo);
+  return partesDe(c).map((p) => ({ nombre: p.nombre, pasos: r.pasos.filter((x) => x.t >= p.desde - 1e-6 && x.t < p.hasta - 1e-6) })).filter((p) => p.pasos.length);
 }
 
 // ── El seguimiento (acordeon-2, 8-dic-2026, Mauro: «habrá objetivo de tiempo de práctica con la versión virtual del instrumento, un seguimiento del progreso

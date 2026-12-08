@@ -15,7 +15,7 @@ function Barra({ valor, max, color = "#2dd4bf", alto = 12 }) {
   return <div role="progressbar" aria-valuemin={0} aria-valuemax={max} aria-valuenow={valor} style={{ height: alto, borderRadius: 99, background: "#26262b", overflow: "hidden" }}><div style={{ width: p + "%", height: "100%", background: color }} /></div>;
 }
 
-export function Seguimiento({ av, dias, ejercicios, nivel, niveles, dominados, cambiarMeta, enCuenta, tocarCancion, escucharCancion }) {
+export function Seguimiento({ av, dias, ejercicios, nivel, niveles, dominados, cambiarMeta, enCuenta, tocarCancion, escucharCancion, partes = [] }) {
   const hoy = dias[dias.length - 1] || { min: 0 }, llego = hoy.min >= av.meta, c = av.cancion;
   return (
     <div style={{ display: "grid", gap: 10, gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))" }}>
@@ -54,6 +54,9 @@ export function Seguimiento({ av, dias, ejercicios, nivel, niveles, dominados, c
             <button type="button" style={uiPlay(false)} onClick={escucharCancion}>Escuchar</button>
             <button type="button" style={uiPlay(true)} onClick={tocarCancion}>Tocar</button>
           </div>
+          {partes.length > 0 && <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }} aria-label="De a una parte">
+            {partes.map((p) => <button key={p.nombre} type="button" onClick={p.tocar} style={{ background: "#0e0e10", color: "#c9c9cf", border: "1px solid #3a3a40", borderRadius: 99, padding: "6px 10px", fontSize: 12, minHeight: 36 }}>{p.nombre}</button>)}
+          </div>}
         </>)}
       </div>
     </div>

@@ -144,6 +144,14 @@ t("el resumen para quien acompaña: meta, minutos de hoy y de la semana, nivel, 
   assert.equal(r.nivel, 2); assert.equal(r.dominados, n1.length); assert.equal(r.ejercicios, ej.length); assert.equal(r.cancion, null);
   assert.ok(r.siguiente);
 });
+t("una canción con partes se toca también de a una: la octava se elige sobre la canción entera y cada parte se recorta después", () => {
+  const c = { tempo: 90, notas: [{ t: 0, d: 1, midi: 84 }, { t: 1, d: 1, midi: 86 }, { t: 4, d: 1, midi: 88 }, { t: 5, d: 1, midi: 86 }], partes: [{ t: 0, nombre: "Estrofa 1" }, { t: 4, nombre: "Estribillo" }] };
+  const ps = A.partesEnAcordeon(c, A.modeloDe("17-8-do"));
+  assert.deepEqual(ps.map((p) => p.nombre), ["Estrofa 1", "Estribillo"]);
+  assert.deepEqual(ps[1].pasos.map((p) => p.midi), [76, 74]);                 // corrida igual que en la canción entera (−12)
+  assert.equal(ps.reduce((n, p) => n + p.pasos.length, 0), A.cancionEnAcordeon(c, A.modeloDe("17-8-do")).pasos.length);
+  assert.deepEqual(A.partesEnAcordeon({ notas: c.notas }, A.modeloDe("17-8-do")), [], "sin partes, nada");
+});
 t("el avance va a la cuenta (progreso/{uid}) y en «Ver como» no se guarda nada", () => {
   const hook = fs.readFileSync("src/features/acordeon/useAvanceAcordeon.js", "utf8");
   assert.match(hook, /__PROG/); assert.match(hook, /!previa/);

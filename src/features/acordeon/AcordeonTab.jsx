@@ -1,4 +1,4 @@
-// AcordeonTab.jsx (acordeon-2, 8-dic-2026) — la pestaña «Acordeón» (experimental): el acordeón a piano chico, con las mismas herramientas del
+// AcordeonTab.jsx (acordeon-3, 8-dic-2026: las canciones también por partes, como en Canciones) — la pestaña «Acordeón» (experimental): el acordeón a piano chico, con las mismas herramientas del
 // bandoneón llevadas a ese instrumento (Mauro, 7-dic-2026). Tres modos:
 //   · Ejercicios: por NIVELES que se abren según cómo le va (se ilumina lo que hay que tocar y se espera el toque, como la Práctica guiada);
 //   · Canciones: las mismas canciones del sitio y de la base, corridas de octava para que entren en el teclado, para escuchar y tocar;
@@ -13,7 +13,7 @@ import { playTone } from "../../shared/audio/audio.js";
 import { medir } from "../../shared/medicion.js";
 import { useCanciones } from "../../shared/canciones/useCanciones.js";
 import { MODELOS, modeloDe, NIVELES, DOMINADO, ejerciciosPara, juzgar, pcDePaso, anotarVuelta, nivelAbierto, siguiente,
-  cancionEnAcordeon, bajos, ingles, nombreConOctava, nombreBajo, precision, elegirCancion, anotarCancion } from "../../shared/acordeon/acordeon.js";
+  cancionEnAcordeon, bajos, ingles, nombreConOctava, nombreBajo, precision, elegirCancion, anotarCancion, partesEnAcordeon } from "../../shared/acordeon/acordeon.js";
 import { Teclado, Bajos } from "./Instrumento.jsx";
 import { Seguimiento } from "./Seguimiento.jsx";
 import { useAvanceAcordeon, hoyLocal } from "./useAvanceAcordeon.js";
@@ -59,6 +59,8 @@ export function AcordeonTab({ previa = false }) {
   };
 
   const miCancion = av.cancion && canciones.find((c) => String(c.id) === av.cancion.id);
+  // Por partes (acordeon-3): «Por una cabeza» y las demás se aprenden de a una parte; «mi canción» sólo anota las vueltas ENTERAS.
+  const tocarParte = (c, partes, k) => empezar({ id: "c-" + c.id + "-" + k, titulo: c.titulo + " · " + partes[k].nombre, texto: "", pasos: partes[k].pasos, cancion: c, partes, k }, "acordeon-cancion");
   const tocar = (c) => { const r = cancionEnAcordeon(c, modelo); if (r.pasos.length) empezar({ id: "c-" + c.id, cancionId: av.cancion && av.cancion.id === String(c.id) ? String(c.id) : null, titulo: c.titulo, texto: c.credito || "", pasos: r.pasos }, "acordeon-cancion"); };
   const luzR = paso && paso.mano === "R" ? paso.midi : null, luzL = paso && paso.mano === "L" ? paso.bajo : null;
   return (
@@ -76,7 +78,8 @@ export function AcordeonTab({ previa = false }) {
       </div>
 
       {!act && <Seguimiento av={av} dias={dias} ejercicios={ejercicios.length} nivel={abierto} niveles={NIVELES.length} dominados={dominados} enCuenta={enCuenta}
-        cambiarMeta={(m) => cambiar((x) => ({ ...x, meta: m }))} escucharCancion={() => miCancion && escuchar(miCancion)} tocarCancion={() => miCancion && tocar(miCancion)} />}
+        cambiarMeta={(m) => cambiar((x) => ({ ...x, meta: m }))} escucharCancion={() => miCancion && escuchar(miCancion)} tocarCancion={() => miCancion && tocar(miCancion)}
+        partes={miCancion ? partesEnAcordeon(miCancion, modelo).map((p, k, ps) => ({ nombre: p.nombre, tocar: () => tocarParte(miCancion, ps, k) })) : []} />}
 
       {act && (
         <div style={{ ...caja, borderColor: act.fin ? "#2dd4bf" : "#26262b" }} aria-live="polite">
@@ -89,6 +92,7 @@ export function AcordeonTab({ previa = false }) {
           {act.fin && <p style={{ margin: "8px 0 0", fontSize: 18, fontWeight: 800, color: "#2dd4bf" }}>{act.errores <= 1 ? "¡Muy bien! Te salió limpio." : "¡Terminado! Probá otra vez para que salga más limpio."}</p>}
           <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
             <button type="button" style={uiPlay(true)} onClick={() => empezar(act, act.medirId)}>Otra vez</button>
+            {act.fin && act.partes && act.k + 1 < act.partes.length && <button type="button" style={uiPlay(true)} onClick={() => tocarParte(act.cancion, act.partes, act.k + 1)}>Siguiente: {act.partes[act.k + 1].nombre}</button>}
             <button type="button" style={uiPlay(false)} onClick={() => setAct(null)}>Salir</button>
           </div>
         </div>
@@ -130,6 +134,7 @@ export function AcordeonTab({ previa = false }) {
                 <span style={{ color: "#9a9aa2", fontSize: 12 }}>{r.corrimiento ? (r.corrimiento > 0 ? "+" : "") + r.corrimiento / 12 + " octava" : ""}{r.faltan ? " · " + r.faltan + " notas no entran" : ""}</span>
                 <button type="button" style={uiPlay(false)} onClick={() => escuchar(c)}>Escuchar</button>
                 <button type="button" style={uiPlay(true)} disabled={!r.pasos.length} onClick={() => tocar(c)}>Tocar</button>
+                {partesEnAcordeon(c, modelo).map((p, k, ps) => <button key={k} type="button" style={uiPill(false, { minHeight: 36, fontSize: 12 })} onClick={() => tocarParte(c, ps, k)}>{p.nombre}</button>)}
               </div>
             ); })}
         </div>
