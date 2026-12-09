@@ -31,6 +31,7 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
   const alternarGrab = () => { if (conGrab) { setConGrab(false); return; } setConGrab(true); if (!g.ac.url) g.ac.cargar(); };
   const [editor, setEditor] = useState(null), [guardando, setGuardando] = useState(false), [fallo, setFallo] = useState("");
   const { fase, prefs, setPref, prep, falta, cancion, vista, flash, lit, fuelle, resumen } = g;
+  const [limpia, setLimpia] = useState(false);   // acordeon-9: sólo teclado y barras; un toque en el borde trae las opciones
   const [menu, setMenu] = useState(false), [opciones, setOpciones] = useState(false), [calibrando, setCalibrando] = useState(false);
   const [area, setArea] = useState({ w: 0, h: 0 });
   const [pantalla, setPantalla] = useState({ w: typeof window === "undefined" ? 1024 : window.innerWidth, h: typeof window === "undefined" ? 768 : window.innerHeight });
@@ -161,7 +162,7 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
     <div ref={raizRef} data-toque-limpio data-cancion={fase} data-modo={prefs.modo} style={{ position: "fixed", inset: 0, zIndex: 2147483000, display: "flex", flexDirection: "column", background: "linear-gradient(160deg,#09090a 0%,#0f0f10 55%,#111113 100%)", color: "#ececec", fontFamily: UI_FONT }}>
       <style>{ESTILO_GUIADA + ESTILO_TOQUE}</style>
 
-      <div style={{ position: "relative", zIndex: 6, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, padding: "8px 12px", borderBottom: "1px solid #1f1f22", background: "rgba(10,10,11,.94)", flexShrink: 0 }}>
+      {!limpia && <div style={{ position: "relative", zIndex: 6, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, padding: "8px 12px", borderBottom: "1px solid #1f1f22", background: "rgba(10,10,11,.94)", flexShrink: 0 }}>
         <button onClick={onSalir} style={boton} aria-label="Salir de las canciones">✕ Salir</button>
         <button onClick={() => { g.pausar(); setMenu((m) => !m); setOpciones(false); }} style={{ ...boton, maxWidth: "46vw", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} aria-expanded={menu}>♫ {cancion.titulo}</button>
         {onAcordeon && <button onClick={() => { g.pausar(); stopAllNotes(); onAcordeon({ cancion: String(cancion.id), parte: g.iParte >= 0 && g.partes[g.iParte] ? g.partes[g.iParte].nombre : null }); }} style={boton} aria-label="Tocar esta canción en el acordeón">🪗 Acordeón</button>}
@@ -172,18 +173,19 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
         <span style={{ ...etq, color: "#c9a227", border: "1px solid #5a4a10", borderRadius: 8, padding: "3px 8px" }}>experimental</span>
         <div style={{ display: "flex", gap: 8 }}>
           <button onClick={() => { g.pausar(); setOpciones((o) => !o); setMenu(false); }} style={{ ...boton, background: opciones ? "#ececec" : "#121214", color: opciones ? "#101012" : "#d6d6da" }} aria-expanded={opciones}>⚙ Opciones</button>
+          <button data-solo-teclado="" onClick={() => { setMenu(false); setOpciones(false); setLimpia(true); }} style={boton} title="Sólo el teclado y las barras; tocá el borde de arriba o de los costados para volver a ver las opciones">🎹 Sólo teclado</button>
           <button onClick={alternarCompleta} style={boton} aria-label="Pantalla completa del navegador">{completa ? "⤢" : "⛶"}</button>
         </div>
-      </div>
+      </div>}
 
-      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 14px", flexShrink: 0, background: "#0b0b0c", borderBottom: "1px solid #1a1a1c", position: "relative", zIndex: 6 }}>
+      {!limpia && <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 14px", flexShrink: 0, background: "#0b0b0c", borderBottom: "1px solid #1a1a1c", position: "relative", zIndex: 6 }}>
         <div role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={hechas} aria-label="Avance de la canción" style={{ flex: 1, height: 10, borderRadius: 5, background: "#1b1b1e", overflow: "hidden" }}>
           <div style={{ width: total ? `${(hechas / total) * 100}%` : 0, height: "100%", background: "linear-gradient(90deg,#ffd400,#3ddc84)", transition: "width .2s" }} />
         </div>
         <span style={{ fontSize: 13, color: "#c8c8cc", minWidth: 170, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{hechas} de {total} · velocidad {pct(prefs.vel)}{vista.errores ? ` · ✖ ${vista.errores}` : ""}</span>
-      </div>
+      </div>}
 
-      {g.partes.length > 0 && (
+      {!limpia && g.partes.length > 0 && (
         <div role="group" aria-label="Parte de la canción" style={{ position: "relative", zIndex: 6, display: "flex", gap: 6, overflowX: "auto", padding: "6px 12px", flexShrink: 0, background: "#0b0b0c", borderBottom: "1px solid #1a1a1c", touchAction: "pan-x" }}>
           {[["Toda", -1], ...g.partes.map((p, i) => [p.nombre, i])].map(([n, i]) => (
             <button key={i} data-parte={i} onClick={() => { g.pausar(); g.elegirParte(i); }} aria-pressed={g.iParte === i}
@@ -261,7 +263,13 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
       <Cascada viva={g.viva} clk={g.clk} activa={fase !== "fin"} pos={pos} escenaRef={escenaRef} raizRef={raizRef} />
       {calibrando && <Calibrador valor={prefs.ajusteMs} onAplicar={(v) => { if (v !== null) setPref("ajusteMs", v); setCalibrando(false); }} onCerrar={() => setCalibrando(false)} estilo={estilo} />}
 
-      <div style={{ position: "relative", zIndex: 6, display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: 10, padding: "8px 12px", borderTop: "1px solid #1f1f22", background: "rgba(10,10,11,.94)", flexShrink: 0 }}>
+      {limpia && ["top", "left", "right"].map((lado) => (
+        <button key={lado} type="button" data-borde={lado} aria-label="Mostrar las opciones" onClick={() => setLimpia(false)}
+          style={{ position: "absolute", zIndex: 7, border: 0, padding: 0, cursor: "pointer", background: lado === "top" ? "linear-gradient(#ffffff26,#ffffff00)" : "transparent",
+            ...(lado === "top" ? { top: 0, left: 0, right: 0, height: 28 } : { top: 28, bottom: "30%", width: 22, [lado]: 0 }) }}>
+          {lado === "top" && <span style={{ display: "block", margin: "6px auto 0", width: 44, height: 5, borderRadius: 3, background: "#ffffff66" }} />}
+        </button>))}
+      {!limpia && <div style={{ position: "relative", zIndex: 6, display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: 10, padding: "8px 12px", borderTop: "1px solid #1f1f22", background: "rgba(10,10,11,.94)", flexShrink: 0 }}>
         <div role="group" aria-label="Modo" style={{ display: "flex", gap: 6 }}>
           {MODOS.map(([m, t]) => <button key={m} onClick={() => setPref("modo", m)} aria-pressed={prefs.modo === m} style={prefs.modo === m ? claro : boton}>{t}</button>)}
         </div>
@@ -276,7 +284,7 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
         <button onClick={g.alPrincipio} disabled={fase === "listo"} style={{ ...boton, opacity: fase === "listo" ? .4 : 1 }} aria-label="Volver al principio">⏮ Al principio</button>
         {g.ac.hay && <button data-grabacion="" onClick={alternarGrab} aria-pressed={conGrab} style={conGrab ? claro : boton} title="La grabación de la canción suena detrás y las barras corren con ella">
           {conGrab && g.ac.estado === "cargando" ? "🎧 Trayendo…" : conGrab && g.ac.estado === "error" ? "🎧 No se pudo traer" : "🎧 Con la grabación"}</button>}
-      </div>
+      </div>}
     </div>
   );
 }
