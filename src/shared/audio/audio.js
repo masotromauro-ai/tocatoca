@@ -167,6 +167,31 @@ export const playTone=(note,octave=4,dur=0.7)=>{
   }catch(e){}
 };
 
+// Tono que dura MIENTRAS se lo sostiene (la tecla apoyada): entra rápido y suena hasta `soltar()`, que lo apaga sin clic. Tope de seguridad: 30 s
+// (por si nunca llega el «soltó»). Devuelve { soltar } o null si no hay audio. Con muestra, repite el tramo del bucle; sin ella, un triángulo.
+export const tonoSostenido=(note,octave=4,vol=VOL_NOTA)=>{
+  try{
+    const ctx=getCtx();if(!ctx)return null;
+    if(ctx.state==="suspended")ctx.resume();
+    const midi0=(noteIdx(note)>=0?60+noteIdx(note):60)+(octave-4)*12, t0=ctx.currentTime, gain=ctx.createGain();
+    gain.gain.setValueAtTime(0.0001,t0);
+    let fuente;
+    const m=muestraPorAltura(midi0);
+    if(m){gain.gain.linearRampToValueAtTime(vol,t0+0.015);fuente=fuenteMuestra(ctx,m,t0);}
+    else{
+      fuente=ctx.createOscillator();fuente.type="triangle";fuente.frequency.value=440*Math.pow(2,(midi0+desfaseTimbre()-69)/12);
+      gain.gain.linearRampToValueAtTime(0.22,t0+0.015);fuente.start(t0);
+    }
+    fuente.connect(gain);gain.connect(ctx.destination);
+    let viva=true;const tope=setTimeout(()=>soltar(),30000);
+    function soltar(){
+      if(!viva)return;viva=false;clearTimeout(tope);
+      try{const t=ctx.currentTime,g=gain.gain;g.cancelScheduledValues(t);g.setValueAtTime(Math.max(g.value,0.0001),t);g.exponentialRampToValueAtTime(0.001,t+0.12);fuente.stop(t+0.14);}catch(e){}
+    }
+    return {soltar};
+  }catch(e){return null;}
+};
+
 export const playBand=(noteLat,octave)=>{
   const eng=LAT[noteLat]||noteLat;
   if(tocarPorAltura((noteIdx(eng)>=0?60+noteIdx(eng):60)+(octave-4)*12,1.0,0,null))return;

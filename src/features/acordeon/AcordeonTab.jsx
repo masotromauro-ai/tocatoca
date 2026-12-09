@@ -20,6 +20,7 @@ import { Escenario } from "./Escenario.jsx";
 import { useAvanceAcordeon, hoyLocal } from "./useAvanceAcordeon.js";
 import { ESTILO_TOQUE, useToqueLimpio } from "../../shared/ui/toqueLimpio.js";
 import { anotarCancion as anotarEnClase } from "../../shared/clase.js";
+import { crearVoces } from "./voces.js";
 const caja = { background: "#141416", border: "1px solid #26262b", borderRadius: 14, padding: 14 };
 
 function sonar(paso, modelo) {
@@ -41,7 +42,8 @@ export function AcordeonTab({ previa = false, pedido = null, onBandoneon = null 
   const [esc, setEsc] = useState(null);   // la cascada: { prep, medirId, cancion?, partes?, k?, cancionId?, ejercicio? }
   const malRef = useRef(null), sonandoRef = useRef([]), raizRef = useRef(null);
   useToqueLimpio(raizRef);
-  useEffect(() => () => { clearTimeout(malRef.current); sonandoRef.current.forEach(clearTimeout); }, []);
+  const voces = useRef(null); if (!voces.current) voces.current = crearVoces();   // acordeon-7: una tecla de la derecha suena mientras el dedo la apoya
+  useEffect(() => () => { clearTimeout(malRef.current); sonandoRef.current.forEach(clearTimeout); voces.current.cerrarTodas(); }, []);
 
   // Un ejercicio de la derecha va a la cascada (en Espera, con su dedo); uno con bajos, como antes (se ilumina el botón y se espera).
   const empezar = (e, medirId) => { const p = e.ejercicio ? prepEjercicio(e) : null; if (p) { setAct(null); setEsc({ prep: p, medirId, ejercicio: e.id }); } else setAct({ ...e, medirId, i: 0, errores: 0, fin: false }); };
@@ -53,7 +55,7 @@ export function AcordeonTab({ previa = false, pedido = null, onBandoneon = null 
   };
   const paso = act && !act.fin ? act.pasos[act.i] : null;
   const toque = useCallback((t) => {
-    sonar(t, modelo);
+    if (t.mano === "R") voces.current.abrir(t.midi); else sonar(t, modelo);
     if (!paso) return;
     const bien = juzgar(paso, t);
     medir(act.medirId, bien, pcDePaso(paso));
@@ -128,7 +130,7 @@ export function AcordeonTab({ previa = false, pedido = null, onBandoneon = null 
       )}
 
       <div style={caja} data-escena=""><div style={{ ...uiLabel, marginBottom: 8 }}>Mano derecha</div>
-        <Teclado modelo={modelo} luz={luzR} mal={typeof mal === "number" ? mal : null} dedo={paso && paso.dedo} nombres={prefs.nombres} onToque={toque} /></div>
+        <Teclado modelo={modelo} luz={luzR} mal={typeof mal === "number" ? mal : null} dedo={paso && paso.dedo} nombres={prefs.nombres} onToque={toque} onSuelta={(t) => voces.current.cerrar(t.midi)} /></div>
       <div style={caja} data-escena=""><div style={{ ...uiLabel, marginBottom: 8 }}>Mano izquierda · bajos</div>
         <Bajos modelo={modelo} luz={luzL} mal={typeof mal === "string" ? mal : null} nombres={prefs.nombres} onToque={toque} /></div>
 

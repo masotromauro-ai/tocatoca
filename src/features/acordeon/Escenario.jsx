@@ -120,7 +120,7 @@ export function Escenario({ prep, modelo, nombres = true, prefs, setPref, onToqu
       </div>
       <div data-escena="" style={{ height: Math.max(150, Math.round(H * 0.4)), padding: "0 12px 12px", boxSizing: "border-box" }}>
         <Teclado modelo={modelo} alto="100%" luz={pide ? pide.midi : null} dedo={pide && pide.dedo} nombres={nombres}
-          mal={m.flash && m.flash.tipo === "mal" ? m.flash.midi : null} hecha={m.flash && m.flash.tipo === "hecha" ? m.flash.midi : null} onToque={tocar} />
+          mal={m.flash && m.flash.tipo === "mal" ? m.flash.midi : null} hecha={m.flash && m.flash.tipo === "hecha" ? m.flash.midi : null} onToque={tocar} onSuelta={(t) => m.suelta(t.midi)} />
       </div>
       {r && (
         <div role="status" style={{ position: "absolute", left: "50%", top: "40%", transform: "translate(-50%,-50%)", zIndex: 3, width: 380, maxWidth: "calc(100% - 32px)", boxSizing: "border-box", textAlign: "center",

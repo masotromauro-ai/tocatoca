@@ -194,5 +194,41 @@ t("cascada: Espera y Ritmo son los del bandoneón — la tecla equivocada no ava
   rt = CB.ritmoToque(p, rt.st, "R:60", 2, ms); assert.equal(rt.res, "mal");
 });
 
+// ── acordeon-7 (9-dic-2026, Mauro: «mantener el sonido de la tecla todo el tiempo que esté presionada») ──
+await (async () => {
+  // Un AudioContext de mentira: anota cuándo se pide parar la fuente.
+  const log = [];
+  const param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, cancelScheduledValues() {} });
+  const nodo = (tipo) => ({ tipo, gain: param(), frequency: param(), connect() {}, start() { log.push(tipo + ":start"); }, stop(t) { log.push(tipo + ":stop@" + t); } });
+  const ctx = { state: "running", currentTime: 5, destination: {}, resume() {}, createGain: () => nodo("gain"), createOscillator: () => nodo("osc") };
+  globalThis.window = { AudioContext: function () { return ctx; } };
+  const { tonoSostenido } = await import("../src/shared/audio/audio.js");
+  const { crearVoces } = await import("../src/features/acordeon/voces.js");
+  await t("tonoSostenido: suena sin parar hasta que se suelta, y soltar apaga una sola vez", () => {
+    const h = tonoSostenido("C", 4); assert.ok(h && typeof h.soltar === "function");
+    assert.ok(log.some((x) => x === "osc:start"), "sin muestras cargadas suena el sintetizador");
+    assert.ok(!log.some((x) => x.includes(":stop")), "mientras la tecla está apoyada nadie pide parar");
+    h.soltar(); h.soltar();
+    assert.equal(log.filter((x) => x.includes(":stop")).length, 1, "se apaga una sola vez, un instante después de soltar (no a un largo fijo)");
+    assert.ok(parseFloat(log.find((x) => x.includes(":stop")).split("@")[1]) < ctx.currentTime + 0.5);
+  });
+  await t("las voces: abrir una tecla la deja sonando, cerrarla la apaga, y abrir otra no corta la primera", () => {
+    log.length = 0; const v = crearVoces();
+    v.abrir(60); v.abrir(64); assert.equal(v.suenan(), 2);
+    v.cerrar(60); assert.equal(v.suenan(), 1); assert.equal(log.filter((x) => x.includes(":stop")).length, 1);
+    v.cerrarTodas(); assert.equal(v.suenan(), 0);
+  });
+  delete globalThis.window;
+})();
+t("el teclado avisa cuándo sube el dedo, y la cascada deja sonar la tecla mientras se apoya (ya no un largo fijo de 0,5 s)", () => {
+  const ins = fs.readFileSync(new URL("../src/features/acordeon/Instrumento.jsx", import.meta.url), "utf8");
+  assert.ok(/onPointerUp=/.test(ins) && /onPointerCancel=/.test(ins) && /onPointerLeave=/.test(ins), "pointerup, cancel y leave apagan la tecla");
+  const hook = fs.readFileSync(new URL("../src/features/acordeon/useCancionAcordeon.js", import.meta.url), "utf8");
+  const toque = hook.slice(hook.indexOf("const toque = useCallback"), hook.indexOf("return { fase"));
+  assert.ok(/voces\.current\.abrir\(midi\)/.test(toque) && !/sonarMidi/.test(toque), "el toque abre una voz sostenida");
+  const esc = fs.readFileSync(new URL("../src/features/acordeon/Escenario.jsx", import.meta.url), "utf8");
+  assert.ok(/onSuelta=\{\(t\) => m\.suelta\(t\.midi\)\}/.test(esc), "la cascada apaga la voz al soltar");
+});
+
 console.log(`\n  ${ok} pasadas, ${mal} fallidas\n`);
 process.exit(mal ? 1 : 0);

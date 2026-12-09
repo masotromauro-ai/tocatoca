@@ -9,7 +9,7 @@ const claro = (hex) => { const n = parseInt(String(hex).slice(1), 16); return ((
 const LUZ = "0 0 0 3px #fff, 0 0 18px 6px rgba(255,255,255,.75)";
 
 /** El teclado de la derecha. `luz` = midi que hay que tocar; `mal` = midi que se tocó mal (un instante); `dedo` = el dedo sugerido. */
-export function Teclado({ modelo, luz = null, mal = null, hecha = null, dedo = "", nombres = true, onToque, alto = "clamp(150px, 32vh, 260px)" }) {
+export function Teclado({ modelo, luz = null, mal = null, hecha = null, dedo = "", nombres = true, onToque, onSuelta, alto = "clamp(150px, 32vh, 260px)" }) {
   const pos = geometriaTeclado(modelo);
   const tecla = (t) => {
     const col = nc(ingles(t.pc)), encendida = luz === t.midi, errada = mal === t.midi, bien = hecha === t.midi;
@@ -18,6 +18,7 @@ export function Teclado({ modelo, luz = null, mal = null, hecha = null, dedo = "
       : { left: t.x + "%", width: t.w + "%", height: "100%", zIndex: 1, background: `linear-gradient(#f4f1ea 0 55%, ${col} 55%)`, borderRadius: "0 0 8px 8px", border: "1px solid #2a2a2e" };
     return (
       <button key={t.midi} type="button" data-tecla aria-label={t.nombre} onPointerDown={(e) => { e.preventDefault(); onToque && onToque({ mano: "R", midi: t.midi, ts: e.timeStamp }); }}
+        onPointerUp={() => onSuelta && onSuelta({ mano: "R", midi: t.midi })} onPointerCancel={() => onSuelta && onSuelta({ mano: "R", midi: t.midi })} onPointerLeave={() => onSuelta && onSuelta({ mano: "R", midi: t.midi })}
         style={{ position: "absolute", top: 0, padding: 0, cursor: "pointer", touchAction: "none", boxShadow: encendida ? LUZ : errada ? "0 0 0 3px #ef4444" : bien ? "0 0 0 3px #3ddc84" : "none",
           transform: encendida ? "translateY(2px)" : "none", transition: "box-shadow .12s", ...estilo }}>
         {nombres && <span style={{ position: "absolute", bottom: 6, left: 0, right: 0, textAlign: "center", fontFamily: UI_FONT, fontSize: t.negra ? 9 : 11, fontWeight: 700, color: claro(col) ? "#111" : "#fff" }}>{nombreNota(t.midi)}</span>}

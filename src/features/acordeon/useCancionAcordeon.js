@@ -11,6 +11,7 @@ import { ingles } from "../../shared/acordeon/acordeon.js";
 import { ejercicioDeCancion, ritmoAvanza, ritmoInicial, ritmoResumen, ritmoTerminado, ritmoToque } from "../../shared/bandoneon/cancion.js";
 import { estadoInicial, tocar } from "../../shared/bandoneon/guiada.js";
 import { crearReproductor } from "../../shared/audio/acompanamiento.js";
+import { crearVoces } from "./voces.js";
 
 export const CUENTA = 2;   // tiempos de cuenta previa
 export const sonarMidi = (midi, seg) => playTone(ingles(midi % 12), Math.floor(midi / 12) - 1, Math.max(0.2, seg));
@@ -27,6 +28,8 @@ export function useCancionAcordeon({ prep, modo, vel, onFin, grab = null }) {
   const viva = useRef({}); viva.current = { prep, ej, modo, vel, fase, onFin };
   const tmFlash = useRef(null);
   const rep = useRef(null);   // el reproductor de la grabación (o null)
+  const voces = useRef(null); if (!voces.current) voces.current = crearVoces();   // las teclas que suenan mientras el dedo las apoya (acordeon-7)
+  useEffect(() => () => voces.current.cerrarTodas(), []);
   const gUrl = grab && grab.url, gMeta = grab && grab.meta;
   useEffect(() => {
     rep.current = gUrl && gMeta ? crearReproductor(gUrl, gMeta) : null;
@@ -99,8 +102,8 @@ export function useCancionAcordeon({ prep, modo, vel, onFin, grab = null }) {
   /** Un toque en la tecla `midi` (`ts`: event.timeStamp). Suena siempre; devuelve "tiempo", "casi", "bien", "parcial", "mal", "nada", "fin" o null (sin práctica, o Escuchar). */
   const toque = useCallback((midi, ts) => {
     const v = viva.current, c = clk.current, p = v.prep, id = "R:" + midi;
-    const rate = p ? p.tempo * v.vel / 60 : 1, n = p && v.modo === "espera" && !c.esp.fin ? p.notas[c.esp.paso] : null;
-    sonarMidi(midi, n && n.midi === midi ? Math.min(2, n.d / rate) : 0.5);
+    const rate = p ? p.tempo * v.vel / 60 : 1;
+    voces.current.abrir(midi);   // suena hasta que el dedo sube (`suelta`), no un largo fijo
     if (!p || v.fase !== "va") return null;
     if (v.modo === "ritmo") {
       const ahora = performance.now(), hora = Number.isFinite(ts) && Math.abs(ahora - ts) < 250 ? ts : ahora;   // un sello fuera de época no vale
@@ -117,5 +120,8 @@ export function useCancionAcordeon({ prep, modo, vel, onFin, grab = null }) {
     return null;
   }, [flashea, terminar]);
 
-  return { fase, lit, flash, vista, resumen, clk, empezar, pausar, seguir, alPrincipio, toque };
+  /** El dedo subió de la tecla `midi`: se apaga su sonido. */
+  const suelta = useCallback((midi) => voces.current.cerrar(midi), []);
+
+  return { fase, lit, flash, vista, resumen, clk, empezar, pausar, seguir, alPrincipio, toque, suelta };
 }
