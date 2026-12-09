@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { DEFS_L, DEFS_R } from "../src/shared/bandoneon/layouts.js";
 import { contexto, estadoInicial, tocar } from "../src/shared/bandoneon/guiada.js";
-import { VENTANAS, VEL_MAX, VEL_MIN, ejercicioDeCancion, fuelleEn, preparar, retrasoMedido, ritmoAvanza, ritmoInicial, ritmoResumen, ritmoTerminado, ritmoToque, validar, partesDe, tramo, velocidadSiguiente } from "../src/shared/bandoneon/cancion.js";
+import { FUELLE_COMODO, FUELLE_MAXIMO, corridaMaxima, VENTANAS, VEL_MAX, VEL_MIN, ejercicioDeCancion, fuelleEn, preparar, retrasoMedido, ritmoAvanza, ritmoInicial, ritmoResumen, ritmoTerminado, ritmoToque, validar, partesDe, tramo, velocidadSiguiente } from "../src/shared/bandoneon/cancion.js";
 import { CANCIONES } from "../src/shared/bandoneon/canciones.js";
 import { aAudio, aTiempo, grabacionValida } from "../src/shared/audio/acompanamiento.js";
 
@@ -179,6 +179,30 @@ t("acomp-1: la grabación y la partitura se traducen de un reloj al otro (ida y 
 t("acomp-1: una parte recuerda dónde empieza en la canción (para buscar ese lugar en la grabación)", () => {
   const ps = partesDe({ ...cum, partes: [{ nombre: "A", t: 0 }, { nombre: "B", t: 8 }] });
   const tr = tramo(prep, ps[1]); assert.equal(tr.desde, 8); assert.equal(tr.notas[0].t >= 0, true);
+});
+
+// ── fuelle-1 (9-dic-2026): el fuelle no es infinito y sólo se cambia donde se puede ──
+const escalaLarga = (n, tempo) => ({ id: "esc", titulo: "Escala larga", tempo, compas: [2, 4], mano: "R", notas: Array.from({ length: n }, (_, i) => ({ t: i, d: 1, midi: 62 + [0, 2, 4, 5, 7, 9, 11, 12][i % 8] })) });
+t("ninguna corrida de fuelle pasa del máximo, ni en una canción larga sin pausas (antes La Cumparsita salía 26 s abriendo)", () => {
+  for (const c of [cum, escalaLarga(64, 70), escalaLarga(64, 40)]) {
+    const r = preparar(c, L, R); assert.ok(r.prep, c.titulo);
+    assert.ok(r.prep.corridaMax <= FUELLE_MAXIMO, `${c.titulo}: ${r.prep.corridaMax} s seguidos`);
+    assert.equal(corridaMaxima(r.prep.notas, c.tempo), r.prep.corridaMax);
+  }
+  assert.ok(FUELLE_COMODO < FUELLE_MAXIMO);
+});
+t("sin pausas, el fuelle cambia en el primer tiempo del compás (no a contratiempo)", () => {
+  const r = preparar(escalaLarga(48, 70), L, R).prep, n = r.notas;
+  const cambios = n.map((x, i) => (i && x.fuelle !== n[i - 1].fuelle ? x.t : -1)).filter((x) => x >= 0);
+  assert.ok(cambios.length >= 2); for (const x of cambios) assert.equal(x % 2, 0, "cambio en tiempo " + x);
+});
+t("«sólo abriendo» y «sólo cerrando» fijan todas las notas, o dicen cuáles faltan", () => {
+  for (const f of ["abre", "cierra"]) {
+    const r = preparar(cum, L, R, { soloFuelle: f });
+    if (r.prep) { assert.ok(r.prep.notas.every((n) => n.fuelle === f)); assert.equal(r.prep.cambios, 0); }
+    else assert.ok(r.falta.length > 0 && r.falta.every((i) => Number.isInteger(i)));
+  }
+  assert.ok(preparar(cum, L, R, { soloFuelle: "inventado" }).prep, "una opción rara se ignora");
 });
 
 console.log(`\n  ${ok} pasan, ${mal} fallan`);

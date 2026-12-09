@@ -20,7 +20,7 @@ import { crearReproductor } from "../../shared/audio/acompanamiento.js";
 import { useAcompanamiento } from "../../shared/canciones/useAcompanamiento.js";
 
 export const CUENTA = 2;   // tiempos de cuenta previa
-const PREFS0 = { cancion: CANCIONES[0].id, modo: "espera", vel: 0.6, autoVel: true, nombres: false, ajusteMs: 0, silicona: false, parte: null };   // parte: {c: id de la canción, i: número de la parte} o null = la canción entera
+const PREFS0 = { cancion: CANCIONES[0].id, modo: "espera", vel: 0.6, autoVel: true, nombres: false, ajusteMs: 0, silicona: false, parte: null, fuelle: "auto" };   // parte: {c: id de la canción, i: número de la parte} o null = la canción entera
 const limita = (v, a, b) => Math.max(a, Math.min(b, v));
 
 function leerPrefs() {
@@ -29,6 +29,7 @@ function leerPrefs() {
     return { cancion: typeof a.cancion === "string" ? a.cancion : PREFS0.cancion, modo: ["ver", "espera", "ritmo"].includes(a.modo) ? a.modo : PREFS0.modo,
       vel: Number.isFinite(a.vel) ? limita(a.vel, VEL_MIN, VEL_MAX) : PREFS0.vel, autoVel: a.autoVel !== false, nombres: a.nombres === true, silicona: a.silicona === true,
       ajusteMs: Number.isFinite(a.ajusteMs) ? limita(a.ajusteMs, -100, 300) : 0,
+      fuelle: ["auto", "abre", "cierra"].includes(a.fuelle) ? a.fuelle : "auto",
       parte: a.parte && typeof a.parte.c === "string" && Number.isInteger(a.parte.i) ? { c: a.parte.c, i: a.parte.i } : null };
   } catch (e) { return { ...PREFS0 }; }
 }
@@ -46,7 +47,12 @@ export function useCancion(lista = CANCIONES, pedido = null, conGrab = false) {
     if (pedidoId && lista.some((c) => c.id === pedidoId)) setPrefs((p) => ({ ...p, cancion: pedidoId, ...(pedidoModo ? { modo: pedidoModo } : {}) }));
   }, [pedidoNonce, pedidoId, pedidoModo, lista]);
   const datos = useMemo(() => loadBtns(), []);
-  const { prep: prepTodo, falta } = useMemo(() => preparar(cancion, datos.left, datos.right), [cancion, datos]);
+  // «Sólo abriendo» / «Sólo cerrando» (fuelle-1, 9-dic-2026, Mauro): todas las notas con una dirección del fuelle. Si la mano no tiene alguna nota así, esa opción no se ofrece y se toca como siempre.
+  const elegida = useMemo(() => preparar(cancion, datos.left, datos.right), [cancion, datos]);
+  const soloFuelles = useMemo(() => ({ abre: preparar(cancion, datos.left, datos.right, { soloFuelle: "abre" }), cierra: preparar(cancion, datos.left, datos.right, { soloFuelle: "cierra" }) }), [cancion, datos]);
+  const faltaFuelle = { abre: (soloFuelles.abre.falta || []).length, cierra: (soloFuelles.cierra.falta || []).length };   // cuántas notas no se pueden así (0 = se puede)
+  const fuelleModo = prefs.fuelle !== "auto" && !faltaFuelle[prefs.fuelle] ? prefs.fuelle : "auto";
+  const { prep: prepTodo, falta } = fuelleModo === "auto" ? elegida : soloFuelles[fuelleModo];
   const partes = useMemo(() => partesDe(cancion), [cancion]);
   const iParte = prefs.parte && prefs.parte.c === cancion.id && partes[prefs.parte.i] ? prefs.parte.i : -1;   // -1 = toda la canción
   const prep = useMemo(() => (prepTodo && iParte >= 0 ? tramo(prepTodo, partes[iParte]) || prepTodo : prepTodo), [prepTodo, partes, iParte]);
@@ -179,5 +185,5 @@ export function useCancion(lista = CANCIONES, pedido = null, conGrab = false) {
   }, [flashea, terminar]);
 
   const cambiarVel = useCallback((d) => setPrefs((p) => ({ ...p, vel: limita(Math.round((p.vel + d) * 20) / 20, VEL_MIN, VEL_MAX) })), []);
-  return { ac, alPrincipio, cambiarVel, cancion, clk, elegirParte, iParte, partes, datos, ej, empezar, falta, fase, flash, fuelle, lit, pausar, prefs, prep, resumen, seguir, setPref, sonido, toque, viva, vista };
+  return { ac, alPrincipio, faltaFuelle, fuelleModo, cambiarVel, cancion, clk, elegirParte, iParte, partes, datos, ej, empezar, falta, fase, flash, fuelle, lit, pausar, prefs, prep, resumen, seguir, setPref, sonido, toque, viva, vista };
 }

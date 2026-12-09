@@ -34,13 +34,26 @@ export function validar(c) {
   return mal;
 }
 
-// Elige botón y fuelle para cada nota: el camino que menos mueve la mano y menos cambia de fuelle (cambiar con una pausa por medio cuesta poco).
+// El fuelle no es infinito (fuelle-1, 9-dic-2026, Mauro: «revisá el cambio entre apertura y cierre; si hay algún criterio para pasar, buscá uno»).
+// Criterios para elegir el fuelle de cada nota, además de «que la mano se mueva poco»:
+//  1. NO SE PUEDE SEGUIR ABRIENDO (o cerrando) sin parar: pasados FUELLE_COMODO segundos en una dirección cada segundo cuesta cada vez más, y pasados FUELLE_MAXIMO
+//     casi no se admite (el aire se acaba). Antes se elegía sólo por distancia: «La Cumparsita» salía 26 s seguidos abriendo, lo que ningún fuelle aguanta.
+//  2. Cambiar de dirección es más fácil en una pausa (más larga, mejor) y, si no la hay, EN EL PRIMER TIEMPO del compás (el cambio de fuelle se oye como un
+//     acento: se cae en el tiempo fuerte); a contratiempo, en medio de una frase, es lo más caro.
+// Los tres números son una estimación para tango a tempo de estudio: el profesor los ajusta aquí (y el banco los compara).
+export const FUELLE_COMODO = 6, FUELLE_MAXIMO = 10;   // segundos seguidos en una misma dirección
+const costoCambio = (gap, enTiempoFuerte) => (gap >= 1 ? 1 : gap >= 0.5 ? 3 : enTiempoFuerte ? 3 : 8);
+const penaCorrida = (seg) => Math.max(0, seg - FUELLE_COMODO) * 0.8 + Math.max(0, seg - FUELLE_MAXIMO) * 40;
+
+// Elige botón y fuelle para cada nota: el camino que menos mueve la mano y mejor reparte el fuelle (criterios arriba).
+// `opciones.soloFuelle` = "abre" | "cierra": todas las notas con ese fuelle (para estudiar sólo abriendo o sólo cerrando; si la mano no tiene alguna nota así, vuelve en `falta`).
 // Devuelve {prep} o {falta:[índices de notas que la mano no tiene]}.
-export function preparar(c, leftBtns, rightBtns) {
+export function preparar(c, leftBtns, rightBtns, opciones = {}) {
   const mano = c.mano, ctxs = { abre: contexto(leftBtns, rightBtns, "abre"), cierra: contexto(leftBtns, rightBtns, "cierra") };
+  const fuelles = opciones.soloFuelle && FUELLES.includes(opciones.soloFuelle) ? [opciones.soloFuelle] : FUELLES;
   const cand = c.notas.map((n) => {
     const out = [];
-    for (const f of FUELLES) {
+    for (const f of fuelles) {
       if (n.fuelle && n.fuelle !== f) continue;
       for (const it of ctxs[f].items[mano]) if (it.midi === n.midi && (!n.boton || it.b.id === n.boton)) out.push({ it, f });
     }
@@ -49,29 +62,45 @@ export function preparar(c, leftBtns, rightBtns) {
   const falta = cand.map((x, i) => (x.length ? -1 : i)).filter((i) => i >= 0);
   if (falta.length) return { falta };
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) / BTN_SIZE;
-  let costo = cand[0].map(() => 0), atras = [];
+  const porTiempo = 60 / c.tempo, porCompas = Array.isArray(c.compas) && c.compas[0] > 0 && c.compas[1] > 0 ? (c.compas[0] * 4) / c.compas[1] : 0;
+  const fuerte = (t) => porCompas > 0 && Math.abs(t / porCompas - Math.round(t / porCompas)) * porCompas < 1e-6;
+  // Estado: (candidato, cuánto lleva el fuelle en la misma dirección, en cuartos de tiempo). Es un camino mínimo por capas.
+  let capa = new Map(cand[0].map((_, j) => [j + "|0", { costo: 0, ant: null }]));
+  const capas = [capa];
   for (let i = 1; i < cand.length; i++) {
-    const gap = c.notas[i].t - (c.notas[i - 1].t + c.notas[i - 1].d);
-    const nuevo = [], ptr = [];
-    cand[i].forEach((cur) => {
-      let mejor = Infinity, from = 0;
-      cand[i - 1].forEach((prev, j) => {
-        const v = costo[j] + dist(prev.it.b, cur.it.b) + (prev.f !== cur.f ? (gap >= 1 ? 1 : gap >= 0.5 ? 3 : 8) : 0);
-        if (v < mejor) { mejor = v; from = j; }
-      });
-      nuevo.push(mejor); ptr.push(from);
+    const paso = c.notas[i].t - c.notas[i - 1].t, gap = paso - c.notas[i - 1].d, nueva = new Map();
+    cand[i].forEach((cur, k) => {
+      for (const [clave, est] of capa) {
+        const [j, r] = clave.split("|").map(Number), prev = cand[i - 1][j];
+        let costo = est.costo + dist(prev.it.b, cur.it.b), run;
+        if (prev.f !== cur.f) { costo += costoCambio(gap, fuerte(c.notas[i].t)); run = 0; }
+        else { run = r + Math.round(paso * 4); costo += penaCorrida(run / 4 * porTiempo) - penaCorrida(r / 4 * porTiempo); }
+        const nk = k + "|" + Math.min(run, 4 * 40);
+        const viejo = nueva.get(nk);
+        if (!viejo || costo < viejo.costo) nueva.set(nk, { costo, ant: clave });
+      }
     });
-    costo = nuevo; atras.push(ptr);
+    capa = nueva; capas.push(capa);
   }
-  let k = costo.indexOf(Math.min(...costo));
+  let clave = null, mejor = Infinity;
+  for (const [k, e] of capa) if (e.costo < mejor) { mejor = e.costo; clave = k; }
   const elegidas = new Array(cand.length);
-  for (let i = cand.length - 1; i >= 0; i--) { elegidas[i] = cand[i][k]; if (i) k = atras[i - 1][k]; }
+  for (let i = cand.length - 1; i >= 0; i--) { elegidas[i] = cand[i][Number(clave.split("|")[0])]; clave = capas[i].get(clave).ant; }
   const notas = c.notas.map((n, i) => {
     const { it, f } = elegidas[i], x = nota(ctxs[f], mano, it, {});
     return { ...x, t: n.t, d: n.d, fuelle: f, lat: f === "abre" ? it.b.abre : it.b.cierra, sub: n.nom ? n.nom + it.oct : nombreOct(it), ...(n.dedo ? { dedo: n.dedo } : {}) };
   });
   const fin = Math.max(...notas.map((n) => n.t + n.d));
-  return { prep: { ...c, notas, fin, cambios: notas.filter((n, i) => i && n.fuelle !== notas[i - 1].fuelle).length } };
+  return { prep: { ...c, notas, fin, cambios: notas.filter((n, i) => i && n.fuelle !== notas[i - 1].fuelle).length, corridaMax: corridaMaxima(notas, c.tempo) } };
+}
+
+/** La corrida más larga, en segundos, que el fuelle sigue en la misma dirección. */
+export function corridaMaxima(notas, tempo) {
+  let max = 0, ini = 0;
+  for (let i = 1; i <= notas.length; i++) {
+    if (i === notas.length || notas[i].fuelle !== notas[i - 1].fuelle) { max = Math.max(max, (notas[i - 1].t + notas[i - 1].d - notas[ini].t) * 60 / tempo); ini = i; }
+  }
+  return Math.round(max * 10) / 10;
 }
 
 // ─── Partes (tandas, estrofas) de una canción ───

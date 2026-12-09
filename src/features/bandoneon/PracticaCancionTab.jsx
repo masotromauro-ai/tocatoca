@@ -13,6 +13,7 @@ import { Cascada, MenuCanciones, ResumenCancion, Calibrador } from "./CancionPie
 import { leerEjecucion } from "./useGuiada.js";
 import { useCancion } from "./useCancion.js";
 import { useCanciones } from "../../shared/canciones/useCanciones.js";
+import { FUELLE_MAXIMO } from "../../shared/bandoneon/cancion.js";
 import { EditorCancion } from "../../shared/canciones/EditorCancion.jsx";
 import { ESTILO_TOQUE, useToqueLimpio } from "../../shared/ui/toqueLimpio.js";
 
@@ -206,6 +207,21 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
             <button onClick={() => setPref("autoVel", !prefs.autoVel)} aria-pressed={prefs.autoVel} style={prefs.autoVel ? claro : boton}>Subir la velocidad sola</button>
             <button onClick={() => setPref("silicona", !prefs.silicona)} aria-pressed={prefs.silicona} style={prefs.silicona ? claro : boton}>Sobre la silicona</button>
             <button onClick={() => { setCalibrando(true); setOpciones(false); }} style={boton}>⏱ Ajustar el retraso ({prefs.ajusteMs} ms)</button>
+          </div>
+          <div data-fuelle-modo style={{ display: "grid", gap: 6 }}>
+            <p style={{ ...etq, margin: 0 }}>Fuelle</p>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              {[["auto", "Como conviene"], ["abre", "Sólo abriendo"], ["cierra", "Sólo cerrando"]].map(([v, t]) => {
+                const no = v !== "auto" && g.faltaFuelle[v] > 0;
+                return <button key={v} data-fuelle-solo={v} disabled={no} onClick={() => { g.pausar(); setPref("fuelle", v); }} aria-pressed={g.fuelleModo === v}
+                  style={{ ...(g.fuelleModo === v ? claro : boton), ...(no ? { opacity: 0.4 } : {}) }} title={no ? `${g.faltaFuelle[v]} notas no se pueden tocar así en esta mano` : undefined}>{t}</button>;
+              })}
+            </div>
+            <p style={{ fontSize: 12, color: "#9a9aa0", margin: 0, lineHeight: 1.45 }}>
+              {g.fuelleModo === "auto" ? `Cambia de dirección donde cuesta menos (en una pausa o en el primer tiempo) y sin pasar de ${FUELLE_MAXIMO} s seguidos en una. Hoy: ${prep.cambios} cambios, la corrida más larga ${prep.corridaMax} s.`
+                : `Todas las notas ${g.fuelleModo === "abre" ? "abriendo" : "cerrando"}: sirve para estudiar una dirección sola, aunque el fuelle real no aguante tantos segundos seguidos.`}
+              {" "}{["abre", "cierra"].filter((v) => g.faltaFuelle[v] > 0).map((v) => `«Sólo ${v === "abre" ? "abriendo" : "cerrando"}» no está: faltan ${g.faltaFuelle[v]} notas.`).join(" ")}
+            </p>
           </div>
           {prefs.silicona && !ejec && <p style={{ fontSize: 12.5, color: "#e0b14a", margin: 0 }}>Todavía no hay un teclado alineado: en Ejecución elegí «Ambas», «Tamaño real» y «Alinear», y volvé.</p>}
           <p style={{ fontSize: 12, color: "#9a9aa0", margin: 0, lineHeight: 1.45 }}>{cancion.credito}{cancion.nota ? ` ${cancion.nota}` : ""} Borrador a corregir por el profesor.</p>
