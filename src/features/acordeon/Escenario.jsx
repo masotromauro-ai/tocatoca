@@ -73,6 +73,7 @@ export function Escenario({ prep, modelo, nombres = true, prefs, setPref, onToqu
   const m = useCancionAcordeon({ prep, modo, vel, onFin, grab });
   const alternarGrab = () => { if (conGrab) { setConGrab(false); return; } setConGrab(true); if (!ac.url) ac.cargar(); };
   const raiz = useRef(null); useToqueLimpio(raiz);
+  const [limpia, setLimpia] = useState(false);   // acordeon-9: «sólo teclado» — se esconden las opciones; un toque en el borde de arriba o de los costados las trae
   const [giro, setGiro] = useState(() => (parado() ? 90 : 0));
   const [vp, setVp] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
   useEffect(() => {
@@ -90,7 +91,7 @@ export function Escenario({ prep, modelo, nombres = true, prefs, setPref, onToqu
   return (
     <div ref={raiz} data-toque-limpio="" role="dialog" aria-label={"Practicar " + prep.titulo} style={escena}>
       <style>{ESTILO_TOQUE}</style>
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, padding: "8px 12px", borderBottom: "1px solid #1f1f23" }}>
+      {!limpia && <div data-opciones="" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, padding: "8px 12px", borderBottom: "1px solid #1f1f23" }}>
         <b style={{ fontSize: 15, flex: "1 1 160px", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{prep.titulo}</b>
         {MODOS.map(([k, t]) => <button key={k} type="button" aria-pressed={modo === k} style={uiPill(modo === k, { minHeight: 40 })} onClick={() => setPref("cmodo", k)}>{t}</button>)}
         <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
@@ -105,9 +106,10 @@ export function Escenario({ prep, modelo, nombres = true, prefs, setPref, onToqu
         {ac.hay && <button type="button" data-grabacion="" aria-pressed={conGrab} style={uiPill(conGrab, { minHeight: 40 })} onClick={alternarGrab}
           title="La grabación de la canción suena detrás y las barras corren con ella">{conGrab && ac.estado === "cargando" ? "🎧 Trayendo…" : "🎧 Con la grabación"}</button>}
         <button type="button" style={boton} onClick={() => setGiro((x) => (x === 0 ? 90 : x === 90 ? 270 : 0))} title="El teclado a lo largo de la pantalla">⟳ Girar</button>
+        <button type="button" data-solo-teclado="" style={boton} onClick={() => setLimpia(true)} title="Sólo el teclado y las barras; tocá el borde de arriba o de los costados para volver a ver las opciones">🎹 Sólo teclado</button>
         <button type="button" style={boton} onClick={onSalir}>Salir</button>
-      </div>
-      <div style={{ ...uiLabel, padding: "4px 12px", display: "flex", gap: 12, flexWrap: "wrap" }}>
+      </div>}
+      {!limpia && <div style={{ ...uiLabel, padding: "4px 12px", display: "flex", gap: 12, flexWrap: "wrap" }}>
         <span>{modo === "ver" ? "Mirá y escuchá" : m.vista.hechas + " de " + total}</span>
         {modo !== "ver" && <span>{m.vista.errores} {m.vista.errores === 1 ? "error" : "errores"}</span>}
         {pide && modo !== "ver" && <span style={{ color: "#f2d77a" }}>Ahora: {pide.sub}{pide.dedo ? " · dedo " + pide.dedo : ""}</span>}
@@ -115,11 +117,17 @@ export function Escenario({ prep, modelo, nombres = true, prefs, setPref, onToqu
         {conGrab && ac.estado === "error" && <span style={{ color: "#ff8a80" }}>No se pudo traer la grabación</span>}
         {grab && m.fase === "listo" && <span style={{ color: "#9fe0b0" }}>🎧 Suena la grabación: las barras van con ella{ac.meta.semitonos ? " (subida al tono de la partitura)" : ""}</span>}
         {m.fase === "listo" && <span>{modo === "espera" ? "Espera: se frena en cada nota hasta que la toques" : modo === "ritmo" ? "Ritmo: tocá cuando la barra llega a la tecla" : "Escuchar: suena sola"}</span>}
-      </div>
+      </div>}
       <div style={{ flex: 1, minHeight: 0, padding: "0 12px", position: "relative" }}>
         <Cascada prep={prep} modelo={modelo} clk={m.clk} vel={vel} activa />
+        {limpia && ["top", "left", "right"].map((lado) => (
+          <button key={lado} type="button" data-borde={lado} aria-label="Mostrar las opciones" onClick={() => setLimpia(false)}
+            style={{ position: "absolute", zIndex: 4, border: 0, padding: 0, background: lado === "top" ? "linear-gradient(#ffffff26,#ffffff00)" : "transparent", cursor: "pointer",
+              ...(lado === "top" ? { top: 0, left: 0, right: 0, height: 28 } : { top: 28, bottom: 0, width: 22, [lado]: 0 }) }}>
+            {lado === "top" && <span style={{ display: "block", margin: "6px auto 0", width: 44, height: 5, borderRadius: 3, background: "#ffffff66" }} />}
+          </button>))}
       </div>
-      {prep.izq && prep.izq.length > 0 && (
+      {!limpia && prep.izq && prep.izq.length > 0 && (
         <div data-escena="" data-izquierda="" style={{ display: "flex", alignItems: "center", gap: 12, padding: "6px 12px", borderTop: "1px solid #1f1f23" }}>
           <div style={{ flex: "0 0 auto", width: 190 }}><Bajos modelo={modelo} luz={m.izq.ahora ? m.izq.ahora.id : null} nombres={nombres} onToque={(t) => sonarBajo(t.bajo, modelo)} /></div>
           <div style={{ ...uiLabel, textTransform: "none", letterSpacing: 0, fontSize: 13, lineHeight: 1.5 }}>
@@ -129,7 +137,7 @@ export function Escenario({ prep, modelo, nombres = true, prefs, setPref, onToqu
           </div>
         </div>
       )}
-      <div data-escena="" style={{ height: Math.max(150, Math.round(H * 0.4)), padding: "0 12px 12px", boxSizing: "border-box" }}>
+      <div data-escena="" style={{ height: Math.max(150, Math.round(H * (limpia ? 0.5 : 0.4))), padding: "0 12px 12px", boxSizing: "border-box" }}>
         <Teclado modelo={modelo} alto="100%" luz={pide ? pide.midi : null} dedo={pide && pide.dedo} nombres={nombres}
           mal={m.flash && m.flash.tipo === "mal" ? m.flash.midi : null} hecha={m.flash && m.flash.tipo === "hecha" ? m.flash.midi : null} onToque={tocar} onSuelta={(t) => m.suelta(t.midi)} />
       </div>
