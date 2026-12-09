@@ -9,7 +9,8 @@ import { nc } from "../../shared/teoria/color.js";
 import { UI_FONT, uiPlay, uiPill, uiLabel } from "../../shared/ui/tema.js";
 import { geometriaTeclado } from "../../shared/acordeon/acordeon.js";
 import { ESTILO_TOQUE, useToqueLimpio } from "../../shared/ui/toqueLimpio.js";
-import { Teclado } from "./Instrumento.jsx";
+import { Teclado, Bajos } from "./Instrumento.jsx";
+import { sonarBajo } from "./voces.js";
 import { useCancionAcordeon } from "./useCancionAcordeon.js";
 import { useAcompanamiento } from "../../shared/canciones/useAcompanamiento.js";
 
@@ -118,6 +119,16 @@ export function Escenario({ prep, modelo, nombres = true, prefs, setPref, onToqu
       <div style={{ flex: 1, minHeight: 0, padding: "0 12px", position: "relative" }}>
         <Cascada prep={prep} modelo={modelo} clk={m.clk} vel={vel} activa />
       </div>
+      {prep.izq && prep.izq.length > 0 && (
+        <div data-escena="" data-izquierda="" style={{ display: "flex", alignItems: "center", gap: 12, padding: "6px 12px", borderTop: "1px solid #1f1f23" }}>
+          <div style={{ flex: "0 0 auto", width: 190 }}><Bajos modelo={modelo} luz={m.izq.ahora ? m.izq.ahora.id : null} nombres={nombres} onToque={(t) => sonarBajo(t.bajo, modelo)} /></div>
+          <div style={{ ...uiLabel, textTransform: "none", letterSpacing: 0, fontSize: 13, lineHeight: 1.5 }}>
+            <div>🪗 Mano izquierda · bajo y acorde</div>
+            <div style={{ color: "#f2d77a" }}>Ahora: {m.izq.ahora ? m.izq.ahora.nombre : "—"}</div>
+            <div style={{ color: "#c9c9cf" }}>Sigue: {m.izq.sigue ? m.izq.sigue.nombre : "—"}</div>
+          </div>
+        </div>
+      )}
       <div data-escena="" style={{ height: Math.max(150, Math.round(H * 0.4)), padding: "0 12px 12px", boxSizing: "border-box" }}>
         <Teclado modelo={modelo} alto="100%" luz={pide ? pide.midi : null} dedo={pide && pide.dedo} nombres={nombres}
           mal={m.flash && m.flash.tipo === "mal" ? m.flash.midi : null} hecha={m.flash && m.flash.tipo === "hecha" ? m.flash.midi : null} onToque={tocar} onSuelta={(t) => m.suelta(t.midi)} />

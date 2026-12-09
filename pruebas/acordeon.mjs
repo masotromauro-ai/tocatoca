@@ -230,5 +230,34 @@ t("el teclado avisa cuándo sube el dedo, y la cascada deja sonar la tecla mient
   assert.ok(/onSuelta=\{\(t\) => m\.suelta\(t\.midi\)\}/.test(esc), "la cascada apaga la voz al soltar");
 });
 
+t("la mano izquierda (acordes-1): del acorde sale bajo–acorde–bajo–acorde en 4/4 y bajo–acorde–acorde en 3/4, y lo que el modelo no tiene se saltea", () => {
+  const c = { compas: [4, 4], tempo: 100, acordes: [{ t: 0, d: 4, r: 7, f: "M" }, { t: 4, d: 4, r: 0, f: "M" }] };
+  const ev = A.izquierdaDe(c, "17-8-do");
+  assert.deepEqual(ev.slice(0, 4).map((e) => e.id), ["bajo:7", "M:7", "bajo:7", "M:7"]);
+  assert.deepEqual(ev.slice(4, 8).map((e) => e.id), ["bajo:0", "M:0", "bajo:0", "M:0"]);
+  assert.deepEqual(ev.map((e) => e.t), [0, 1, 2, 3, 4, 5, 6, 7]);
+  assert.deepEqual(ev[0].midis, [43]); assert.deepEqual(ev[1].midis, [55, 59, 62], "Sol mayor: Sol Si Re");
+  const v = A.izquierdaDe({ ...c, compas: [3, 4] }, "17-8-do").slice(0, 3);
+  assert.deepEqual(v.map((e) => e.tipo), ["bajo", "acorde", "acorde"]);
+  assert.deepEqual(A.izquierdaDe({ compas: [4, 4], acordes: [{ t: 0, d: 4, r: 6, f: "M" }] }, "17-8-do"), [], "Fa# no está en un acordeón de 8 bajos");
+  assert.deepEqual(A.izquierdaDe({ compas: [4, 4] }, "17-8-do"), [], "sin acordes no hay nada");
+  for (const e of ev) assert.ok(A.bajos("17-8-do").botones.some((b) => b.id === e.id), "todo botón existe");
+});
+t("prepAcordeon lleva la mano izquierda, y una parte la recorta con los tiempos desde cero", () => {
+  const notas = Array.from({ length: 16 }, (_, i) => ({ t: i, d: 1, midi: 67 + (i % 3) }));
+  const c = { id: "x", titulo: "X", tempo: 100, compas: [4, 4], notas, partes: [{ nombre: "A", t: 0 }, { nombre: "B", t: 8 }], acordes: [{ t: 0, d: 16, r: 7, f: "M" }] };
+  const todo = A.prepAcordeon(c, "17-8-do"), b = A.prepAcordeon(c, "17-8-do", "B");
+  assert.equal(todo.izq.length, 16);
+  assert.equal(b.izq.length, 8); assert.equal(b.izq[0].t, 0); assert.equal(b.izq[0].id, "bajo:7");
+  assert.deepEqual(A.prepAcordeon({ ...c, acordes: undefined }, "17-8-do").izq, []);
+});
+t("la mano izquierda llega a la cascada: el hook la lleva y el escenario la muestra con Ahora / Sigue; guardar la conserva", () => {
+  const lee = (r) => fs.readFileSync(new URL(r, import.meta.url), "utf8");
+  const hook = lee("../src/features/acordeon/useCancionAcordeon.js"), esc = lee("../src/features/acordeon/Escenario.jsx"), dat = lee("../public/cuenta/contenido-datos.js");
+  assert.ok(/p\.izq/.test(hook) && /return \{ fase, lit, izq/.test(hook));
+  assert.ok(/Ahora: \{m\.izq\.ahora/.test(esc) && /Sigue: \{m\.izq\.sigue/.test(esc) && /<Bajos /.test(esc));
+  assert.ok(/acordes/.test(dat), "al corregir una canción no se pierde la mano izquierda");
+});
+
 console.log(`\n  ${ok} pasadas, ${mal} fallidas\n`);
 process.exit(mal ? 1 : 0);

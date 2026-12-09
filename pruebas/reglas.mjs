@@ -261,6 +261,10 @@ await t("v7 canciones: una lista inventada (no es lista) no entra", assertFails(
 await t("v8 canciones: con partes (tandas) entra", assertSucceeds(setDoc(doc(db("adm1"),"canciones/conPartes"),can("adm1",{partes:[{nombre:"Estrofa 1",t:0},{nombre:"Estribillo",t:8}]}))));
 await t("v8 canciones: más de 40 partes no entran", assertFails(setDoc(doc(db("adm1"),"canciones/muchasPartes"),can("adm1",{partes:Array.from({length:41},(_,i)=>({nombre:"p"+i,t:i}))}))));
 await t("v8 canciones: partes que no son una lista no entran", assertFails(setDoc(doc(db("adm1"),"canciones/partesRaras"),can("adm1",{partes:"estrofa"}))));
+await t("v16 canciones: con acordes de la mano izquierda entra", assertSucceeds(setDoc(doc(db("adm1"),"canciones/conAcordes"),can("adm1",{acordes:[{t:0,d:4,r:7,f:"M"},{t:4,d:4,r:5,f:"M"}]}))));
+await t("v16 canciones: más de 200 acordes no entran", assertFails(setDoc(doc(db("adm1"),"canciones/muchosAcordes"),can("adm1",{acordes:Array.from({length:201},(_,i)=>({t:i,d:1,r:0,f:"M"}))}))));
+await t("v16 canciones: acordes que no son una lista no entran", assertFails(setDoc(doc(db("adm1"),"canciones/acordesRaros"),can("adm1",{acordes:"sol"}))));
+await t("v16 canciones: el agente deja los acordes de su canción", assertSucceeds(setDoc(doc(db("agente"),"canciones/delAgenteAc"),can("agente",{acordes:[{t:0,d:4,r:7,f:"M"}]}))));
 await t("v10: el agente comparte una canción", assertSucceeds(setDoc(doc(db("agente"),"canciones/vx"),can("agente",{para:["alu3"]}))));
 await t("v10: el agente publica una canción", assertSucceeds(setDoc(doc(db("agente"),"canciones/vy"),can("agente",{publicada:true}))));
 await t("v10: el agente corrige la de otro", assertSucceeds(updateDoc(doc(db("agente"),"canciones/conPartes"),{titulo:"Corregida por el agente"})));

@@ -24,7 +24,8 @@ export function useCancionAcordeon({ prep, modo, vel, onFin, grab = null }) {
   const [flash, setFlash] = useState(null);             // { midi, tipo: "hecha" | "mal" } un instante
   const [vista, setVista] = useState({ hechas: 0, errores: 0 });
   const [resumen, setResumen] = useState(null);
-  const clk = useRef({ t0: 0, bt0: -CUENTA, bt: -CUENTA, esp: estadoInicial(), rit: null, iVer: 0, visto: 0, litKey: "", tonos: [] });
+  const [izq, setIzq] = useState({ ahora: null, sigue: null });   // la mano izquierda: el botón de AHORA y el que SIGUE (acordes-1)
+  const clk = useRef({ t0: 0, bt0: -CUENTA, bt: -CUENTA, esp: estadoInicial(), rit: null, iVer: 0, visto: 0, litKey: "", tonos: [], iIzq: 0, izqKey: "" });
   const viva = useRef({}); viva.current = { prep, ej, modo, vel, fase, onFin };
   const tmFlash = useRef(null);
   const rep = useRef(null);   // el reproductor de la grabación (o null)
@@ -40,8 +41,8 @@ export function useCancionAcordeon({ prep, modo, vel, onFin, grab = null }) {
   const tmGrab = useRef(null);
   const callar = () => { clk.current.tonos.forEach(clearTimeout); clk.current.tonos = []; clearTimeout(tmGrab.current); if (rep.current) rep.current.parar(); };
   const reiniciar = useCallback(() => {
-    const c = clk.current; callar(); c.bt0 = -CUENTA; c.bt = -CUENTA; c.esp = estadoInicial(); c.rit = prep ? ritmoInicial(prep) : null; c.iVer = 0; c.litKey = "";
-    setLit([]); setFlash(null); setResumen(null); setVista({ hechas: 0, errores: 0 });
+    const c = clk.current; callar(); c.bt0 = -CUENTA; c.bt = -CUENTA; c.esp = estadoInicial(); c.rit = prep ? ritmoInicial(prep) : null; c.iVer = 0; c.litKey = ""; c.iIzq = 0; c.izqKey = "";
+    setLit([]); setIzq({ ahora: null, sigue: null }); setFlash(null); setResumen(null); setVista({ hechas: 0, errores: 0 });
   }, [prep]);
   useEffect(() => { reiniciar(); setFase("listo"); }, [prep, modo, reiniciar, gUrl]);
   useEffect(() => () => { clearTimeout(tmFlash.current); callar(); }, []);
@@ -77,6 +78,13 @@ export function useCancionAcordeon({ prep, modo, vel, onFin, grab = null }) {
         if (b > tp) { b = tp; c.bt0 = tp; c.t0 = ahora; if (g) g.esperar(); } else if (g && g.esperando) g.soltar();
       }
       c.bt = b;
+      const ev = p.izq || [];
+      if (ev.length) {
+        let k = -1; while (k + 1 < ev.length && ev[k + 1].t <= b) k++;
+        if (v.modo === "ver" && !g) while (c.iIzq <= k) { const e = ev[c.iIzq++]; e.midis.forEach((m) => sonarMidi(m, e.d / rate * 0.95)); }
+        const ahora = k >= 0 && b < ev[k].t + ev[k].d + 0.5 ? ev[k] : null, sigue = ev[k + 1] || null, key = (ahora ? ahora.t : "-") + "/" + (sigue ? sigue.t : "-");
+        if (key !== c.izqKey) { c.izqKey = key; setIzq({ ahora, sigue }); }
+      }
       let encendidas = [];
       if (v.modo === "ver") {
         while (c.iVer < p.notas.length && p.notas[c.iVer].t <= b) { const n = p.notas[c.iVer++]; if (!g) sonarMidi(n.midi, n.d / rate * 0.95); }
@@ -123,5 +131,5 @@ export function useCancionAcordeon({ prep, modo, vel, onFin, grab = null }) {
   /** El dedo subió de la tecla `midi`: se apaga su sonido. */
   const suelta = useCallback((midi) => voces.current.cerrar(midi), []);
 
-  return { fase, lit, flash, vista, resumen, clk, empezar, pausar, seguir, alPrincipio, toque, suelta };
+  return { fase, lit, izq, flash, vista, resumen, clk, empezar, pausar, seguir, alPrincipio, toque, suelta };
 }

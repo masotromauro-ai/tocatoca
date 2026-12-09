@@ -50,6 +50,7 @@ export function crearApi(fb, yo, ahora = () => Date.now()) {
       const publicada = esAdmin() && previa ? previa.publicada === true : false;
       const doc = {
         titulo: c.titulo, autor: c.autor || "", credito: c.credito || "", tonalidad: c.tonalidad || "", tempo: c.tempo, compas: c.compas, mano: c.mano, notas: c.notas, ...(Array.isArray(c.partes) && c.partes.length ? { partes: c.partes } : {}),
+        ...(Array.isArray(c.acordes || (previa && previa.acordes)) && (c.acordes || previa.acordes).length ? { acordes: c.acordes || previa.acordes } : {}),   // v16: la mano izquierda no se pierde al corregir
         publicada, para: previa && Array.isArray(previa.para) ? previa.para : [], dueno: previa ? previa.dueno : yo.id, duenoNombre: previa ? previa.duenoNombre || "" : String(yo.nombre || "").slice(0, 80),
         creada: previa ? previa.creada : t, editada: t,
       };
