@@ -11,11 +11,12 @@
      · /assets/ (los archivos de Vite, con hash en el nombre): de la copia si está; si no, red.
        Un nombre con hash no cambia de contenido, así que la copia nunca queda vieja.
      · El SDK de Firebase (gstatic, versión fija en la dirección): igual que /assets/.
-     · Lo demás del mismo sitio (íconos, public/gestos, public/codigo…): la copia al instante y
-       se renueva por detrás.
+     · El código de public/ (cuenta/, gestos/, codigo/: .js, .html, .json): RED PRIMERO (sw-2, 9-dic-2026: con la copia
+       al instante, un aparato corría un cuenta/*.js viejo hasta recargar dos veces); sin señal, la copia.
+     · Lo demás del mismo sitio (íconos, imágenes…): la copia al instante y se renueva por detrás.
      · La base (googleapis) NO pasa por acá: la guarda Firestore en el aparato (cuenta/firebase.js).
    ═══════════════════════════════════════════════════════════ */
-const VERSION = "bandomaps-sw-1";
+const VERSION = "bandomaps-sw-2";   // sw-2 (9-dic-2026): el código de public/ (cuenta/, gestos/, codigo/) va RED PRIMERO; antes se servía la copia vieja y un aparato corría una versión anterior de cuenta/*.js (sin la grabación, sin las canciones compartidas)
 const PORTADA = "/";
 
 // Lo que se puede guardar por pedido de la página: del mismo sitio, o el SDK de Firebase.
@@ -72,6 +73,10 @@ self.addEventListener("fetch", (ev) => {
   }
   if (sdk || url.pathname.startsWith("/assets/")) {
     ev.respondWith(caches.match(req).then((r) => r || fetch(req).then((x) => guardar(req, x))));
+    return;
+  }
+  if (/\.(js|html|json)$/.test(url.pathname)) {          // el código de public/: red primero; sin señal, la copia (sw-2)
+    ev.respondWith(fetch(req).then((r) => guardar(req, r)).catch(() => caches.match(req).then((r) => r || Response.error())));
     return;
   }
   const red = fetch(req).then((x) => guardar(req, x));
