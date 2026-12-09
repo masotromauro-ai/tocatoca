@@ -81,13 +81,13 @@ export function crearApi(fb, yo, ahora = () => Date.now()) {
       await F.deleteDoc(F.doc(db, "canciones", c.id));
     },
 
-    /** v15: si la canción `id` tiene grabación, su `meta` (una lectura); si no, null. Las canciones del sitio no tienen. */
+    /** v15: si la canción `id` tiene grabación, su `meta` (una lectura); si no la tiene, null; si no se pudo preguntar, undefined (no se da por «sin grabación»). Las canciones del sitio no tienen. */
     async acompanamiento(id) {
       if (!PUEDE(yo) || !id) return null;
       try {
         const d = await F.getDoc(F.doc(db, "canciones", String(id), "acompanamiento", "meta"));
         return d.exists() ? d.data() : null;
-      } catch (e) { return null; }   // una canción del sitio, o reglas viejas: sin grabación
+      } catch (e) { return undefined; }   // no se pudo preguntar (sin señal, sesión que todavía no llegó, reglas viejas): NO es «no tiene grabación»; quien llama puede volver a probar
     },
     /** v15: el audio de la grabación, como texto base64 (junta los `meta.partes` trozos, en orden). */
     async audioAcompanamiento(id, meta) {

@@ -17,10 +17,11 @@ export function useAcompanamiento(dbId) {
     setMeta((dbId && metas.get(dbId)) || null); setUrl(dbId ? urlGuardada(dbId) : null); setEstado("");
     if (!dbId || !api || typeof api.acompanamiento !== "function" || metas.has(dbId)) return undefined;
     api.acompanamiento(dbId).then((m) => {
+      if (m === undefined) return;   // no se pudo preguntar: no se anota «sin grabación»; se vuelve a probar la próxima vez que se abra
       const bueno = m && grabacionValida(m) ? m : null;
       metas.set(dbId, bueno);
       if (vivo) setMeta(bueno);
-    });
+    }, () => {});
     return () => { vivo = false; };
   }, [dbId, api]);
   const cargar = useCallback(async () => {

@@ -232,5 +232,12 @@ await t("v15 la grabación: una lectura dice si hay; el audio se junta en orden;
   await assert.rejects(() => ana.audioAcompanamiento("sun", m), /incompleta/);
 });
 
+await t("v15 la grabación: si no se pudo preguntar (sin señal, sesión que no llegó) NO es «sin grabación»: devuelve undefined y el hook no lo anota", async () => {
+  const roto = D.crearApi({ ...fb, F: { ...fb.F, getDoc: async () => { throw Object.assign(new Error("offline"), { code: "unavailable" }); } } }, { id: "a1", rol: "alumno", activo: true, nombre: "Ana" }, () => 200);
+  assert.equal(await roto.acompanamiento("sun"), undefined);
+  const src = (await import("node:fs")).readFileSync(new URL("../src/shared/canciones/useAcompanamiento.js", import.meta.url), "utf8");
+  assert.ok(/m === undefined\) return/.test(src), "el hook no cachea un fallo como «sin grabación»");
+});
+
 console.log(`\n${ok} pasadas, ${mal} fallidas`);
 process.exit(mal ? 1 : 0);
