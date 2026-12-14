@@ -15,9 +15,10 @@ import { useCancion } from "./useCancion.js";
 import { useCanciones } from "../../shared/canciones/useCanciones.js";
 import { FUELLE_MAXIMO, preparar, proximoCambio } from "../../shared/bandoneon/cancion.js";
 import { contexto } from "../../shared/bandoneon/guiada.js";
-import { limpiarRegistro, objetivosDe, objetivosTodos } from "../../shared/bandoneon/afinacion.js";
+import { limpiarRegistro, objetivosDe, objetivosTodos, ajustarContexto, teclasQueSuenan } from "../../shared/bandoneon/afinacion.js";
 import { CartelFuelle, EditorFuelle, ESTILO_FUELLE } from "./FuellePiezas.jsx";
-import { PanelCalibracion, SeccionEscucha, nombreMidi } from "./PanelAfinacion.jsx";
+import { PanelCalibracion, PanelProbar, SeccionEscucha, nombreMidi } from "./PanelAfinacion.jsx";
+import { useProbarTeclado } from "./useProbarTeclado.js";
 import { MedirMicrofono } from "./MedirMicrofono.jsx";
 import { useEscuchaCancion } from "./useEscuchaCancion.js";
 import { useCalibracion } from "./useCalibracion.js";
@@ -42,9 +43,18 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
   const alternarGrab = () => { if (conGrab) { setConGrab(false); return; } setConGrab(true); if (!g.ac.url) g.ac.cargar(); };
   const [editor, setEditor] = useState(null), [guardando, setGuardando] = useState(false), [fallo, setFallo] = useState("");
   const { fase, prefs, setPref, prep, falta, cancion, vista, flash, lit, fuelle, resumen } = g;
-  const esc = useEscuchaCancion({ activo: prefs.escucha && !calObj, g });                       // escucha-1: el micrófono como entrada
+  const [probar, setProbar] = useState(null), [avisoProbar, setAvisoProbar] = useState(null);   // calib-2: {fuelle} mientras se prueba el teclado con el micrófono
+  const esc = useEscuchaCancion({ activo: prefs.escucha && !calObj && !probar, g });                       // escucha-1: el micrófono como entrada
   const cal = useCalibracion({ objetivos: calObj, inicial: g.afin.reg });                       // afinacion-1: la calibración del bandoneón
-  const calMarca = calObj && cal.obj ? cal.obj : null, litShow = calMarca ? [{ id: calMarca.id, sub: nombreMidi(calMarca.midi) }] : lit, fuelleShow = calMarca ? calMarca.fuelle : fuelle;
+  const calMarca = calObj && cal.obj ? cal.obj : null, litShow = calMarca ? [{ id: calMarca.id, sub: nombreMidi(calMarca.midi) }] : probar ? [] : lit, fuelleShow = calMarca ? calMarca.fuelle : probar ? probar.fuelle : fuelle;
+  // calib-2 (14-dic-2026, Mauro: «mostrar en la pantalla las teclas para iluminar la tecla que estoy tocando y poder verificar si la tecla ilumina correctamente y corregir»):
+  // al calibrar y al probar, la tecla que el micrófono cree que suena se ilumina en celeste (con lo ya registrado: la afinación de ESTE bandoneón)
+  const manoCal = cancion.mano === "L" ? "L" : "R";
+  const candsProbar = useMemo(() => { const s = new Set(); for (const f of ["abre", "cierra"]) for (const it of contexto(g.datos.left, g.datos.right, f).items[manoCal]) for (let d = -3; d <= 3; d++) { s.add(it.midi + d); } return s; }, [g.datos, manoCal]);
+  const prob = useProbarTeclado({ activo: !!probar, cands: candsProbar, inicial: g.afin.reg });
+  const oidoAhora = calObj ? cal.oyendo : probar ? prob.oyendo : null, regVivo = calObj ? cal.borrador : prob.borrador;
+  const oyeIds = useMemo(() => (oidoAhora && (calObj || probar) ? teclasQueSuenan(ajustarContexto(contexto(g.datos.left, g.datos.right, fuelleShow), regVivo), calMarca ? calMarca.mano : manoCal, oidoAhora.midi) : []),
+    [oidoAhora && oidoAhora.midi, fuelleShow, regVivo, calObj, probar, g.datos, manoCal]);   // eslint-disable-line react-hooks/exhaustive-deps
   const iniciarCal = (tipo) => {
     g.pausar(); setHoja(null);
     const teo = preparar(cancion, g.datos.left, g.datos.right, { fijos: g.fijos || undefined }).prep || prep;   // las notas de la partitura, sin ajustar a la afinación guardada
@@ -125,11 +135,20 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
   }, [k, area, pantalla, forma, enReal, colocados, extra, prep, fase]);
 
   // ── Qué se ve en cada botón ──
-  const litMap = useMemo(() => new Map(litShow.map((n) => [n.id, { rot: "", sub: n.sub, ...(n.dedo ? { dedo: n.dedo } : {}) }])), [lit, calMarca]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const estadoDe = (id) => (flash && flash.id === id && flash.tipo === "mal") ? "mal" : litMap.has(id) ? "pide" : (flash && flash.id === id) ? "hecha" : "";
-  const abajo = useCallback((b, lat, oct, ts) => { if (prefs.escucha || calObj) return; startNote(b.id, LAT[lat] || lat, oct); g.toque(b.id, ts); }, [startNote, g.toque, prefs.escucha, calObj]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const litMap = useMemo(() => new Map(litShow.map((n) => [n.id, { rot: "", sub: n.sub, ...(n.dedo ? { dedo: n.dedo } : {}) }])), [lit, calMarca, probar]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const ocupa = !!(calObj || probar), oyeSet = new Set(oyeIds);   // calib-2: calibrando o probando, el teclado muestra lo que pide y lo que se oye
+  const estadoDe = (id) => ocupa ? (litMap.has(id) ? (oyeSet.has(id) ? "hecha" : "pide") : oyeSet.has(id) ? "oye" : "")
+    : (flash && flash.id === id && flash.tipo === "mal") ? "mal" : litMap.has(id) ? "pide" : (flash && flash.id === id) ? "hecha" : "";
+  const notaDe = (id) => litMap.get(id) || (oyeSet.has(id) && oidoAhora ? { rot: "", sub: nombreMidi(oidoAhora.midi) } : null);
+  const abajo = useCallback((b, lat, oct, ts) => {
+    if (probar) {   // calib-2: tocar una tecla en la pantalla = «es ésta la que estoy tocando»: queda registrado lo que se oyó
+      const r = prob.corregir(b.id, probar.fuelle);
+      setAvisoProbar(r ? { texto: `✓ Corregida: esa tecla, ${probar.fuelle === "abre" ? "abriendo" : "cerrando"}, suena ${nombreMidi(r.midi)}.` } : { mal: true, texto: "Primero tocá la tecla en tu bandoneón; mientras suena (o enseguida), tocala en la pantalla." });
+      return;
+    }
+    if (prefs.escucha || calObj) return; startNote(b.id, LAT[lat] || lat, oct); g.toque(b.id, ts); }, [startNote, g.toque, prefs.escucha, calObj, probar, prob.corregir]);   // eslint-disable-line react-hooks/exhaustive-deps
   const arriba = useCallback((id) => { stopNote(id); }, [stopNote]);
-  const pintar = (it) => <TeclaGuiada key={it.b.id} it={it} fuelle={fuelleShow} estado={estadoDe(it.b.id)} nota={litMap.get(it.b.id) || null} nombres={prefs.nombres} abajo={abajo} arriba={arriba} extra={extra} />;
+  const pintar = (it) => <TeclaGuiada key={it.b.id} it={it} fuelle={fuelleShow} estado={estadoDe(it.b.id)} nota={notaDe(it.b.id)} nombres={prefs.nombres} abajo={abajo} arriba={arriba} extra={extra} />;
 
   const boton = { fontFamily: UI_FONT, fontSize: 14, fontWeight: 600, minHeight: 44, padding: "0 14px", borderRadius: 10, cursor: "pointer", background: "#121214", border: "1px solid #2a2a2e", color: "#d6d6da" };
   const claro = { ...boton, background: "#ececec", color: "#101012" };
@@ -193,7 +212,7 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
       </div>
       <p data-cuenta-notas="" style={{ position: "absolute", bottom: "max(6px, env(safe-area-inset-bottom))", left: 0, right: 0, margin: 0, textAlign: "center", zIndex: 8, pointerEvents: "none", fontSize: 13, color: "#9a9aa0", fontVariantNumeric: "tabular-nums", opacity: fase === "va" ? 0.5 : 1 }}>
         {fase === "va" ? "" : `♫ ${cancion.titulo}${g.iParte >= 0 && g.partes[g.iParte] ? " · " + g.partes[g.iParte].nombre : ""} · `}{hechas} de {total}{vista.errores ? ` · ✖ ${vista.errores}` : ""}{fase === "va" ? "" : ` · ${pct(prefs.vel)}`}</p>
-      {!calObj && <Esquinas tenue={fase === "va" && !hoja} fase={fase} hoja={hoja} onAtras={onSalir} onConfig={() => abrirHoja("config")} onTiempo={() => abrirHoja("tiempo")} onPlay={() => { setHoja(null); play(); }} />}
+      {!ocupa && <Esquinas tenue={fase === "va" && !hoja} fase={fase} hoja={hoja} onAtras={onSalir} onConfig={() => abrirHoja("config")} onTiempo={() => abrirHoja("tiempo")} onPlay={() => { setHoja(null); play(); }} />}
 
       <div ref={escenaRef} data-escena style={{ flex: 1, minHeight: 0, minWidth: 0, display: "flex", position: "relative", overflow: "hidden", touchAction: "none", paddingTop: 64, paddingBottom: "calc(18px + env(safe-area-inset-bottom))" }}>
         {!enReal && (
@@ -207,8 +226,8 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
             ))}
           </div>
         )}
-        <CartelFuelle fuelle={fuelleShow} aviso={calMarca ? null : aviso} arriba={calObj || pantalla.w < 640 ? 62 : 8} costado={calObj || pantalla.w < 640 ? 8 : 118} grande={pantalla.w > 700} />
-        {prefs.escucha && !calObj && <p data-escucha-estado="" style={{ position: "absolute", left: 10, bottom: 24, margin: 0, zIndex: 6, fontSize: 13, color: esc.error ? "#ff8a80" : "#9fe0b0", background: "#000a", borderRadius: 8, padding: "2px 8px", pointerEvents: "none" }}>
+        <CartelFuelle fuelle={fuelleShow} aviso={ocupa ? null : aviso} arriba={ocupa || pantalla.w < 640 ? 62 : 8} costado={ocupa || pantalla.w < 640 ? 8 : 118} grande={pantalla.w > 700} />
+        {prefs.escucha && !ocupa && <p data-escucha-estado="" style={{ position: "absolute", left: 10, bottom: 24, margin: 0, zIndex: 6, fontSize: 13, color: esc.error ? "#ff8a80" : "#9fe0b0", background: "#000a", borderRadius: 8, padding: "2px 8px", pointerEvents: "none" }}>
           {esc.error || (esc.lista ? `🎤 ${esc.oyendo.length ? esc.oyendo.map((o) => nombreMidi(o.midi)).join(" · ") : "escuchando…"}` : "🎤 abriendo el micrófono…")}</p>}
         {fase === "va" && vista.bt < 0 && <p data-cuenta style={{ position: "absolute", left: 0, right: 0, top: "30%", textAlign: "center", margin: 0, fontSize: 40, fontWeight: 800, color: "#ffd400", pointerEvents: "none" }}>{Math.ceil(-vista.bt)}</p>}
         {fase === "fin" && <ResumenCancion r={resumen} onSiguiente={g.iParte >= 0 && g.iParte + 1 < g.partes.length ? () => g.elegirParte(g.iParte + 1) : null} siguienteNombre={g.iParte >= 0 && g.partes[g.iParte + 1] ? g.partes[g.iParte + 1].nombre : ""} onRepetir={g.empezar} onCerrar={g.alPrincipio} onVolver={tareaFin && onVolverTareas ? onVolverTareas : null} estilo={estilo} />}
@@ -226,8 +245,8 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
         </div>
       )}
 
-      <Cascada viva={g.viva} clk={g.clk} activa={fase !== "fin" && !calObj} pos={pos} escenaRef={escenaRef} raizRef={raizRef} />
-      {!hoja && !calObj && !menu && !editor && <PlayGrande fase={fase} onPlay={play} modoTexto={`${MODOS.find(([m]) => m === prefs.modo)[1]}: ${AYUDA[prefs.modo]}`} />}
+      <Cascada viva={g.viva} clk={g.clk} activa={fase !== "fin" && !ocupa} pos={pos} escenaRef={escenaRef} raizRef={raizRef} />
+      {!hoja && !ocupa && !menu && !editor && <PlayGrande fase={fase} onPlay={play} modoTexto={`${MODOS.find(([m]) => m === prefs.modo)[1]}: ${AYUDA[prefs.modo]}`} />}
 
       {hoja === "config" && (
         <Hoja lado="izq" id="config" titulo="Configuración" onCerrar={() => setHoja(null)}>
@@ -246,7 +265,7 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
           <Seccion titulo="Fuelle">
             <FuelleGrande modo={g.fuelleModo} falta={g.faltaFuelle} onElegir={elegirFuelle} detalle={detalleFuelle} />
           </Seccion>
-          <SeccionEscucha g={g} esc={esc} estilo={estilo} onCalibrar={(t) => { setHoja(null); iniciarCal(t); }} onEditarFuelle={() => { g.pausar(); setEditFuelle(true); setHoja(null); }} onMedir={() => { g.pausar(); setMidiendo(true); setHoja(null); }} />
+          <SeccionEscucha g={g} esc={esc} estilo={estilo} onCalibrar={(t) => { setHoja(null); iniciarCal(t); }} onEditarFuelle={() => { g.pausar(); setEditFuelle(true); setHoja(null); }} onMedir={() => { g.pausar(); setMidiendo(true); setHoja(null); }} onProbar={() => { g.pausar(); setHoja(null); setAvisoProbar(null); setProbar({ fuelle: fuelle || "abre" }); }} />
           <Seccion titulo="Pantalla">
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
               <button onClick={() => setPref("nombres", !prefs.nombres)} aria-pressed={prefs.nombres} style={prefs.nombres ? claro : boton}>Nombres en los botones</button>
@@ -290,6 +309,8 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
       {overlayEditor}
       {midiendo && <MedirMicrofono actual={prefs.microMs} onUsar={(v) => { setPref("microMs", v); setMidiendo(false); }} onCerrar={() => setMidiendo(false)} estilo={estilo} />}
       {calibrando && <Calibrador valor={prefs.ajusteMs} onAplicar={(v) => { if (v !== null) setPref("ajusteMs", v); setCalibrando(false); }} onCerrar={() => setCalibrando(false)} estilo={estilo} />}
+      {probar && <PanelProbar p={prob} fuelle={probar.fuelle} oyeIds={oyeIds} aviso={avisoProbar} estilo={estilo} onFuelle={(f) => { setProbar({ fuelle: f }); setAvisoProbar(null); }} onCancelar={() => setProbar(null)}
+        onGuardar={(reg) => { g.setAfin({ reg: limpiarRegistro(reg), modo: g.afin.modo }); setProbar(null); }} />}
       {calObj && <PanelCalibracion c={cal} estilo={estilo} onCancelar={() => setCalObj(null)} onFin={(reg, modo) => { g.setAfin({ reg: limpiarRegistro(reg), modo }); setCalObj(null); }} />}
       {editFuelle && g.prepElegida && <EditorFuelle prepTodo={g.prepElegida} probar={g.probarFijos} fijar={g.fijar} hay={!!g.fijos} auto={g.fuelleModo === "auto"} onCerrar={() => setEditFuelle(false)} estilo={estilo} />}
     </div>

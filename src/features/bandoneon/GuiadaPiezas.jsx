@@ -12,20 +12,21 @@ import { octDe } from "./EjecucionPiezas.jsx";
 
 const nombre = (lat) => lat.charAt(0) + lat.slice(1).toLowerCase();
 const base = { position: "absolute", pointerEvents: "auto", cursor: "pointer", touchAction: "none", userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none" };
-const COL_PIDE = "#ffd400", COL_HECHA = "#3ddc84", COL_MAL = "#ff4d4d";
+const COL_PIDE = "#ffd400", COL_HECHA = "#3ddc84", COL_MAL = "#ff4d4d", COL_OYE = "#4dd0e1";
 
 // Los latidos de la tecla que se pide (se apagan con «reducir movimiento»)
 export const ESTILO_GUIADA = `
 @keyframes guiadaLatido { 0%,100% { box-shadow: 0 0 14px 2px rgba(255,212,0,.55), 0 0 0 3px rgba(255,212,0,.35); } 50% { box-shadow: 0 0 30px 8px rgba(255,212,0,.9), 0 0 0 5px rgba(255,212,0,.6); } }
 @media (prefers-reduced-motion: reduce) { .guiada-pide { animation: none !important; } }`;
 
-// ── Una tecla. estado: "pide" (es la que hay que tocar) · "hecha" (ya tocada, en un acorde) · "previa" (la del paso anterior) · "mal" (se tocó la que no era) · "" (apagada) ──
+// ── Una tecla. estado: "pide" (es la que hay que tocar) · "hecha" (ya tocada, en un acorde) · "previa" (la del paso anterior) · "mal" (se tocó la que no era) · "oye" (calib-2: la que el micrófono
+//    cree que suena, al calibrar o probar el teclado) · "" (apagada) ──
 export function TeclaGuiada({ it, fuelle, estado, nota, nombres, abajo, arriba, extra }) {
   const { b, x, y } = it;
   const lat = fuelle === "abre" ? b.abre : b.cierra, oct = octDe(b, fuelle), col = nc(LAT[lat] || lat);
-  const d = BTN_SIZE + extra, pide = estado === "pide", hecha = estado === "hecha", mal = estado === "mal", previa = estado === "previa";
-  const borde = pide ? COL_PIDE : hecha ? COL_HECHA : mal ? COL_MAL : previa ? "#ffffff88" : col + "55";
-  const fondo = pide ? `radial-gradient(circle at 36% 30%,${col}ff,${col}dd 60%,${col}aa)`
+  const d = BTN_SIZE + extra, pide = estado === "pide", hecha = estado === "hecha", mal = estado === "mal", previa = estado === "previa", oye = estado === "oye";
+  const borde = pide ? COL_PIDE : oye ? COL_OYE : hecha ? COL_HECHA : mal ? COL_MAL : previa ? "#ffffff88" : col + "55";
+  const fondo = pide || oye ? `radial-gradient(circle at 36% 30%,${col}ff,${col}dd 60%,${col}aa)`
     : hecha ? `radial-gradient(circle at 36% 30%,${COL_HECHA}ee,${COL_HECHA}88)`
     : mal ? `radial-gradient(circle at 36% 30%,${COL_MAL}ee,${COL_MAL}88)`
     : `radial-gradient(circle at 36% 30%,${col}33,${col}14 60%,#0000)`;
@@ -34,11 +35,11 @@ export function TeclaGuiada({ it, fuelle, estado, nota, nombres, abajo, arriba, 
     <div data-btn={b.id} data-estado={estado || undefined} className={pide ? "guiada-pide" : undefined}
       onPointerDown={(e) => { e.preventDefault(); abajo(b, lat, oct, e.timeStamp); }} {...sueltaTodo}
       style={{ ...base, left: x - extra / 2, top: y - extra / 2, width: d, height: d, borderRadius: "50%", boxSizing: "border-box",
-        display: "flex", alignItems: "center", justifyContent: "center", background: fondo, border: `${pide ? 4 : 2.5}px solid ${borde}`,
-        boxShadow: pide ? undefined : hecha ? `0 0 14px ${COL_HECHA}aa` : "0 2px 6px rgba(0,0,0,.7)",
-        animation: pide ? "guiadaLatido 1.1s ease-in-out infinite" : "none", zIndex: pide ? 10 : hecha || mal ? 6 : 1, transition: "background .12s, border-color .12s" }}>
+        display: "flex", alignItems: "center", justifyContent: "center", background: fondo, border: `${pide || oye ? 4 : 2.5}px solid ${borde}`,
+        boxShadow: pide ? undefined : oye ? `0 0 22px 6px ${COL_OYE}cc, 0 0 0 3px ${COL_OYE}88` : hecha ? `0 0 14px ${COL_HECHA}aa` : "0 2px 6px rgba(0,0,0,.7)",
+        animation: pide ? "guiadaLatido 1.1s ease-in-out infinite" : "none", zIndex: pide ? 10 : oye ? 9 : hecha || mal ? 6 : 1, transition: "background .12s, border-color .12s" }}>
       {/* El grado (o lo que pide el ejercicio) va grande encima; la nota con su octava, chica. Apagada, sólo se ve el nombre si se lo pidió. */}
-      {(pide || hecha) && nota ? (
+      {(pide || hecha || oye) && nota ? (
         <span style={{ display: "flex", flexDirection: "column", alignItems: "center", lineHeight: 1, pointerEvents: "none", fontFamily: UI_FONT, color: "#fff", textShadow: "0 1px 4px rgba(0,0,0,.95)" }}>
           {nota.rot !== "" && <span style={{ fontSize: String(nota.rot).length > 2 ? 14 : 20, fontWeight: 900 }}>{nota.rot}</span>}
           <span style={{ fontSize: 10, fontWeight: 700, opacity: .95, marginTop: 1 }}>{nota.sub}</span>

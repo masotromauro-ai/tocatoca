@@ -167,6 +167,8 @@ const lanzar = (archivo) => chromium.launch({ args: ["--use-fake-device-for-medi
     ok(await espera(pag, '[data-calibracion="otra"]', 15000), "si suena OTRA nota, pregunta qué hacer");
     const pregunta = await pag.evaluate(() => document.querySelector('[data-calibracion="otra"]').innerText);
     ok(/Escuché/.test(pregunta) && /tendría que sonar/.test(pregunta), "dice qué escuchó y qué esperaba");
+    const celeste = await pag.evaluate(() => [...document.querySelectorAll('[data-btn][data-estado="oye"]')].map((e) => e.getAttribute("data-btn")));
+    ok(celeste.length > 0 && !celeste.includes(obj[1].id), "calib-2: mientras calibra, la tecla que de verdad suena se ilumina en celeste (no la pedida): " + celeste.join());
     await pag.click('[data-otra="registrar"]'); await pag.waitForTimeout(300);
     ok((await estado()) !== "otra", "«registrar» pasa a la siguiente");
   }
@@ -205,6 +207,27 @@ const lanzar = (archivo) => chromium.launch({ args: ["--use-fake-device-for-medi
   await pag.click('[data-medir-micro] button:has-text("Cerrar")'); await pag.waitForTimeout(150);
   ok(!(await pag.$("[data-medir-micro]")), "y Cerrar la saca");
   ok(!errores.length, "sin errores (escucha): " + errores.join(" | "));
+  await ctx.close(); await nav.close();
+}
+// ── calib-2: probar el teclado con el micrófono: la tecla que suena se ilumina, y se corrige tocando la de verdad ──
+{
+  const errores = [], nav = await lanzar(wav("probar.wav", primera.midi, 3.5, 0.5, 8)), { ctx, pag } = await abrir(nav, errores);
+  await abrirOpciones(pag); await pag.click("[data-probar-abrir]");
+  ok(await espera(pag, "[data-probar]"), "🎹 abre «Probar el teclado» con el teclado a la vista");
+  await pag.click(`[data-probar-fuelle="${primera.fuelle}"]`);
+  const oye = () => pag.evaluate(() => [...document.querySelectorAll('[data-btn][data-estado="oye"]')].map((e) => e.getAttribute("data-btn")));
+  let ids = []; for (let k = 0; k < 40 && !ids.length; k++) { await pag.waitForTimeout(200); ids = await oye(); }
+  ok(ids.includes(primera.id), `lo que suena ilumina su tecla en celeste (${ids.join()} · esperaba ${primera.id})`);
+  ok(/Oigo/.test(await pag.evaluate(() => document.querySelector("[data-probar-estado]").innerText)), "y dice qué nota oye");
+  const otra = await pag.evaluate((no) => { const b = [...document.querySelectorAll("[data-btn]")].find((e) => !no.includes(e.getAttribute("data-btn")) && !e.getAttribute("data-estado")); return b && b.getAttribute("data-btn"); }, ids);
+  await pag.click(`[data-btn="${otra}"]`); await pag.waitForTimeout(150);
+  ok(/Corregida/.test(await pag.evaluate(() => (document.querySelector("[data-probar-aviso]") || {}).innerText || "")), "tocar en la pantalla la tecla que se está tocando la corrige");
+  let ahora = []; for (let k = 0; k < 40 && !ahora.includes(otra); k++) { await pag.waitForTimeout(200); ahora = await oye(); }
+  ok(ahora.includes(otra), "y desde ahí, lo que suena ilumina también la tecla corregida");
+  await pag.click("[data-probar-guardar]"); await pag.waitForTimeout(200);
+  const reg = await pag.evaluate(() => JSON.parse(localStorage.getItem("bandomaps_afinacion") || "{}"));
+  ok(!(await pag.$("[data-probar]")) && reg.reg && reg.reg[`${otra}|${primera.fuelle}`] && reg.reg[`${otra}|${primera.fuelle}`].midi % 12 === primera.midi % 12, "«Guardar» deja la corrección en el aparato y cierra");
+  ok(!errores.length, "sin errores (probar el teclado): " + errores.join(" | "));
   await ctx.close(); await nav.close();
 }
 server.close();

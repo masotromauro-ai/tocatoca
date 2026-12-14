@@ -29,8 +29,8 @@ export function useCalibracion({ objetivos, inicial }) {
     if (!activo || fase === "fin") return;
     let vivo = true;
     const alOir = (oidos) => {
+      setOyendo(oidos[0] || null);   // calib-2: siempre, para iluminar en la pantalla la tecla que suena
       const v = viva.current; if (!v.obj || v.fase !== "espera") return;
-      setOyendo(oidos[0] || null);
       const j = juzgar(v.obj.midi, oidos);
       if (j.estado === "ok") {
         guardar(v.obj.clave, { midi: v.obj.midi, cents: j.cents }); setVisto({ midi: v.obj.midi, cents: j.cents }); setFase("bien");

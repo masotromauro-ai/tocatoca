@@ -63,6 +63,14 @@ export function aceptadas(registro, id, fuelle, teorica) {
 /** ¿La nota oída vale para una tecla que acepta estas notas? (misma nota o la octava de arriba o de abajo) */
 export const vale = (acepta, oido) => acepta.some((m) => oido === m || Math.abs(oido - m) === 12);
 
+/** calib-2 (14-dic-2026): qué teclas de esa mano «suenan» la nota oída, en un contexto (ya ajustado con lo registrado): primero las de esa nota exacta y, si no hay,
+ *  las de su octava (las lengüetas duplican la octava). Es lo que se ilumina mientras se calibra o se prueba el teclado. */
+export function teclasQueSuenan(ctx, mano, midi) {
+  if (!ctx || !Number.isInteger(midi)) return [];
+  const pm = ctx.porMidi[mano];
+  return pm.get(midi) || pm.get(midi - 12) || pm.get(midi + 12) || [];
+}
+
 /** «Ajustar las canciones a mi bandoneón»: un contexto (guiada.js `contexto`) con cada tecla registrada sonando lo que de verdad suena. Devuelve uno nuevo; no toca el de afuera. */
 export function ajustarContexto(ctx, registro) {
   if (!registro || !Object.keys(registro).length) return ctx;

@@ -8,7 +8,7 @@ export const nombreMidi = (m) => NOM[((m % 12) + 12) % 12] + (Math.floor(m / 12)
 const cts = (c) => (Number.isFinite(c) ? (c > 0 ? "+" : "") + Math.round(c) + " ¢" : "");
 
 /** La sección de Opciones. `esc`: lo que devuelve useEscuchaCancion. `g`: useCancion. */
-export function SeccionEscucha({ g, esc, estilo, onCalibrar, onEditarFuelle, onMedir }) {
+export function SeccionEscucha({ g, esc, estilo, onCalibrar, onEditarFuelle, onMedir, onProbar }) {
   const { boton, etq } = estilo, claro = { ...boton, background: "#ececec", color: "#101012" };
   const n = Object.keys(g.afin.reg).length, on = g.prefs.escucha;
   return (
@@ -18,6 +18,7 @@ export function SeccionEscucha({ g, esc, estilo, onCalibrar, onEditarFuelle, onM
         <button data-escucha-toggle="" onClick={() => g.setPref("escucha", !on)} aria-pressed={on} style={on ? claro : boton}>🎤 {on ? "Escuchando mi bandoneón" : "Escuchar mi bandoneón"}</button>
         <button data-calibrar="cancion" onClick={() => onCalibrar("cancion")} style={boton}>🎛 Calibrar las teclas de esta canción</button>
         <button data-calibrar="todo" onClick={() => onCalibrar("todo")} style={boton}>🎛 Calibrar toda la mano</button>
+        {onProbar && <button data-probar-abrir="" onClick={onProbar} style={boton}>🎹 Probar el teclado (ver qué tecla se ilumina)</button>}
         {onMedir && <button data-medir-abrir="" onClick={onMedir} style={boton}>📏 Medir el retraso del micrófono{g.prefs.microMs ? ` (${g.prefs.microMs} ms)` : ""}</button>}
       </div>
       <p style={{ fontSize: 12, color: "#9a9aa0", margin: 0, lineHeight: 1.5 }}>
@@ -92,5 +93,34 @@ export function PanelCalibracion({ c, estilo, onFin, onCancelar }) {
             <button data-otra="saltear" onClick={c.saltear} style={boton}>Saltear esta tecla</button>
           </div>
         </div>)}
+    </div>);
+}
+
+/** calib-2 (14-dic-2026): el panel de abajo mientras se PRUEBA el teclado. `p`: useProbarTeclado; `fuelle`; `oyeIds`: las teclas que se iluminan con lo que se oye.
+ *  `onFuelle(f)`, `onGuardar(registro)`, `onCancelar`. Si se ilumina otra, se toca en la pantalla la tecla que se está tocando (eso hace `p.corregir`). */
+export function PanelProbar({ p, fuelle, oyeIds, aviso, estilo, onFuelle, onGuardar, onCancelar }) {
+  const { boton, etq } = estilo, claro = { ...boton, background: "#ececec", color: "#101012" };
+  const caja = { position: "relative", zIndex: 8, padding: "10px 12px", borderTop: "1px solid #1f1f22", background: "rgba(10,10,11,.96)", flexShrink: 0, display: "grid", gap: 8, fontFamily: UI_FONT };
+  if (p.error) return <div style={caja} data-probar="error"><p role="alert" style={{ margin: 0, color: "#ff8a80", fontSize: 14 }}>{p.error}</p><div><button onClick={onCancelar} style={boton}>Cerrar</button></div></div>;
+  const n = p.hechas.length, ult = n ? p.hechas[n - 1] : null, o = p.oyendo;
+  return (
+    <div style={caja} data-probar="">
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+        <p style={{ ...etq, margin: 0, flex: 1 }}>Probar el teclado</p>
+        {["abre", "cierra"].map((f) => <button key={f} data-probar-fuelle={f} aria-pressed={fuelle === f} onClick={() => onFuelle(f)} style={{ ...(fuelle === f ? claro : boton), minHeight: 36 }}>{f === "abre" ? "⟵ Abriendo" : "Cerrando ⟶"}</button>)}
+        <button onClick={onCancelar} style={{ ...boton, minHeight: 36 }} aria-label="Cerrar la prueba del teclado">✕</button>
+      </div>
+      <p role="status" data-probar-estado="" style={{ margin: 0, fontSize: 15 }}>
+        {o ? (oyeIds.length ? <>Oigo <b style={{ color: "#4dd0e1" }}>{nombreMidi(o.midi)}</b>{Number.isFinite(o.cents) ? ` (${cts(o.cents)})` : ""}: se ilumina en celeste. ¿Es la que estás tocando?</>
+          : <>Oigo <b style={{ color: "#4dd0e1" }}>{nombreMidi(o.midi)}</b>, pero ninguna tecla de esta mano suena así {fuelle === "abre" ? "abriendo" : "cerrando"}: tocá en la pantalla la que estás tocando.</>)
+          : <>Tocá cualquier tecla de tu bandoneón, {fuelle === "abre" ? "ABRIENDO" : "CERRANDO"} el fuelle, y mirá cuál se ilumina.</>}
+      </p>
+      <p style={{ margin: 0, fontSize: 12.5, color: "#9a9aa0", lineHeight: 1.5 }}>Si se ilumina otra, tocá <b>en la pantalla</b> la tecla que estás tocando (mientras suena o enseguida): queda corregida.</p>
+      {aviso && <p role="alert" style={{ margin: 0, fontSize: 13.5, color: aviso.mal ? "#ffcc80" : "#3ddc84" }} data-probar-aviso="">{aviso.texto}</p>}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+        <button data-probar-guardar="" onClick={() => onGuardar(p.borrador)} disabled={!n} style={{ ...claro, opacity: n ? 1 : 0.4 }}>Guardar{n ? ` (${n} ${n === 1 ? "corrección" : "correcciones"})` : ""}</button>
+        {ult && <button data-probar-deshacer="" onClick={p.deshacer} style={boton}>Deshacer la última</button>}
+        <button onClick={onCancelar} style={boton}>{n ? "Descartar" : "Listo"}</button>
+      </div>
     </div>);
 }

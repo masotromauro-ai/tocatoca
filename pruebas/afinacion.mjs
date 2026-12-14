@@ -6,7 +6,7 @@ import { DEFS_L, DEFS_R } from "../src/shared/bandoneon/layouts.js";
 import { contexto } from "../src/shared/bandoneon/guiada.js";
 import { preparar, corridaMaxima } from "../src/shared/bandoneon/cancion.js";
 import { CANCIONES } from "../src/shared/bandoneon/canciones.js";
-import { UMBRAL_CENTS, aceptadas, ajustarContexto, claveTecla, juzgar, limpiarRegistro, objetivosDe, objetivosTodos, resumen, vale } from "../src/shared/bandoneon/afinacion.js";
+import { UMBRAL_CENTS, aceptadas, ajustarContexto, claveTecla, juzgar, limpiarRegistro, objetivosDe, objetivosTodos, resumen, teclasQueSuenan, vale } from "../src/shared/bandoneon/afinacion.js";
 
 let ok = 0, mal = 0;
 const t = (n, f) => { try { f(); ok++; console.log("  ✓ " + n); } catch (e) { mal++; console.log("  ✗ " + n + "\n      " + e.message); } };
@@ -64,6 +64,18 @@ t("«ajustar»: con una tecla registrada medio tono arriba, la nota que antes to
   assert.strictEqual(ajustarContexto(base, {}), base, "sin registro, el mismo contexto");
   const con = preparar(cum, L, R, { afinacion: reg });
   if (con.prep) for (const n of con.prep.notas) assert.ok(!(n.id === tecla && n.fuelle === "abre" && n.midi === n0.midi), "ninguna nota usa la tecla corrida para lo que antes sonaba");
+});
+
+t("calib-2: lo que se oye ilumina la tecla que lo suena; con una tecla registrada, ilumina ésa (y nada si nadie lo suena)", () => {
+  const base = contexto(L, R, "abre"), it = base.items.R[3], otra = base.items.R.find((x) => x.midi !== it.midi && !base.porMidi.R.has(x.midi + 1) && !base.porMidi.R.has(x.midi + 1 - 12) && !base.porMidi.R.has(x.midi + 13));
+  assert.ok(teclasQueSuenan(base, "R", it.midi).includes(it.b.id), "la nota exacta");
+  assert.ok(teclasQueSuenan(base, "R", it.midi + 12).length > 0, "o su octava");
+  assert.deepEqual(teclasQueSuenan(base, "R", 5), [], "nada que suene así");
+  if (otra) {
+    const raro = otra.midi + 1, aj = ajustarContexto(base, { [claveTecla(otra.b.id, "abre")]: { midi: raro, cents: 0 } });
+    assert.deepEqual(teclasQueSuenan(base, "R", raro), [], "antes de corregir, esa nota no ilumina nada");
+    assert.ok(teclasQueSuenan(aj, "R", raro).includes(otra.b.id), "corregida, ilumina la tecla que de verdad suena así");
+  }
 });
 
 t("«ignorar»: sin pasar el registro a preparar, las melodías son las mismas", () => {
