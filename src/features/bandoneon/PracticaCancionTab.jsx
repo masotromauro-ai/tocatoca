@@ -322,9 +322,9 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
       {midiendo && <MedirMicrofono actual={prefs.microMs} onUsar={(v) => { setPref("microMs", v); setMidiendo(false); }} onCerrar={() => setMidiendo(false)} estilo={estilo} />}
       {calibrando && <Calibrador valor={prefs.ajusteMs} onAplicar={(v) => { if (v !== null) setPref("ajusteMs", v); setCalibrando(false); }} onCerrar={() => setCalibrando(false)} estilo={estilo} />}
       {probar && <PanelProbar p={prob} fuelle={probar.fuelle} oyeIds={oyeIds} aviso={avisoProbar} estilo={estilo} onFuelle={(f) => { setProbar({ fuelle: f }); setAvisoProbar(null); }} onCancelar={() => setProbar(null)}
-        onGuardar={(reg) => { g.setAfin({ reg: limpiarRegistro(reg), modo: g.afin.modo }); setProbar(null); }} />}
-      {regModo && !calObj && <PanelRegistrar n={nRegistradas} total={totalTeclas} estilo={estilo} onCancelar={() => setRegModo(null)} onGuardar={() => { g.setAfin({ reg: limpiarRegistro(regModo.reg), modo: g.afin.modo }); setRegModo(null); }} />}
-      {calObj && !(regModo && cal.fase === "fin") && <PanelCalibracion c={cal} estilo={estilo} onCancelar={() => setCalObj(null)} onFin={(reg, modo) => { g.setAfin({ reg: limpiarRegistro(reg), modo }); setCalObj(null); }} />}
+        onGuardar={(reg) => { g.setAfin({ reg: limpiarRegistro(reg), modo: g.afin.modo }, "probar"); setProbar(null); }} />}
+      {regModo && !calObj && <PanelRegistrar n={nRegistradas} total={totalTeclas} estilo={estilo} onCancelar={() => setRegModo(null)} onGuardar={() => { g.setAfin({ reg: limpiarRegistro(regModo.reg), modo: g.afin.modo }, "registrar"); setRegModo(null); }} />}
+      {calObj && !(regModo && cal.fase === "fin") && <PanelCalibracion c={cal} estilo={estilo} onCancelar={() => setCalObj(null)} onFin={(reg, modo) => { g.setAfin({ reg: limpiarRegistro(reg), modo }, "calibrar"); setCalObj(null); }} />}
       {editFuelle && g.prepElegida && <EditorFuelle prepTodo={g.prepElegida} probar={g.probarFijos} fijar={g.fijar} hay={!!g.fijos} auto={g.fuelleModo === "auto"} onCerrar={() => setEditFuelle(false)} estilo={estilo} />}
     </div>
   );

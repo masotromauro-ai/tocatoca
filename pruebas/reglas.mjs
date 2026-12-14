@@ -322,4 +322,21 @@ await t("v17: el profesor lee su límite", assertSucceeds(getDoc(doc(db("doc1"),
 await t("v17: los paquetes de los niveles los escribe el administrador", assertSucceeds(setDoc(doc(db("adm1"),"config/niveles"),{inicial:{extras:[],series:["g:lineas"]},por:"adm1",en:1})));
 await t("v17: …y los lee cualquiera con sesión", assertSucceeds(getDoc(doc(db("alu1"),"config/niveles"))));
 await t("v17: un profesor no los escribe", assertFails(setDoc(doc(db("doc1"),"config/niveles"),{por:"doc1",en:1})));
+// ── v18 (14-dic-2026): las calibraciones del teclado, para estadística ──
+const cal = (o = {}) => ({ reg: { "R5|abre": { midi: 60, cents: 12 } }, modo: "ajustar", origen: "calibrar", aparato: "ipad", en: 1, n: 1, flojas: 0, ...o });
+await t("v18: el alumno guarda su calibración", assertSucceeds(setDoc(doc(db("alu3"),"calibraciones/alu3"),cal())));
+await t("v18: …y su historia", assertSucceeds(addDoc(collection(db("alu3"),"calibraciones/alu3/eventos"),cal())));
+await t("v18: no la escribe a nombre de otro", assertFails(setDoc(doc(db("alu3"),"calibraciones/alu1"),cal())));
+await t("v18: con un campo de más, no", assertFails(setDoc(doc(db("alu3"),"calibraciones/alu3"),cal({ audio: "x" }))));
+await t("v18: con un modo que no existe, no", assertFails(setDoc(doc(db("alu3"),"calibraciones/alu3"),cal({ modo: "otro" }))));
+await t("v18: con un origen que no existe, no", assertFails(setDoc(doc(db("alu3"),"calibraciones/alu3"),cal({ origen: "x" }))));
+await t("v18: con más de 200 teclas, no", assertFails(setDoc(doc(db("alu3"),"calibraciones/alu3"),cal({ reg: Object.fromEntries(Array.from({length:201},(_,i)=>["R"+i+"|abre",{midi:60,cents:0}])), n: 200 }))));
+await t("v18: lee la suya", assertSucceeds(getDoc(doc(db("alu3"),"calibraciones/alu3"))));
+await t("v18: otro alumno no la lee", assertFails(getDoc(doc(db("alu1"),"calibraciones/alu3"))));
+await t("v18: su profesor la lee", assertSucceeds(getDoc(doc(db("doc1"),"calibraciones/alu3"))));
+await t("v18: el administrador la lee", assertSucceeds(getDoc(doc(db("adm1"),"calibraciones/alu3"))));
+await t("v18: el agente la lee", assertSucceeds(getDoc(doc(db("agente"),"calibraciones/alu3"))));
+await t("v18: el agente no escribe una calibración ajena", assertFails(setDoc(doc(db("agente"),"calibraciones/alu3"),cal())));
+await t("v18: el administrador la borra", assertSucceeds(deleteDoc(doc(db("adm1"),"calibraciones/alu3"))));
+await t("v18: el alumno no borra la de nadie", assertFails(deleteDoc(doc(db("alu3"),"calibraciones/alu3/eventos/x"))));
 console.log(`${ok} pasadas, ${mal} fallidas`); await env.cleanup(); process.exit(mal?1:0);

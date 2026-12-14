@@ -59,7 +59,9 @@ export function useCancion(lista = CANCIONES, pedido = null, conGrab = false) {
   useEffect(() => { try { localStorage.setItem(CLAVES.cancion, JSON.stringify(prefs)); } catch (e) {} }, [prefs]);
 
   const [afin, setAfinState] = useState(leerAfinacion);
-  const setAfin = useCallback((a) => { setAfinState(a); try { localStorage.setItem(CLAVES.afinacion, JSON.stringify(a)); } catch (e) {} }, []);
+  const afinRef = useRef(afin); afinRef.current = afin;
+  // calibracion-nube-1: además del aparato, lo que detectó el micrófono queda en la cuenta (window.__CAL, Puerta.jsx; «Ver como» no guarda); sin red no pasa nada.
+  const setAfin = useCallback((a, origen) => { const antes = afinRef.current; setAfinState(a); try { localStorage.setItem(CLAVES.afinacion, JSON.stringify(a)); } catch (e) {} try { if (window.__CAL && !window.__CAL_PREVIA) window.__CAL.guardar(a, origen, antes); } catch (e) {} }, []);
   const cancion = lista.find((c) => c.id === prefs.cancion) || lista[0];
   const fijos = prefs.fuelleFijos[cancion.id] || null, afinacion = afin.modo === "ajustar" && Object.keys(afin.reg).length ? afin.reg : null;
   const fijar = useCallback((m) => setPrefs((p) => { const o = { ...p.fuelleFijos }; if (m && Object.keys(m).length) o[cancion.id] = m; else delete o[cancion.id]; return { ...p, fuelleFijos: o }; }), [cancion.id]);

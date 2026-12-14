@@ -41,14 +41,15 @@ export default function Puerta({ children }) {
     let vivo = true, desFicha = () => {}, desAuth = () => {};
     (async () => {
       let fb, pu;
-      let me, hab = null;
+      let me, hab = null, cal = null;
       try { [fb, pu, me] = await Promise.all([cargar("/cuenta/firebase.js"), cargar("/cuenta/puerta.js"), cargar("/cuenta/medir.js")]); } catch (e) { fb = null; }
       // Las habilitaciones (etapa 3) van aparte: si no bajan, la app anda igual (el alumno ve lo básico).
       try { const [H, D, E, C, N] = await Promise.all([cargar("/cuenta/habilitaciones.js"), cargar("/cuenta/habilitaciones-datos.js"), cargar("/cuenta/estadisticas.js"), cargar("/cuenta/contenido-datos.js"), cargar("/cuenta/niveles.js")]); hab = { H, D, E, C, N }; } catch (e) { hab = null; }
+      try { cal = await cargar("/cuenta/calibraciones.js"); } catch (e) { cal = null; }   // calibracion-nube-1: aparte, si no baja la app anda igual
       const ok = !!fb && (await fb.cargarFirebase());
       if (!vivo) return;
       if (!ok) { setEst({ listo: true, firebase: false }); return; }
-      setM({ fb, pu, me, hab });
+      setM({ fb, pu, me, hab, cal });
       import("https://maurogasta-crypto.github.io/datos/ojos.js").catch(() => {});
       desAuth = fb.A.onAuthStateChanged(fb.auth, (u) => {
         desFicha();
@@ -96,9 +97,17 @@ export default function Puerta({ children }) {
       guardar: (campos) => fb.F.setDoc(fb.F.doc(fb.db, "progreso", uid), campos, { merge: true }),
       dias: (desde) => mandar().then(() => fb.F.getDocs(fb.F.query(fb.F.collection(fb.db, "progreso", uid, "dias"), fb.F.where(fb.F.documentId(), ">=", desde)))).then((s) => s.docs.map((d) => ({ id: d.id, ...d.data() }))),
     };
+    // calibracion-nube-1 (14-dic-2026, reglas v18): lo que detectó el micrófono al calibrar queda en la cuenta (calibraciones/{uid} y su historia en /eventos), para estadística. Nunca audio.
+    window.__CAL = { guardar: (afin, origen, antes) => {
+      const c = m.cal; if (!c) return Promise.resolve();
+      const b = c.cuerpoCalibracion(afin, origen, c.aparatoDe(navigator.userAgent), Date.now());
+      if (antes && !c.cambio(b, c.cuerpoCalibracion(antes, origen, "", 0))) return Promise.resolve();
+      const F = fb.F;
+      return F.setDoc(F.doc(fb.db, "calibraciones", uid), b).then(() => F.addDoc(F.collection(fb.db, "calibraciones", uid, "eventos"), b)).catch(() => {});
+    } };
     return () => { tic(); mandar(); clearInterval(t1); clearInterval(t2); evs.forEach((e) => window.removeEventListener(e, toque));
       document.removeEventListener("visibilitychange", cambio); window.removeEventListener("pagehide", cambio);
-      delete window.__medir; delete window.__medirLote; delete window.__PROG; vaciarRef.current = null; };
+      delete window.__medir; delete window.__medirLote; delete window.__PROG; delete window.__CAL; vaciarRef.current = null; };
   }, [uid, m]);
 
   // ── Habilitaciones (etapa 3): el acceso a la base de quien mira (`window.__HAB`) y, si es alumno, sus herramientas vigentes (`window.__EXTRAS`).

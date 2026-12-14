@@ -24,16 +24,16 @@ export function SeccionEscucha({ g, esc, estilo, onCalibrar, onEditarFuelle, onM
       </div>
       <p style={{ fontSize: 12, color: "#9a9aa0", margin: 0, lineHeight: 1.5 }}>
         {on ? "En Espera y Ritmo la canción avanza con lo que suena en tu bandoneón; la pantalla no suena ni se toca. Con la grabación 🎧 usá auriculares, si no el micrófono escucha la música." : "Con esto prendido, la canción avanza escuchando tu bandoneón por el micrófono (Espera y Ritmo)."}
-        {" "}{n ? `Calibración guardada: ${n} teclas.` : "Todavía no calibraste: conviene hacerlo una vez, sobre todo si tu bandoneón está desafinado."}
+        {" "}{n ? `Calibración guardada: ${n} teclas (también en tu cuenta: sólo las notas y los cents que detecta el micrófono, nunca audio).` : "Todavía no calibraste: conviene hacerlo una vez, sobre todo si tu bandoneón está desafinado."}
       </p>
       {on && <p style={{ margin: 0, fontSize: 12.5, color: esc.error ? "#ff8a80" : "#9fe0b0" }} role="status">{esc.error || (esc.lista ? `Oigo: ${esc.oyendo.length ? esc.oyendo.map((o) => nombreMidi(o.midi)).join(" · ") : "silencio"}` : "Abriendo el micrófono…")}</p>}
       {n > 0 && (
         <div style={{ display: "grid", gap: 6 }}>
           <p style={{ ...etq, margin: 0 }}>Si tu bandoneón suena distinto</p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-            <button data-afin-modo="ajustar" aria-pressed={g.afin.modo === "ajustar"} onClick={() => g.setAfin({ ...g.afin, modo: "ajustar" })} style={g.afin.modo === "ajustar" ? claro : boton}>Ajustar las canciones a mi bandoneón</button>
-            <button data-afin-modo="ignorar" aria-pressed={g.afin.modo === "ignorar"} onClick={() => g.setAfin({ ...g.afin, modo: "ignorar" })} style={g.afin.modo === "ignorar" ? claro : boton}>Ignorar la desafinación</button>
-            <button data-afin-borrar="" onClick={() => g.setAfin({ reg: {}, modo: "ignorar" })} style={boton}>Borrar la calibración</button>
+            <button data-afin-modo="ajustar" aria-pressed={g.afin.modo === "ajustar"} onClick={() => g.setAfin({ ...g.afin, modo: "ajustar" }, "modo")} style={g.afin.modo === "ajustar" ? claro : boton}>Ajustar las canciones a mi bandoneón</button>
+            <button data-afin-modo="ignorar" aria-pressed={g.afin.modo === "ignorar"} onClick={() => g.setAfin({ ...g.afin, modo: "ignorar" }, "modo")} style={g.afin.modo === "ignorar" ? claro : boton}>Ignorar la desafinación</button>
+            <button data-afin-borrar="" onClick={() => g.setAfin({ reg: {}, modo: "ignorar" }, "borrar")} style={boton}>Borrar la calibración</button>
           </div>
         </div>)}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>

@@ -54,6 +54,7 @@ export default function BandoMapsApp(){
   // Vista según el rol (shared/roles.js): el alumno ve el inicio simple; profesor y administrador, la app completa.
   // «Ver como este alumno» (etapa 3): la vista de un profesor o administrador pasa a ser la de ese alumno, con lo que tiene habilitado.
   const [verComo,setVerComo]=useState(null);
+  window.__CAL_PREVIA=!!verComo;   // en «Ver como» la calibración no se manda a la base
   const vista=verComo?(verComo.vista||"alumno"):vistaDe(window.__ROL||(window.__ALUMNO?"alumno":"admin"));
   const esAlumno=vista==="alumno";
   const misExtras=useExtras(), extras=verComo?verComo.extras:(esAlumno?misExtras:[]);

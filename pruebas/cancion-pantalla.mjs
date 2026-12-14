@@ -250,7 +250,11 @@ const lanzar = (archivo) => chromium.launch({ args: ["--use-fake-device-for-medi
   ok(vuelta, "al registrar abriendo y cerrando vuelve a pedir otra tecla");
   ok(/1 de \d+ listas/i.test(await pag.evaluate(() => document.querySelector("[data-registrar]").innerText)), "y cuenta la tecla lista");
   ok(await pag.evaluate((id) => document.querySelector(`[data-btn="${id}"]`).getAttribute("data-estado") === "hecha", primera.id), "la tecla registrada se ve en verde");
+  await pag.evaluate(() => { window.__CALLS = []; window.__CAL = { guardar: (a, o) => { window.__CALLS.push({ o, n: Object.keys(a.reg).length }); return Promise.resolve(); } }; });
   await pag.click("[data-registrar-guardar]"); await pag.waitForTimeout(200);
+  const llamadas = await pag.evaluate(() => window.__CALLS);
+  ok(llamadas.length === 1 && llamadas[0].o === "registrar" && llamadas[0].n >= 2, "al guardar, lo detectado se manda también a la cuenta (origen «registrar»)");
+  await pag.evaluate(() => { window.__CALLS = []; });
   const reg = await pag.evaluate(() => JSON.parse(localStorage.getItem("bandomaps_afinacion") || "{}"));
   ok(!(await pag.$("[data-registrar]")) && reg.reg && reg.reg[`${primera.id}|abre`] && reg.reg[`${primera.id}|cierra`], "«Guardar» deja la tecla registrada abriendo y cerrando");
   ok(!errores.length, "sin errores (registrar teclas): " + errores.join(" | "));
