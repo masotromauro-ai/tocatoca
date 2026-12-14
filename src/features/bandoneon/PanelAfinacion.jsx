@@ -8,7 +8,7 @@ export const nombreMidi = (m) => NOM[((m % 12) + 12) % 12] + (Math.floor(m / 12)
 const cts = (c) => (Number.isFinite(c) ? (c > 0 ? "+" : "") + Math.round(c) + " ¢" : "");
 
 /** La sección de Opciones. `esc`: lo que devuelve useEscuchaCancion. `g`: useCancion. */
-export function SeccionEscucha({ g, esc, estilo, onCalibrar, onEditarFuelle }) {
+export function SeccionEscucha({ g, esc, estilo, onCalibrar, onEditarFuelle, onMedir }) {
   const { boton, etq } = estilo, claro = { ...boton, background: "#ececec", color: "#101012" };
   const n = Object.keys(g.afin.reg).length, on = g.prefs.escucha;
   return (
@@ -18,6 +18,7 @@ export function SeccionEscucha({ g, esc, estilo, onCalibrar, onEditarFuelle }) {
         <button data-escucha-toggle="" onClick={() => g.setPref("escucha", !on)} aria-pressed={on} style={on ? claro : boton}>🎤 {on ? "Escuchando mi bandoneón" : "Escuchar mi bandoneón"}</button>
         <button data-calibrar="cancion" onClick={() => onCalibrar("cancion")} style={boton}>🎛 Calibrar las teclas de esta canción</button>
         <button data-calibrar="todo" onClick={() => onCalibrar("todo")} style={boton}>🎛 Calibrar toda la mano</button>
+        {onMedir && <button data-medir-abrir="" onClick={onMedir} style={boton}>📏 Medir el retraso del micrófono{g.prefs.microMs ? ` (${g.prefs.microMs} ms)` : ""}</button>}
       </div>
       <p style={{ fontSize: 12, color: "#9a9aa0", margin: 0, lineHeight: 1.5 }}>
         {on ? "En Espera y Ritmo la canción avanza con lo que suena en tu bandoneón; la pantalla no suena ni se toca. Con la grabación 🎧 usá auriculares, si no el micrófono escucha la música." : "Con esto prendido, la canción avanza escuchando tu bandoneón por el micrófono (Espera y Ritmo)."}

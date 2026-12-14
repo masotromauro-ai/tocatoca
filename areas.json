@@ -340,7 +340,6 @@
       "movida": "14-nov-2026 (fase 3)",
       "archivos": [
         "src/features/clases/org.jsx",
-        "src/features/clases/PanelIngresos.jsx",
         "src/features/clases/OrganizadorTab.jsx",
         "src/features/clases/MisTareasTab.jsx",
         "src/shared/medicion.js"

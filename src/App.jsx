@@ -15,7 +15,6 @@ import { PopoverAnclado } from "./shared/ui/Popover.jsx";
 import { HojaDeColor } from "./shared/ui/hoja-de-color.jsx";
 import { CirculoQuintas } from "./features/herramientas/quintas/CirculoQuintas.jsx";
 import { medirLote } from "./shared/medicion.js";
-import { registrar } from "./features/clases/org.jsx";
 import { nomDedo } from "./shared/ui/dedos.js";
 import { MisTareasTab } from "./features/clases/MisTareasTab.jsx";
 import { ColoresTab } from "./features/herramientas/colores/ColoresTab.jsx";
@@ -138,10 +137,10 @@ export default function BandoMapsApp(){
   const [pedidoGuiada,setPedidoGuiada]=useState(null), [pedidoCancion,setPedidoCancion]=useState(null), [pedidoAcordeon,setPedidoAcordeon]=useState(null);
   // acordeon-4: de Canciones al acordeón con la misma canción y parte (sólo si puede ver la pestaña Acordeón)
   const alAcordeon=puedeVerTab(vista,"acordeon",{extras,limite})?(p)=>{ setPedidoAcordeon({...p,nonce:Date.now()}); setTab("acordeon"); }:null;
-  const practicarGuiada=(p)=>{ registrar("tarea"); setPedidoGuiada({...p,nonce:Date.now()}); setTab("guiada"); };
-  const practicarCancion=(p)=>{ registrar("tarea"); setPedidoCancion({...p,nonce:Date.now()}); setTab("cancion"); };
+  const practicarGuiada=(p)=>{ setPedidoGuiada({...p,nonce:Date.now()}); setTab("guiada"); };
+  const practicarCancion=(p)=>{ setPedidoCancion({...p,nonce:Date.now()}); setTab("cancion"); };
   const marcarHecha=(id)=>{ if(!id) return; try{ const k=CLAVES.hechas+(window.__USUARIO||""), h=JSON.parse(localStorage.getItem(k)||"{}"); if(!h[id]){ h[id]=true; localStorage.setItem(k,JSON.stringify(h)); } }catch(e){} };
-  const practicar=(e)=>{ if(e.tipo==="cancion"){ practicarCancion({cancion:e.cancion,modo:e.modo,fuelle:e.fuelleCancion}); return; } registrar("tarea"); setPreset({...e,nonce:Date.now()}); setTab("entrenador"); };
+  const practicar=(e)=>{ if(e.tipo==="cancion"){ practicarCancion({cancion:e.cancion,modo:e.modo,fuelle:e.fuelleCancion}); return; } setPreset({...e,nonce:Date.now()}); setTab("entrenador"); };
 
   const organizadorEl=<>
     <OrganizadorTab onProbar={practicar}/>

@@ -22,7 +22,6 @@ await t("propuestas: quien no practica hace días va arriba", () => assert.equal
 await t("BandoMaps no se conecta con la escuela (Roli): ni su contrato, ni su pestaña, ni la clase en curso", () => {
   const todo = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? todo(d + "/" + e.name) : /\.(jsx?|html)$/.test(e.name) ? [d + "/" + e.name] : []);
   for (const f of [...todo("src"), ...todo("public/cuenta"), "public/registro.html", "public/usuarios.html"]) {
-    if (f === "src/index.html") continue;   // la app vieja de un solo archivo, que ya no se sirve
     const x = fs.readFileSync(f, "utf8");
     assert.ok(!/\broli\b|conector-1|__CLASE|features\/escuela|shared\/clase/i.test(x), f + " todavía nombra la escuela");
   }

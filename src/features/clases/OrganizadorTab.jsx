@@ -5,7 +5,6 @@ import { aRomano } from "../../shared/teoria/romanos.js";
 import { useRomanos } from "../../shared/almacen/romanos.js";
 import { DEDO_OPC, EJ_NUEVO, FUELLE_CANCION, OPT_DIR, OPT_FUELLE, OPT_MANO, OPT_MODO, ORG_KEY, Sel, cargarOrg, descEj, fmtHz, idn, rutaDeEjercicio } from "./org.jsx";
 import { inpS } from "../../shared/ui/tema.js";
-import { PanelIngresos } from "./PanelIngresos.jsx";
 import { CHROMATIC, nombreLat } from "../../shared/teoria/notas.js";
 import { nc } from "../../shared/teoria/color.js";
 import { uiLabel, uiPill } from "../../shared/ui/tema.js";
@@ -82,7 +81,7 @@ export function OrganizadorTab({onProbar}){
   const descargar=()=>{ const data={version:2,clases:org.clases,asignaciones:org.asign};
     const b=new Blob([JSON.stringify(data,null,1)],{type:"application/json"}), a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download="clases.json"; document.body.appendChild(a); a.click(); a.remove(); };
   const cargar=async(file)=>{ if(!file) return; try{ const j=JSON.parse(await file.text()); if(!Array.isArray(j.clases)) throw 0;
-      const asign=j.asignaciones||{}; const alumnos=[...new Set([...org.alumnos,...Object.keys(asign)])]; guardar({...org,alumnos,clases:j.clases,asign,registroUrl:org.registroUrl||""}); aviso("Clases cargadas."); }catch(e){ aviso("Ese archivo no es un clases.json válido."); } };
+      const asign=j.asignaciones||{}; const alumnos=[...new Set([...org.alumnos,...Object.keys(asign)])]; guardar({...org,alumnos,clases:j.clases,asign}); aviso("Clases cargadas."); }catch(e){ aviso("Ese archivo no es un clases.json válido."); } };
 
   const card={background:"#121212",border:"1px solid #2a2a2a",borderRadius:12,padding:"12px 14px",marginBottom:12};
   const peq={...uiPill(false),padding:"4px 10px",fontSize:11};
@@ -92,8 +91,6 @@ export function OrganizadorTab({onProbar}){
         <h2 className="text-xl font-bold mb-1" style={{fontFamily:"'Libre Baskerville',serif"}}>Organizador de clases</h2>
         <p className="text-xs text-gray-500">Solo vos ves esta pestaña. Cada ejercicio de escala sale completo para el alumno: notas con su octava, frecuencia y dedos sugeridos.</p>
       </div>
-
-      <PanelIngresos org={org} guardar={guardar} card={card} peq={peq}/>
 
       <div style={{...card,display:"flex",gap:8,flexWrap:"wrap",alignItems:"center"}}>
         <button style={uiPill(true)} onClick={descargar}>⬇ Descargar clases.json</button>
@@ -251,7 +248,7 @@ export function OrganizadorTab({onProbar}){
           </div>
         )}
       </details>
-      <p style={{fontSize:11,color:"#6a6a6a",lineHeight:1.5}}>Aviso: clases.json es un archivo público de tu sitio: quien tenga el enlace podría leerlo. No incluyas datos personales. Desde acá no ves qué ejercicios hace el alumno; solo cuántas veces entra y abre una tarea (panel "Ingresos de los alumnos", si lo configurás).</p>
+      <p style={{fontSize:11,color:"#6a6a6a",lineHeight:1.5}}>Aviso: clases.json es un archivo público de tu sitio: quien tenga el enlace podría leerlo. No incluyas datos personales. Lo que practica cada alumno se ve en Mis alumnos → Avance.</p>
     </div>
   );
 }

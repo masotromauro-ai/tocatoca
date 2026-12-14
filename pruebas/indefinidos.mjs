@@ -20,7 +20,7 @@ const GLOBALES = new Set(("window document localStorage sessionStorage navigator
   "MouseEvent screen location history atob btoa structuredClone queueMicrotask globalThis HTMLElement Element Node getComputedStyle matchMedia process React " +
   // Fase 7 (17-nov-2026): la escucha en un AudioWorklet. Los tres últimos son del hilo del audio (AudioWorkletGlobalScope):
   // existen adentro del worklet, que es donde corre `procesadorEscucha` de shared/audio/mic.js.
-  "AudioWorkletNode AudioWorkletProcessor sampleRate registerProcessor").split(" "));
+  "AudioWorkletNode AudioWorkletProcessor sampleRate registerProcessor currentFrame").split(" "));
 
 export function indefinidos(codigo, nombre) {
   const ast = parse(codigo, { sourceType: "module", plugins: ["jsx"] });

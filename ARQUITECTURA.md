@@ -274,7 +274,7 @@ Mauro la aprobó en el chat el mismo día. **`App.jsx` pasó de 4.571 a 2.467 l�
 El Código, Quintas, Modos, Colores, Teoría, Organizador y Mis tareas, con sus piezas (24 archivos):
 
 - `features/codigo/` (`ElCodigoTab.jsx`, `capitulos.jsx`, `entrena.jsx`), `features/clases/` (`OrganizadorTab.jsx`,
-  `MisTareasTab.jsx`, `PanelIngresos.jsx`, `org.jsx`), `features/teoria/` (`TeoriaTab.jsx`, `lecciones.jsx`, `piezas.jsx`),
+  `MisTareasTab.jsx`, `org.jsx`; `PanelIngresos.jsx` salió el 14-dic-2026), `features/teoria/` (`TeoriaTab.jsx`, `lecciones.jsx`, `piezas.jsx`),
   `features/herramientas/{quintas,modos,colores}/`;
 - lo que usan varias pestañas pasó a `shared/`: `ui/codigo/` (figuras y rueda de la paleta), `ui/ayudas.jsx` (selectores y
   desplegables, que se movió desde `features/entrenador/ayudas/` porque Teoría también los usa), `teoria/{romanos,color-hsl,quintas}.js`,

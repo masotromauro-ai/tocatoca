@@ -116,8 +116,10 @@ No hizo falta tocar las reglas: la ficha ya la puede leer su dueño.
    **Hecho en el sitio de desarrollo el 8-nov-2026** (ver «La puerta»). Los
    alumnos de la planilla se invitan de a muchos con «Invitar varios» en
    Usuarios, cada uno con su usuario viejo, antes de llevarlo al estable.
-   Recién entonces se retiran la planilla, `clases.json`, `config.json` y el
-   `index.html` viejo de `src/`. (`src/usuarios.json` salió antes, el 9-nov-2026:
+   Recién entonces se retiran la planilla y `clases.json`. (`config.json`, el
+   `index.html` viejo y la copia de `clases.json` de `src/` salieron el
+   14-dic-2026 —restos-1—: no los servía el build ni los leía nadie; el panel
+   «Ingresos» del Organizador, que leía la planilla por Apps Script, también.) (`src/usuarios.json` salió antes, el 9-nov-2026:
    tenía el salt y el hash de cada usuario viejo en un repo público y no lo
    usaba nada —el login de la planilla va por Apps Script, y el Organizador
    importa ese archivo desde el teléfono—. Sigue en la historia de git: esas

@@ -194,6 +194,16 @@ const lanzar = (archivo) => chromium.launch({ args: ["--use-fake-device-for-medi
   ok(avanzo, "la nota que suena en el micrófono hace avanzar la canción (Espera) como tocar la pantalla");
   const sonoPantalla = await pag.evaluate(() => { const b = document.querySelector("[data-btn]"); return !!b; });
   ok(sonoPantalla, "la botonera sigue a la vista");
+  // latencia-1: la medición del retraso del micrófono se abre desde las opciones, arranca (pide el micrófono, hace sonar los pitidos) y se puede cancelar
+  await abrirOpciones(pag); await pag.click("[data-medir-abrir]");
+  ok(await espera(pag, '[role="dialog"][data-medir-micro]'), "📏 abre «Medir el retraso del micrófono»");
+  await pag.click("[data-medir-empezar]");
+  let va = false; for (let k = 0; k < 20 && !va; k++) { await pag.waitForTimeout(200); va = await pag.evaluate(() => /Pitido \d de 6/.test((document.querySelector("[data-medir-micro] [role=status]") || {}).textContent || "")); }
+  ok(va, "al empezar cuenta los pitidos");
+  await pag.click("[data-medir-micro] button"); await pag.waitForTimeout(200);
+  ok(!!(await pag.$("[data-medir-empezar]")), "Cancelar vuelve al principio");
+  await pag.click('[data-medir-micro] button:has-text("Cerrar")'); await pag.waitForTimeout(150);
+  ok(!(await pag.$("[data-medir-micro]")), "y Cerrar la saca");
   ok(!errores.length, "sin errores (escucha): " + errores.join(" | "));
   await ctx.close(); await nav.close();
 }

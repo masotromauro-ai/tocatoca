@@ -5,7 +5,7 @@ Base compartida de BandoMaps. **No importa nada de `features/` ni de `App.jsx`**
 | Carpeta | Qué tiene |
 |---|---|
 | `teoria/` | notas, color, escalas, acordes, progresiones. Lógica pura |
-| `audio/` | el motor de sonido (único que puede usar `window`) |
+| `audio/` | el motor de sonido (único que puede usar `window`); `latencia.js` mide cuánto tarda el micrófono en este aparato (latencia-1) |
 | `ui/` | estilos compartidos |
 | `bandoneon/` | tablas del teclado y formas recomendadas |
 

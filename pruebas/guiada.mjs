@@ -157,8 +157,9 @@ t("cada grupo del menú tiene series, y cada serie tiene título y explicación"
   assert.equal(new Set(cat.map((s) => s.id)).size, cat.length, "ids de serie repetidos");
 });
 
+// restos-1 (14-dic-2026): src/clases.json salió del repo; queda acá una copia de sus clases, sin los nombres de las asignaciones.
 t("tareas del profesor (clases.json): una serie por clase, con el camino exacto y los dedos que dejó", () => {
-  const json = JSON.parse(fs.readFileSync(new URL("../src/clases.json", import.meta.url), "utf8"));
+  const json = JSON.parse(fs.readFileSync(new URL("./clases-ejemplo.json", import.meta.url), "utf8"));
   const todas = seriesDeTareas(json, "", false);
   assert.equal(todas.length, json.clases.length);
   const c1 = todas.find((s) => s.id === "tarea-" + json.clases[0].id).armar(abre);

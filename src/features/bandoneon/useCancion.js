@@ -20,7 +20,7 @@ import { crearReproductor } from "../../shared/audio/acompanamiento.js";
 import { useAcompanamiento } from "../../shared/canciones/useAcompanamiento.js";
 
 export const CUENTA = 2;   // tiempos de cuenta previa
-const PREFS0 = { cancion: CANCIONES[0].id, modo: "espera", vel: 0.6, autoVel: true, nombres: false, ajusteMs: 0, silicona: false, parte: null, fuelle: "auto", escucha: false, fuelleFijos: {} };   // escucha: el micrófono en vez de la pantalla; fuelleFijos: {id de canción: {índice de nota: "abre"|"cierra"}} (fuelle-2); parte: {c: id de la canción, i: número de la parte} o null = la canción entera
+const PREFS0 = { cancion: CANCIONES[0].id, modo: "espera", vel: 0.6, autoVel: true, nombres: false, ajusteMs: 0, silicona: false, parte: null, fuelle: "auto", escucha: false, fuelleFijos: {}, microMs: 0 };   // escucha: el micrófono en vez de la pantalla; fuelleFijos: {id de canción: {índice de nota: "abre"|"cierra"}} (fuelle-2); parte: {c: id de la canción, i: número de la parte} o null = la canción entera
 const limita = (v, a, b) => Math.max(a, Math.min(b, v));
 // Lo que alguien fijó a mano del fuelle, leído del aparato: sólo {canción: {índice: "abre"|"cierra"}} con índices enteros (nunca se confía en lo guardado)
 function fijosLimpios(f) {
@@ -46,6 +46,7 @@ function leerPrefs() {
       ajusteMs: Number.isFinite(a.ajusteMs) ? limita(a.ajusteMs, -100, 300) : 0,
       fuelle: ["auto", "abre", "cierra"].includes(a.fuelle) ? a.fuelle : "auto",
       escucha: a.escucha === true, fuelleFijos: fijosLimpios(a.fuelleFijos),
+      microMs: Number.isFinite(a.microMs) ? limita(Math.round(a.microMs), 0, 400) : 0,   // latencia-1: la entrada del micrófono de este aparato, medida (MedirMicrofono.jsx)
       parte: a.parte && typeof a.parte.c === "string" && Number.isInteger(a.parte.i) ? { c: a.parte.c, i: a.parte.i } : null };
   } catch (e) { return { ...PREFS0 }; }
 }

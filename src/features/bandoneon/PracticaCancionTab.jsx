@@ -18,6 +18,7 @@ import { contexto } from "../../shared/bandoneon/guiada.js";
 import { limpiarRegistro, objetivosDe, objetivosTodos } from "../../shared/bandoneon/afinacion.js";
 import { CartelFuelle, EditorFuelle, ESTILO_FUELLE } from "./FuellePiezas.jsx";
 import { PanelCalibracion, SeccionEscucha, nombreMidi } from "./PanelAfinacion.jsx";
+import { MedirMicrofono } from "./MedirMicrofono.jsx";
 import { useEscuchaCancion } from "./useEscuchaCancion.js";
 import { useCalibracion } from "./useCalibracion.js";
 import { EditorCancion } from "../../shared/canciones/EditorCancion.jsx";
@@ -51,7 +52,7 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
   };
   const proximo = fase === "va" && prep && vista.bt > -0.5 ? proximoCambio(prep, vista.bt) : null, aviso = proximo && proximo.t - vista.bt <= 2.5 ? { en: Math.max(1, Math.ceil(proximo.t - vista.bt)), a: proximo.a } : null;
   const [hoja, setHoja] = useState(null);   // mandos-1: «config» (⚙, izquierda) o «tiempo» (⏱, derecha); el resto del tiempo sólo el teclado y las barras
-  const [menu, setMenu] = useState(false), [calibrando, setCalibrando] = useState(false);
+  const [menu, setMenu] = useState(false), [calibrando, setCalibrando] = useState(false), [midiendo, setMidiendo] = useState(false);
   const completaSi = ofrecerCompleta();   // aparato-1: en el iPad no se pide la pantalla completa de Safari (se interrumpe sola): se ofrece abrirla como app
   const [area, setArea] = useState({ w: 0, h: 0 });
   const [pantalla, setPantalla] = useState({ w: typeof window === "undefined" ? 1024 : window.innerWidth, h: typeof window === "undefined" ? 768 : window.innerHeight });
@@ -245,7 +246,7 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
           <Seccion titulo="Fuelle">
             <FuelleGrande modo={g.fuelleModo} falta={g.faltaFuelle} onElegir={elegirFuelle} detalle={detalleFuelle} />
           </Seccion>
-          <SeccionEscucha g={g} esc={esc} estilo={estilo} onCalibrar={(t) => { setHoja(null); iniciarCal(t); }} onEditarFuelle={() => { g.pausar(); setEditFuelle(true); setHoja(null); }} />
+          <SeccionEscucha g={g} esc={esc} estilo={estilo} onCalibrar={(t) => { setHoja(null); iniciarCal(t); }} onEditarFuelle={() => { g.pausar(); setEditFuelle(true); setHoja(null); }} onMedir={() => { g.pausar(); setMidiendo(true); setHoja(null); }} />
           <Seccion titulo="Pantalla">
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
               <button onClick={() => setPref("nombres", !prefs.nombres)} aria-pressed={prefs.nombres} style={prefs.nombres ? claro : boton}>Nombres en los botones</button>
@@ -287,6 +288,7 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
       {menu && <MenuCanciones lista={bd.canciones} actual={cancion.id} onElegir={(id) => { setPref("cancion", id); setMenu(false); }} onCerrar={() => setMenu(false)} estilo={estilo}
         yoId={bd.yoId} esAdmin={bd.esAdmin} onNueva={bd.api ? () => { setMenu(false); setHoja(null); setEditor({ previa: null }); } : null} onEditar={bd.api ? (c) => { setMenu(false); setHoja(null); setEditor({ previa: c }); } : null} />}
       {overlayEditor}
+      {midiendo && <MedirMicrofono actual={prefs.microMs} onUsar={(v) => { setPref("microMs", v); setMidiendo(false); }} onCerrar={() => setMidiendo(false)} estilo={estilo} />}
       {calibrando && <Calibrador valor={prefs.ajusteMs} onAplicar={(v) => { if (v !== null) setPref("ajusteMs", v); setCalibrando(false); }} onCerrar={() => setCalibrando(false)} estilo={estilo} />}
       {calObj && <PanelCalibracion c={cal} estilo={estilo} onCancelar={() => setCalObj(null)} onFin={(reg, modo) => { g.setAfin({ reg: limpiarRegistro(reg), modo }); setCalObj(null); }} />}
       {editFuelle && g.prepElegida && <EditorFuelle prepTodo={g.prepElegida} probar={g.probarFijos} fijar={g.fijar} hay={!!g.fijos} auto={g.fuelleModo === "auto"} onCerrar={() => setEditFuelle(false)} estilo={estilo} />}

@@ -1,4 +1,4 @@
-// El Organizador: guardado, registro de ejercicios y rótulos.
+// El Organizador: guardado y rótulos de los ejercicios. (restos-1, 14-dic-2026: se sacó el registro de ingresos por Apps Script, de antes de Firebase.)
 
 import { calcAcorde } from "../../shared/bandoneon/acorde.js";
 import { CHROMATIC, buildScale, nombreLat, noteIdx } from "../../shared/teoria/notas.js";
@@ -11,40 +11,13 @@ import { CLAVES } from "../../shared/claves.js";
 // ═══════════════════════════════════════════════════════════════════════════
 // ─── ORGANIZADOR DE CLASES (solo profesor) y MIS TAREAS (alumnos) ────────────
 // Cada ejercicio de escala viaja COMPLETO: camino, octavas, frecuencias y digitación.
-// Los datos se publican en "clases.json" junto a index.html.
+// Los datos se descargan como "clases.json" (Mis tareas los lee de la raíz del sitio) hasta que las tareas pasen a la base (`clases/`, BASE.md).
 // ═══════════════════════════════════════════════════════════════════════════
 export const ORG_KEY = CLAVES.org;
 
 export const idn = ()=>Math.random().toString(36).slice(2,8);
 
-export const cargarOrg = ()=>{ try{ const j=JSON.parse(localStorage.getItem(ORG_KEY)||"null"); if(j&&Array.isArray(j.clases)) return {alumnos:j.alumnos||[],clases:j.clases,asign:j.asign||{},usuarios:j.usuarios||[],registroUrl:j.registroUrl||""}; }catch(e){} return {alumnos:[],clases:[],asign:{},usuarios:[],registroUrl:""}; };
-
-// ─── REGISTRO DE INGRESOS (planilla de Google) ───────────────────────────────
-// El alumno avisa solo dos cosas: "ingreso" (abrió la app, una vez por sesión) y "tarea" (tocó Practicar).
-// No se envía qué ejercicio ni cuánto tiempo. El aviso va firmado con la sesión verificada (window.__TOKEN),
-// así que el script de la planilla sabe quién es sin fiarse de lo que diga el navegador.
-export const REG_URL_RE = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/;
-
-const REG_SES = CLAVES.regSesion;
-
-export function registrar(tipo){
-  try{
-    const url=window.__ACCESO_URL, tok=window.__TOKEN;
-    if(!window.__ALUMNO || !tok || !url || !REG_URL_RE.test(url)) return;
-    fetch(url,{method:"POST",mode:"no-cors",keepalive:true,body:JSON.stringify({a:"reg",t:tipo,tok:tok})}).catch(()=>{});
-  }catch(e){}
-}
-
-export const REG_CLAVE_KEY = CLAVES.regClave;   // la clave de lectura queda solo en el navegador del profesor (nunca va en clases.json)
-
-const diaLocal = (ms)=>{ const d=new Date(ms); return new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime(); };
-
-export function haceCuanto(ms, ahora){
-  if(!ms) return "nunca";
-  const dias = Math.round((diaLocal(ahora)-diaLocal(ms))/86400000);
-  if(dias<=0) return "hoy"; if(dias===1) return "ayer"; if(dias<31) return `hace ${dias} días`;
-  const m=Math.floor(dias/30); return m===1 ? "hace 1 mes" : `hace ${m} meses`;
-}
+export const cargarOrg = ()=>{ try{ const j=JSON.parse(localStorage.getItem(ORG_KEY)||"null"); if(j&&Array.isArray(j.clases)) return {alumnos:j.alumnos||[],clases:j.clases,asign:j.asign||{},usuarios:j.usuarios||[]}; }catch(e){} return {alumnos:[],clases:[],asign:{},usuarios:[]}; };
 
 // mandos-1 (10-dic-2026, Mauro: «la mayoría de los profesores preferirán indicar ejercicios solo abriendo o solo cerrando»): la tarea de canción dice también el fuelle.
 export const FUELLE_CANCION = [["auto","Fuelle: abrir y cerrar (automático)"],["abre","Fuelle: sólo abriendo"],["cierra","Fuelle: sólo cerrando"]];

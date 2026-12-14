@@ -4,7 +4,7 @@
 // Reglas: una nota cuenta cuando EMPIEZA a oírse (para repetir la misma hay que soltarla); vale la nota de la partitura, la que sonó al calibrar (afinacion.js) y sus octavas;
 // otra nota es un error. escucha-2 (10-dic-2026, Mauro: «disminuir el delay de la captación del micrófono… darle más fluidez»): la nota que se ESPERA se acepta por el
 // camino rápido del worklet (~60 ms medidos con las muestras reales, antes ~0,4 s); los errores siguen saliendo del cuadro largo, que no confunde notas vecinas.
-// En Ritmo se descuenta lo que tardó cada camino (LATENCIA_RAPIDA_MS o LATENCIA_MS).
+// En Ritmo se descuenta lo que tardó cada camino (LATENCIA_RAPIDA_MS o LATENCIA_MS) más la entrada del micrófono de este aparato, si se midió (latencia-1: `microMs`).
 import { useEffect, useMemo, useRef, useState } from "react";
 import { crearEscucha } from "../../shared/audio/escucha.js";
 import { aceptadas, vale } from "../../shared/bandoneon/afinacion.js";
@@ -27,7 +27,7 @@ export function candidatas(prep, reg) {
 /** `g`: lo que devuelve useCancion. `activo`: si se está escuchando. Devuelve {oyendo: [{midi, cents}], error, lista, ultimo}. */
 export function useEscuchaCancion({ activo, g }) {
   const [est, setEst] = useState({ oyendo: [], error: "", lista: false, ultimo: null });
-  const viva = useRef({}); viva.current = { prep: g.prep, lit: g.lit, toque: g.toque, reg: g.afin.reg, fase: g.fase, modo: g.prefs.modo, mano: g.prep ? g.prep.mano : "R", datos: g.datos };
+  const viva = useRef({}); viva.current = { prep: g.prep, lit: g.lit, toque: g.toque, reg: g.afin.reg, fase: g.fase, modo: g.prefs.modo, micro: g.prefs.microMs || 0, mano: g.prep ? g.prep.mano : "R", datos: g.datos };
   const previo = useRef(new Set()), previoR = useRef(new Set()), tomadas = useRef(new Map()), esc = useRef(null);
   const cands = useMemo(() => candidatas(g.prep, g.afin.reg), [g.prep, g.afin.reg]);
   const idPorMidi = useMemo(() => {
@@ -48,7 +48,7 @@ export function useEscuchaCancion({ activo, g }) {
         const hit = v.lit.find((n) => vale(aceptadas(v.reg, n.id, n.fuelle, n.midi), m));
         if (!hit) continue;
         tomadas.current.set(m, performance.now());
-        const r = v.toque(hit.id, undefined, LATENCIA_RAPIDA_MS);
+        const r = v.toque(hit.id, undefined, LATENCIA_RAPIDA_MS + v.micro);
         if (r) setEst((s) => ({ ...s, ultimo: { midi: m, res: r, id: hit.id, rapida: true } }));
       }
     };
@@ -60,7 +60,7 @@ export function useEscuchaCancion({ activo, g }) {
         if (tomada(o.midi)) continue;   // ya la aceptó el camino rápido
         const hit = v.lit.find((n) => vale(aceptadas(v.reg, n.id, n.fuelle, n.midi), o.midi));
         const id = hit ? hit.id : (idRef.current.get(o.midi) || idRef.current.get(o.midi - 12) || idRef.current.get(o.midi + 12) || "escucha-" + o.midi);
-        const r = v.toque(id, undefined, LATENCIA_MS);
+        const r = v.toque(id, undefined, LATENCIA_MS + v.micro);
         if (r) setEst((s) => ({ ...s, ultimo: { midi: o.midi, res: r, id } }));
       }
     };
