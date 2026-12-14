@@ -10,6 +10,7 @@
 
 import { contexto, nota, nombreOct } from "./guiada.js";
 import { BTN_SIZE } from "./layouts.js";
+import { ajustarContexto } from "./afinacion.js";
 
 const FUELLES = ["abre", "cierra"];
 const MANOS = ["L", "R"];
@@ -47,14 +48,17 @@ const penaCorrida = (seg) => Math.max(0, seg - FUELLE_COMODO) * 0.8 + Math.max(0
 
 // Elige botón y fuelle para cada nota: el camino que menos mueve la mano y mejor reparte el fuelle (criterios arriba).
 // `opciones.soloFuelle` = "abre" | "cierra": todas las notas con ese fuelle (para estudiar sólo abriendo o sólo cerrando; si la mano no tiene alguna nota así, vuelve en `falta`).
+// `opciones.fijos` = {índice de nota: "abre"|"cierra"}: el fuelle que alguien fijó a mano (fuelle-2, 10-dic-2026: «que sean editables… o quebrar el momento de cambio»); manda sobre la elección automática
+// (una nota con `fuelle` escrito en la canción manda sobre todo). `opciones.afinacion` = el registro de afinación real del bandoneón (afinacion.js): con él, cada tecla registrada suena lo que de verdad suena.
 // Devuelve {prep} o {falta:[índices de notas que la mano no tiene]}.
 export function preparar(c, leftBtns, rightBtns, opciones = {}) {
-  const mano = c.mano, ctxs = { abre: contexto(leftBtns, rightBtns, "abre"), cierra: contexto(leftBtns, rightBtns, "cierra") };
+  const mano = c.mano, ctxs = { abre: ajustarContexto(contexto(leftBtns, rightBtns, "abre"), opciones.afinacion), cierra: ajustarContexto(contexto(leftBtns, rightBtns, "cierra"), opciones.afinacion) };
+  const fijos = opciones.fijos || {};
   const fuelles = opciones.soloFuelle && FUELLES.includes(opciones.soloFuelle) ? [opciones.soloFuelle] : FUELLES;
-  const cand = c.notas.map((n) => {
-    const out = [];
+  const cand = c.notas.map((n, i) => {
+    const out = [], fijo = n.fuelle || (FUELLES.includes(fijos[i]) ? fijos[i] : null);
     for (const f of fuelles) {
-      if (n.fuelle && n.fuelle !== f) continue;
+      if (fijo && fijo !== f) continue;
       for (const it of ctxs[f].items[mano]) if (it.midi === n.midi && (!n.boton || it.b.id === n.boton)) out.push({ it, f });
     }
     return out;
@@ -127,6 +131,12 @@ export function tramo(prep, p) {
 export function fuelleEn(prep, bt) {
   const n = prep.notas.find((x) => x.t + x.d > bt + 1e-9) || prep.notas[prep.notas.length - 1];
   return n.fuelle;
+}
+
+/** El próximo cambio de dirección del fuelle después del tiempo bt: {t, a} (cuándo y a qué dirección) o null si no hay más. Es lo que avisa el cartel grande antes de que cambie. */
+export function proximoCambio(prep, bt) {
+  const actual = fuelleEn(prep, bt), n = prep.notas.find((x) => x.t > bt + 1e-9 && x.fuelle !== actual);
+  return n ? { t: n.t, a: n.fuelle } : null;
 }
 
 // ─── Modo Espera: el motor de la Práctica guiada, un paso por nota ───

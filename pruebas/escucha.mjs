@@ -3,7 +3,7 @@
 // cosa), que el worklet detecte un acorde de verdad, y que su código salga de las mismas funciones (una copia).
 import assert from "node:assert/strict";
 import vm from "node:vm";
-import { fftEnLugar, espectroComoAnalizador, micEstimar, fuenteWorklet } from "../src/shared/audio/mic.js";
+import { fftEnLugar, espectroComoAnalizador, micEstimar, micCents, fuenteWorklet } from "../src/shared/audio/mic.js";
 let ok = 0, mal = 0;
 const t = (n, f) => { try { f(); ok++; } catch (e) { mal++; console.log("✖", n, e.message); } };
 const cerca = (a, b, tol) => Math.abs(a - b) <= tol;
@@ -72,8 +72,31 @@ t("el worklet no manda nada hasta juntar un cuadro entero, y sin entrada no se c
 });
 t("el código del worklet sale de las mismas funciones de mic.js (una sola copia de la lógica)", () => {
   const f = fuenteWorklet();
-  for (const fn of [fftEnLugar, espectroComoAnalizador, micEstimar]) assert.ok(f.includes(String(fn)), fn.name);
+  for (const fn of [fftEnLugar, espectroComoAnalizador, micEstimar, micCents]) assert.ok(f.includes(String(fn)), fn.name);
   assert.match(f, /registerProcessor\("escucha-bandomaps"/);
+});
+
+// Una nota desafinada: lo que suena es la nota m con `cents` centésimas de más o de menos (un bandoneón con una lengüeta floja, o a 442 Hz)
+const desafinada = (m, cents, largo, desde = 0) => Float32Array.from({ length: largo }, (_, i) => {
+  const tt = (i + desde) / SR; let v = 0, f = hz(m) * Math.pow(2, cents / 1200);
+  for (let h = 1; h <= 5; h++) v += (0.12 / h) * Math.sin(2 * Math.PI * f * h * tt);
+  return v; });
+for (const [m, c] of [[57, 0], [57, 22], [64, -30], [72, 15], [69, -42], [60, 38]]) {
+  t(`micCents mide ${c} centésimas en la nota ${m} (±4)`, () => {
+    const mag = espectroComoAnalizador(desafinada(m, c, N), null, 0.3), got = micCents(mag, SR, N, m);
+    assert.ok(got !== null && cerca(got, c, 4), `dio ${got}`);
+  });
+}
+t("micCents no inventa: sin señal da null", () => { assert.equal(micCents(espectroComoAnalizador(new Float32Array(N), null, 0.3), SR, N, 60), null); });
+t("el worklet con {cents:true} manda las notas y su desafinación", () => {
+  const enviados = []; let proc = null;
+  vm.runInNewContext(fuenteWorklet(), { sampleRate: SR, Math, Float32Array, Map, Set, Array,
+    AudioWorkletProcessor: class { constructor() { this.port = { postMessage: (m) => enviados.push(m), onmessage: null }; } },
+    registerProcessor: (_n, C) => { proc = new C(); } });
+  proc.port.onmessage({ data: { cands: [...CANDS], maxN: 1, cents: true } });
+  for (let i = 0; i < N + 4 * Math.round(SR * 0.07); i += 128) proc.process([[desafinada(62, 25, 128, i)]]);
+  const u = enviados[enviados.length - 1];
+  assert.deepEqual([...u.notas], [62]); assert.ok(cerca(u.cents[62], 25, 5), String(u.cents[62]));
 });
 
 console.log(`${ok} pasadas, ${mal} fallidas`);

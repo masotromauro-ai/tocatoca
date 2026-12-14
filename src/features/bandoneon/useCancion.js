@@ -16,12 +16,28 @@ import { VEL_MAX, VEL_MIN, ejercicioDeCancion, fuelleEn, partesDe, preparar, tra
 import { octDe } from "./EjecucionPiezas.jsx";
 import { useSonidoEjecucion, PRESION_INICIAL } from "./sonidoEjecucion.js";
 import { anotarCancion } from "../../shared/clase.js";
+import { limpiarRegistro } from "../../shared/bandoneon/afinacion.js";
 import { crearReproductor } from "../../shared/audio/acompanamiento.js";
 import { useAcompanamiento } from "../../shared/canciones/useAcompanamiento.js";
 
 export const CUENTA = 2;   // tiempos de cuenta previa
-const PREFS0 = { cancion: CANCIONES[0].id, modo: "espera", vel: 0.6, autoVel: true, nombres: false, ajusteMs: 0, silicona: false, parte: null, fuelle: "auto" };   // parte: {c: id de la canción, i: número de la parte} o null = la canción entera
+const PREFS0 = { cancion: CANCIONES[0].id, modo: "espera", vel: 0.6, autoVel: true, nombres: false, ajusteMs: 0, silicona: false, parte: null, fuelle: "auto", escucha: false, fuelleFijos: {} };   // escucha: el micrófono en vez de la pantalla; fuelleFijos: {id de canción: {índice de nota: "abre"|"cierra"}} (fuelle-2); parte: {c: id de la canción, i: número de la parte} o null = la canción entera
 const limita = (v, a, b) => Math.max(a, Math.min(b, v));
+// Lo que alguien fijó a mano del fuelle, leído del aparato: sólo {canción: {índice: "abre"|"cierra"}} con índices enteros (nunca se confía en lo guardado)
+function fijosLimpios(f) {
+  const o = {};
+  if (!f || typeof f !== "object") return o;
+  for (const [id, m] of Object.entries(f).slice(0, 60)) {
+    if (!m || typeof m !== "object") continue;
+    const e = {}; for (const [i, v] of Object.entries(m).slice(0, 400)) if (/^\d{1,4}$/.test(i) && (v === "abre" || v === "cierra")) e[i] = v;
+    if (Object.keys(e).length) o[id] = e;
+  }
+  return o;
+}
+// La afinación real del bandoneón de esta persona (afinacion.js): {reg, modo}; modo «ajustar» = las canciones se arman con lo que suena cada tecla; «ignorar» = las melodías no cambian
+function leerAfinacion() {
+  try { const a = JSON.parse(localStorage.getItem(CLAVES.afinacion) || "{}"); return { reg: limpiarRegistro(a.reg), modo: a.modo === "ajustar" ? "ajustar" : "ignorar" }; } catch (e) { return { reg: {}, modo: "ignorar" }; }
+}
 
 function leerPrefs() {
   try {
@@ -30,6 +46,7 @@ function leerPrefs() {
       vel: Number.isFinite(a.vel) ? limita(a.vel, VEL_MIN, VEL_MAX) : PREFS0.vel, autoVel: a.autoVel !== false, nombres: a.nombres === true, silicona: a.silicona === true,
       ajusteMs: Number.isFinite(a.ajusteMs) ? limita(a.ajusteMs, -100, 300) : 0,
       fuelle: ["auto", "abre", "cierra"].includes(a.fuelle) ? a.fuelle : "auto",
+      escucha: a.escucha === true, fuelleFijos: fijosLimpios(a.fuelleFijos),
       parte: a.parte && typeof a.parte.c === "string" && Number.isInteger(a.parte.i) ? { c: a.parte.c, i: a.parte.i } : null };
   } catch (e) { return { ...PREFS0 }; }
 }
@@ -41,15 +58,19 @@ export function useCancion(lista = CANCIONES, pedido = null, conGrab = false) {
   const setPref = useCallback((k, v) => setPrefs((p) => ({ ...p, [k]: v })), []);
   useEffect(() => { try { localStorage.setItem(CLAVES.cancion, JSON.stringify(prefs)); } catch (e) {} }, [prefs]);
 
+  const [afin, setAfinState] = useState(leerAfinacion);
+  const setAfin = useCallback((a) => { setAfinState(a); try { localStorage.setItem(CLAVES.afinacion, JSON.stringify(a)); } catch (e) {} }, []);
   const cancion = lista.find((c) => c.id === prefs.cancion) || lista[0];
+  const fijos = prefs.fuelleFijos[cancion.id] || null, afinacion = afin.modo === "ajustar" && Object.keys(afin.reg).length ? afin.reg : null;
+  const fijar = useCallback((m) => setPrefs((p) => { const o = { ...p.fuelleFijos }; if (m && Object.keys(m).length) o[cancion.id] = m; else delete o[cancion.id]; return { ...p, fuelleFijos: o }; }), [cancion.id]);
   const pedidoNonce = pedido && pedido.nonce, pedidoId = pedido && pedido.cancion, pedidoModo = pedido && pedido.modo;
   useEffect(() => {   // una tarea pidió ESTA canción: se elige apenas esté en la lista (las de la base llegan después)
     if (pedidoId && lista.some((c) => c.id === pedidoId)) setPrefs((p) => ({ ...p, cancion: pedidoId, ...(pedidoModo ? { modo: pedidoModo } : {}) }));
   }, [pedidoNonce, pedidoId, pedidoModo, lista]);
   const datos = useMemo(() => loadBtns(), []);
   // «Sólo abriendo» / «Sólo cerrando» (fuelle-1, 9-dic-2026, Mauro): todas las notas con una dirección del fuelle. Si la mano no tiene alguna nota así, esa opción no se ofrece y se toca como siempre.
-  const elegida = useMemo(() => preparar(cancion, datos.left, datos.right), [cancion, datos]);
-  const soloFuelles = useMemo(() => ({ abre: preparar(cancion, datos.left, datos.right, { soloFuelle: "abre" }), cierra: preparar(cancion, datos.left, datos.right, { soloFuelle: "cierra" }) }), [cancion, datos]);
+  const elegida = useMemo(() => preparar(cancion, datos.left, datos.right, { fijos: fijos || undefined, afinacion: afinacion || undefined }), [cancion, datos, fijos, afinacion]);
+  const soloFuelles = useMemo(() => ({ abre: preparar(cancion, datos.left, datos.right, { soloFuelle: "abre", afinacion: afinacion || undefined }), cierra: preparar(cancion, datos.left, datos.right, { soloFuelle: "cierra", afinacion: afinacion || undefined }) }), [cancion, datos, afinacion]);
   const faltaFuelle = { abre: (soloFuelles.abre.falta || []).length, cierra: (soloFuelles.cierra.falta || []).length };   // cuántas notas no se pueden así (0 = se puede)
   const fuelleModo = prefs.fuelle !== "auto" && !faltaFuelle[prefs.fuelle] ? prefs.fuelle : "auto";
   const { prep: prepTodo, falta } = fuelleModo === "auto" ? elegida : soloFuelles[fuelleModo];
@@ -165,12 +186,12 @@ export function useCancion(lista = CANCIONES, pedido = null, conGrab = false) {
   }, [fase, sonarNota, stopNote, terminar]);
 
   // Un toque en el botón «id» (ts: la hora del toque, de event.timeStamp). Devuelve "tiempo", "casi", "bien", "mal", "nada", "fin" o null (si no se practica o es el modo Ver)
-  const toque = useCallback((id, ts) => {
+  const toque = useCallback((id, ts, extraMs = 0) => {   // extraMs: lo que tardó en llegar (la escucha por micrófono se entera ~0,4 s después: se descuenta)
     const v = viva.current, c = clk.current, p = v.prep;
     if (!p || v.fase !== "va") return null;
     const ahora = performance.now(), hora = Number.isFinite(ts) && Math.abs(ahora - ts) < 250 ? ts : ahora;   // un sello fuera de época (reloj simulado, eventos viejos) no vale
     if (v.modo === "ritmo") {
-      const rate = p.tempo * v.vel / 60, bt = c.bt0 + (hora - v.ajusteMs - c.t0) / 1000 * rate;
+      const rate = p.tempo * v.vel / 60, bt = c.bt0 + (hora - v.ajusteMs - extraMs - c.t0) / 1000 * rate;
       const r = ritmoToque(p, c.rit, id, bt, 1000 / rate); c.rit = r.st;
       if (r.res === "tiempo" || r.res === "casi") flashea(id, "hecha"); else if (r.res === "mal") flashea(id, "mal");
       return r.res;
@@ -185,5 +206,6 @@ export function useCancion(lista = CANCIONES, pedido = null, conGrab = false) {
   }, [flashea, terminar]);
 
   const cambiarVel = useCallback((d) => setPrefs((p) => ({ ...p, vel: limita(Math.round((p.vel + d) * 20) / 20, VEL_MIN, VEL_MAX) })), []);
-  return { ac, alPrincipio, faltaFuelle, fuelleModo, cambiarVel, cancion, clk, elegirParte, iParte, partes, datos, ej, empezar, falta, fase, flash, fuelle, lit, pausar, prefs, prep, resumen, seguir, setPref, sonido, toque, viva, vista };
+  const probarFijos = useCallback((m) => preparar(cancion, datos.left, datos.right, { fijos: m, afinacion: afinacion || undefined }), [cancion, datos, afinacion]);   // ¿se puede tocar así? ({prep} o {falta}); lo usa el editor del fuelle
+  return { ac, afin, setAfin, fijos, fijar, probarFijos, prepElegida: elegida.prep || null, alPrincipio, faltaFuelle, fuelleModo, cambiarVel, cancion, clk, elegirParte, iParte, partes, datos, ej, empezar, falta, fase, flash, fuelle, lit, pausar, prefs, prep, resumen, seguir, setPref, sonido, toque, viva, vista };
 }

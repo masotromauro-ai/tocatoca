@@ -14,5 +14,6 @@ export const CLAVES = {
   ejecucion: "bandomaps_ejecucion",     // los ajustes de la pestaña Ejecución (forma, mano, medida calibrada)
   guiada: "bandomaps_guiada",           // los ajustes de la Práctica guiada (mano, fuelle, sentido, forma, serie)
   cancion: "bandomaps_cancion",
+  afinacion: "bandomaps_afinacion",     // afinacion-1: lo que suena de verdad cada tecla del bandoneón de esta persona (calibración por micrófono) y cómo seguir ({reg, modo})
   acordeon: "bandomaps_acordeon",       // acordeon-1: el modelo del acordeón, nombres, modo y qué ejercicios hizo (el avance del teléfono)         // los ajustes de Canciones (canción, modo, velocidad, retraso medido, nombres, silicona)
 };

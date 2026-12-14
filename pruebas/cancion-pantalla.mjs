@@ -1,0 +1,185 @@
+// pruebas/cancion-pantalla.mjs — la pantalla de Canciones del bandoneón con navegador de verdad (fuelle-2 y escucha-1, 10-dic-2026). Corre en el chat de Claude: node pruebas/cancion-pantalla.mjs
+// Cuida: el cartel GRANDE del fuelle (ABRIENDO / CERRANDO) y que siga en «Sólo teclado»; el editor del fuelle (cambiar una nota, volver al automático, y que lo fijado se guarde y se respete);
+// la calibración del bandoneón con un micrófono FALSO (Chromium lee un .wav como si fuera el micrófono): la tecla marcada suena bien → pasa sola; suena otra → pregunta y se puede registrar;
+// el final dice «desafinado» y deja elegir; y la escucha en vivo: una nota oída hace avanzar la canción en Espera como si se hubiera tocado la pantalla.
+// Sin cuenta de verdad (como humo.mjs): un Firebase de mentira con un administrador; todo pedido a otro dominio se corta.
+import fs from "node:fs";
+import http from "node:http";
+import os from "node:os";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+import { DEFS_L, DEFS_R } from "../src/shared/bandoneon/layouts.js";
+import { preparar } from "../src/shared/bandoneon/cancion.js";
+import { CANCIONES } from "../src/shared/bandoneon/canciones.js";
+import { objetivosDe } from "../src/shared/bandoneon/afinacion.js";
+
+const raiz = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+let pasadas = 0, fallidas = 0;
+const ok = (c, t) => { if (c) pasadas++; else { fallidas++; console.log("✖ " + t); } };
+async function cargarPlaywright() {
+  try { return (await import("playwright")).chromium; } catch (e) {}
+  const g = execFileSync("npm", ["root", "-g"], { encoding: "utf8" }).trim();
+  return createRequire(path.join(g, "x.js"))("playwright").chromium;
+}
+const FIREBASE_FALSO = `
+const usuario = { uid: "humo", email: "humo@ejemplo.invalid", emailVerified: true };
+const ficha = { activo: true, rol: "admin", nombre: "Humo", mail: "humo@ejemplo.invalid" };
+export const VERSION = "humo";
+export const firebaseConfig = {};
+export const auth = {}; export const db = {};
+export const A = { onAuthStateChanged: (_a, cb) => { setTimeout(() => cb(usuario), 0); return () => {}; }, signOut: async () => {} };
+export const F = {
+  doc: (...p) => ({ ruta: p.slice(1).join("/") }),
+  onSnapshot: (ref, ok) => { setTimeout(() => ok({ exists: () => ref.ruta.startsWith("usuarios/"), data: () => ficha }), 0); return () => {}; },
+  getDoc: async () => ({ exists: () => false, data: () => ({}) }),
+  setDoc: async () => {}, increment: (n) => n, collection: () => ({}), getDocs: async () => ({ docs: [], forEach() {} }),
+  query: () => ({}), where: () => ({}),
+};
+export async function cargarFirebase() { return true; }
+`;
+// El azar con semilla: el Entrenador sortea preguntas, y sin esto cada corrida dibuja otra cosa
+const SEMILLA = `(() => { let s = 123456789; Math.random = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; })();`;
+
+const TIPOS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2" };
+function servir(dir) {
+  return new Promise((ok) => {
+    const s = http.createServer((q, r) => {
+      let p = decodeURIComponent(q.url.split("?")[0]); if (p === "/") p = "/index.html";
+      const f = path.join(dir, p);
+      if (!f.startsWith(dir) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); r.end("no"); return; }
+      r.writeHead(200, { "content-type": TIPOS[path.extname(f)] || "application/octet-stream" }); r.end(fs.readFileSync(f));
+    }).listen(0, "127.0.0.1", () => ok(s));
+  });
+}
+
+
+// ── Un micrófono falso: un .wav que Chromium repite como si fuera el micrófono. Una nota de lengüeta (con armónicos) que suena `on` segundos y calla `off`, en bucle ──
+const SR = 48000;
+function wavDeNota(midi, on, off, ciclos, desafinado = 0) {
+  const f = 440 * Math.pow(2, (midi - 69) / 12) * Math.pow(2, desafinado / 1200), n = Math.round(SR * (on + off)), buf = Buffer.alloc(44 + 2 * n * ciclos);
+  buf.write("RIFF", 0); buf.writeUInt32LE(36 + 2 * n * ciclos, 4); buf.write("WAVEfmt ", 8); buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(1, 22);
+  buf.writeUInt32LE(SR, 24); buf.writeUInt32LE(SR * 2, 28); buf.writeUInt16LE(2, 32); buf.writeUInt16LE(16, 34); buf.write("data", 36); buf.writeUInt32LE(2 * n * ciclos, 40);
+  for (let c = 0; c < ciclos; c++) for (let i = 0; i < n; i++) {
+    const t = i / SR; let v = 0;
+    if (t < on) for (let h = 1; h <= 5; h++) v += (0.12 / h) * Math.sin(2 * Math.PI * f * h * t);
+    buf.writeInt16LE(Math.round(Math.max(-1, Math.min(1, v)) * 32000), 44 + 2 * (c * n + i));
+  }
+  return buf;
+}
+
+const salida = fs.mkdtempSync(path.join(os.tmpdir(), "cancion-dist-"));
+console.log("• compilando…");
+try { execFileSync(path.join(raiz, "node_modules", ".bin", "vite"), ["build", "--outDir", salida, "--logLevel", "error"], { cwd: raiz, stdio: "inherit" }); }
+catch (e) { console.log("✖ vite build falló."); process.exit(1); }
+const server = await servir(salida), origen = `http://127.0.0.1:${server.address().port}`, chromium = await cargarPlaywright();
+
+const L = DEFS_L.map((b) => ({ ...b })), R = DEFS_R.map((b) => ({ ...b }));
+const cum = CANCIONES[0], { prep } = preparar(cum, L, R), obj = objetivosDe(prep), primera = prep.notas[0], segunda = obj.find((o) => o.midi !== primera.midi);
+ok(!!segunda, "la canción de prueba tiene al menos dos notas distintas");
+
+async function abrir(nav, errores) {
+  const ctx = await nav.newContext({ viewport: { width: 900, height: 700 }, permissions: ["microphone"] });
+  await ctx.addInitScript(SEMILLA);
+  await ctx.route("**/*", (ruta) => {
+    const u = new URL(ruta.request().url());
+    if (u.origin !== origen) return ruta.abort();
+    if (u.pathname === "/cuenta/firebase.js") return ruta.fulfill({ contentType: "text/javascript", body: FIREBASE_FALSO });
+    return ruta.continue();
+  });
+  const pag = await ctx.newPage();
+  pag.on("pageerror", (e) => errores.push("error de la página: " + e.message));
+  pag.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|net::ERR_FAILED/.test(m.text())) errores.push("consola: " + m.text()); });
+  await pag.goto(origen, { waitUntil: "load" });
+  await pag.waitForSelector(".nav-item", { timeout: 15000 });
+  await pag.evaluate(() => { const el = [...document.querySelectorAll(".nav-item")].find((x) => /Canciones/.test(x.innerText || "")); el && el.click(); });
+  await pag.waitForSelector("[data-cancion]", { timeout: 10000 }).catch(async (e) => { console.log("ERR:", errores, "TXT:", (await pag.evaluate(() => document.body.innerText)).slice(0, 400), await pag.evaluate(() => [...document.querySelectorAll(".nav-item")].map((x) => x.innerText).join("|"))); throw e; });
+  return { ctx, pag };
+}
+const espera = (pag, sel, ms = 8000) => pag.waitForSelector(sel, { timeout: ms }).then(() => true).catch(() => false);
+const abrirOpciones = async (pag) => { await pag.click("text=⚙ Opciones"); await pag.waitForSelector("[data-escucha-seccion]"); };
+
+// ── A. Sin micrófono: el cartel y el editor del fuelle ──
+{
+  const errores = [], nav = await chromium.launch(), { ctx, pag } = await abrir(nav, errores);
+  const cartel = () => pag.evaluate(() => { const e = document.querySelector("[data-cartel-fuelle]"); return e ? e.getAttribute("data-cartel-fuelle") : null; });
+  ok((await cartel()) === primera.fuelle, `el cartel grande dice el fuelle de la primera nota (${primera.fuelle})`);
+  const txt = await pag.evaluate(() => document.querySelector("[data-cartel-fuelle]").innerText);
+  ok(/ABRIENDO|CERRANDO/.test(txt), "el cartel dice ABRIENDO o CERRANDO en grande: " + txt);
+  const tam = await pag.evaluate(() => { const r = document.querySelector("[data-cartel-fuelle]").getBoundingClientRect(); return { w: r.width, h: r.height }; });
+  ok(tam.w > 200 && tam.h > 40, `el cartel es grande (${Math.round(tam.w)}×${Math.round(tam.h)})`);
+  await abrirOpciones(pag); await pag.click("[data-editar-fuelle]");
+  ok(await espera(pag, "[data-editor-fuelle]"), "se abre el editor del fuelle");
+  const fuelles = () => pag.evaluate(() => [...document.querySelectorAll("[data-nota-fuelle]")].map((e) => e.getAttribute("data-fuelle")));
+  const antes = await fuelles(); ok(antes.length === prep.notas.length, "una ficha por nota: " + antes.length);
+  ok(antes.join() === prep.notas.map((n) => n.fuelle).join(), "las fichas muestran el fuelle automático");
+  // elegir una nota del medio de una corrida y cambiarla sola
+  const i = prep.notas.findIndex((n, k) => k > 1 && k < prep.notas.length - 2 && n.fuelle === prep.notas[k - 1].fuelle && n.fuelle === prep.notas[k + 1].fuelle);
+  await pag.click(`[data-nota-fuelle="${i}"]`); ok(await espera(pag, "[data-acciones-fuelle]"), "al tocar una ficha aparecen las acciones");
+  await pag.click('[data-accion="una"]'); await pag.waitForTimeout(200);
+  const aviso = await pag.evaluate(() => { const a = document.querySelector('[role="alert"]'); return a ? a.innerText : ""; }), despues = await fuelles();
+  if (aviso) ok(/no se puede/.test(aviso) && despues.join() === antes.join(), "si esa nota no se puede tocar así, lo dice y no cambia nada");
+  else { ok(despues[i] !== antes[i], "la nota cambió de dirección"); ok(despues.filter((f, k) => f !== antes[k]).length === 1, "y sólo esa nota"); }
+  const guardado = await pag.evaluate(() => JSON.parse(localStorage.getItem("bandomaps_cancion") || "{}").fuelleFijos);
+  ok(aviso ? true : !!guardado && Object.keys(guardado).length === 1, "lo fijado se guarda en el aparato");
+  if (!aviso) {
+    await pag.click('[data-accion="auto"]'); await pag.waitForTimeout(200);
+    ok((await fuelles()).join() === antes.join(), "«Volver al fuelle automático» deja todo como estaba");
+  }
+  await pag.click("text=✕ Listo");
+  await pag.click("[data-solo-teclado]"); await pag.waitForTimeout(300);
+  ok((await cartel()) === primera.fuelle, "con «Sólo teclado» el cartel del fuelle sigue a la vista");
+  ok(!errores.length, "sin errores en la consola: " + errores.join(" | "));
+  await ctx.close(); await nav.close();
+}
+
+// ── B. Con micrófono: calibración y escucha ──
+const wav = (f, midi, on, off, ciclos, des) => { const p = path.join(salida, f); fs.writeFileSync(p, wavDeNota(midi, on, off, ciclos, des)); return p; };
+const lanzar = (archivo) => chromium.launch({ args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--use-file-for-fake-audio-capture=" + archivo, "--autoplay-policy=no-user-gesture-required"] });
+{
+  const errores = [], nav = await lanzar(wav("primera.wav", primera.midi, 3.2, 1, 6)), { ctx, pag } = await abrir(nav, errores);
+  await abrirOpciones(pag); await pag.click('[data-calibrar="cancion"]');
+  ok(await espera(pag, "[data-calibracion]"), "empieza la calibración");
+  const estado = () => pag.evaluate(() => { const e = document.querySelector("[data-calibracion]"); return e ? e.getAttribute("data-calibracion") : null; });
+  const lit = await pag.evaluate(() => [...document.querySelectorAll('[data-btn][data-estado="pide"]')].map((e) => e.getAttribute("data-btn")));
+  ok(lit.length === 1 && lit[0] === obj[0].id, "la botonera marca la tecla que hay que tocar: " + lit.join());
+  ok(await espera(pag, '[data-calibracion="bien"]', 12000), "suena la nota pedida → ✓ y pasa sola");
+  ok(await espera(pag, '[data-calibracion="espera"]', 6000), "y sigue con la siguiente tecla");
+  if (obj[1] && obj[1].midi !== primera.midi && Math.abs(obj[1].midi - primera.midi) !== 12) {
+    ok(await espera(pag, '[data-calibracion="otra"]', 15000), "si suena OTRA nota, pregunta qué hacer");
+    const pregunta = await pag.evaluate(() => document.querySelector('[data-calibracion="otra"]').innerText);
+    ok(/Escuché/.test(pregunta) && /tendría que sonar/.test(pregunta), "dice qué escuchó y qué esperaba");
+    await pag.click('[data-otra="registrar"]'); await pag.waitForTimeout(300);
+    ok((await estado()) !== "otra", "«registrar» pasa a la siguiente");
+  }
+  for (let k = 0; k < obj.length + 2 && (await estado()) !== "fin"; k++) { await pag.evaluate(() => { const b = [...document.querySelectorAll("[data-calibracion] button")].find((x) => /Saltear/.test(x.innerText)); b && b.click(); }); await pag.waitForTimeout(60); }
+  ok((await estado()) === "fin", "al final muestra el resumen");
+  const fin = await pag.evaluate(() => document.querySelector('[data-calibracion="fin"]').innerText);
+  ok(/desafinado/.test(fin) || /afinado/.test(fin), "dice si el bandoneón está afinado: " + fin.slice(0, 60));
+  const hayAjustar = await pag.$('[data-fin="ajustar"]'); if (hayAjustar) await pag.click('[data-fin="ajustar"]'); else await pag.click('[data-fin="seguir"]');
+  await pag.waitForTimeout(300);
+  const reg = await pag.evaluate(() => JSON.parse(localStorage.getItem("bandomaps_afinacion") || "{}"));
+  ok(reg.reg && reg.reg[obj[0].clave] && reg.reg[obj[0].clave].midi === obj[0].midi, "la tecla que sonó bien quedó registrada en el aparato");
+  ok(Math.abs(reg.reg[obj[0].clave].cents) < 15, `con su desafinación medida (${reg.reg[obj[0].clave].cents} ¢)`);
+  ok(!errores.length, "sin errores (calibración): " + errores.join(" | "));
+  await ctx.close(); await nav.close();
+}
+{
+  const errores = [], nav = await lanzar(wav("primera2.wav", primera.midi, 3.2, 1, 12)), { ctx, pag } = await abrir(nav, errores);
+  await abrirOpciones(pag); await pag.click("[data-escucha-toggle]");
+  ok(await espera(pag, "[data-escucha-estado]"), "con «Escuchar mi bandoneón» se ve qué oye");
+  await pag.click("text=⚙ Opciones"); await pag.waitForTimeout(150);
+  await pag.waitForSelector("text=▶ Empezar", { timeout: 5000 });
+  await pag.evaluate(() => { const b = [...document.querySelectorAll("button")].find((x) => /▶ Empezar/.test(x.innerText)); b && b.click(); });
+  const hechas = () => pag.evaluate(() => Number((document.querySelector('[role="progressbar"]') || { getAttribute: () => 0 }).getAttribute("aria-valuenow")));
+  let avanzo = false; for (let k = 0; k < 60 && !avanzo; k++) { await pag.waitForTimeout(250); avanzo = (await hechas()) >= 1; }
+  ok(avanzo, "la nota que suena en el micrófono hace avanzar la canción (Espera) como tocar la pantalla");
+  const sonoPantalla = await pag.evaluate(() => { const b = document.querySelector("[data-btn]"); return !!b; });
+  ok(sonoPantalla, "la botonera sigue a la vista");
+  ok(!errores.length, "sin errores (escucha): " + errores.join(" | "));
+  await ctx.close(); await nav.close();
+}
+server.close();
+console.log(`${pasadas} pasadas, ${fallidas} fallidas`);
+process.exit(fallidas ? 1 : 0);

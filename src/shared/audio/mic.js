@@ -30,6 +30,23 @@ export function micEstimar(mag,sr,N,cands,maxN){
   return salida.sort((a,b)=>a-b);
 }
 
+// Cuánto se aparta una nota del afinado exacto (en centésimas de semitono; +: más aguda). Mira el pico de la fundamental y de sus primeros armónicos cerca de donde
+// tendrían que estar (±55 centésimas), lo afina con una parábola sobre el logaritmo de la magnitud y promedia pesando por la fuerza de cada pico. null si no hay pico claro.
+export function micCents(mag,sr,N,midi){
+  const binHz=sr/N, f0=440*Math.pow(2,(midi-69)/12); let num=0, den=0;
+  for(let h=1;h<=4;h++){
+    const f=f0*h; if(f>4000) break;
+    const k0=f/binHz, a=Math.max(2,Math.floor(k0*Math.pow(2,-60/1200))), b=Math.min(mag.length-2,Math.ceil(k0*Math.pow(2,60/1200)));
+    let km=-1, mm=0; for(let i=a;i<=b;i++) if(mag[i]>mm){ mm=mag[i]; km=i; }
+    if(km<2||mm<=1e-7) continue;
+    const y0=Math.log(mag[km-1]+1e-12), y1=Math.log(mag[km]+1e-12), y2=Math.log(mag[km+1]+1e-12), d=y0-2*y1+y2;
+    const delta=d<0?0.5*(y0-y2)/d:0, c=1200*Math.log2(((km+delta)*binHz)/f);
+    if(Math.abs(c)>58) continue;
+    num+=mm*c; den+=mm;
+  }
+  return den>0?num/den:null;
+}
+
 // ─── La escucha en su propio hilo (fase 7 de ARQUITECTURA.md, 17-nov-2026) ───────────────────────────────
 // Hasta la fase 7 el espectro lo calculaba un AnalyserNode y la estimación corría en la pantalla, una vez por
 // cuadro (requestAnimationFrame): si React estaba dibujando, la escucha esperaba. Ahora todo corre en un
@@ -80,8 +97,8 @@ function procesadorEscucha() {
       super();
       this.N = 16384; this.buf = new Float32Array(this.N); this.pos = 0; this.lleno = 0;
       this.cada = Math.round(sampleRate * 0.07); this.desde = 0; this.anterior = null;
-      this.cands = new Set(); this.maxN = 1;
-      this.port.onmessage = (e) => { const d = e.data || {}; if (Array.isArray(d.cands)) this.cands = new Set(d.cands); if (d.maxN) this.maxN = d.maxN; };
+      this.cands = new Set(); this.maxN = 1; this.conCents = false;
+      this.port.onmessage = (e) => { const d = e.data || {}; if (Array.isArray(d.cands)) this.cands = new Set(d.cands); if (d.maxN) this.maxN = d.maxN; if (d.cents !== undefined) this.conCents = !!d.cents; };
     }
     process(inputs) {
       const ch = inputs[0] && inputs[0][0];
@@ -93,7 +110,11 @@ function procesadorEscucha() {
         const x = new Float32Array(this.N);
         x.set(this.buf.subarray(this.pos)); x.set(this.buf.subarray(0, this.pos), this.N - this.pos);
         this.anterior = espectroComoAnalizador(x, this.anterior, 0.3);
-        this.port.postMessage(micEstimar(this.anterior, sampleRate, this.N, this.cands, this.maxN));
+        const est = micEstimar(this.anterior, sampleRate, this.N, this.cands, this.maxN);
+        if (this.conCents) {   // con {cents:true}: además de las notas, cuánto se aparta cada una del afinado (la calibración del bandoneón)
+          const c = {}; for (const m of est) c[m] = micCents(this.anterior, sampleRate, this.N, m);
+          this.port.postMessage({ notas: est, cents: c });
+        } else this.port.postMessage(est);
       }
       return true;
     }
@@ -103,5 +124,5 @@ function procesadorEscucha() {
 
 // El código del worklet, armado con las MISMAS funciones de este archivo (una sola copia de la lógica).
 export function fuenteWorklet() {
-  return [fftEnLugar, espectroComoAnalizador, micEstimar].map(String).join("\n") + "\n(" + String(procesadorEscucha) + ")();\n";
+  return [fftEnLugar, espectroComoAnalizador, micEstimar, micCents].map(String).join("\n") + "\n(" + String(procesadorEscucha) + ")();\n";
 }
