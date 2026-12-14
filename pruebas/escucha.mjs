@@ -3,7 +3,8 @@
 // cosa), que el worklet detecte un acorde de verdad, y que su código salga de las mismas funciones (una copia).
 import assert from "node:assert/strict";
 import vm from "node:vm";
-import { fftEnLugar, espectroComoAnalizador, micEstimar, micCents, fuenteWorklet } from "../src/shared/audio/mic.js";
+import { fftEnLugar, espectroComoAnalizador, micEstimar, micCents, micNivel, fuenteWorklet } from "../src/shared/audio/mic.js";
+import { pisoDe, promDe, umbralParaRuido, UMBRAL_INICIAL } from "../src/shared/audio/escucha.js";
 let ok = 0, mal = 0;
 const t = (n, f) => { try { f(); ok++; } catch (e) { mal++; console.log("✖", n, e.message); } };
 const cerca = (a, b, tol) => Math.abs(a - b) <= tol;
@@ -167,5 +168,44 @@ t("calib-3: la tecla más aguda (Si5, 988 Hz) se reconoce aunque suene más su o
   assert.ok(r.length === 1 && (r[0] === 83 || r[0] === 95), "oyó " + r);
   assert.ok(Math.abs(micCents(mag, SR2, N2, r[0])) < 25, "y mide los cents de esa nota");
 });
+
+// ── calib-4 (14-dic-2026): el umbral de escucha — que el ruido de ambiente no cuente como una tecla tocada, y que tocar de verdad sí ──
+{
+  let semilla = 11; const azar = () => { semilla = (semilla * 16807) % 2147483647; return semilla / 2147483647 - 0.5; };
+  const ruido = (amp, N2, sr) => Float32Array.from({ length: N2 }, (_, i) => amp * 2 * azar() + amp * 0.7 * Math.sin(2 * Math.PI * 100 * i / sr) + amp * 0.4 * Math.sin(2 * Math.PI * 233 * i / sr));
+  const sr2 = 48000, N2 = 16384, cands2 = new Set(Array.from({ length: 30 }, (_, i) => 50 + i));
+  const hayNota = (x, u) => micEstimar(espectroComoAnalizador(x, null, 0.3), sr2, N2, cands2, 1, u === undefined ? undefined : pisoDe(u), u === undefined ? undefined : promDe(u)).length > 0;
+  t("sin umbral (como antes) un sonido bajito del ambiente —una voz, una tele lejana— se toma por la nota; con el umbral inicial no", () => {
+    const voz = Float32Array.from({ length: N2 }, (_, i) => 0.01 * Math.sin(2 * Math.PI * hz(69) * i / sr2) + 0.004 * Math.sin(2 * Math.PI * hz(69) * 2 * i / sr2));
+    assert.ok(hayNota(voz), "el detector de antes lo cuenta"); assert.ok(!hayNota(voz, UMBRAL_INICIAL), "con el umbral, no");
+  });
+  t("con el umbral inicial, ese mismo ruido de ambiente ya no cuenta", () => { for (const a of [0.01, 0.03, 0.06]) assert.ok(!hayNota(ruido(a, N2, sr2), UMBRAL_INICIAL), "amp " + a); });
+  t("con el umbral inicial, el silencio y el ruido muy bajito tampoco", () => { assert.ok(!hayNota(new Float32Array(N2), UMBRAL_INICIAL)); assert.ok(!hayNota(ruido(0.001, N2, sr2), UMBRAL_INICIAL)); });
+  t("con el umbral inicial, las notas reales del bandoneón se siguen reconociendo (toda la mano derecha)", () => {
+    let falla = [];
+    for (const [m, { sr, x }] of MUESTRA) { const a = Math.floor(sr * 0.5), fr = espectroComoAnalizador(x.slice(a, a + N2), null, 0.3), r = micEstimar(fr, sr, N2, new Set(Array.from({ length: 9 }, (_, i) => m - 4 + i).concat([m - 12, m + 12])), 1, pisoDe(UMBRAL_INICIAL), promDe(UMBRAL_INICIAL)); if (!r.length || (r[0] !== m && Math.abs(r[0] - m) !== 12)) falla.push(m + "→" + r[0]); }
+    assert.deepEqual(falla, [], "no reconoció: " + falla.join(" "));
+  });
+  t("una nota real con ruido de ambiente encima se reconoce igual (el ruido no tapa la tecla)", () => {
+    const [m, { sr, x }] = [...MUESTRA][Math.floor(MUESTRA.size / 2)]; const a = Math.floor(sr * 0.5), amb = ruido(0.004, N2, sr);
+    const y = Float32Array.from({ length: N2 }, (_, i) => x[a + i] + amb[i]);
+    const r = micEstimar(espectroComoAnalizador(y, null, 0.3), sr, N2, new Set([m - 2, m - 1, m, m + 1, m + 2]), 1, pisoDe(UMBRAL_INICIAL), promDe(UMBRAL_INICIAL));
+    assert.deepEqual(r, [m]);
+  });
+  t("el umbral más alto exige más: una nota bajita pasa con el umbral inicial y no con el máximo", () => {
+    const [m, { sr, x }] = [...MUESTRA][3]; const a = Math.floor(sr * 0.5), y = Float32Array.from({ length: N2 }, (_, i) => x[a + i] * 0.3);
+    const lee = (u) => micEstimar(espectroComoAnalizador(y, null, 0.3), sr, N2, new Set([m - 1, m, m + 1]), 1, pisoDe(u), promDe(u)).length;
+    assert.ok(lee(UMBRAL_INICIAL) === 1 && lee(100) === 0);
+  });
+  t("«Ajustar al ambiente» deja el piso por encima del ruido medido (y nunca por debajo del mínimo)", () => {
+    for (const r of [0, 4e-4, 2e-3, 6e-3, 1.5e-2]) { const u = umbralParaRuido(r); assert.ok(pisoDe(u) >= Math.min(3e-2, 2.4 * r) - 1e-9 && u >= 0 && u <= 100, `ruido ${r} → ${u}`); }
+    assert.equal(umbralParaRuido(0), 0); assert.equal(pisoDe(0), 1e-3); assert.ok(Math.abs(pisoDe(100) - 3e-2) < 1e-9);
+  });
+  t("el medidor: micNivel es el pico más alto del espectro y el worklet lo manda con cada cuadro", () => {
+    const x = Float32Array.from({ length: N2 }, (_, i) => 0.5 * Math.sin(2 * Math.PI * 440 * i / sr2));
+    assert.ok(cerca(micNivel(espectroComoAnalizador(x, null, 0.3), sr2, N2), 0.105, 0.01));
+    assert.ok(/nivel: micNivel/.test(fuenteWorklet()));
+  });
+}
 console.log(`${ok} pasadas, ${mal} fallidas`);
 process.exit(mal ? 1 : 0);

@@ -2,13 +2,19 @@
 // Escucha por micrófono: estima la nota.
 
 // ─── Escucha por micrófono: detector de varias notas por espectro, acotado a las notas que el teclado puede producir ───
-export function micEstimar(mag,sr,N,cands,maxN){
+// calib-4 (14-dic-2026, Mauro: «la escucha interpreta el sonido de una tecla tocada cuando no hay nada, por el sonido del ambiente… que busque solamente la frecuencia»): `piso` es el
+// nivel mínimo (en la escala del AnalyserNode: un seno de amplitud 1 da 0,21) que tiene que alcanzar la nota para contar, y `prom` cuántas veces tiene que sobresalir del ruido de fondo
+// (la mediana del espectro): el ruido de ambiente es parejo, una lengüeta es un pico. Sin ellos (1e-3 y 0) es el detector de siempre.
+export function micNivel(mag,sr,N){ const binHz=sr/N, nb=mag.length; let m=0; for(let i=Math.floor(40/binHz);i<Math.min(nb,Math.floor(3000/binHz));i++) if(mag[i]>m) m=mag[i]; return m; }
+export function micEstimar(mag,sr,N,cands,maxN,piso,prom){
   const binHz=sr/N, nb=mag.length;
   const res=Float32Array.from(mag);
   const win=(f)=>{ const k=f/binHz; return [Math.max(1,Math.floor(k*0.985-0.5)),Math.min(nb-2,Math.ceil(k*1.015+0.5))]; };
   const peak=(f)=>{ const [a,b]=win(f); let m=0; for(let i=a;i<=b;i++) if(res[i]>m) m=res[i]; return m; };
   let maxAll=0; for(let i=Math.floor(40/binHz);i<Math.min(nb,Math.floor(3000/binHz));i++) if(res[i]>maxAll) maxAll=res[i];
-  if(maxAll<1e-3) return [];
+  const pisoAbs=piso>0?piso:1e-3, promMin=prom>0?prom:0;
+  if(maxAll<pisoAbs) return [];
+  let med=0; if(promMin>0){ const v=[]; for(let i=Math.max(1,Math.floor(100/binHz));i<Math.min(nb,Math.floor(3000/binHz));i++) v.push(res[i]); v.sort((a,b)=>a-b); med=v.length?v[v.length>>1]:0; }
   const W=[1,.7,.5,.35,.25,.18], salida=[]; let primero=0;
   const puntaje=new Map();
   const score=(m)=>{ const f=440*Math.pow(2,(m-69)/12); if(f<55||f>2400) return 0;   // 2400 Hz (calib-3): la octava de la tecla más aguda (Si5 ≈ 988 Hz → 1976 Hz) a veces suena más que la fundamental, sobre todo por el micrófono de un teléfono
@@ -22,6 +28,7 @@ export function micEstimar(mag,sr,N,cands,maxN){
     if(best===null) break;
     // si la octava de abajo explica casi igual de bien, es esa (las lengüetas duplican la octava de arriba)
     const baja=best-12; if(cands.has(baja)){ const sb=sc.has(baja)?sc.get(baja):score(baja); if(sb>=0.8*bs){ best=baja; bs=sb; } }
+    { const fb=440*Math.pow(2,(best-69)/12), pk=Math.max(peak(fb),peak(2*fb),peak(3*fb)); if(pk<pisoAbs||(promMin>0&&pk<promMin*med)) break; }   // calib-4: ni muy bajito ni parejo como el ruido
     if(it===0){ if(bs<0.6*maxAll) break; primero=bs; } else if(bs<0.4*primero) break;
     salida.push(best);
     const f=440*Math.pow(2,(best-69)/12);
@@ -97,12 +104,12 @@ function procesadorEscucha() {
       super();
       this.N = 16384; this.buf = new Float32Array(this.N); this.pos = 0; this.lleno = 0;
       this.cada = Math.round(sampleRate * 0.07); this.desde = 0; this.anterior = null;
-      this.cands = new Set(); this.maxN = 1; this.conCents = false;
+      this.cands = new Set(); this.maxN = 1; this.conCents = false; this.piso = 0; this.prom = 0;
       // escucha-2 (10-dic-2026): la escucha RÁPIDA. Con {rapido:true}, además del cuadro largo (16384 muestras, ~0,34 s: preciso pero lento), cada ~11 ms mira
       // sólo las últimas 4096 (~85 ms) sin suavizar y manda {r: notas}. Con las muestras reales del bandoneón (pruebas/escucha.mjs) reconoce una nota nueva en
       // ~60 ms en vez de ~370, sin confundir la mano derecha; la pantalla la usa sólo para ACEPTAR la nota que espera (los errores los sigue diciendo el cuadro largo).
       this.rapido = false; this.Nr = sampleRate > 60000 ? 8192 : 4096; this.cadaR = this.Nr / 8; this.desdeR = 0;
-      this.port.onmessage = (e) => { const d = e.data || {}; if (Array.isArray(d.cands)) this.cands = new Set(d.cands); if (d.maxN) this.maxN = d.maxN; if (d.cents !== undefined) this.conCents = !!d.cents; if (d.rapido !== undefined) this.rapido = !!d.rapido; };
+      this.port.onmessage = (e) => { const d = e.data || {}; if (Array.isArray(d.cands)) this.cands = new Set(d.cands); if (d.maxN) this.maxN = d.maxN; if (d.piso !== undefined) this.piso = d.piso; if (d.prom !== undefined) this.prom = d.prom; if (d.cents !== undefined) this.conCents = !!d.cents; if (d.rapido !== undefined) this.rapido = !!d.rapido; };
     }
     process(inputs) {
       const ch = inputs[0] && inputs[0][0];
@@ -113,17 +120,17 @@ function procesadorEscucha() {
         this.desdeR = 0;
         const xr = new Float32Array(this.Nr);
         for (let i = 0, j = (this.pos - this.Nr + this.N) % this.N; i < this.Nr; i++, j = (j + 1) % this.N) xr[i] = this.buf[j];
-        this.port.postMessage({ r: micEstimar(espectroComoAnalizador(xr, null, 0), sampleRate, this.Nr, this.cands, this.maxN) });
+        this.port.postMessage({ r: micEstimar(espectroComoAnalizador(xr, null, 0), sampleRate, this.Nr, this.cands, this.maxN, this.piso, this.prom) });
       }
       if (this.lleno >= this.N && this.desde >= this.cada) {
         this.desde = 0;
         const x = new Float32Array(this.N);
         x.set(this.buf.subarray(this.pos)); x.set(this.buf.subarray(0, this.pos), this.N - this.pos);
         this.anterior = espectroComoAnalizador(x, this.anterior, 0.3);
-        const est = micEstimar(this.anterior, sampleRate, this.N, this.cands, this.maxN);
+        const est = micEstimar(this.anterior, sampleRate, this.N, this.cands, this.maxN, this.piso, this.prom);
         if (this.conCents) {   // con {cents:true}: además de las notas, cuánto se aparta cada una del afinado (la calibración del bandoneón)
           const c = {}; for (const m of est) c[m] = micCents(this.anterior, sampleRate, this.N, m);
-          this.port.postMessage({ notas: est, cents: c });
+          this.port.postMessage({ notas: est, cents: c, nivel: micNivel(this.anterior, sampleRate, this.N) });
         } else this.port.postMessage(est);
       }
       return true;
@@ -134,5 +141,5 @@ function procesadorEscucha() {
 
 // El código del worklet, armado con las MISMAS funciones de este archivo (una sola copia de la lógica).
 export function fuenteWorklet() {
-  return [fftEnLugar, espectroComoAnalizador, micEstimar, micCents].map(String).join("\n") + "\n(" + String(procesadorEscucha) + ")();\n";
+  return [fftEnLugar, espectroComoAnalizador, micNivel, micEstimar, micCents].map(String).join("\n") + "\n(" + String(procesadorEscucha) + ")();\n";
 }

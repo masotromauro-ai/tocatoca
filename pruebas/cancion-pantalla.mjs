@@ -191,6 +191,14 @@ const lanzar = (archivo) => chromium.launch({ args: ["--use-fake-device-for-medi
   const errores = [], nav = await lanzar(wav("primera2.wav", primera.midi, 3.2, 1, 12)), { ctx, pag } = await abrir(nav, errores);
   await abrirOpciones(pag); await pag.click("[data-escucha-toggle]");
   ok(await espera(pag, "[data-escucha-estado]"), "con «Escuchar mi bandoneón» se ve qué oye");
+  ok(await espera(pag, "[data-medidor]"), "calib-4: y el medidor de lo que oye el micrófono, con su umbral");
+  let ancho = 0; for (let k = 0; k < 30 && ancho < 5; k++) { await pag.waitForTimeout(200); ancho = await pag.evaluate(() => parseFloat((document.querySelector("[data-nivel]") || { style: { width: "0" } }).style.width) || 0); }
+  ok(ancho >= 5, "la barra se mueve con lo que suena (" + ancho.toFixed(0) + " %)");
+  await pag.evaluate(() => { const r = document.querySelector("[data-umbral]"); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set; set.call(r, "60"); r.dispatchEvent(new Event("input", { bubbles: true })); });
+  await pag.waitForTimeout(150);
+  ok(await pag.evaluate(() => JSON.parse(localStorage.getItem("bandomaps_escucha") || "{}").umbral === 60), "mover el umbral lo guarda en el aparato");
+  await pag.evaluate(() => { const r = document.querySelector("[data-umbral]"); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set; set.call(r, "35"); r.dispatchEvent(new Event("input", { bubbles: true })); });
+  await pag.waitForTimeout(150);
   await pag.click('[data-hoja="config"] [aria-label="Cerrar"]'); await pag.waitForTimeout(150);
   await pag.waitForSelector("[data-play-grande]", { timeout: 5000 });
   await pag.click("[data-play-grande]");

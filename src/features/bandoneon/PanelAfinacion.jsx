@@ -2,6 +2,7 @@
 // con la tecla marcada, y la dirección del fuelle en el cartel grande). Las cuentas están en shared/bandoneon/afinacion.js, useCalibracion.js y useEscuchaCancion.js; acá sólo se dibuja.
 import { UI_FONT } from "../../shared/ui/tema.js";
 import { UMBRAL_CENTS } from "../../shared/bandoneon/afinacion.js";
+import { MedidorEscucha } from "./MedidorEscucha.jsx";
 
 const NOM = ["Do", "Do#", "Re", "Mib", "Mi", "Fa", "Fa#", "Sol", "Lab", "La", "Sib", "Si"];
 export const nombreMidi = (m) => NOM[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1);
@@ -27,6 +28,7 @@ export function SeccionEscucha({ g, esc, estilo, onCalibrar, onEditarFuelle, onM
         {" "}{n ? `Calibración guardada: ${n} teclas (también en tu cuenta: sólo las notas y los cents que detecta el micrófono, nunca audio).` : "Todavía no calibraste: conviene hacerlo una vez, sobre todo si tu bandoneón está desafinado."}
       </p>
       {on && <p style={{ margin: 0, fontSize: 12.5, color: esc.error ? "#ff8a80" : "#9fe0b0" }} role="status">{esc.error || (esc.lista ? `Oigo: ${esc.oyendo.length ? esc.oyendo.map((o) => nombreMidi(o.midi)).join(" · ") : "silencio"}` : "Abriendo el micrófono…")}</p>}
+      {on && <MedidorEscucha estilo={estilo} />}
       {n > 0 && (
         <div style={{ display: "grid", gap: 6 }}>
           <p style={{ ...etq, margin: 0 }}>Si tu bandoneón suena distinto</p>
@@ -83,6 +85,7 @@ export function PanelCalibracion({ c, estilo, onFin, onCancelar }) {
         <button onClick={onCancelar} style={{ ...boton, minHeight: 36 }} aria-label="Cancelar la calibración">✕</button>
       </div>
       <div role="progressbar" aria-valuemin={0} aria-valuemax={c.total} aria-valuenow={c.i} style={{ height: 6, borderRadius: 3, background: "#1b1b1e", overflow: "hidden" }}><div style={{ width: `${(c.i / Math.max(1, c.total)) * 100}%`, height: "100%", background: "#3ddc84" }} /></div>
+      {(c.fase === "espera" || c.fase === "otra") && <MedidorEscucha estilo={estilo} sinControl />}
       {c.fase === "espera" && <p style={{ margin: 0, fontSize: 15 }}>Tocá en tu bandoneón la tecla <b style={{ color: "#ffd400" }}>iluminada</b>, {o.fuelle === "abre" ? "ABRIENDO" : "CERRANDO"} el fuelle: tiene que sonar <b>{nombreMidi(o.midi)}</b>. <span style={{ color: "#9a9aa0" }}>{c.oyendo ? `Oigo ${nombreMidi(c.oyendo.midi)}…` : "Esperando el sonido…"}</span></p>}
       {c.fase === "bien" && (
         <div style={{ display: "grid", gap: 8 }}>
@@ -119,6 +122,7 @@ export function PanelProbar({ p, fuelle, oyeIds, aviso, estilo, onFuelle, onGuar
         {["abre", "cierra"].map((f) => <button key={f} data-probar-fuelle={f} aria-pressed={fuelle === f} onClick={() => onFuelle(f)} style={{ ...(fuelle === f ? claro : boton), minHeight: 36 }}>{f === "abre" ? "⟵ Abriendo" : "Cerrando ⟶"}</button>)}
         <button onClick={onCancelar} style={{ ...boton, minHeight: 36 }} aria-label="Cerrar la prueba del teclado">✕</button>
       </div>
+      <MedidorEscucha estilo={estilo} sinControl />
       <p role="status" data-probar-estado="" style={{ margin: 0, fontSize: 15 }}>
         {o ? (oyeIds.length ? <>Oigo <b style={{ color: "#4dd0e1" }}>{nombreMidi(o.midi)}</b>{Number.isFinite(o.cents) ? ` (${cts(o.cents)})` : ""}: se ilumina en celeste. ¿Es la que estás tocando?</>
           : <>Oigo <b style={{ color: "#4dd0e1" }}>{nombreMidi(o.midi)}</b>, pero ninguna tecla de esta mano suena así {fuelle === "abre" ? "abriendo" : "cerrando"}: tocá en la pantalla la que estás tocando.</>)
