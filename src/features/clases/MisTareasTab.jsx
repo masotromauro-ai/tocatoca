@@ -42,7 +42,7 @@ export function MisTareasTab({onPracticar,onGuiada,onCancion}){
             <div key={e.id} style={{padding:"8px 0",borderTop:"1px solid #1c1c1f"}}>
               <div className="flex flex-wrap gap-2 items-center">
                 <span style={{flex:"1 1 240px",fontSize:13,opacity:hechas[e.id]?0.5:1,textDecoration:hechas[e.id]?"line-through":"none"}}><b style={{color:"#8a8a8a",marginRight:6}}>{k+1}.</b>{descEj(e)}</span>
-                {e.tipo==="cancion" && onCancion && <button style={uiPlay(false,{padding:"6px 14px"})} onClick={()=>onCancion({cancion:e.cancion,modo:e.modo,tareaId:e.id})}>▶ Practicar</button>}
+                {e.tipo==="cancion" && onCancion && <button style={uiPlay(false,{padding:"6px 14px"})} onClick={()=>onCancion({cancion:e.cancion,modo:e.modo,fuelle:e.fuelleCancion,tareaId:e.id})}>▶ Practicar</button>}
                 {(e.tipo==="escala"||e.tipo==="acorde") && onGuiada && <button style={uiPlay(false,{padding:"6px 14px"})} onClick={()=>onGuiada({serie:"tarea-"+c.id,ejId:`tarea-${c.id}-${k}`,fuelle:e.fuelle==="cierra"?"cierra":"abre",tareaId:e.id})}>▶ Practicar</button>}
                 {(e.tipo==="escala"||e.tipo==="acorde") && onPracticar && <button style={uiPill(false,{padding:"6px 12px"})} onClick={()=>onPracticar(e)}>En el Entrenador</button>}
                 <button style={uiPill(!!hechas[e.id],{padding:"6px 12px"})} onClick={()=>marcar(e.id)}>{hechas[e.id]?"✓ Hecha":"Marcar hecha"}</button>

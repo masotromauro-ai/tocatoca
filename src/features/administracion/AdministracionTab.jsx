@@ -6,8 +6,9 @@ import { useGente } from "../../shared/useHabilitaciones.js";
 
 const PUERTAS = [
   { id: "cuentas", icono: "👥", titulo: "Cuentas", texto: "Invitar, activar y dar de baja personas; cambiar su rol.", enlace: "/usuarios.html" },
+  { id: "niveles", icono: "🪜", titulo: "Niveles", texto: "Qué trae cada nivel (Principiante, Intermedio, Avanzado): herramientas y ejercicios. Y verlo como alumno.", tab: "niveles" },
   { id: "habilitaciones", icono: "✔", titulo: "Habilitaciones", texto: "Lo que proponen los profesores, para aprobar; y lo que tiene cada alumno.", tab: "habilitaciones" },
-  { id: "profesores", icono: "🎓", titulo: "Profesores", texto: "Elegir qué profesor acompaña a cada alumno.", tab: "profesores" },
+  { id: "profesores", icono: "🎓", titulo: "Profesores", texto: "Qué profesor acompaña a cada alumno y qué herramientas puede dar cada profesor.", tab: "profesores" },
   { id: "estadisticas", icono: "📈", titulo: "Estadísticas", texto: "Cuánto practica cada alumno, con qué herramientas y cómo le va.", tab: "estadisticas" },
   { id: "contenido", icono: "♫", titulo: "Contenido", texto: "Canciones (las de los alumnos, para publicar) y los dedos de la Práctica guiada.", tab: "contenido" },
   { id: "organizador", icono: "☰", titulo: "Alumnos y clases", texto: "Clases, tareas, el avance y las herramientas de cada alumno.", tab: "alumnos" },

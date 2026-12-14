@@ -99,5 +99,65 @@ t("el worklet con {cents:true} manda las notas y su desafinación", () => {
   assert.deepEqual([...u.notas], [62]); assert.ok(cerca(u.cents[62], 25, 5), String(u.cents[62]));
 });
 
+
+// ── escucha-2 (10-dic-2026): la escucha RÁPIDA, medida con las muestras REALES del bandoneón (public/muestras-originales, mano derecha abriendo).
+// Se toca una nota y enseguida otra (legato, como en una melodía) y se mide cuánto tarda el worklet en confirmar la nueva: con el cuadro largo (
+// 3 de 5 cuadros, lo de siempre) y con el rápido (2 cuadros seguidos). Y se cuida lo que más importa: que el rápido NO acepte la nota esperada
+// cuando suena otra (un semitono, un tono o una octava al lado).
+import fs from "node:fs";
+const DIR_M = new URL("../public/muestras-originales/", import.meta.url);
+function leerWav(nombre) {
+  const b = fs.readFileSync(new URL(nombre, DIR_M)); let p = 12, sr = 44100, d = null;
+  while (p < b.length) { const id = b.toString("ascii", p, p + 4), n = b.readUInt32LE(p + 4); if (id === "fmt ") sr = b.readUInt32LE(p + 12); if (id === "data") d = b.subarray(p + 8, p + 8 + n); p += 8 + n + (n & 1); }
+  const x = new Float32Array(d.length / 2); for (let i = 0; i < x.length; i++) x[i] = d.readInt16LE(2 * i) / 32768; return { sr, x };
+}
+const ataque = (x) => { let mx = 0; for (const v of x) mx = Math.max(mx, Math.abs(v)); return x.findIndex((v) => Math.abs(v) > 0.1 * mx); };
+const DER = fs.readdirSync(DIR_M).map((f) => (f.match(/^bando-der-abre-(\d+)\.wav$/) || [])[1]).filter(Boolean).map(Number).sort((a, b) => a - b);
+const MUESTRA = new Map(DER.map((m) => [m, leerWav(`bando-der-abre-${m}.wav`)]));
+/** Corre el worklet sobre `y` y devuelve en qué muestra confirmó `objetivo` cada camino (null = nunca), desde `t0`. */
+function confirmaEn(y, sr, t0, objetivo, cands) {
+  const env = []; let proc = null;
+  vm.runInNewContext(fuenteWorklet(), { sampleRate: sr, Math, Float32Array, Map, Set, Array,
+    AudioWorkletProcessor: class { constructor() { this.port = { postMessage: (m) => env.push([n, m]), onmessage: null }; } },
+    registerProcessor: (_n, C) => { proc = new C(); } });
+  proc.port.onmessage({ data: { cands: [...cands], maxN: 1, rapido: true } });
+  let n = 0; for (; n + 128 <= y.length; n += 128) proc.process([[y.subarray(n, n + 128)]]);
+  let rapido = null, lento = null; const hr = [], hl = [];
+  for (const [en, m] of env) {
+    if (m.r) { hr.push(m.r.includes(objetivo)); if (hr.length > 2) hr.shift(); if (rapido === null && en >= t0 && hr.length === 2 && hr.every(Boolean)) rapido = en; }
+    else { hl.push((Array.isArray(m) ? m : m.notas).includes(objetivo)); if (hl.length > 5) hl.shift(); if (lento === null && en >= t0 && hl.filter(Boolean).length >= 3) lento = en; }
+  }
+  return { rapido, lento, aceptoOtra: env.some(([, m]) => m.r && m.r.includes(objetivo)) };
+}
+{
+  const dr = [], dl = []; let falsos = 0, pruebas = 0;
+  for (let i = 0; i < DER.length; i += 3) for (const salto of [1, 2, -1, 12]) {
+    const a = DER[i], b = a + salto; if (!MUESTRA.has(b)) continue;
+    const A = MUESTRA.get(a), B = MUESTRA.get(b), sr = A.sr, la = Math.round(0.7 * sr), oa = ataque(A.x), ob = ataque(B.x);
+    const y = new Float32Array(la + Math.min(B.x.length - ob, Math.round(0.6 * sr))); y.set(A.x.subarray(oa, oa + la)); y.set(B.x.subarray(ob, ob + y.length - la), la);
+    const r = confirmaEn(y, sr, la, b, new Set(DER));
+    if (r.rapido !== null) dr.push((r.rapido - la) / sr * 1000); if (r.lento !== null) dl.push((r.lento - la) / sr * 1000);
+    // ¿aceptaría `b` si sonara sólo `a`? (la nota de al lado o la octava)
+    pruebas++; if (confirmaEn(A.x.subarray(oa, oa + Math.round(0.9 * sr)), sr, 0, b, new Set(DER)).aceptoOtra) falsos++;
+  }
+  const med = (v) => { const s = [...v].sort((p, q) => p - q); return s[Math.floor(s.length / 2)]; };
+  console.log(`  escucha rápida: mediana ${Math.round(med(dr))} ms, la más lenta ${Math.round(Math.max(...dr))} ms · cuadro largo: mediana ${Math.round(med(dl))} ms · ${dr.length} cambios · falsos ${falsos}/${pruebas}`);
+  t(`la escucha rápida reconoce la nota nueva del bandoneón real en ~${Math.round(med(dr))} ms (antes ~${Math.round(med(dl))} ms; ${dr.length} cambios de nota)`, () => {
+    assert.ok(dr.length >= 30, "pocas pruebas: " + dr.length);
+    assert.ok(med(dr) < 110, "mediana rápida " + med(dr));
+    assert.ok(Math.max(...dr) < 200, "la más lenta " + Math.max(...dr));
+    assert.ok(med(dl) > 2 * med(dr), "el camino largo es el de siempre: " + med(dl));
+  });
+  t(`la escucha rápida no acepta la nota esperada cuando suena otra (semitono, tono, octava): ${falsos} de ${pruebas}`, () => { assert.equal(falsos, 0); });
+}
+t("sin {rapido:true} el worklet manda lo de siempre (la pestaña Bandoneón no cambia)", () => {
+  const env = []; let proc = null;
+  vm.runInNewContext(fuenteWorklet(), { sampleRate: SR, Math, Float32Array, Map, Set, Array,
+    AudioWorkletProcessor: class { constructor() { this.port = { postMessage: (m) => env.push(m), onmessage: null }; } },
+    registerProcessor: (_n, C) => { proc = new C(); } });
+  proc.port.onmessage({ data: { cands: [...CANDS], maxN: 1 } });
+  for (let i = 0; i < N + 3 * Math.round(SR * 0.07); i += 128) proc.process([[desafinada(62, 0, 128, i)]]);
+  assert.ok(env.length > 0 && env.every((m) => Array.isArray(m)));
+});
 console.log(`${ok} pasadas, ${mal} fallidas`);
 process.exit(mal ? 1 : 0);

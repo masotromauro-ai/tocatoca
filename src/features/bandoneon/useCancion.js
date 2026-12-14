@@ -64,9 +64,10 @@ export function useCancion(lista = CANCIONES, pedido = null, conGrab = false) {
   const fijos = prefs.fuelleFijos[cancion.id] || null, afinacion = afin.modo === "ajustar" && Object.keys(afin.reg).length ? afin.reg : null;
   const fijar = useCallback((m) => setPrefs((p) => { const o = { ...p.fuelleFijos }; if (m && Object.keys(m).length) o[cancion.id] = m; else delete o[cancion.id]; return { ...p, fuelleFijos: o }; }), [cancion.id]);
   const pedidoNonce = pedido && pedido.nonce, pedidoId = pedido && pedido.cancion, pedidoModo = pedido && pedido.modo;
+  const pedidoFuelle = pedido && ["auto", "abre", "cierra"].includes(pedido.fuelle) ? pedido.fuelle : null;   // mandos-1: el profesor puede pedir «sólo abriendo» o «sólo cerrando»
   useEffect(() => {   // una tarea pidió ESTA canción: se elige apenas esté en la lista (las de la base llegan después)
-    if (pedidoId && lista.some((c) => c.id === pedidoId)) setPrefs((p) => ({ ...p, cancion: pedidoId, ...(pedidoModo ? { modo: pedidoModo } : {}) }));
-  }, [pedidoNonce, pedidoId, pedidoModo, lista]);
+    if (pedidoId && lista.some((c) => c.id === pedidoId)) setPrefs((p) => ({ ...p, cancion: pedidoId, ...(pedidoModo ? { modo: pedidoModo } : {}), ...(pedidoFuelle ? { fuelle: pedidoFuelle } : {}) }));
+  }, [pedidoNonce, pedidoId, pedidoModo, pedidoFuelle, lista]);
   const datos = useMemo(() => loadBtns(), []);
   // «Sólo abriendo» / «Sólo cerrando» (fuelle-1, 9-dic-2026, Mauro): todas las notas con una dirección del fuelle. Si la mano no tiene alguna nota así, esa opción no se ofrece y se toca como siempre.
   const elegida = useMemo(() => preparar(cancion, datos.left, datos.right, { fijos: fijos || undefined, afinacion: afinacion || undefined }), [cancion, datos, fijos, afinacion]);

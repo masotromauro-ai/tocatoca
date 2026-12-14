@@ -15,11 +15,22 @@ export function confirmar(hist) {
   return [...cuenta].filter(([, c]) => c >= falta).map(([m]) => { const s = suma.get(m); return { midi: m, cents: s && s[1] ? Math.round(s[0] / s[1] * 10) / 10 : null }; }).sort((a, b) => a.midi - b.midi);
 }
 
+// escucha-2 (10-dic-2026): con `alOirRapido` el worklet manda además el cuadro corto (~85 ms, cada ~11 ms) y se confirma con 2 seguidos (RAPIDA_NECESITO):
+// la nota nueva se sabe en ~60 ms en vez de ~370 (lo mide pruebas/escucha.mjs con las muestras reales). Sirve para ACEPTAR la nota que se espera; los errores
+// y la afinación siguen saliendo del cuadro largo, que no se confunde. Sin AudioWorklet (navegadores viejos) no hay camino rápido: queda el de siempre.
+export const RAPIDA_NECESITO = 2;
+/** Los cuadros rápidos [[midi…]…] → las notas presentes en los últimos RAPIDA_NECESITO. Pura. */
+export function confirmarRapida(hist) {
+  if (hist.length < RAPIDA_NECESITO) return [];
+  const u = hist.slice(-RAPIDA_NECESITO);
+  return u[0].filter((m) => u.every((f) => f.includes(m))).sort((a, b) => a - b);
+}
+
 /** `cands`: las notas (midi) que se buscan; `maxN`: cuántas a la vez (1 = una sola nota). Devuelve {parar(), poner({cands, maxN})}; rechaza si no hay micrófono o no se dio el permiso. */
-export async function crearEscucha({ alOir, cands = [], maxN = 1 }) {
+export async function crearEscucha({ alOir, alOirRapido = null, cands = [], maxN = 1 }) {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("Este navegador no deja usar el micrófono");
   let vivo = true, ctx = null, stream = null, nodo = null, raf = 0, ultimo = 0, cfg = { cands: new Set(cands), maxN };
-  const hist = [];
+  const hist = [], histR = [];
   const recibir = (f) => { if (!vivo) return; hist.push(f); if (hist.length > HISTORIA) hist.shift(); alOir(confirmar(hist)); };
   stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, video: false });
   const parar = () => {
@@ -40,8 +51,12 @@ export async function crearEscucha({ alOir, cands = [], maxN = 1 }) {
         nodo = new AudioWorkletNode(ctx, "escucha-bandomaps", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
         const mudo = ctx.createGain(); mudo.gain.value = 0;
         src.connect(nodo); nodo.connect(mudo); mudo.connect(ctx.destination);   // conectado para que corra; no suena
-        nodo.port.onmessage = (e) => { const d = e.data || {}; recibir({ notas: Array.isArray(d.notas) ? d.notas : [], cents: d.cents || {} }); };
-        nodo.port.postMessage({ cands: [...cfg.cands], maxN: cfg.maxN, cents: true });
+        nodo.port.onmessage = (e) => {
+          const d = e.data || {};
+          if (d.r) { if (!vivo || !alOirRapido) return; histR.push(d.r); if (histR.length > RAPIDA_NECESITO) histR.shift(); alOirRapido(confirmarRapida(histR)); return; }
+          recibir({ notas: Array.isArray(d.notas) ? d.notas : [], cents: d.cents || {} });
+        };
+        nodo.port.postMessage({ cands: [...cfg.cands], maxN: cfg.maxN, cents: true, rapido: !!alOirRapido });
         return { parar, poner: (n) => { cfg = { cands: new Set(n.cands || cfg.cands), maxN: n.maxN || cfg.maxN }; nodo.port.postMessage({ cands: [...cfg.cands], maxN: cfg.maxN }); } };
       } catch (e) { nodo = null; console.warn("Sin AudioWorklet, la escucha va por el camino de antes:", e); }
     }

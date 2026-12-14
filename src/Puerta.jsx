@@ -1,4 +1,4 @@
-// Puerta-7 (8-dic-2026): deja `window.__CLASE` (la clase en curso, para mandarla a la escuela: src/shared/clase.js). Puerta-6 (8-dic-2026): deja `window.__PROG` (el avance del acordeón en la cuenta). Puerta-5 (7-dic-2026): carga también las habilitaciones (etapa 3: window.__HAB / window.__EXTRAS), las estadísticas (etapa 4: window.__EST) y el contenido editable (etapa 5: window.__CONT).
+// Puerta-8 (10-dic-2026): niveles (el paquete de cada nivel se suma a lo propio del alumno) y el límite del profesor. Puerta-7 (8-dic-2026): deja `window.__CLASE` (la clase en curso, para mandarla a la escuela: src/shared/clase.js). Puerta-6 (8-dic-2026): deja `window.__PROG` (el avance del acordeón en la cuenta). Puerta-5 (7-dic-2026): carga también las habilitaciones (etapa 3: window.__HAB / window.__EXTRAS), las estadísticas (etapa 4: window.__EST) y el contenido editable (etapa 5: window.__CONT).
 // src/Puerta.jsx — la entrada a la app con la cuenta de BandoMaps (8-nov-2026).
 // Cableado: lo que se decide está en public/cuenta/puerta.js (pruebas/puerta.mjs).
 // El SDK de Firebase se pide a public/cuenta/firebase.js, el ÚNICO contacto con
@@ -43,7 +43,7 @@ export default function Puerta({ children }) {
       let me, hab = null;
       try { [fb, pu, me] = await Promise.all([cargar("/cuenta/firebase.js"), cargar("/cuenta/puerta.js"), cargar("/cuenta/medir.js")]); } catch (e) { fb = null; }
       // Las habilitaciones (etapa 3) van aparte: si no bajan, la app anda igual (el alumno ve lo básico).
-      try { const [H, D, E, C] = await Promise.all([cargar("/cuenta/habilitaciones.js"), cargar("/cuenta/habilitaciones-datos.js"), cargar("/cuenta/estadisticas.js"), cargar("/cuenta/contenido-datos.js")]); hab = { H, D, E, C }; } catch (e) { hab = null; }
+      try { const [H, D, E, C, N] = await Promise.all([cargar("/cuenta/habilitaciones.js"), cargar("/cuenta/habilitaciones-datos.js"), cargar("/cuenta/estadisticas.js"), cargar("/cuenta/contenido-datos.js"), cargar("/cuenta/niveles.js")]); hab = { H, D, E, C, N }; } catch (e) { hab = null; }
       const ok = !!fb && (await fb.cargarFirebase());
       if (!vivo) return;
       if (!ok) { setEst({ listo: true, firebase: false }); return; }
@@ -108,21 +108,28 @@ export default function Puerta({ children }) {
   }, [uid, m]);
 
   // ── Habilitaciones (etapa 3): el acceso a la base de quien mira (`window.__HAB`) y, si es alumno, sus herramientas vigentes (`window.__EXTRAS`).
+  // niveles-1 (10-dic-2026, reglas v17): el alumno ve lo de su NIVEL (el paquete de `config/niveles`, una lectura al entrar) + lo suyo; `window.__NIVEL`
+  // dice su nivel y qué series de la Práctica guiada se le ofrecen. El profesor escucha su LÍMITE (`window.__LIMITE`: null = sin límite).
   const ficha = est.ficha;
   useEffect(() => {
     if (!uid || !m || !m.hab || !ficha) return;
-    const { H, D, E, C } = m.hab, yo = { id: uid, rol: ficha.rol, activo: ficha.activo === true, nombre: ficha.nombre };
-    window.__HAB = { api: D.crearApi(m.fb, yo), H };
+    const { H, D, E, C, N } = m.hab, yo = { id: uid, rol: ficha.rol, activo: ficha.activo === true, nombre: ficha.nombre };
+    window.__HAB = { api: D.crearApi(m.fb, yo), H, N };
     // Contenido editable (etapa 5): canciones (las publicadas y las propias) y digitaciones de la Práctica guiada.
     window.__CONT = { api: C.crearApi(m.fb, yo) };
     // Estadísticas (etapa 4): sólo para quien enseña o administra; lee lo que cada alumno ya guarda por día.
     if (ficha.rol === "admin" || ficha.rol === "docente") window.__EST = { E, leer: E.crearLector(m.fb) };
-    let des = () => {};
-    if (ficha.rol === "admin" || ficha.rol === "docente") { window.__EXTRAS = H.IDS; window.dispatchEvent(new Event("bm-hab")); }
-    else des = window.__HAB.api.escuchar(uid, (d) => { window.__EXTRAS = H.vigente(d).extras; window.dispatchEvent(new Event("bm-hab")); },
-      () => { window.__EXTRAS = []; window.dispatchEvent(new Event("bm-hab")); });
-    return () => { des(); delete window.__HAB; delete window.__EXTRAS; delete window.__EST; delete window.__CONT; };
-  }, [uid, m, ficha && ficha.rol, ficha && ficha.activo]);
+    let des = () => {}, vivo = true, cfg = null, propias = [];
+    const avisar = () => window.dispatchEvent(new Event("bm-hab"));
+    const nivel = ficha.nivel || "";
+    const ponerAlumno = () => { window.__EXTRAS = N.extrasDe(nivel, propias, cfg); window.__NIVEL = { id: nivel, series: N.seriesDe(nivel, cfg) }; avisar(); };
+    window.__HAB.api.niveles().then((c) => { if (!vivo) return; cfg = c; window.__NIVELES_CFG = c; if (ficha.rol === "alumno") ponerAlumno(); else avisar(); }).catch(() => {});
+    if (ficha.rol === "admin") { window.__EXTRAS = H.IDS; window.__LIMITE = null; avisar(); }
+    else if (ficha.rol === "docente") des = window.__HAB.api.escuchar(uid, (d) => { window.__LIMITE = N.limiteDe(d); window.__EXTRAS = window.__LIMITE || H.IDS; avisar(); },
+      () => { window.__LIMITE = null; window.__EXTRAS = H.IDS; avisar(); });
+    else des = window.__HAB.api.escuchar(uid, (d) => { propias = H.vigente(d).extras; ponerAlumno(); }, () => { propias = []; ponerAlumno(); });
+    return () => { vivo = false; des(); delete window.__HAB; delete window.__EXTRAS; delete window.__EST; delete window.__CONT; delete window.__NIVEL; delete window.__LIMITE; delete window.__NIVELES_CFG; };
+  }, [uid, m, ficha && ficha.rol, ficha && ficha.activo, ficha && ficha.nivel]);
 
   // ── «Traer lo de este teléfono»: una vez, lo que la app vieja guardaba en el navegador.
   const [traer, setTraer] = useState(null);   // null | { datos } | "listo"

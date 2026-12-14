@@ -98,7 +98,8 @@ async function abrir(nav, errores) {
   return { ctx, pag };
 }
 const espera = (pag, sel, ms = 8000) => pag.waitForSelector(sel, { timeout: ms }).then(() => true).catch(() => false);
-const abrirOpciones = async (pag) => { await pag.click("text=⚙ Opciones"); await pag.waitForSelector("[data-escucha-seccion]"); };
+// mandos-1: las opciones están en la hoja «⚙ Configuración» de la esquina de arriba a la izquierda
+const abrirOpciones = async (pag) => { await pag.click('[data-abre-hoja="config"]'); await pag.waitForSelector("[data-escucha-seccion]"); };
 
 // ── A. Sin micrófono: el cartel y el editor del fuelle ──
 {
@@ -127,9 +128,25 @@ const abrirOpciones = async (pag) => { await pag.click("text=⚙ Opciones"); awa
     await pag.click('[data-accion="auto"]'); await pag.waitForTimeout(200);
     ok((await fuelles()).join() === antes.join(), "«Volver al fuelle automático» deja todo como estaba");
   }
-  await pag.click("text=✕ Listo");
-  await pag.click("[data-solo-teclado]"); await pag.waitForTimeout(300);
-  ok((await cartel()) === primera.fuelle, "con «Sólo teclado» el cartel del fuelle sigue a la vista");
+  await pag.click("text=✕ Listo"); await pag.waitForTimeout(200);
+  ok(!(await pag.$("[data-hoja]")) && (await cartel()) === primera.fuelle, "sin hojas abiertas queda sólo el teclado, y el cartel del fuelle sigue a la vista");
+  ok((await pag.$$("[data-abre-hoja]")).length === 2 && !!(await pag.$('[aria-label="Salir de las canciones"]')) && !!(await pag.$("[data-play-grande]")), "en las esquinas: ← y ⚙ de un lado, ⏱ y ▶ del otro; y el ▶ grande en el medio");
+  // los tres modos del fuelle, bien grandes
+  await abrirOpciones(pag);
+  ok((await pag.$$("[data-fuelle-solo]")).length === 3, "la configuración trae los tres modos del fuelle: sólo abriendo, sólo cerrando y abrir y cerrar");
+  const alto = await pag.evaluate(() => document.querySelector('[data-fuelle-solo="abre"]').getBoundingClientRect().height);
+  ok(alto >= 60, `y son grandes (${Math.round(alto)} px de alto)`);
+  const libre = await pag.evaluate(() => [...document.querySelectorAll("[data-fuelle-solo]")].filter((b) => !b.disabled && b.getAttribute("aria-checked") !== "true").map((b) => b.getAttribute("data-fuelle-solo"))[0]);
+  if (libre) {
+    await pag.click(`[data-fuelle-solo="${libre}"]`); await pag.waitForTimeout(200);
+    ok(await pag.getAttribute(`[data-fuelle-solo="${libre}"]`, "aria-checked") === "true" && JSON.parse(await pag.evaluate(() => localStorage.getItem("bandomaps_cancion"))).fuelle === libre, `elegir «${libre}» queda marcado y guardado`);
+    await pag.click('[data-fuelle-solo="auto"]'); await pag.waitForTimeout(200);
+  }
+  await pag.mouse.click(pag.viewportSize().width - 20, pag.viewportSize().height / 2); await pag.waitForTimeout(200);
+  ok(!(await pag.$("[data-hoja]")), "un toque afuera de la hoja la cierra");
+  await pag.click('[data-abre-hoja="tiempo"]');
+  ok(await espera(pag, '[data-hoja="tiempo"]') && !!(await pag.$("[data-modo-cancion]")), "⏱ abre la hoja de tiempo y reproducción (modo, velocidad)");
+  await pag.click('[data-hoja="tiempo"] [aria-label="Cerrar"]');
   ok(!errores.length, "sin errores en la consola: " + errores.join(" | "));
   await ctx.close(); await nav.close();
 }
@@ -169,9 +186,9 @@ const lanzar = (archivo) => chromium.launch({ args: ["--use-fake-device-for-medi
   const errores = [], nav = await lanzar(wav("primera2.wav", primera.midi, 3.2, 1, 12)), { ctx, pag } = await abrir(nav, errores);
   await abrirOpciones(pag); await pag.click("[data-escucha-toggle]");
   ok(await espera(pag, "[data-escucha-estado]"), "con «Escuchar mi bandoneón» se ve qué oye");
-  await pag.click("text=⚙ Opciones"); await pag.waitForTimeout(150);
-  await pag.waitForSelector("text=▶ Empezar", { timeout: 5000 });
-  await pag.evaluate(() => { const b = [...document.querySelectorAll("button")].find((x) => /▶ Empezar/.test(x.innerText)); b && b.click(); });
+  await pag.click('[data-hoja="config"] [aria-label="Cerrar"]'); await pag.waitForTimeout(150);
+  await pag.waitForSelector("[data-play-grande]", { timeout: 5000 });
+  await pag.click("[data-play-grande]");
   const hechas = () => pag.evaluate(() => Number((document.querySelector('[role="progressbar"]') || { getAttribute: () => 0 }).getAttribute("aria-valuenow")));
   let avanzo = false; for (let k = 0; k < 60 && !avanzo; k++) { await pag.waitForTimeout(250); avanzo = (await hechas()) >= 1; }
   ok(avanzo, "la nota que suena en el micrófono hace avanzar la canción (Espera) como tocar la pantalla");

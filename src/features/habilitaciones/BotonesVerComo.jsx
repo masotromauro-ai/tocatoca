@@ -1,4 +1,4 @@
-// BotonesVerComo-1 (6-dic-2026) — los botones del administrador para mirar el sitio como lo ve un alumno o un profesor (y arreglar lo que falte).
+// BotonesVerComo-2 (10-dic-2026: por nivel) · BotonesVerComo-1 (6-dic-2026) — los botones del administrador para mirar el sitio como lo ve un alumno o un profesor (y arreglar lo que falte).
 // `grande` los hace bien visibles (arriba de Administración); si no, van chicos en la franja. Es una vista previa: no cambia nada en la base.
 import { UI_FONT } from "../../shared/ui/tema.js";
 
@@ -13,7 +13,7 @@ export function BotonesVerComo({ alumno, profesor, grande }) {
   );
   return (
     <div style={{ display: grande ? "flex" : "contents", gap: 10, flexWrap: "wrap" }}>
-      {b("rol-alumno", "👁 Ver el sitio como alumno", "Con el perfil que elijas: Básico, Con teoría o Completo.", alumno)}
+      {b("rol-alumno", "👁 Ver el sitio como alumno", "De cada nivel: Principiante, Intermedio o Avanzado (lo elegís arriba).", alumno)}
       {b("rol-profesor", "👁 Ver el sitio como profesor", "Su franja y «Mis alumnos». Es una vista previa: no se guarda nada.", profesor)}
     </div>
   );

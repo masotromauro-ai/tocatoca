@@ -2,13 +2,17 @@
 // el sonido, solamente va a escuchar y esperar que la persona ejecute el sonido que se está planteando». Convierte lo que oye el micrófono (shared/audio/escucha.js) en TOQUES
 // de la canción: cada nota NUEVA que se oye vale como tocar el botón que la produce, y se juzga con el mismo `toque` que la pantalla táctil (Espera y Ritmo, mismos reportes).
 // Reglas: una nota cuenta cuando EMPIEZA a oírse (para repetir la misma hay que soltarla); vale la nota de la partitura, la que sonó al calibrar (afinacion.js) y sus octavas;
-// otra nota es un error. Con el micrófono las barras no esperan menos: el detector se entera ~0,3 s después, y en Ritmo se descuenta (LATENCIA_MS).
+// otra nota es un error. escucha-2 (10-dic-2026, Mauro: «disminuir el delay de la captación del micrófono… darle más fluidez»): la nota que se ESPERA se acepta por el
+// camino rápido del worklet (~60 ms medidos con las muestras reales, antes ~0,4 s); los errores siguen saliendo del cuadro largo, que no confunde notas vecinas.
+// En Ritmo se descuenta lo que tardó cada camino (LATENCIA_RAPIDA_MS o LATENCIA_MS).
 import { useEffect, useMemo, useRef, useState } from "react";
 import { crearEscucha } from "../../shared/audio/escucha.js";
 import { aceptadas, vale } from "../../shared/bandoneon/afinacion.js";
 import { contexto } from "../../shared/bandoneon/guiada.js";
 
-export const LATENCIA_MS = 300;   // lo que tarda el detector en confirmar una nota nueva (ventana + 3 cuadros de confirmación)
+export const LATENCIA_MS = 390;          // el cuadro largo: ventana de 16384 + 3 de 5 cuadros (mediana medida en pruebas/escucha.mjs)
+export const LATENCIA_RAPIDA_MS = 65;    // el cuadro corto: 4096 muestras + 2 cuadros seguidos (ídem)
+const YA_TOMADA_MS = 700;                // lo que el cuadro largo tarda en enterarse de una nota que el rápido ya aceptó: en ese rato no la vuelve a contar
 
 /** Las notas (midi) que se buscan: todas las de la canción, lo que se calibró y sus octavas; así también se ve cuando suena otra de la misma zona. */
 export function candidatas(prep, reg) {
@@ -24,7 +28,7 @@ export function candidatas(prep, reg) {
 export function useEscuchaCancion({ activo, g }) {
   const [est, setEst] = useState({ oyendo: [], error: "", lista: false, ultimo: null });
   const viva = useRef({}); viva.current = { prep: g.prep, lit: g.lit, toque: g.toque, reg: g.afin.reg, fase: g.fase, modo: g.prefs.modo, mano: g.prep ? g.prep.mano : "R", datos: g.datos };
-  const previo = useRef(new Set()), esc = useRef(null);
+  const previo = useRef(new Set()), previoR = useRef(new Set()), tomadas = useRef(new Map()), esc = useRef(null);
   const cands = useMemo(() => candidatas(g.prep, g.afin.reg), [g.prep, g.afin.reg]);
   const idPorMidi = useMemo(() => {
     const m = new Map(); if (!g.prep) return m;
@@ -36,21 +40,34 @@ export function useEscuchaCancion({ activo, g }) {
   useEffect(() => {
     if (!activo) { setEst({ oyendo: [], error: "", lista: false, ultimo: null }); return; }
     let vivo = true;
+    const tomada = (m) => { const t = performance.now(); return [m, m - 12, m + 12].some((x) => tomadas.current.has(x) && t - tomadas.current.get(x) < YA_TOMADA_MS); };
+    const alOirRapido = (conf) => {   // sólo ACEPTA: si una nota que recién empieza es la que se espera, vale como el toque
+      const nuevos = conf.filter((m) => !previoR.current.has(m)); previoR.current = new Set(conf);
+      const v = viva.current; if (v.fase !== "va" || v.modo === "ver" || !v.prep) return;
+      for (const m of nuevos) {
+        const hit = v.lit.find((n) => vale(aceptadas(v.reg, n.id, n.fuelle, n.midi), m));
+        if (!hit) continue;
+        tomadas.current.set(m, performance.now());
+        const r = v.toque(hit.id, undefined, LATENCIA_RAPIDA_MS);
+        if (r) setEst((s) => ({ ...s, ultimo: { midi: m, res: r, id: hit.id, rapida: true } }));
+      }
+    };
     const alOir = (oidos) => {
       const set = new Set(oidos.map((o) => o.midi)), nuevos = oidos.filter((o) => !previo.current.has(o.midi)); previo.current = set;
       setEst((s) => { const k = oidos.map((o) => o.midi).join(); return s.oyendo.map((o) => o.midi).join() === k ? s : { ...s, oyendo: oidos }; });
       const v = viva.current; if (v.fase !== "va" || v.modo === "ver" || !v.prep) return;
       for (const o of nuevos) {
+        if (tomada(o.midi)) continue;   // ya la aceptó el camino rápido
         const hit = v.lit.find((n) => vale(aceptadas(v.reg, n.id, n.fuelle, n.midi), o.midi));
         const id = hit ? hit.id : (idRef.current.get(o.midi) || idRef.current.get(o.midi - 12) || idRef.current.get(o.midi + 12) || "escucha-" + o.midi);
         const r = v.toque(id, undefined, LATENCIA_MS);
         if (r) setEst((s) => ({ ...s, ultimo: { midi: o.midi, res: r, id } }));
       }
     };
-    crearEscucha({ alOir, cands: [...cands], maxN: 2 })
+    crearEscucha({ alOir, alOirRapido, cands: [...cands], maxN: 2 })
       .then((e) => { if (!vivo) { e.parar(); return; } esc.current = e; setEst((s) => ({ ...s, lista: true, error: "" })); })
       .catch((e) => { if (vivo) setEst({ oyendo: [], error: "No se pudo usar el micrófono: " + ((e && e.message) || "no hay permiso"), lista: false, ultimo: null }); });
-    return () => { vivo = false; previo.current = new Set(); if (esc.current) { esc.current.parar(); esc.current = null; } };
+    return () => { vivo = false; previo.current = new Set(); previoR.current = new Set(); tomadas.current = new Map(); if (esc.current) { esc.current.parar(); esc.current = null; } };
   }, [activo]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (esc.current) esc.current.poner({ cands: [...cands], maxN: 2 }); }, [cands]);
   return est;

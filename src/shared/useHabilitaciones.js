@@ -13,6 +13,23 @@ export function useExtras() {
   }, []);
   return x;
 }
+/** niveles-1 (10-dic-2026): lo que Puerta.jsx deja en window (`__LIMITE` del profesor, `__NIVEL` del alumno), escuchado igual que las herramientas. */
+function useVentana(clave, inicial) {
+  const [x, setX] = useState(() => (window[clave] === undefined ? inicial : window[clave]));
+  useEffect(() => {
+    const f = () => setX(window[clave] === undefined ? inicial : window[clave]);
+    window.addEventListener("bm-hab", f); f();
+    return () => window.removeEventListener("bm-hab", f);
+  }, [clave]);   // eslint-disable-line react-hooks/exhaustive-deps
+  return x;
+}
+/** El límite del profesor que mira (null = sin límite). */
+export const useLimite = () => useVentana("__LIMITE", null);
+/** El nivel del alumno que mira: {id, series} (series null = todas). */
+export const useNivel = () => useVentana("__NIVEL", null);
+/** La lógica de los niveles (public/cuenta/niveles.js), si ya bajó. */
+export const niveles = () => (window.__HAB && window.__HAB.N) || null;
+
 /** El catálogo (etiqueta, ícono, texto) de lo que se puede habilitar; vacío si todavía no bajó. */
 export const catalogo = () => (window.__HAB && window.__HAB.H.CATALOGO) || [];
 

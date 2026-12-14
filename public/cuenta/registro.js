@@ -1,12 +1,13 @@
 /* ═══════════════════════════════════════════════════════════
    cuenta/registro.js — la lógica del registro, sin pantalla ni Firebase.
-   Sello: registro-1 (7-nov-2026)
+   Sello: registro-6 (10-dic-2026, niveles-1: el alumno elige su NIVEL al registrarse; reglas v17) · registro-1 (7-nov-2026)
 
    registro.html es cableado: lo que se decide (si los datos sirven, qué paso
    sigue, qué dice un error, qué ficha se crea) vive acá y lo prueba
    pruebas/registro.mjs con node a secas.
    ═══════════════════════════════════════════════════════════ */
-export const VERSION = "registro-5";
+import { nivelValido } from "./niveles.js";
+export const VERSION = "registro-6";
 
 /** El mail de Firebase suele caer en SPAM (pasó con el de Mauro, 7-nov-2026):
     se dice a la vista cada vez que se manda uno. */
@@ -47,19 +48,22 @@ export function paso({ usuario, verificado, tieneFicha, invitacion, pedido }) {
 }
 
 /** La ficha que crea la propia persona: exactamente lo que dejan las reglas. */
-export function fichaNueva(mail, nombre, invitacion) {
+export function fichaNueva(mail, nombre, invitacion, nivel) {
   const f = { nombre: String(nombre || "").trim().slice(0, 60) || limpiarMail(mail).split("@")[0],
     mail: limpiarMail(mail), rol: invitacion.rol, activo: true, creado: Date.now() };
   if (invitacion.usuario) f.usuario = String(invitacion.usuario);
+  if (invitacion.rol === "alumno" && nivelValido(nivel)) f.nivel = nivel;   // registro-6: sólo un alumno trae nivel
   return f;
 }
 
 /** La solicitud que crea quien entra por un link sin invitación: inactiva, rol alumno,
     y lo que pidió. Un admin la aprueba (activo=true y el rol que corresponda). */
-export function fichaPendiente(mail, nombre, pedido) {
+export function fichaPendiente(mail, nombre, pedido, nivel) {
   // registro-5: el nombre de respaldo (lo de antes de la @) también hasta 60, como pide la regla v3.
-  return { nombre: String(nombre || "").trim().slice(0, 60) || limpiarMail(mail).split("@")[0].slice(0, 60),
+  const f = { nombre: String(nombre || "").trim().slice(0, 60) || limpiarMail(mail).split("@")[0].slice(0, 60),
     mail: limpiarMail(mail), rol: "alumno", activo: false, pidio: pedido === "docente" ? "docente" : "alumno", creado: Date.now() };
+  if (f.pidio === "alumno" && nivelValido(nivel)) f.nivel = nivel;   // registro-6
+  return f;
 }
 
 const CAUSAS = {

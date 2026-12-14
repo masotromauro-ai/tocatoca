@@ -18,6 +18,11 @@
   button { width:100%; margin-top:18px; padding:12px; border-radius:10px; border:1px solid var(--tx); background:var(--tx); color:#0a0a0b; font-weight:700; font-size:15px; cursor:pointer; }
   button.sec { background:transparent; color:var(--tx); border-color:var(--line); font-weight:600; margin-top:10px; }
   button:disabled { opacity:.5; }
+  .niveles { display:grid; gap:8px; margin-top:6px; }
+  .nivel { display:flex; gap:10px; align-items:flex-start; padding:12px; border:1px solid var(--line); border-radius:12px; cursor:pointer; margin:0; color:var(--tx); font-size:15px; }
+  .nivel input { width:auto; margin:3px 0 0; }
+  .nivel small { display:block; color:var(--mu); font-size:12.5px; margin-top:2px; line-height:1.4; }
+  .nivel:has(input:checked) { border-color:var(--tx); background:#17171a; }
   .link { background:none; border:none; color:var(--mu); text-decoration:underline; font-weight:400; font-size:13px; padding:4px; margin-top:12px; width:auto; }
   .msg { margin-top:14px; font-size:14px; line-height:1.5; min-height:1em; }
   .msg.mal { color:var(--mal); } .msg.ok { color:var(--ok); }
@@ -46,6 +51,10 @@
       <label for="clave2">Repetí la contraseña</label>
       <input id="clave2" type="password" autocomplete="new-password">
     </div>
+    <fieldset id="soloNivel" style="border:none;padding:0;margin:14px 0 0">
+      <legend style="font-size:12px;color:var(--mu)">¿Cómo tocás hoy? (lo podés cambiar después con tu profesor)</legend>
+      <div class="niveles" id="niveles"></div>
+    </fieldset>
     <button id="bCuenta" type="submit">Crear mi cuenta</button>
     <button id="bModo" class="link" type="button">Ya tengo cuenta</button>
     <button id="bOlvide" class="link oculto" type="button">Olvidé mi contraseña</button>
@@ -85,6 +94,7 @@
 
 <script type="module">
 import { cargarFirebase, auth, db, A, F, VERSION as VI } from "./cuenta/firebase.js";
+import { NIVELES, nivelValido } from "./cuenta/niveles.js";
 import { validar, paso, fichaNueva, fichaPendiente, rolPedido, NOMBRE_PEDIDO, causa, limpiarMail, AVISO_SPAM, VERSION as VR } from "./cuenta/registro.js";
 
 // El ojo 👁 de las contraseñas: la copia común del panel, diferida y con catch.
@@ -108,6 +118,9 @@ if (pedido) {
   $("nPedido").classList.remove("oculto");
 }
 
+// registro-6 (niveles-1): el alumno elige su nivel; queda en el navegador hasta crear la ficha (después de confirmar el mail).
+$("niveles").innerHTML = NIVELES.map((n, i) => `<label class="nivel"><input type="radio" name="nivel" value="${n.id}"${i ? "" : " checked"}><span><b>${n.etiqueta}</b><small>${n.texto}</small></span></label>`).join("");
+const nivelGuardado = () => { try { const n = localStorage.getItem("bm_nivel"); return nivelValido(n) ? n : ""; } catch (e) { return ""; } };
 const decir = (t, tipo = "") => { $("msg").textContent = t; $("msg").className = "msg " + tipo; };
 const mostrar = (cual) => {
   for (const id of ["fCuenta", "sVerificar", "sSinInv", "sPendiente", "sListo"]) $(id).classList.toggle("oculto", id !== cual);
@@ -117,6 +130,7 @@ const modo = (n) => {
   nueva = n;
   $("soloNueva").classList.toggle("oculto", !n);
   $("soloNueva2").classList.toggle("oculto", !n);
+  $("soloNivel").classList.toggle("oculto", !n || pedido === "docente");
   $("bCuenta").textContent = n ? "Crear mi cuenta" : "Entrar";
   $("bModo").textContent = n ? "Ya tengo cuenta" : "Todavía no tengo cuenta";
   $("bOlvide").classList.toggle("oculto", n);
@@ -144,8 +158,8 @@ async function evaluar(u) {
   if (p === "sin-invitacion") { mostrar("sSinInv"); return; }
   if (p === "crear-ficha" || p === "crear-pendiente") {
     const nombre = u.displayName || sessionStorage.getItem("bm_nombre") || "";
-    await F.setDoc(F.doc(db, "usuarios", u.uid), p === "crear-ficha" ? fichaNueva(mail, nombre, invitacion) : fichaPendiente(mail, nombre, pedido));
-    try { localStorage.removeItem("bm_pedido"); } catch (e) {}
+    await F.setDoc(F.doc(db, "usuarios", u.uid), p === "crear-ficha" ? fichaNueva(mail, nombre, invitacion, nivelGuardado()) : fichaPendiente(mail, nombre, pedido, nivelGuardado()));
+    try { localStorage.removeItem("bm_pedido"); localStorage.removeItem("bm_nivel"); } catch (e) {}
   }
   const f = await F.getDoc(F.doc(db, "usuarios", u.uid));
   const d = f.exists() ? f.data() : {};
@@ -169,6 +183,8 @@ $("fCuenta").onsubmit = (e) => { e.preventDefault(); conEspera($("bCuenta"), asy
   decir("Un momento…");
   if (nueva) {
     sessionStorage.setItem("bm_nombre", datos.nombre.trim());
+    const nv = (document.querySelector('input[name="nivel"]:checked') || {}).value;
+    try { if (pedido !== "docente" && nivelValido(nv)) localStorage.setItem("bm_nivel", nv); } catch (e) {}
     const c = await A.createUserWithEmailAndPassword(auth, limpiarMail(datos.mail), datos.clave);
     await A.updateProfile(c.user, { displayName: datos.nombre.trim() }).catch(() => {});
     await A.sendEmailVerification(c.user);

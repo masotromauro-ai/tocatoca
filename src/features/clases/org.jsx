@@ -46,7 +46,9 @@ export function haceCuanto(ms, ahora){
   const m=Math.floor(dias/30); return m===1 ? "hace 1 mes" : `hace ${m} meses`;
 }
 
-export const EJ_NUEVO = {cancion:"",modo:"espera",tipo:"escala",root:"C",escala:"mayor",mano:"der",dir:"sube",fuelle:"abre",modoEj:"ver",inicio:-1,dedos:[],ac:ACORDE_INI,texto:"",indic:""};
+// mandos-1 (10-dic-2026, Mauro: «la mayoría de los profesores preferirán indicar ejercicios solo abriendo o solo cerrando»): la tarea de canción dice también el fuelle.
+export const FUELLE_CANCION = [["auto","Fuelle: abrir y cerrar (automático)"],["abre","Fuelle: sólo abriendo"],["cierra","Fuelle: sólo cerrando"]];
+export const EJ_NUEVO = {cancion:"",modo:"espera",fuelleCancion:"auto",tipo:"escala",root:"C",escala:"mayor",mano:"der",dir:"sube",fuelle:"abre",modoEj:"ver",inicio:-1,dedos:[],ac:ACORDE_INI,texto:"",indic:""};
 
 export const Sel = ({v,set,opts,w})=>(<select style={{...inpS,width:w}} value={v} onChange={e=>set(e.target.value)}>{opts.map(o=>(<option key={String(o[0])} value={o[0]}>{o[1]}</option>))}</select>);
 
@@ -82,6 +84,6 @@ export function descEj(e){
     return `${nom}${desde} · ${e.mano==="izq"?"mano izquierda":"mano derecha"} · ${e.dir==="baja"?"baja":"sube"} · ${e.fuelle==="cierra"?"cerrando":"abriendo"}${e.modoEj==="practica"?" · practicar":""}`;
   }
   if(e.tipo==="acorde") return `Acorde ${calcAcorde({...ACORDE_INI,...(e.ac||{})},false).name} · ${e.fuelle==="cierra"?"cerrando":"abriendo"}`;
-  if(e.tipo==="cancion") return `Canción «${e.cancionTitulo||e.cancion}» · ${({ver:"para escuchar",espera:"esperando cada nota",ritmo:"a tiempo"})[e.modo]||"esperando cada nota"}`;
+  if(e.tipo==="cancion") return `Canción «${e.cancionTitulo||e.cancion}» · ${({ver:"para escuchar",espera:"esperando cada nota",ritmo:"a tiempo"})[e.modo]||"esperando cada nota"}${e.fuelleCancion==="abre"?" · sólo abriendo":e.fuelleCancion==="cierra"?" · sólo cerrando":""}`;
   return e.texto||"Tarea";
 }

@@ -55,6 +55,7 @@ function baseFalsa(inicial = {}) {
     onSnapshot: (r, f) => { f({ exists: () => clave(r) in datos, data: () => datos[clave(r)] }); return () => {}; },
     writeBatch: () => { const ops = []; const l = {
       set: (r, v) => { ops.push(() => { datos[r.ruta === "?" ? "?" + (++n) : r.ruta] = v; }); },
+      delete: (r) => { ops.push(() => { delete datos[r.ruta]; }); },
       update: (r, v) => { ops.push(() => { const x = { ...(datos[r.ruta] || {}) }; for (const [k, val] of Object.entries(v)) { if (val === "__borrar__") delete x[k]; else x[k] = val; } datos[r.ruta] = x; }); },
       commit: async () => { lotes.push(ops.length); ops.forEach((f) => f()); } }; return l; },
   };
@@ -73,8 +74,8 @@ const T = () => 1000;
   ok(reg.length === 1 && reg[0][1].tipo === "habilito" && reg[0][1].por === "A", "y su línea del registro (en el mismo lote: sin registro no hay cambio)");
   ok(b.lotes.length === 1 && b.lotes[0] === 2, "cambio y registro viajan en UN lote");
 }
-{ // el profesor propone; el alumno sigue viendo lo vigente; el administrador aprueba
-  const b = baseFalsa({ "habilitaciones/S": H.docVigente(["teoria"], adm, 1) });
+{ // el profesor propone (fuera de su límite, v17); el alumno sigue viendo lo vigente; el administrador aprueba
+  const b = baseFalsa({ "habilitaciones/S": H.docVigente(["teoria"], adm, 1), "habilitaciones/P": H.docVigente(["teoria"], adm, 1) });
   const p = crearApi(b, prof, T), a = crearApi(b, adm, () => 2000);
   const como = await p.guardar(alu, b.datos["habilitaciones/S"], ["teoria", "entrenador"]);
   ok(como === "propone", "el profesor propone");
@@ -87,7 +88,7 @@ const T = () => 1000;
   ok(igual(tipos, ["aprobo", "propuso"]), "el registro: propuso y aprobó, lo nuevo primero: " + tipos);
 }
 { // rechazo con nota; el profesor lo ve; el alumno sigue igual
-  const b = baseFalsa({ "habilitaciones/S": H.docVigente(["teoria"], adm, 1) });
+  const b = baseFalsa({ "habilitaciones/S": H.docVigente(["teoria"], adm, 1), "habilitaciones/P": H.docVigente(["teoria"], adm, 1) });
   const p = crearApi(b, prof, T), a = crearApi(b, adm, () => 3000);
   await p.guardar(alu, b.datos["habilitaciones/S"], ["modos"]);
   await a.resolver("S", b.datos["habilitaciones/S"], false, "Todavía no ve acordes");
@@ -99,6 +100,28 @@ const T = () => 1000;
   ok(!!H.pendiente(b.datos["habilitaciones/S"]) && !("nota" in b.datos["habilitaciones/S"].pedido), "un pedido nuevo reemplaza al rechazado (sin arrastrar la nota)");
   await p.retirar(alu, b.datos["habilitaciones/S"]);
   ok(!("pedido" in b.datos["habilitaciones/S"]) && igual(H.vigente(b.datos["habilitaciones/S"]).extras, ["teoria"]), "el profesor retira su pedido: queda lo vigente");
+}
+{ // v17: dentro de su límite (o sin límite) el profesor habilita DIRECTO, y queda en el registro a su nombre
+  const b = baseFalsa({ "habilitaciones/S": H.docVigente(["acordeon"], adm, 1), "habilitaciones/P": H.docVigente(["teoria", "entrenador"], adm, 1) });
+  const p = crearApi(b, prof, T), a = crearApi(b, adm, () => 5000);
+  ok(await p.comoGuarda(alu, b.datos["habilitaciones/S"], ["acordeon", "teoria", "entrenador:notas"]) === "directo", "dentro del límite (y con lo que ya tenía), directo");
+  ok(await p.comoGuarda(alu, b.datos["habilitaciones/S"], ["teoria", "bandoneon"]) === "propone", "fuera del límite, propone");
+  ok(await p.guardar(alu, b.datos["habilitaciones/S"], ["acordeon", "teoria"]) === "directo" && igual(H.vigente(b.datos["habilitaciones/S"]).extras, ["teoria", "acordeon"]) && b.datos["habilitaciones/S"].aprobadoPor === "P", "lo vigente queda a nombre del profesor, al instante");
+  ok((await a.registro("S"))[0].tipo === "habilito", "y en el registro dice «habilitó»");
+  await a.guardarLimite("P", null);
+  ok(!("habilitaciones/P" in b.datos) && await p.limite() === null && await p.comoGuarda(alu, b.datos["habilitaciones/S"], ["bandoneon"]) === "directo", "sin límite, el profesor puede todo");
+  await a.guardarLimite("P", ["codigo"]);
+  ok(igual(await p.limite(), ["codigo"]) && (await a.registro("P")).some((x) => x.nota === "Límite del profesor"), "el administrador le pone un límite (y queda anotado)");
+  let e = null; try { await p.guardarLimite("P", ["teoria"]); } catch (x) { e = x; } ok(e && e.code === "permission-denied", "el profesor no cambia su límite");
+  const ana = { id: "S", rol: "alumno", activo: true, docente: "P" }; b.datos["usuarios/S"] = { ...ana };
+  await p.guardarNivel(ana, "intermedio"); ok(b.datos["usuarios/S"].nivel === "intermedio", "su profesor le pone el nivel");
+  let e2 = null; try { await p.guardarNivel(ana, "experto"); } catch (x) { e2 = x; } ok(!!e2, "un nivel que no existe, no");
+  let e3 = null; try { await crearApi(b, prof2, T).guardarNivel(ana, "avanzado"); } catch (x) { e3 = x; } ok(e3 && e3.code === "permission-denied", "otro profesor, no");
+  ok(await a.niveles() === null, "sin paquetes guardados, null (rige el de base)");
+  b.F.setDoc = async (r, v) => { b.datos[r.ruta] = v; };
+  await a.guardarNiveles({ inicial: { extras: ["teoria"], series: ["g:lineas"] } });
+  ok(igual((await a.niveles()).inicial, { extras: ["teoria"], series: ["g:lineas"] }) && (await a.niveles()).por === "A", "el administrador guarda los paquetes");
+  let e4 = null; try { await p.guardarNiveles({}); } catch (x) { e4 = x; } ok(e4 && e4.code === "permission-denied", "el profesor no arma los niveles");
 }
 { // lo que NO se puede
   const b = baseFalsa(); const p = crearApi(b, prof2, T), q = crearApi(b, prof, T);

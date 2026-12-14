@@ -9,7 +9,7 @@
    va a rechazar, y para que nadie se quede afuera por un toque.
    ═══════════════════════════════════════════════════════════ */
 import { limpiarMail } from "./registro.js";
-export const VERSION = "usuarios-3";
+export const VERSION = "usuarios-4";   // usuarios-4 (10-dic-2026, niveles-1): el link de alumnos pide elegir el nivel
 
 export const ROLES = ["admin", "docente", "alumno"];
 export const NOMBRE_ROL = { admin: "Administrador", docente: "Docente", alumno: "Alumno" };
@@ -88,7 +88,7 @@ export function mensajeLink(rol) {
   const quien = rol === "docente" ? "profesor" : "alumno";
   const link = rol === "docente" ? LINK_DOCENTES : LINK_ALUMNOS;
   return `Hola! Te invitamos a BandoMaps como ${quien}. Registrate desde este link:\n${link}\n\n`
-    + `Poné tu nombre, tu mail y una contraseña, y confirmá el mail con el enlace que te llega (si no lo ves, buscalo en Spam). `
+    + `Poné tu nombre, tu mail y una contraseña${rol === "docente" ? "" : ", elegí cómo tocás hoy (Principiante, Intermedio o Avanzado)"}, y confirmá el mail con el enlace que te llega (si no lo ves, buscalo en Spam). `
     + `Después tengo que aprobar tu cuenta, y ahí ya vas a poder entrar.`;
 }
 

@@ -35,7 +35,8 @@ export function leerEjecucion() {
 }
 
 // `pedido`: {serie, ejId, fuelle?, nonce, tareaId?} cuando una tarea de «Mis tareas» abre ESE ejercicio (etapa 6 de PROPUESTA-ALUMNO-ADMIN.md).
-export function useGuiada(pedido = null) {
+// `seriesNivel` (niveles-1, 10-dic-2026): las series que el nivel del alumno ofrece (null = todas); las de las tareas del profesor pasan siempre.
+export function useGuiada(pedido = null, seriesNivel = null) {
   const [prefs, setPrefs] = useState(leerPrefs);
   const setPref = useCallback((k, v) => setPrefs((p) => ({ ...p, [k]: v })), []);
   const datos = useMemo(() => loadBtns(), []);
@@ -48,7 +49,11 @@ export function useGuiada(pedido = null) {
     fetch("clases.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (vivo) setJson(j && Array.isArray(j.clases) ? j : null); }).catch(() => { if (vivo) setJson(null); });
     return () => { vivo = false; };
   }, []);
-  const series = useMemo(() => catalogo(seriesDeTareas(json, window.__USUARIO || "", !!window.__ALUMNO)), [json]);
+  const series = useMemo(() => {
+    const todas = catalogo(seriesDeTareas(json, window.__USUARIO || "", !!window.__ALUMNO)), N = window.__HAB && window.__HAB.N;
+    const s = seriesNivel && N ? todas.filter((x) => x.grupo === "profesor" || N.serieVale(seriesNivel, x)) : todas;
+    return s.length ? s : todas;
+  }, [json, seriesNivel && seriesNivel.join()]);   // eslint-disable-line react-hooks/exhaustive-deps
   const serie = series.find((s) => s.id === prefs.serie) || series[0];
   const listaBase = useMemo(() => serie.armar(ctx, { mano: prefs.mano, dir: prefs.dir }), [serie, ctx, prefs.mano, prefs.dir]);
   // Las digitaciones que cargó el administrador (contenido/digitaciones, etapa 5): un dedo por paso, por id de ejercicio. Una sola lectura al abrir.

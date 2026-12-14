@@ -1,4 +1,4 @@
-// habUi-1 (6-dic-2026) — piezas visuales compartidas por las pantallas de habilitaciones (estilo de la app; nada de lógica).
+// habUi-2 (10-dic-2026: el interruptor y la lista de herramientas, para Niveles y Profesores) · habUi-1 (6-dic-2026) — piezas visuales compartidas por las pantallas de habilitaciones (estilo de la app; nada de lógica).
 import { UI_FONT } from "../../shared/ui/tema.js";
 export const F = UI_FONT;
 export const tarjeta = { background: "#131315", border: "1px solid #2a2a2e", borderRadius: 14, padding: "14px 14px", color: "#ececec", fontFamily: UI_FONT };
@@ -24,3 +24,18 @@ export function Herramientas({ ids, H }) {
   if (!ids.length) return <Chip>Sólo lo básico</Chip>;
   return <>{ids.map((id) => <Chip key={id}>{H.etiquetaDe(id)}</Chip>)}</>;
 }
+
+/** Un interruptor de herramienta o de serie (el mismo dibujo que en la ficha del alumno). */
+export function Interruptor({ on, onClick, titulo, texto, sangria, etiqueta, clase = "interruptor" }) {
+  return (
+    <button role="switch" aria-checked={on} aria-label={etiqueta || titulo} className={clase} onClick={onClick}
+      style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", textAlign: "left", background: "transparent", border: "none", borderTop: "1px solid #1f1f22", padding: sangria ? "7px 2px 7px 28px" : "10px 2px", color: "#ececec", cursor: "pointer", fontFamily: F }}>
+      <span style={{ width: 38, height: 22, borderRadius: 11, background: on ? "#2dd4bf" : "#2a2a2e", position: "relative", flexShrink: 0 }}>
+        <span style={{ position: "absolute", top: 3, left: on ? 19 : 3, width: 16, height: 16, borderRadius: "50%", background: on ? "#0a0a0b" : "#8a8a90" }} />
+      </span>
+      <span><span style={{ fontSize: sangria ? 13 : 14, fontWeight: 600 }}>{titulo}</span>{texto && <span style={{ display: "block", fontSize: 11.5, color: "#8a8a90" }}>{texto}</span>}</span>
+    </button>
+  );
+}
+/** Las herramientas con los seis modos del Entrenador debajo. */
+export const listaHerramientas = (H) => H.CATALOGO.flatMap((c) => c.id === "entrenador" ? [c, ...H.MODOS_ENTRENADOR.map((m) => ({ id: H.idModo(m.id), etiqueta: m.etiqueta, texto: m.texto, modo: true }))] : [c]);

@@ -3,7 +3,7 @@
 import { useState, useMemo } from "react";
 import { aRomano } from "../../shared/teoria/romanos.js";
 import { useRomanos } from "../../shared/almacen/romanos.js";
-import { DEDO_OPC, EJ_NUEVO, OPT_DIR, OPT_FUELLE, OPT_MANO, OPT_MODO, ORG_KEY, Sel, cargarOrg, descEj, fmtHz, idn, rutaDeEjercicio } from "./org.jsx";
+import { DEDO_OPC, EJ_NUEVO, FUELLE_CANCION, OPT_DIR, OPT_FUELLE, OPT_MANO, OPT_MODO, ORG_KEY, Sel, cargarOrg, descEj, fmtHz, idn, rutaDeEjercicio } from "./org.jsx";
 import { inpS } from "../../shared/ui/tema.js";
 import { PanelIngresos } from "./PanelIngresos.jsx";
 import { CHROMATIC, nombreLat } from "../../shared/teoria/notas.js";
@@ -60,7 +60,7 @@ export function OrganizadorTab({onProbar}){
     if(nuevo.tipo==="texto"&&!nuevo.texto.trim()) return aviso("Escribí la consigna de la tarea.");
     if(nuevo.tipo==="cancion"){
       const c=cancionesTarea.find(x=>x.id===nuevo.cancion); if(!c) return aviso("Elegí la canción de la tarea.");
-      nuevo.cancionTitulo=c.titulo; nuevo.modo=["ver","espera","ritmo"].includes(nuevo.modo)?nuevo.modo:"espera";
+      nuevo.cancionTitulo=c.titulo; nuevo.modo=["ver","espera","ritmo"].includes(nuevo.modo)?nuevo.modo:"espera"; nuevo.fuelleCancion=["abre","cierra"].includes(nuevo.fuelleCancion)?nuevo.fuelleCancion:"auto";
     }
     if(nuevo.tipo==="escala"){
       if(!rutaForm||!rutaForm.pasos.length) return aviso("Con este fuelle y esta mano no hay camino para esa escala. Probá otro fuelle, otra mano u otra nota de inicio.");
@@ -158,6 +158,7 @@ export function OrganizadorTab({onProbar}){
                   {ej.tipo==="cancion" && <>
                     <Sel v={ej.cancion||""} set={v=>setP({cancion:v},false)} opts={[["","— Elegí la canción —"],...cancionesTarea.map(c=>[c.id,c.titulo])]}/>
                     <Sel v={ej.modo||"espera"} set={v=>setP({modo:v},false)} opts={[["ver","Para escuchar (Ver)"],["espera","Esperando cada nota (Espera)"],["ritmo","A tiempo (Ritmo)"]]}/>
+                    <Sel v={ej.fuelleCancion||"auto"} set={v=>setP({fuelleCancion:v},false)} opts={FUELLE_CANCION}/>
                   </>}
                   {ej.tipo==="escala" && <>
                     <Sel v={ej.root} set={v=>setP({root:v,inicio:-1})} opts={ACORDE_RAICES.map(x=>[x,nombreLat(x)])}/>

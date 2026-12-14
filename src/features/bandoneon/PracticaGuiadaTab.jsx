@@ -23,8 +23,8 @@ const esquinaDe = (x, y, w, h) => { const r = Math.max(56, Math.min(w, h) * 0.16
 const MARGEN_U = 4, EXTRA_MM = 2, RESTA_MM = 1;   // los mismos botones que en Ejecución: algo más grandes para el dedo, sin que se toquen
 
 // `pedido` + `onVolverTareas` + `onTerminada`: cuando una tarea de «Mis tareas» abre este ejercicio (etapa 6): al terminarlo se marca hecha y se ofrece volver.
-export function PracticaGuiadaTab({ onSalir, pedido = null, onVolverTareas = null, onTerminada = null }) {
-  const g = useGuiada(pedido);
+export function PracticaGuiadaTab({ onSalir, pedido = null, onVolverTareas = null, onTerminada = null, seriesNivel = null }) {
+  const g = useGuiada(pedido, seriesNivel);
   const { ej, fase, prefs, setPref, luz, st, lista, iEj, previa, malId, seg, series, serie, menu, setMenu, tareas } = g;
   const [opciones, setOpciones] = useState(false), [dedos, setDedos] = useState(false);
   const esAdmin = !!g.apiCont && g.apiCont.yo.rol === "admin";

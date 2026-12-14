@@ -2,7 +2,7 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>BandoMaps – Diccionario armónico</title>
     <meta name="description" content="Diccionario armónico, entrenador de improvisación y sistema de colores tonales." />
     <!-- Fase 7 (17-nov-2026): instalable y sin conexión (public/manifest.webmanifest y public/sw.js). -->
@@ -10,6 +10,11 @@
     <meta name="theme-color" content="#09090a" />
     <link rel="icon" type="image/png" href="/icono-192.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- aparato-1 (10-dic-2026): en el iPad, abierta desde la pantalla de inicio va sin barras de Safari (así no hay pantalla completa que se interrumpa). -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="BandoMaps" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   </head>
   <body>
     <div id="root"></div>

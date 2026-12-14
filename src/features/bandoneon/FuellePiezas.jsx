@@ -15,7 +15,7 @@ export const ESTILO_FUELLE = `
 @media (prefers-reduced-motion: reduce) { [data-cartel-fuelle], [data-aviso-fuelle] { animation: none !important; } }`;
 
 /** El cartel. `fuelle`: la dirección de ahora. `aviso`: {en: tiempos que faltan, a: dirección a la que cambia} si el cambio está cerca (o null). `arriba`: píxeles que baja desde el borde de arriba. */
-export function CartelFuelle({ fuelle, aviso = null, arriba = 6, grande = true }) {
+export function CartelFuelle({ fuelle, aviso = null, arriba = 6, grande = true, costado = 8 }) {   // `costado`: cuánto se aparta del borde (mandos-1: deja libres los botones de la esquina)
   const FT = grande ? "clamp(26px, 8.5vw, 64px)" : "clamp(20px, 5.5vw, 40px)", FL = grande ? "clamp(46px, 12vw, 92px)" : "clamp(32px, 8vw, 56px)";
   const abre = fuelle === "abre", col = abre ? COL_ABRE : COL_CIERRA, lado = abre ? "left" : "right";
   const flecha = (
@@ -23,7 +23,7 @@ export function CartelFuelle({ fuelle, aviso = null, arriba = 6, grande = true }
       <path d="M8 40 L52 6 L52 26 L112 26 L112 54 L52 54 L52 74 Z" fill="#fff" />
     </svg>);
   return (
-    <div aria-live="polite" style={{ position: "absolute", top: arriba, [lado]: 8, [abre ? "right" : "left"]: "auto", zIndex: 7, pointerEvents: "none", maxWidth: "70%", fontFamily: UI_FONT }}>
+    <div aria-live="polite" style={{ position: "absolute", top: arriba, [lado]: costado, [abre ? "right" : "left"]: "auto", zIndex: 7, pointerEvents: "none", maxWidth: `calc(100% - ${2 * costado}px)`, fontFamily: UI_FONT }}>
       <div key={fuelle} data-cartel-fuelle={fuelle} style={{ display: "flex", flexDirection: abre ? "row" : "row-reverse", alignItems: "center", gap: 10, padding: "6px 18px 6px 12px", borderRadius: 16, background: col,
         color: "#fff", boxShadow: "0 10px 30px rgba(0,0,0,.6), 0 0 0 3px #ffffff55", animation: "fuelle-latido .7s ease-out", transformOrigin: abre ? "left top" : "right top" }}>
         {flecha}

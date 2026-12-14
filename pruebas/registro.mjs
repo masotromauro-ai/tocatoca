@@ -45,4 +45,12 @@ t("los links abiertos sólo piden alumno o docente", () => {
   assert.equal(rolPedido("?rol=alumno"), "alumno"); assert.equal(rolPedido("?rol=docente"), "docente");
   assert.equal(rolPedido("?rol=admin"), ""); assert.equal(rolPedido(""), "");
 });
+t("registro-6: el alumno trae su nivel; un nivel inventado o un profesor, no", () => {
+  assert.equal(fichaPendiente("a@b.co", "A", "alumno", "intermedio").nivel, "intermedio");
+  assert.equal("nivel" in fichaPendiente("a@b.co", "A", "alumno", "experto"), false);
+  assert.equal("nivel" in fichaPendiente("a@b.co", "A", "docente", "inicial"), false);
+  assert.equal(fichaNueva("a@b.co", "A", { rol: "alumno" }, "avanzado").nivel, "avanzado");
+  assert.equal("nivel" in fichaNueva("a@b.co", "A", { rol: "docente" }, "avanzado"), false);
+  assert.equal("nivel" in fichaPendiente("a@b.co", "A", "alumno"), false, "sin elegir, como antes");
+});
 console.log(`${ok} pasadas, ${mal} fallidas`); process.exit(mal ? 1 : 0);

@@ -1,4 +1,4 @@
-// roles-7 (8-dic-2026: 🎓 Mi clase —`escuela`— se habilita como una herramienta más) · roles-6 (7-dic-2026: el Acordeón se habilita como una herramienta más) · roles-5 (7-dic-2026: el Entrenador modo por modo, etapa 7; roles-4: Estadísticas, etapa 4; roles-3, 6-dic: las herramientas habilitadas, etapa 3; roles-2: las salas; roles-1: la vista del alumno) — las tres vistas de BandoMaps y qué pantallas le tocan a cada una. Lógica pura, sin React ni navegador
+// roles-8 (10-dic-2026: el LÍMITE del profesor, niveles-1: el administrador le da más o menos herramientas; sin límite, todas) · roles-7 (8-dic-2026: 🎓 Mi clase —`escuela`— se habilita como una herramienta más) · roles-6 (7-dic-2026: el Acordeón se habilita como una herramienta más) · roles-5 (7-dic-2026: el Entrenador modo por modo, etapa 7; roles-4: Estadísticas, etapa 4; roles-3, 6-dic: las herramientas habilitadas, etapa 3; roles-2: las salas; roles-1: la vista del alumno) — las tres vistas de BandoMaps y qué pantallas le tocan a cada una. Lógica pura, sin React ni navegador
 // (banco: pruebas/alumno.mjs). El rol sale de la ficha (`usuarios/{uid}.rol`: admin | docente | alumno) y lo pone Puerta.jsx en window.__ROL.
 //
 //   alumno          practica: ve lo que se le habilita. Hoy (lanzamiento básico) = Práctica guiada y Canciones, más Mis tareas y
@@ -33,7 +33,8 @@ export function grupoDeModo(modo) {
 }
 /** Qué modos del Entrenador abre esta vista: null = todos; si no, la lista de grupos. El alumno ve los que se le habilitaron
  *  (todos con «entrenador») y, si viene de una tarea, además el de esa tarea (`tipoTarea`: «escala» o «acorde»). */
-export function modosDelEntrenador(vista, extras = [], tipoTarea = "") {
+export function modosDelEntrenador(vista, extras = [], tipoTarea = "", limite = null) {
+  if (vista === "profesor" && Array.isArray(limite)) return modosDelEntrenador("alumno", limite);   // roles-8: el profesor con límite, como un alumno con esas herramientas
   if (vista !== "alumno") return null;
   if (extras.includes("entrenador")) return null;
   const m = MODOS_ENTRENADOR.filter((x) => extras.includes("entrenador:" + x));
@@ -42,7 +43,7 @@ export function modosDelEntrenador(vista, extras = [], tipoTarea = "") {
 }
 
 // Etapa 2: lo que es sólo del administrador (se abre desde la franja, no desde el menú de la práctica).
-export const SOLO_ADMIN = ["admin", "avanzado", "habilitaciones", "profesores", "estadisticas", "contenido"];   // etapa 3: la aprobación de habilitaciones y la asignación de profesores
+export const SOLO_ADMIN = ["admin", "avanzado", "habilitaciones", "profesores", "estadisticas", "contenido", "niveles"];   // niveles-1: los paquetes de cada nivel   // etapa 3: la aprobación de habilitaciones y la asignación de profesores
 // Las tres «salas» de quien enseña o administra. La franja de arriba las ofrece según la vista.
 //   practicar: la app de siempre (menú lateral) · alumnos: el Organizador (clases, tareas, avance) · admin: la Administración.
 export const SALAS = {
@@ -68,8 +69,12 @@ export const FRANJA = {
 /** ¿Puede esta vista abrir esta pestaña? El profesor y el administrador, todas. El alumno, sólo las de arriba, y el Entrenador
  *  únicamente cuando viene de una tarea que le dejó su profesor (`desdeTarea`): ahí se abre ese ejercicio y no el menú de modos.
  *  Además, desde la etapa 3, las pestañas que figuran en `extras` (las herramientas habilitadas al alumno; para el Entrenador alcanza con estar habilitado). */
-export function puedeVerTab(vista, tab, { desdeTarea = false, extras = [] } = {}) {
+export function puedeVerTab(vista, tab, { desdeTarea = false, extras = [], limite = null } = {}) {
   if (SOLO_ADMIN.includes(tab)) return vista === "admin";   // ni el profesor ni el alumno
+  if (vista === "profesor" && Array.isArray(limite)) {   // roles-8: lo habilitable, sólo lo de su límite; lo demás (salas, práctica básica, Ejecución…) igual que siempre
+    if (tab === "entrenador") return !!desdeTarea || limite.includes("entrenador") || limite.some((x) => x.startsWith("entrenador:"));
+    return !HABILITABLES.includes(tab) || limite.includes(tab);
+  }
   if (vista !== "alumno") return true;
   if (tab === "inicio") return true;
   if (tab === "entrenador") return !!desdeTarea || extras.includes("entrenador") || extras.some((x) => x.startsWith("entrenador:"));   // etapa 7: alcanza con un modo habilitado
@@ -80,5 +85,6 @@ export function puedeVerTab(vista, tab, { desdeTarea = false, extras = [] } = {}
 /** La pestaña que de verdad se muestra: la pedida si le toca, y si no, el inicio (el alumno) o El Código (profesor y administrador: no tienen «inicio»). */
 export function tabSegura(vista, tab, opciones) {
   if (puedeVerTab(vista, tab, opciones) && !(tab === "inicio" && vista !== "alumno")) return tab;
-  return vista === "alumno" ? "inicio" : "codigo";
+  if (vista === "alumno") return "inicio";
+  return puedeVerTab(vista, "codigo", opciones) ? "codigo" : "cancion";   // un profesor con límite que no tiene El Código cae en Canciones
 }

@@ -131,6 +131,7 @@
 <script type="module">
 import { cargarFirebase, auth, db, A, F, VERSION as VI } from "./cuenta/firebase.js";
 import { causa, limpiarMail, VERSION as VR } from "./cuenta/registro.js";
+import { etiquetaNivel, nivelValido } from "./cuenta/niveles.js";
 import { puedeVer, puedeEditar, rolesQueInvita, dejaSinAdmin, validarInvitacion, invitacionNueva,
          pendientes, ordenar, mensajeInvitacion, leerLista, NOMBRE_ROL, ROLES, VERSION as VU,
          esPendiente, puedeAprobar, ROLES_APROBACION, aprobacion, rechazo, mensajeLink } from "./cuenta/usuarios.js";
@@ -176,7 +177,7 @@ function pintar() {
   $("nEsp").textContent = esp.length;
   $("lEsp").innerHTML = esp.length ? esp.map((u) => `
     <div class="persona">
-      <div><span class="nombre">${esc(u.nombre || "(sin nombre)")}</span><span class="chip">pidió: ${esc(NOMBRE_ROL[u.pidio] || u.pidio)}</span></div>
+      <div><span class="nombre">${esc(u.nombre || "(sin nombre)")}</span><span class="chip">pidió: ${esc(NOMBRE_ROL[u.pidio] || u.pidio)}</span>${nivelValido(u.nivel) ? `<span class="chip" data-nivel-pedido>nivel: ${esc(etiquetaNivel(u.nivel))}</span>` : ""}</div>
       <div class="mail">${esc(u.mail)}</div>
       <div class="controles">
         <select data-rolap="${esc(u.id)}">${ROLES_APROBACION.map((r) => `<option value="${r}"${u.pidio === r ? " selected" : ""}>${NOMBRE_ROL[r]}</option>`).join("")}</select>

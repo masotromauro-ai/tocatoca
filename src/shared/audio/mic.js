@@ -98,13 +98,23 @@ function procesadorEscucha() {
       this.N = 16384; this.buf = new Float32Array(this.N); this.pos = 0; this.lleno = 0;
       this.cada = Math.round(sampleRate * 0.07); this.desde = 0; this.anterior = null;
       this.cands = new Set(); this.maxN = 1; this.conCents = false;
-      this.port.onmessage = (e) => { const d = e.data || {}; if (Array.isArray(d.cands)) this.cands = new Set(d.cands); if (d.maxN) this.maxN = d.maxN; if (d.cents !== undefined) this.conCents = !!d.cents; };
+      // escucha-2 (10-dic-2026): la escucha RÁPIDA. Con {rapido:true}, además del cuadro largo (16384 muestras, ~0,34 s: preciso pero lento), cada ~11 ms mira
+      // sólo las últimas 4096 (~85 ms) sin suavizar y manda {r: notas}. Con las muestras reales del bandoneón (pruebas/escucha.mjs) reconoce una nota nueva en
+      // ~60 ms en vez de ~370, sin confundir la mano derecha; la pantalla la usa sólo para ACEPTAR la nota que espera (los errores los sigue diciendo el cuadro largo).
+      this.rapido = false; this.Nr = sampleRate > 60000 ? 8192 : 4096; this.cadaR = this.Nr / 8; this.desdeR = 0;
+      this.port.onmessage = (e) => { const d = e.data || {}; if (Array.isArray(d.cands)) this.cands = new Set(d.cands); if (d.maxN) this.maxN = d.maxN; if (d.cents !== undefined) this.conCents = !!d.cents; if (d.rapido !== undefined) this.rapido = !!d.rapido; };
     }
     process(inputs) {
       const ch = inputs[0] && inputs[0][0];
       if (!ch) return true;
       for (let i = 0; i < ch.length; i++) { this.buf[this.pos] = ch[i]; this.pos = (this.pos + 1) % this.N; }
-      this.lleno = Math.min(this.N, this.lleno + ch.length); this.desde += ch.length;
+      this.lleno = Math.min(this.N, this.lleno + ch.length); this.desde += ch.length; this.desdeR += ch.length;
+      if (this.rapido && this.lleno >= this.Nr && this.desdeR >= this.cadaR) {
+        this.desdeR = 0;
+        const xr = new Float32Array(this.Nr);
+        for (let i = 0, j = (this.pos - this.Nr + this.N) % this.N; i < this.Nr; i++, j = (j + 1) % this.N) xr[i] = this.buf[j];
+        this.port.postMessage({ r: micEstimar(espectroComoAnalizador(xr, null, 0), sampleRate, this.Nr, this.cands, this.maxN) });
+      }
       if (this.lleno >= this.N && this.desde >= this.cada) {
         this.desde = 0;
         const x = new Float32Array(this.N);

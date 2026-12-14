@@ -1,19 +1,26 @@
 /* ═══════════════════════════════════════════════════════════
    cuenta/habilitaciones-datos.js — el acceso a la base de las habilitaciones (lo que se escribe y se lee).
-   Sello: habilitaciones-datos-1 (6-dic-2026)
+   Sello: habilitaciones-datos-2 (10-dic-2026: niveles y límite del profesor, reglas v17) · habilitaciones-datos-1 (6-dic-2026)
 
    No importa el SDK: recibe `fb` (cuenta/firebase.js: { F, db }) y `yo` (la ficha de quien mira, con su `id`). Así lo prueba
    pruebas/habilitaciones.mjs con una base de mentira. La forma de cada documento es la de habilitaciones.js; las reglas la exigen.
    Colecciones: habilitaciones/{uid} (lo vigente + el pedido) y habilitaciones/{uid}/registro/{id} (quién, cuándo y qué).
    ═══════════════════════════════════════════════════════════ */
 import { vigente, pendiente, comoActua, docVigente, docPedido, docRechazo, lineaRegistro, sinCambios, diferencia, limpiar } from "./habilitaciones.js";
-export const VERSION = "habilitaciones-datos-1";
+import { dentroDelLimite, limiteDe, docNiveles, nivelValido } from "./niveles.js";
+export const VERSION = "habilitaciones-datos-2";
 
 export function crearApi(fb, yo, ahora = () => Date.now()) {
   const { F, db } = fb;
   const ref = (uid) => F.doc(db, "habilitaciones", uid);
   const lista = (s) => s.docs.map((d) => ({ id: d.id, ...d.data() }));
   const anotar = (lote, uid, linea) => lote.set(F.doc(F.collection(db, "habilitaciones", uid, "registro")), linea);
+  const limite = async (uid = yo.id) => { const d = await F.getDoc(ref(uid)); return d.exists() ? limiteDe(d.data()) : null; };
+  const comoGuarda = async (alumno, doc, extras) => {
+    const como = comoActua(yo, alumno);
+    if (como !== "propone") return como;
+    return dentroDelLimite(await limite(), vigente(doc).extras, extras) ? "directo" : "propone";
+  };
 
   return {
     yo,
@@ -33,9 +40,16 @@ export function crearApi(fb, yo, ahora = () => Date.now()) {
       return m;
     },
 
-    /** Guarda lo que `yo` quiere para el alumno: el administrador lo deja vigente; el profesor deja un pedido. Devuelve «directo» o «propone». */
+    /** El límite de un profesor (null = sin límite). Un profesor lee el suyo; el administrador, el de cualquiera. */
+    limite,
+
+    /** Cómo va a quedar lo que `yo` quiere para el alumno: «directo» (administrador, o su profesor dentro de su límite) o «propone». */
+    comoGuarda,
+
+    /** Guarda lo que `yo` quiere para el alumno: el administrador lo deja vigente; el profesor también, si está dentro de su límite (v17); si no, deja un
+     *  pedido. Devuelve «directo» o «propone». */
     async guardar(alumno, doc, extras) {
-      const como = comoActua(yo, alumno);
+      const como = await comoGuarda(alumno, doc, extras);
       if (!como) throw Object.assign(new Error("No podés cambiar las herramientas de este alumno."), { code: "permission-denied" });
       const antes = vigente(doc).extras, t = ahora(), lote = F.writeBatch(db);
       if (como === "directo") {
@@ -79,6 +93,29 @@ export function crearApi(fb, yo, ahora = () => Date.now()) {
     async asignarProfesor(alumnoId, profesorId) {
       if (yo.rol !== "admin" || yo.activo !== true) throw Object.assign(new Error("Sólo el administrador asigna profesores."), { code: "permission-denied" });
       await F.updateDoc(F.doc(db, "usuarios", alumnoId), { docente: profesorId || "" });
+    },
+
+    /** v17: el administrador pone (lista) o saca (null) el límite de un profesor: lo que ese profesor usa y puede dar. Queda en el registro. */
+    async guardarLimite(profesorId, extras) {
+      if (yo.rol !== "admin" || yo.activo !== true) throw Object.assign(new Error("Sólo el administrador cambia lo que puede un profesor."), { code: "permission-denied" });
+      const d = await F.getDoc(ref(profesorId)), antes = d.exists() ? vigente(d.data()).extras : [], t = ahora(), lote = F.writeBatch(db);
+      if (extras === null) lote.delete(ref(profesorId)); else lote.set(ref(profesorId), docVigente(extras, yo, t));
+      anotar(lote, profesorId, { ...lineaRegistro("habilito", { yo, extras: extras || [], antes, ahora: t }), nota: extras === null ? "Sin límite" : "Límite del profesor" });
+      await lote.commit();
+    },
+
+    /** v17: el nivel de un alumno (`usuarios/{uid}.nivel`). Lo cambian el administrador y su profesor. */
+    async guardarNivel(alumno, nivel) {
+      if (!nivelValido(nivel)) throw new Error("Ese nivel no existe.");
+      if (!comoActua(yo, alumno)) throw Object.assign(new Error("No podés cambiar el nivel de este alumno."), { code: "permission-denied" });
+      await F.updateDoc(F.doc(db, "usuarios", alumno.id), { nivel });
+    },
+
+    /** v17: los paquetes de los niveles (`config/niveles`; null si el administrador todavía no los armó). */
+    async niveles() { const d = await F.getDoc(F.doc(db, "config", "niveles")); return d.exists() ? d.data() : null; },
+    async guardarNiveles(paq) {
+      if (yo.rol !== "admin" || yo.activo !== true) throw Object.assign(new Error("Sólo el administrador arma los niveles."), { code: "permission-denied" });
+      await F.setDoc(F.doc(db, "config", "niveles"), docNiveles(paq, yo, ahora()));
     },
 
     /** El registro de un alumno, lo más nuevo primero. */

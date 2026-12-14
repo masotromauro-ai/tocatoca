@@ -26,7 +26,7 @@ ok(CONSULTA_ALUMNO.join() === "tareas,colors,circle", "enlaces chicos: Mis tarea
 const TODAS = ["inicio", "alumnos", "habilitaciones", "profesores", "estadisticas", "codigo", "teoria", "bandoneon", "ejecucion", "guiada", "cancion", "entrenador", "tareas", "organizador", "chord", "prog", "biblioteca", "circle", "colors", "modos"];
 const PRACT = TODAS.filter((t) => !SOLO_ADMIN.includes(t));
 for (const v of ["profesor", "admin"]) ok(PRACT.every((t) => puedeVerTab(v, t)), `${v} abre todas las pestañas de práctica`);
-ok(SOLO_ADMIN.join() === "admin,avanzado,habilitaciones,profesores,estadisticas,contenido", "lo exclusivo del administrador: Administración, Avanzado, Habilitaciones, Profesores, Estadísticas y Contenido");
+ok(SOLO_ADMIN.join() === "admin,avanzado,habilitaciones,profesores,estadisticas,contenido,niveles", "lo exclusivo del administrador: Administración, Avanzado, Habilitaciones, Profesores, Estadísticas, Contenido y Niveles");
 for (const t of SOLO_ADMIN) ok(puedeVerTab("admin", t) && !puedeVerTab("profesor", t) && !puedeVerTab("alumno", t), `${t}: sólo el administrador`);
 ok(tabSegura("profesor", "admin") === "codigo" && tabSegura("profesor", "avanzado") === "codigo" && tabSegura("profesor", "inicio") === "codigo" && tabSegura("alumno", "admin") === "inicio", "un profesor que pide Administración cae en El Código (no tiene «inicio»); un alumno, en su inicio");
 ok(SALAS_DE.alumno.length === 0 && SALAS_DE.profesor.join() === "practicar,alumnos" && SALAS_DE.admin.join() === "practicar,alumnos,admin", "salas: alumno ninguna, profesor 2, administrador 3");
@@ -158,13 +158,16 @@ const DIAS_ANA = {
 };
 const SEM_ADMIN = { "usuarios/p1": { rol: "docente", activo: true, nombre: "Mariano" }, "usuarios/a1": { ...ANA, docente: "p1" }, "usuarios/a2": { rol: "alumno", activo: true, nombre: "Beto" },
   "habilitaciones/a1": { ...VIG, pedido: { perfil: "personalizado", extras: ["teoria", "codigo", "entrenador"], por: "p1", en: 2, estado: "pendiente" } }, ...DIAS_ANA };
-const SEM_PROF = { "usuarios/a1": { ...ANA, docente: "prueba" }, "usuarios/a2": { rol: "alumno", activo: true, nombre: "Beto", docente: "otro" }, "habilitaciones/a1": VIG, ...DIAS_ANA };
+const SEM_PROF = { "usuarios/a1": { ...ANA, docente: "prueba" }, "usuarios/a2": { rol: "alumno", activo: true, nombre: "Beto", docente: "otro" }, "habilitaciones/a1": VIG, ...DIAS_ANA,
+  // niveles-1 (v17): el profesor de prueba tiene LÍMITE (Teoría y El Código): lo que pase de ahí lo propone; sin límite, habilitaría directo
+  "habilitaciones/prueba": { perfil: "personalizado", extras: ["teoria", "codigo"], aprobadoPor: "x", aprobadoEn: 1 } };
 // Profesor y administrador: la app completa, más su franja
 for (const rol of ["admin", "docente"]) {
   const { ctx, pag, errores } = await entrar(rol, rol === "admin" ? SEM_ADMIN : SEM_PROF);
   await pag.waitForSelector(".nav-item", { timeout: 15000 }).catch(() => {});
   const n = (await pag.$$(".nav-item")).length;
-  ok(n >= 14, `${rol} sigue viendo todas las pestañas (${n})`);
+  if (rol === "admin") ok(n >= 14, `admin sigue viendo todas las pestañas (${n})`);
+  else ok(n >= 8 && !(await pag.$('.nav-item:has-text("Modos")')), `el profesor con límite (Teoría y El Código) no ve las herramientas que no puede dar (${n} pestañas)`);
   ok((await pag.$$(".inicio-tarjeta")).length === 0, `${rol} no pasa por el inicio del alumno`);
   const franja = await pag.$(".franja-rol");
   ok(!!franja, `${rol} tiene su franja`);
@@ -176,12 +179,12 @@ for (const rol of ["admin", "docente"]) {
     await sala("Administración");
     if (process.env.CAPTURA_ADMIN) await pag.screenshot({ path: process.env.CAPTURA_ADMIN });   // sólo para mirarla
     const t = (await pag.evaluate(() => document.body.innerText)).replace(/\s+/g, " ");
-    ok((await pag.$$(".puerta-admin")).length === 7, "Administración tiene siete puertas (Cuentas, Habilitaciones, Profesores, Estadísticas, Contenido, Alumnos y clases, Avanzado)");
+    ok((await pag.$$(".puerta-admin")).length === 8, "Administración tiene ocho puertas (Niveles, Cuentas, Habilitaciones, Profesores, Estadísticas, Contenido, Alumnos y clases, Avanzado)");
     ok(/1 por aprobar/.test(t), "la puerta de Habilitaciones avisa que hay un pedido por aprobar: " + t.slice(0, 200));
     ok(/Cuentas/i.test(t) && /Avanzado/i.test(t) && /Contenido/i.test(t) && !/Próximamente/i.test(t), "Administración ya no deja nada «próximamente»: está el Contenido");
     ok((await pag.$$(".nav-item")).length === 0, "en Administración no está el menú de la práctica");
     const cuentas = await pag.$('a.puerta-admin[href="/usuarios.html"]'); ok(!!cuentas, "la puerta «Cuentas» lleva a usuarios.html");
-    await (await pag.$('button.puerta-admin:has-text("Avanzado")')).click(); await pag.waitForTimeout(400);
+    await (await pag.$('button.puerta-admin:has-text("Lo técnico")')).click(); await pag.waitForTimeout(400);
     ok((await pag.$$(".item-avanzado")).length === 5, "Avanzado lista sus cinco renglones");
     await (await pag.$('.item-avanzado:has-text("Ejecución")')).click(); await pag.waitForTimeout(600);
     ok((await pag.$$(".item-avanzado")).length === 0, "un renglón de Avanzado lleva a su pestaña");
@@ -365,24 +368,26 @@ const SEM_CONT = { "canciones/pend": cancionBD({ titulo: "De Ana" }), "canciones
   const BD = () => pag.evaluate(() => window.__BD);
   const entendido = await pag.$('[role="dialog"] button:has-text("Entendido")'); if (entendido) await entendido.click();
   await pag.click('.inicio-tarjeta:has-text("Canciones")'); await pag.waitForSelector("[data-cancion]");
-  await pag.click('button[aria-expanded]:has-text("♫")'); await pag.waitForSelector('[role="dialog"][aria-label="Elegir una canción"]');
+  // mandos-1: lo de la canción está en la hoja «⚙ Configuración» de la esquina
+  const config = async () => { if (!(await pag.$('[data-hoja="config"]'))) await pag.click('[data-abre-hoja="config"]'); await pag.waitForSelector('[data-hoja="config"]'); };
+  await config(); await pag.click('[data-hoja="config"] button[aria-expanded]:has-text("♫")'); await pag.waitForSelector('[role="dialog"][aria-label="Elegir una canción"]');
   let t = await txt();
   ok(/Publicada/.test(t) && /Mía vieja/.test(t) && /tuya, sin publicar/.test(t) && !/Ajena oculta/.test(t) && !/De Ana/.test(t), "el alumno ve las del sitio, las publicadas y las suyas; no la sin publicar de otro: " + t.slice(0, 240));
   ok((await pag.$$('button[aria-label^="Corregir"]')).length === 1, "sólo puede corregir la suya");
   await pag.click('button:has-text("Cargar una canción mía")'); await pag.waitForSelector(".editor-cancion");
   ok(/nadie más la ve/.test(await txt()), "el editor le avisa que nadie más la ve hasta que el administrador la comparta o la publique");
   await pag.fill('input[aria-label="Título"]', "Mi primera"); await pag.fill('textarea[aria-label="Las notas"]', "Do4:1@1 Re4:1@2 Mi4:2@3");
-  await pag.click("[data-guardar-cancion]"); await pag.waitForSelector('button[aria-expanded]:has-text("Mi primera")', { timeout: 5000 });
+  await pag.click("[data-guardar-cancion]"); await pag.waitForSelector('[data-cuenta-notas]:has-text("Mi primera")', { timeout: 5000 });
   const mia = Object.entries(await BD()).find(([k, v]) => k.startsWith("canciones/auto") && v.titulo === "Mi primera");
   ok(!!mia && mia[1].publicada === false && mia[1].dueno === "prueba" && mia[1].duenoNombre === "Prueba", "queda a su nombre y SIN publicar, y la canción nueva queda elegida para practicarla");
   // una canción por tandas: el selector de partes aparece y recorta lo que se practica
-  await pag.click('button[aria-expanded]:has-text("♫")'); await pag.click('button:has-text("Cargar una canción mía")'); await pag.waitForSelector(".editor-cancion");
+  await config(); await pag.click('[data-hoja="config"] button[aria-expanded]:has-text("♫")'); await pag.click('button:has-text("Cargar una canción mía")'); await pag.waitForSelector(".editor-cancion");
   await pag.fill('input[aria-label="Título"]', "Con tandas"); await pag.fill('textarea[aria-label="Las notas"]', "[Estrofa_1] Do4:1 Re4:1 [Estribillo] Mi4:1 Re4:1 Do4:2");
   
-  await pag.click("[data-guardar-cancion]"); await pag.waitForSelector('button[aria-expanded]:has-text("Con tandas")', { timeout: 5000 });
+  await pag.click("[data-guardar-cancion]"); await pag.waitForSelector('[data-cuenta-notas]:has-text("Con tandas")', { timeout: 5000 });
   const tandas = Object.entries(await BD()).find(([k, v]) => k.startsWith("canciones/auto") && v.titulo === "Con tandas");
   ok(!!tandas && tandas[1].partes.length === 2 && tandas[1].partes[1].nombre === "Estribillo" && tandas[1].partes[1].t === 2, "las partes se guardan con su nombre y dónde empiezan");
-  await pag.waitForSelector('[role="group"][aria-label="Parte de la canción"]');
+  await config(); await pag.waitForSelector('[role="group"][aria-label="Parte de la canción"]');
   ok(/0 de 5/.test(await txt()), "al principio se practica la canción entera (5 notas)");
   await pag.click('[data-parte="1"]'); await pag.waitForTimeout(300);
   ok(/0 de 3/.test(await txt()) && await pag.getAttribute('[data-parte="1"]', "aria-pressed") === "true", "elegir «Estribillo» deja sólo sus 3 notas");
@@ -481,7 +486,7 @@ const SEM_CONT = { "canciones/pend": cancionBD({ titulo: "De Ana" }), "canciones
   ok(/✓ Hecha/.test(await txt()), "de vuelta en Mis tareas se ve «✓ Hecha»");
   // la canción de la tarea
   await pag.click('div:has(> div > span:has-text("Canción «La Cumparsita»")) >> button:has-text("▶ Practicar")'); await pag.waitForSelector("[data-cancion]");
-  ok(/La Cumparsita/.test(await pag.innerText('button[aria-expanded]')) && (await pag.getAttribute("[data-cancion]", "data-modo")) === "ritmo", "la tarea de canción abre esa canción en el modo pedido (Ritmo)");
+  ok(/La Cumparsita/.test(await pag.innerText('[data-cuenta-notas]')) && (await pag.getAttribute("[data-cancion]", "data-modo")) === "ritmo", "la tarea de canción abre esa canción en el modo pedido (Ritmo)");
   await pag.click('[aria-label="Salir de las canciones"]'); await pag.waitForSelector("text=Escalas y una canción");
   ok(true, "«✕ Salir» de una canción abierta desde una tarea vuelve a Mis tareas");
   // la Práctica guiada abierta desde el inicio sigue siendo la de siempre
@@ -517,12 +522,13 @@ const SEM_CONT = { "canciones/pend": cancionBD({ titulo: "De Ana" }), "canciones
   // como alumno
   await pag.click('h2 ~ div .ver-como-rol-alumno'); await pag.waitForSelector(".inicio-tarjeta");
   let t = await txt();
-  ok(!!(await pag.$(".banner-ver-como")) && /un alumno \(Básico\)/.test(t) && (await pag.$$(".inicio-tarjeta")).length === 2 && (await pag.$$(".inicio-extra")).length === 0, "como alumno: franja de aviso, dos tarjetas y ninguna herramienta extra (perfil Básico)");
+  ok(!!(await pag.$(".banner-ver-como")) && /un alumno \(Principiante\)/.test(t) && (await pag.$$(".inicio-tarjeta")).length === 2 && (await pag.$$(".inicio-extra")).length === 0, "como alumno: franja de aviso, dos tarjetas y ninguna herramienta extra (nivel Principiante, el paquete de base)");
   ok(!(await pag.$(".franja-rol")) && (await pag.$$(".nav-item")).length === 0, "sin franja de rol ni menú: es la pantalla del alumno");
-  await pag.click('.perfil-previa:has-text("Completo")'); await pag.waitForTimeout(300);
-  ok((await pag.$$(".inicio-extra")).length === 9, "elegir «Completo» en la franja muestra las 9 herramientas habilitables");
-  await pag.click('.perfil-previa:has-text("Con teoría")'); await pag.waitForTimeout(300);
-  ok((await pag.$$(".inicio-extra")).length === 2, "«Con teoría» muestra Teoría y El Código");
+  await pag.click('[data-nivel-previa="avanzado"]'); await pag.waitForTimeout(300);
+  ok((await pag.$$(".inicio-extra")).length === 9 && /un alumno \(Avanzado\)/.test(await txt()), "elegir «Avanzado» en la franja muestra las 9 herramientas habilitables (todas menos Mi clase)");
+  await pag.click('[data-nivel-previa="intermedio"]'); await pag.waitForTimeout(300);
+  { const ex = await pag.$$eval(".inicio-extra", (l) => l.map((e) => e.innerText).join("|"));
+    ok(/Teoría/.test(ex) && /Código/.test(ex) && /Entrenador/.test(ex) && !/Modos/.test(ex), "«Intermedio» muestra Teoría, El Código y el Entrenador (tres modos): " + ex.replace(/\s+/g, " ")); }
   await pag.click('button:has-text("Salir de esta vista")'); await pag.waitForSelector(".puerta-admin");
   ok(!(await pag.$(".banner-ver-como")), "«Salir de esta vista» vuelve a la Administración");
   // como profesor
@@ -554,6 +560,64 @@ const SEM_CONT = { "canciones/pend": cancionBD({ titulo: "De Ana" }), "canciones
   await pag.click('.inicio-extra:has-text("Teoría")'); await pag.waitForTimeout(500);
   ok(!!(await pag.$('[aria-label="Volver al inicio"]')) && (await pag.$$(".inicio-tarjeta")).length === 0, "abre la herramienta habilitada");
   ok(errores.length === 0, "sin errores en la consola del alumno con extras: " + errores.join(" | ").slice(0, 200));
+  await ctx.close();
+}
+// ── niveles-1 (10-dic-2026, v17): Administración → Niveles, el límite del profesor y el profesor que habilita directo ──
+{
+  const { ctx, pag, errores } = await entrar("admin", SEM_ADMIN);
+  await pag.waitForSelector(".franja-rol", { timeout: 15000 });
+  const txt = async () => (await pag.evaluate(() => document.body.innerText)).replace(/\s+/g, " ");
+  await pag.click('.franja-rol button:has-text("Administración")'); await pag.waitForSelector(".puerta-admin");
+  await pag.click('button.puerta-admin:has(span:text-is("Niveles"))'); await pag.waitForSelector("[data-nivel-edita]");
+  let t = await txt();
+  ok(/tres capas/i.test(t) && /Lo básico/.test(t) && /paquete de su nivel/.test(t) && /profesor/.test(t), "Niveles explica las tres capas que se suman");
+  ok((await pag.$$("[data-nivel-edita]")).length === 3 && /Principiante/.test(t) && /Intermedio/.test(t) && /Avanzado/.test(t), "los tres niveles, para elegir cuál se arma");
+  await pag.click('[data-nivel-edita="intermedio"]'); await pag.waitForTimeout(200);
+  ok(await pag.getAttribute('.interruptor[aria-label="Teoría"]', "aria-checked") === "true", "Intermedio trae Teoría (el paquete de base)");
+  await pag.click('.interruptor[aria-label="Modos"]'); await pag.waitForTimeout(200);
+  ok(await pag.isDisabled(".ver-como-nivel") && /Guardá los cambios/.test(await txt()), "con cambios sin guardar, primero se guarda y después se mira");
+  await pag.click(".guardar-niveles"); await pag.waitForTimeout(500);
+  const cfg = await pag.evaluate(() => window.__BD["config/niveles"]);
+  ok(!!cfg && cfg.intermedio.extras.includes("modos") && cfg.inicial.extras.length === 0 && !!cfg.por, "«Guardar los niveles» deja los tres paquetes en config/niveles");
+  await pag.click(".ver-como-nivel"); await pag.waitForSelector(".banner-ver-como");
+  { const ex = await pag.$$eval(".inicio-extra", (l) => l.map((e) => e.innerText).join("|"));
+    ok(/un alumno \(Intermedio\)/.test(await txt()) && /Modos/.test(ex), "«👁 Ver el sitio como un alumno Intermedio» muestra el paquete recién guardado: " + ex.replace(/\s+/g, " ")); }
+  await pag.click('button:has-text("Salir de esta vista")'); await pag.waitForSelector("[data-nivel-edita]", { timeout: 5000 }).catch(() => {});
+  ok(!!(await pag.$("[data-nivel-edita]")), "al salir vuelve a Niveles");
+  // Profesores: el límite
+  await pag.click('.franja-rol button:has-text("Administración")'); await pag.waitForSelector(".puerta-admin");
+  await pag.click('button.puerta-admin:has(span:text-is("Profesores"))'); await pag.waitForSelector(".ficha-profesor");
+  ok(await pag.getAttribute('.ficha-profesor[data-profesor="p1"] [data-limite]', "data-limite") === "sin" && /Sin límite: puede todo/.test(await txt()), "un profesor sin documento no tiene límite");
+  await pag.click('.ficha-profesor[data-profesor="p1"] .editar-limite');
+  await pag.click('.ficha-profesor[data-profesor="p1"] .interruptor[aria-label="Acordeón"]');
+  await pag.click('.ficha-profesor[data-profesor="p1"] .guardar-limite'); await pag.waitForTimeout(500);
+  const lim = await pag.evaluate(() => window.__BD["habilitaciones/p1"]);
+  ok(!!lim && lim.extras.includes("teoria") && !lim.extras.includes("acordeon") && !!lim.aprobadoPor, "el administrador le pone un límite (todo menos el Acordeón)");
+  ok(Object.keys(await pag.evaluate(() => window.__BD)).some((k) => k.startsWith("habilitaciones/p1/registro/")), "y queda en el registro");
+  await pag.click('.ficha-profesor[data-profesor="p1"] .ver-como-profesor'); await pag.waitForSelector(".nav-item");
+  ok(!(await pag.$('.nav-item:has-text("Acordeón")')) && /Mariano/.test(await txt()), "«👁 Ver como este profesor» muestra su app sin lo que no puede dar");
+  await pag.click('button:has-text("Salir de esta vista")'); await pag.waitForTimeout(400);
+  ok(errores.length === 0, "sin errores en la consola (niveles del administrador): " + errores.join(" | ").slice(0, 200));
+  await ctx.close();
+}
+{
+  // el profesor SIN límite habilita directo y elige el nivel de su alumno
+  const SEM = Object.fromEntries(Object.entries(SEM_PROF).filter(([k]) => k !== "habilitaciones/prueba"));
+  const { ctx, pag, errores } = await entrar("docente", SEM);
+  await pag.waitForSelector(".franja-rol", { timeout: 15000 });
+  await pag.click('.franja-rol button:has-text("Mis alumnos")');
+  await pag.waitForSelector("[data-ver-niveles]", { timeout: 5000 }).catch(() => {});
+  ok((await pag.$$("[data-ver-niveles] .ver-como-nivel")).length === 3, "«Mis alumnos» ofrece ver el sitio como un alumno de cada nivel");
+  await pag.click('button[aria-pressed]:has-text("Herramientas")'); await pag.waitForSelector(".fila-alumno");
+  await (await pag.$(".fila-alumno")).click(); await pag.waitForSelector(".interruptor");
+  await pag.click('.interruptor[aria-label="Entrenador"]'); await pag.waitForTimeout(300);
+  ok(/^Guardar$/.test((await (await pag.$(".guardar-habilitacion")).innerText()).trim()), "sin límite, el profesor no propone: guarda");
+  await pag.click(".guardar-habilitacion"); await pag.waitForTimeout(500);
+  const d = await pag.evaluate(() => window.__BD["habilitaciones/a1"]);
+  ok(d.extras.includes("entrenador") && d.aprobadoPor === "prueba" && !(d.pedido && d.pedido.estado === "pendiente"), "y vale al instante, a su nombre");
+  await pag.click('[data-elige-nivel="avanzado"]'); await pag.click(".guardar-nivel"); await pag.waitForTimeout(500);
+  ok((await pag.evaluate(() => window.__BD["usuarios/a1"])).nivel === "avanzado", "el profesor cambia el nivel de su alumno");
+  ok(errores.length === 0, "sin errores en la consola (profesor sin límite): " + errores.join(" | ").slice(0, 200));
   await ctx.close();
 }
 await nav.close(); server.close();
