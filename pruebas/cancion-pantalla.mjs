@@ -230,6 +230,32 @@ const lanzar = (archivo) => chromium.launch({ args: ["--use-fake-device-for-medi
   ok(!errores.length, "sin errores (probar el teclado): " + errores.join(" | "));
   await ctx.close(); await nav.close();
 }
+// ── registrar-1: registrar tecla por tecla, tocándola en la pantalla (abriendo y después cerrando) ──
+{
+  const errores = [], nav = await lanzar(wav("registrar.wav", primera.midi, 3.2, 0.8, 10)), { ctx, pag } = await abrir(nav, errores);
+  await abrirOpciones(pag); await pag.click("[data-registrar-abrir]");
+  ok(await espera(pag, "[data-registrar]"), "🎚 abre «Registrar la afinación de mis teclas» con el teclado a la vista");
+  await pag.click(`[data-btn="${primera.id}"]`);
+  ok(await espera(pag, "[data-calibracion]"), "tocar una tecla en la pantalla empieza a registrarla");
+  const lit0 = await pag.evaluate(() => [...document.querySelectorAll('[data-btn][data-estado="pide"]')].map((e) => e.getAttribute("data-btn")));
+  ok(lit0.includes(primera.id), "la tecla tocada queda marcada como la que se registra");
+  let vuelta = false; const vistos = new Set();
+  for (let k = 0; k < 160 && !vuelta; k++) {
+    await pag.waitForTimeout(250);
+    const e = await pag.evaluate(() => { const c = document.querySelector("[data-calibracion]"); return c ? c.getAttribute("data-calibracion") : (document.querySelector("[data-registrar]") ? "VUELTA" : null); });
+    if (e === "VUELTA") vuelta = true;
+    else if (e === "otra") { vistos.add("otra"); await pag.click('[data-otra="registrar"]'); }
+    else if (e) vistos.add(e);
+  }
+  ok(vuelta, "al registrar abriendo y cerrando vuelve a pedir otra tecla");
+  ok(/1 de \d+ listas/i.test(await pag.evaluate(() => document.querySelector("[data-registrar]").innerText)), "y cuenta la tecla lista");
+  ok(await pag.evaluate((id) => document.querySelector(`[data-btn="${id}"]`).getAttribute("data-estado") === "hecha", primera.id), "la tecla registrada se ve en verde");
+  await pag.click("[data-registrar-guardar]"); await pag.waitForTimeout(200);
+  const reg = await pag.evaluate(() => JSON.parse(localStorage.getItem("bandomaps_afinacion") || "{}"));
+  ok(!(await pag.$("[data-registrar]")) && reg.reg && reg.reg[`${primera.id}|abre`] && reg.reg[`${primera.id}|cierra`], "«Guardar» deja la tecla registrada abriendo y cerrando");
+  ok(!errores.length, "sin errores (registrar teclas): " + errores.join(" | "));
+  await ctx.close(); await nav.close();
+}
 server.close();
 console.log(`${pasadas} pasadas, ${fallidas} fallidas`);
 process.exit(fallidas ? 1 : 0);

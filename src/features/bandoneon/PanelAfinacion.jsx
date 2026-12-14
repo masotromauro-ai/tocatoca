@@ -8,7 +8,7 @@ export const nombreMidi = (m) => NOM[((m % 12) + 12) % 12] + (Math.floor(m / 12)
 const cts = (c) => (Number.isFinite(c) ? (c > 0 ? "+" : "") + Math.round(c) + " ¢" : "");
 
 /** La sección de Opciones. `esc`: lo que devuelve useEscuchaCancion. `g`: useCancion. */
-export function SeccionEscucha({ g, esc, estilo, onCalibrar, onEditarFuelle, onMedir, onProbar }) {
+export function SeccionEscucha({ g, esc, estilo, onCalibrar, onEditarFuelle, onMedir, onProbar, onRegistrar }) {
   const { boton, etq } = estilo, claro = { ...boton, background: "#ececec", color: "#101012" };
   const n = Object.keys(g.afin.reg).length, on = g.prefs.escucha;
   return (
@@ -18,6 +18,7 @@ export function SeccionEscucha({ g, esc, estilo, onCalibrar, onEditarFuelle, onM
         <button data-escucha-toggle="" onClick={() => g.setPref("escucha", !on)} aria-pressed={on} style={on ? claro : boton}>🎤 {on ? "Escuchando mi bandoneón" : "Escuchar mi bandoneón"}</button>
         <button data-calibrar="cancion" onClick={() => onCalibrar("cancion")} style={boton}>🎛 Calibrar las teclas de esta canción</button>
         <button data-calibrar="todo" onClick={() => onCalibrar("todo")} style={boton}>🎛 Calibrar toda la mano</button>
+        {onRegistrar && <button data-registrar-abrir="" onClick={onRegistrar} style={boton}>🎚 Registrar la afinación de mis teclas (una por una)</button>}
         {onProbar && <button data-probar-abrir="" onClick={onProbar} style={boton}>🎹 Probar el teclado (ver qué tecla se ilumina)</button>}
         {onMedir && <button data-medir-abrir="" onClick={onMedir} style={boton}>📏 Medir el retraso del micrófono{g.prefs.microMs ? ` (${g.prefs.microMs} ms)` : ""}</button>}
       </div>
@@ -121,6 +122,23 @@ export function PanelProbar({ p, fuelle, oyeIds, aviso, estilo, onFuelle, onGuar
         <button data-probar-guardar="" onClick={() => onGuardar(p.borrador)} disabled={!n} style={{ ...claro, opacity: n ? 1 : 0.4 }}>Guardar{n ? ` (${n} ${n === 1 ? "corrección" : "correcciones"})` : ""}</button>
         {ult && <button data-probar-deshacer="" onClick={p.deshacer} style={boton}>Deshacer la última</button>}
         <button onClick={onCancelar} style={boton}>{n ? "Descartar" : "Listo"}</button>
+      </div>
+    </div>);
+}
+
+/** registrar-1 (14-dic-2026, Mauro: «un botón… que me permita cargar la afinación de cada una de mis teclas… que yo haga un clic en la pantalla en el cambio de cada una de las teclas y registre abriendo y luego cerrando»):
+ *  el panel mientras se elige qué tecla registrar. Al tocar una en la pantalla empieza la calibración de ESA tecla (abriendo y después cerrando, con useCalibracion). */
+export function PanelRegistrar({ n, total, estilo, onGuardar, onCancelar }) {
+  const { boton, etq } = estilo, claro = { ...boton, background: "#ececec", color: "#101012" };
+  const caja = { position: "relative", zIndex: 8, padding: "10px 12px", borderTop: "1px solid #1f1f22", background: "rgba(10,10,11,.96)", flexShrink: 0, display: "grid", gap: 8, fontFamily: UI_FONT };
+  return (
+    <div style={caja} data-registrar="">
+      <p style={{ ...etq, margin: 0 }}>Registrar la afinación de mis teclas · {n} de {total} listas</p>
+      <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5 }}>Tocá <b>en la pantalla</b> la tecla que vas a registrar. Después tocala en tu bandoneón <b>abriendo</b> y, cuando lo pida, <b>cerrando</b>. Al terminar, tocá la siguiente.</p>
+      <p style={{ margin: 0, fontSize: 12.5, color: "#9a9aa0" }}>Verde: ya tiene abriendo y cerrando · borde claro: sólo una de las dos. Los botones que ya registraste se pueden volver a tocar para repetirlos. Es la mano de la canción que tenés abierta.</p>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+        <button data-registrar-guardar="" onClick={onGuardar} style={claro}>Guardar lo registrado</button>
+        <button onClick={onCancelar} style={boton}>Descartar</button>
       </div>
     </div>);
 }
