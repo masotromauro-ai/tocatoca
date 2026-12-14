@@ -8,7 +8,7 @@ import { juzgar, resumen } from "../../shared/bandoneon/afinacion.js";
 const SOSTENIDA_MS = 1200;   // cuánto tiene que sonar una OTRA nota para preguntar
 
 // calib-5 (14-dic-2026, Mauro: su tecla de Do2 cerrando suena un Si3): si lo que suena es sostenido y no está entre las notas de al lado, se prueba con todo el rango del bandoneón
-const TODAS = Array.from({ length: 73 }, (_, i) => 28 + i);
+export const TODAS = Array.from({ length: 73 }, (_, i) => 28 + i);
 const cercanas = (m) => { const s = []; for (let d = -4; d <= 4; d++) s.push(m + d); for (const o of [-12, 12]) for (let d = -2; d <= 2; d++) s.push(m + o + d); return s; };
 
 /** `objetivos`: [{id, fuelle, midi, mano, clave}] o null (no se calibra). `inicial`: el registro que ya había. Devuelve el estado para dibujar y las acciones. */

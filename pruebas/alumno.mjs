@@ -21,7 +21,7 @@ const ok = (c, t) => { if (c) pasadas++; else { fallidas++; console.log("✖ " +
 ok(vistaDe("admin") === "admin" && vistaDe("docente") === "profesor" && vistaDe("alumno") === "alumno", "vistaDe: un rol, una vista");
 ok(vistaDe(undefined) === "alumno" && vistaDe("loquesea") === "alumno" && vistaDe("") === "alumno", "un rol raro o ausente es alumno (lo mínimo)");
 ok(VISTAS.length === 3, "son tres vistas: alumno, profesor, admin");
-ok(INICIO_ALUMNO.join() === "guiada,cancion", "el corazón del alumno son Práctica guiada y Canciones (C7)");
+ok(INICIO_ALUMNO.join() === "guiada,cancion,calibrar", "el corazón del alumno son Práctica guiada y Canciones (C7), más Calibrar mi bandoneón (calib-6)");
 ok(CONSULTA_ALUMNO.join() === "tareas,colors,circle", "enlaces chicos: Mis tareas, Colores y Quintas (C11, C15)");
 const TODAS = ["inicio", "alumnos", "habilitaciones", "profesores", "estadisticas", "codigo", "teoria", "bandoneon", "ejecucion", "guiada", "cancion", "entrenador", "tareas", "organizador", "chord", "prog", "biblioteca", "circle", "colors", "modos"];
 const PRACT = TODAS.filter((t) => !SOLO_ADMIN.includes(t));
@@ -123,8 +123,8 @@ async function entrar(rol, semilla) {
   await pag.waitForSelector(".inicio-tarjeta", { timeout: 15000 }).catch(() => {});
   const txt = async () => (await pag.evaluate(() => document.body.innerText)).replace(/\s+/g, " ");
   const t0 = await txt();
-  ok((await pag.$$(".inicio-tarjeta")).length === 2, "el alumno ve dos tarjetas grandes");
-  ok(/Práctica guiada/.test(t0) && /Canciones/.test(t0), "las tarjetas dicen Práctica guiada y Canciones");
+  ok((await pag.$$(".inicio-tarjeta")).length === 3, "el alumno ve tres tarjetas: Práctica guiada, Canciones y Calibrar mi bandoneón");
+  ok(/Práctica guiada/.test(t0) && /Canciones/.test(t0) && /Calibrar mi bandoneón/.test(t0), "las tarjetas dicen Práctica guiada y Canciones");
   ok((await pag.$$(".nav-item")).length === 0, "el alumno no tiene menú lateral");
   ok(!(await pag.$(".franja-rol")), "el alumno no tiene franja de rol");
   ok(!(await pag.$('[aria-label="Menú"]')), "el alumno no tiene el botón de menú");
@@ -142,12 +142,12 @@ async function entrar(rol, semilla) {
   ok((await pag.$$(".inicio-tarjeta")).length === 0, "al tocar una tarjeta se va de la pantalla de inicio");
   const salir = await pag.$('[aria-label="Salir de la práctica guiada"]');
   ok(!!salir, "la Práctica guiada abre a pantalla completa con su «✕ Salir»");
-  if (salir) { await salir.click(); await pag.waitForTimeout(400); ok((await pag.$$(".inicio-tarjeta")).length === 2, "«✕ Salir» de la práctica vuelve al inicio del alumno, no al Bandoneón"); }
+  if (salir) { await salir.click(); await pag.waitForTimeout(400); ok((await pag.$$(".inicio-tarjeta")).length === 3, "«✕ Salir» de la práctica vuelve al inicio del alumno, no al Bandoneón"); }
   // un enlace chico (Colores) y el «‹ Inicio» de la barra de arriba
   await (await pag.$('button:has-text("Colores")')).click(); await pag.waitForTimeout(500);
   const volver = await pag.$('[aria-label="Volver al inicio"]');
   ok(!!volver, "dentro de Colores hay un «‹ Inicio»");
-  if (volver) { await volver.click(); await pag.waitForTimeout(300); ok((await pag.$$(".inicio-tarjeta")).length === 2, "«‹ Inicio» vuelve a las dos tarjetas"); }
+  if (volver) { await volver.click(); await pag.waitForTimeout(300); ok((await pag.$$(".inicio-tarjeta")).length === 3, "«‹ Inicio» vuelve a las tarjetas"); }
   ok(errores.length === 0, "sin errores en la consola del alumno: " + errores.join(" | ").slice(0, 200));
   await ctx.close();
 }
@@ -276,7 +276,7 @@ for (const rol of ["admin", "docente"]) {
   await pag.click(".ver-como"); await pag.waitForSelector(".inicio-tarjeta");
   t = await txt();
   ok(!!(await pag.$(".banner-ver-como")) && /Beto/.test(t), "«Ver como este alumno» pone la franja de aviso con su nombre");
-  ok((await pag.$$(".inicio-tarjeta")).length === 2 && (await pag.$$(".inicio-extra")).length === 3 && /Teoría/.test(t) && /Modos/.test(t) && !/Entrenador/.test(t), "ve las dos tarjetas y SUS tres herramientas habilitadas: " + t.slice(0, 200));
+  ok((await pag.$$(".inicio-tarjeta")).length === 3 && (await pag.$$(".inicio-extra")).length === 3 && /Teoría/.test(t) && /Modos/.test(t) && !/Entrenador/.test(t), "ve las dos tarjetas y SUS tres herramientas habilitadas: " + t.slice(0, 200));
   ok(!(await pag.$(".franja-rol")) && (await pag.$$(".nav-item")).length === 0, "mirando como alumno no hay franja de rol ni menú");
   await pag.click('.inicio-extra:has-text("Modos")'); await pag.waitForTimeout(500);
   ok(!!(await pag.$('[aria-label="Volver al inicio"]')), "una herramienta habilitada abre y tiene su «‹ Inicio»");
@@ -527,7 +527,7 @@ const SEM_CONT = { "canciones/pend": cancionBD({ titulo: "De Ana" }), "canciones
   // como alumno
   await pag.click('h2 ~ div .ver-como-rol-alumno'); await pag.waitForSelector(".inicio-tarjeta");
   let t = await txt();
-  ok(!!(await pag.$(".banner-ver-como")) && /un alumno \(Principiante\)/.test(t) && (await pag.$$(".inicio-tarjeta")).length === 2 && (await pag.$$(".inicio-extra")).length === 0, "como alumno: franja de aviso, dos tarjetas y ninguna herramienta extra (nivel Principiante, el paquete de base)");
+  ok(!!(await pag.$(".banner-ver-como")) && /un alumno \(Principiante\)/.test(t) && (await pag.$$(".inicio-tarjeta")).length === 3 && (await pag.$$(".inicio-extra")).length === 0, "como alumno: franja de aviso, dos tarjetas y ninguna herramienta extra (nivel Principiante, el paquete de base)");
   ok(!(await pag.$(".franja-rol")) && (await pag.$$(".nav-item")).length === 0, "sin franja de rol ni menú: es la pantalla del alumno");
   await pag.click('[data-nivel-previa="avanzado"]'); await pag.waitForTimeout(300);
   ok((await pag.$$(".inicio-extra")).length === 0 && /un alumno \(Avanzado\)/.test(await txt()), "niveles-2: «Avanzado» de base tampoco trae herramientas en desarrollo (cambian los ejercicios)");

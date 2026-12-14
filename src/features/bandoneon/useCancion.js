@@ -15,7 +15,7 @@ import { CANCIONES } from "../../shared/bandoneon/canciones.js";
 import { VEL_MAX, VEL_MIN, ejercicioDeCancion, fuelleEn, partesDe, preparar, tramo, ritmoAvanza, ritmoInicial, ritmoResumen, ritmoTerminado, ritmoToque, velocidadSiguiente } from "../../shared/bandoneon/cancion.js";
 import { octDe } from "./EjecucionPiezas.jsx";
 import { useSonidoEjecucion, PRESION_INICIAL } from "./sonidoEjecucion.js";
-import { limpiarRegistro } from "../../shared/bandoneon/afinacion.js";
+import { useAfinacion } from "./useAfinacion.js";
 import { crearReproductor } from "../../shared/audio/acompanamiento.js";
 import { useAcompanamiento } from "../../shared/canciones/useAcompanamiento.js";
 
@@ -32,10 +32,6 @@ function fijosLimpios(f) {
     if (Object.keys(e).length) o[id] = e;
   }
   return o;
-}
-// La afinación real del bandoneón de esta persona (afinacion.js): {reg, modo}; modo «ajustar» = las canciones se arman con lo que suena cada tecla; «ignorar» = las melodías no cambian
-function leerAfinacion() {
-  try { const a = JSON.parse(localStorage.getItem(CLAVES.afinacion) || "{}"); return { reg: limpiarRegistro(a.reg), modo: a.modo === "ajustar" ? "ajustar" : "ignorar" }; } catch (e) { return { reg: {}, modo: "ignorar" }; }
 }
 
 function leerPrefs() {
@@ -58,10 +54,7 @@ export function useCancion(lista = CANCIONES, pedido = null, conGrab = false) {
   const setPref = useCallback((k, v) => setPrefs((p) => ({ ...p, [k]: v })), []);
   useEffect(() => { try { localStorage.setItem(CLAVES.cancion, JSON.stringify(prefs)); } catch (e) {} }, [prefs]);
 
-  const [afin, setAfinState] = useState(leerAfinacion);
-  const afinRef = useRef(afin); afinRef.current = afin;
-  // calibracion-nube-1: además del aparato, lo que detectó el micrófono queda en la cuenta (window.__CAL, Puerta.jsx; «Ver como» no guarda); sin red no pasa nada.
-  const setAfin = useCallback((a, origen) => { const antes = afinRef.current; setAfinState(a); try { localStorage.setItem(CLAVES.afinacion, JSON.stringify(a)); } catch (e) {} try { if (window.__CAL && !window.__CAL_PREVIA) window.__CAL.guardar(a, origen, antes); } catch (e) {} }, []);
+  const { afin, setAfin } = useAfinacion();   // calib-6: compartido con la pantalla «Calibrar mi bandoneón»
   const cancion = lista.find((c) => c.id === prefs.cancion) || lista[0];
   const fijos = prefs.fuelleFijos[cancion.id] || null, afinacion = afin.modo === "ajustar" && Object.keys(afin.reg).length ? afin.reg : null;
   const fijar = useCallback((m) => setPrefs((p) => { const o = { ...p.fuelleFijos }; if (m && Object.keys(m).length) o[cancion.id] = m; else delete o[cancion.id]; return { ...p, fuelleFijos: o }; }), [cancion.id]);

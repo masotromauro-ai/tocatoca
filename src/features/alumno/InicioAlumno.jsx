@@ -6,6 +6,7 @@ import { UI_FONT } from "../../shared/ui/tema.js";
 const TARJETAS = {
   guiada: { titulo: "Práctica guiada", texto: "Los botones se iluminan y los seguís de a uno.", color: "#a78bfa" },
   cancion: { titulo: "Canciones", texto: "Las notas caen en barras hasta el botón que hay que tocar.", color: "#2dd4bf" },
+  calibrar: { titulo: "Calibrar mi bandoneón", texto: "Antes de usar el micrófono: tecla por tecla, para que la pantalla sepa qué suena cada una.", color: "#4dd0e1" },
 };
 const ENLACES = { tareas: "Mis tareas", colors: "Colores", circle: "Quintas" };
 const rotulo = { fontSize: 11, letterSpacing: ".14em", textTransform: "uppercase", color: "#6a6a70", margin: "28px 0 10px" };

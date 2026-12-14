@@ -17,7 +17,7 @@ export function vistaDe(rol) {
 }
 
 // Lanzamiento básico (Mariano, 6-dic-2026: C7, C15, C21): dos botones grandes y poco más.
-export const INICIO_ALUMNO = ["guiada", "cancion"];     // las dos tarjetas grandes de la pantalla de inicio
+export const INICIO_ALUMNO = ["guiada", "cancion", "calibrar"];     // las tarjetas de la pantalla de inicio (calib-6: «Calibrar mi bandoneón», para usar el micrófono)
 export const CONSULTA_ALUMNO = ["tareas", "colors", "circle"]; // enlaces chicos: Mis tareas, Colores y Quintas
 
 // Etapa 3: las pestañas que se pueden HABILITAR a un alumno (el mismo catálogo que public/cuenta/habilitaciones.js y las reglas; el banco los compara).

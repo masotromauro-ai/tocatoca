@@ -16,6 +16,7 @@ export const AcordeTab = diferida(() => import("./features/herramientas/acorde/A
 export const ProgresionTab = diferida(() => import("./features/herramientas/progresion/ProgresionTab.jsx"), "ProgresionTab");
 export const BibliotecaTab = diferida(() => import("./features/herramientas/biblioteca/BibliotecaTab.jsx"), "BibliotecaTab");
 export const BandoneonTab = diferida(() => import("./features/bandoneon/BandoneonTab.jsx"), "BandoneonTab");
+export const CalibrarTab = diferida(() => import("./features/bandoneon/CalibrarTab.jsx"), "CalibrarTab");
 export const EjecucionTab = diferida(() => import("./features/bandoneon/EjecucionTab.jsx"), "EjecucionTab");
 export const AcordeonTab = diferida(() => import("./features/acordeon/AcordeonTab.jsx"), "AcordeonTab");
 export const EntrenadorTab = diferida(() => import("./features/entrenador/EntrenadorTab.jsx"), "EntrenadorTab");
