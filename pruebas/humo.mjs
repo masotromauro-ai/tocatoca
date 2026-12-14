@@ -96,6 +96,36 @@ for (let i = 0; i < cuantos; i++) {
   const html = (await pag.evaluate(() => document.getElementById("root").innerHTML)).replace(/\b\d{1,2}:\d{2}\b/g, "hh:mm");
   fotos[id] = { etiqueta, html };
 }
+// probar-1: «🔍 Probar botones» de la pestaña Bandoneón: apretar una tecla del dibujo dice cuál es y cómo suena, y al soltar queda el último.
+{
+  const et = fotos["bandoneon"] && fotos["bandoneon"].etiqueta;
+  if (et) {
+    await pag.evaluate((e) => { const el = [...document.querySelectorAll(".nav-item")].find((x) => (x.innerText || "").trim().replace(/\s+/g, " ") === e); if (el) el.click(); }, et);
+    await pag.waitForTimeout(400);
+    const abrir = await pag.$("[data-probar-abrir]");
+    if (!abrir) problemas.push("probar: no está el botón «🔍 Probar» en la pestaña Bandoneón");
+    else {
+      await abrir.click(); await pag.waitForTimeout(150);
+      if (!(await pag.$("[data-probar-vacio]"))) problemas.push("probar: el panel no se abre diciendo que se toque un botón");
+      const cv = await pag.$('[data-btn="R01"]'); const box = cv && (await cv.boundingBox());
+      let hallado = null;
+      if (box) {
+        await pag.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await pag.mouse.down(); await pag.waitForTimeout(120);
+        hallado = await pag.evaluate(() => { const e = document.querySelector('[data-probar-boton][data-sonando="1"]'); return e ? { id: e.getAttribute("data-probar-boton"), txt: e.innerText, sonido: (e.querySelector("[data-probar-sonido]") || {}).innerText } : null; });
+        await pag.mouse.up(); await pag.waitForTimeout(120);
+      }
+      if (!hallado) problemas.push("probar: apretar una tecla no mostró cuál es" + (box ? "" : " (no encontré la tecla R01)") + " · teclas: " + (await pag.evaluate(() => document.querySelectorAll("[data-btn]").length)) + " · panel: " + (await pag.evaluate(() => (document.querySelector("[data-probar-botones]") || {}).innerText || "—")).replace(/\s+/g, " ").slice(0, 120));
+      else {
+        if (hallado.id !== "R01" || !/Si5/.test(hallado.txt) || !/Hz/.test(hallado.txt) || !/suena/i.test(hallado.sonido || "")) problemas.push("probar: la ficha de la tecla está incompleta: " + hallado.txt.replace(/\s+/g, " "));
+        const queda = await pag.evaluate(() => { const e = document.querySelector("[data-probar-boton]"); return e ? e.getAttribute("data-sonando") : null; });
+        if (queda !== "0") problemas.push("probar: al soltar, el último no queda a la vista atenuado");
+        else console.log(`  🔍 probar botones: ${hallado.id} → ${hallado.txt.replace(/\s+/g, " ").slice(0, 70)}`);
+      }
+      await pag.click("[data-probar-cerrar]");
+    }
+  }
+}
+
 // Después de las fotos: tocar. Una pestaña puede dibujar igual y romperse al usarla (un hook sin sus datos, una prop que falta).
 // Se tocan los botones de las pestañas que arman cosas (hasta 40 por pestaña, sin los del menú ni los de la sesión) y se
 // mira si hubo algún error. No compara dibujos: sólo que nada se rompa.

@@ -20,6 +20,7 @@ import { Desplegable } from "../../shared/ui/ayudas.jsx";
 import { txtSobre } from "../../shared/teoria/etiquetas.js";
 import { useRomanos } from "../../shared/almacen/romanos.js";
 import { useSonidoBandoneon, useEscuchaBandoneon, useMarcasBandoneon } from "./hooks.jsx";
+import { ProbarBotones } from "./ProbarBotones.jsx";
 import { getFuenteMuestras, setFuenteMuestras } from "../../shared/audio/audio.js";
 
 // Alto de la ventana (propio de esta pestaña: así no depende de que otro archivo exporte algo nuevo)
@@ -33,6 +34,7 @@ function BandoneonTabInner() {
   const [leftBtns,    setLeftBtns]    = useState([]);
   const [rightBtns,   setRightBtns]   = useState([]);
   const [editMode,    setEditMode]    = useState(false);
+  const [probar,      setProbar]      = useState(false);   // probar-1: «🔍 Probar botones»: al apretar uno se ve cuál es y cómo suena
 
   // Mapas de octava derivados de los botones cargados
   const { OCT_L_OPEN, OCT_L_CLOSE, OCT_R_OPEN, OCT_R_CLOSE } = useMemo(
@@ -334,6 +336,7 @@ function BandoneonTabInner() {
       <GrupoColor t="Disposición" color={COLORES.vista}><ControlesDisposicion d={disp} isMobile={isMobile}/></GrupoColor>
       <button onClick={()=>{stopAllNotes();setPressedL([]);setPressedR([]);}} title="Soltar todas las teclas"
         style={{...uiGhost,marginLeft:"auto"}}>✕ Soltar</button>
+      <button data-probar-abrir="" aria-pressed={probar} onClick={()=>setProbar(p=>!p)} title="Probar botones: al apretar uno, ver cuál es y cómo suena" style={probar?{...uiGhost,background:"#ececec",color:"#101012"}:uiGhost}>🔍 Probar</button>
       <button onClick={()=>{stopAllNotes();setIsListening(false);setEditMode(true);}} title="Editar teclado" style={uiGhost}>✏️ Editar</button>
       <button onClick={()=>setShowImport(true)} title="Importar CSV" style={uiGhost}>↑ CSV</button>
     </div>
@@ -341,7 +344,7 @@ function BandoneonTabInner() {
 
   return (
     <div style={{fontFamily:UI_FONT}}>
-      <PantallaBandoneon barra={barra} notas={bNotas} teclados={bTeclados} kbRef={canvasWrapRef} paneles={[
+      <PantallaBandoneon barra={barra} notas={probar?<><ProbarBotones bellows={bellows} leftBtns={leftBtns} rightBtns={rightBtns} pressedL={pressedL} pressedR={pressedR} getOct={getOct} onCerrar={()=>setProbar(false)}/>{bNotas}</>:bNotas} teclados={bTeclados} kbRef={canvasWrapRef} paneles={[
         {id:"acorde",titulo:"Armar acorde",color:COLORES.acorde,peso:1.6,nodo:<>{bArm}<div style={{marginTop:12}}>{bPM}</div></>},
         {id:"escuchar",titulo:"Escuchar",color:COLORES.escuchar,nodo:bMic},
       ]}/>
