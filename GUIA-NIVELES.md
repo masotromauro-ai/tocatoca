@@ -23,9 +23,11 @@ El paquete de cada nivel lo arma el administrador en **Administración → Nivel
 
 Mientras nadie arme otro, cada nivel trae un **paquete de base** (para empezar a probar):
 
-- **Principiante**: lo básico; en la guiada, las líneas del teclado, la escala mayor, la cromática y los arpegios mayores.
-- **Intermedio**: además Teoría, El Código y tres modos del Entrenador (notas, colores y escalas); en la guiada, escalas, grados, arpegios y líneas.
-- **Avanzado**: todas las herramientas (menos 🎓 Mi clase, que es de la escuela de los chicos) y todos los ejercicios.
+- **Principiante**: en la guiada, las líneas del teclado, la escala mayor, la cromática y los arpegios mayores.
+- **Intermedio**: en la guiada, escalas, grados, arpegios y líneas.
+- **Avanzado**: todos los ejercicios de la guiada.
+
+**Ningún nivel trae de base una herramienta** (Teoría, El Código, el Entrenador, el Bandoneón, el Acordeón…): todas están **en desarrollo** (en el menú del profesor y del administrador llevan un punto dorado). Se suman a mano en Niveles, o el profesor a cada alumno, para quien las vaya a probar.
 
 «Volver al paquete de base» deja un nivel como venía.
 

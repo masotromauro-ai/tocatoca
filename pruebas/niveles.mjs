@@ -14,10 +14,14 @@ t("sin nivel: sólo lo suyo (las cuentas de antes no cambian) y todas las series
   assert.deepEqual(N.extrasDe("", ["teoria"], null), ["teoria"]); assert.deepEqual(N.extrasDe(undefined, [], null), []); assert.equal(N.seriesDe("", null), null);
 });
 t("con nivel: el paquete + lo suyo, sin repetir y en el orden del catálogo", () => {
-  const e = N.extrasDe("intermedio", ["acordeon", "teoria"], null);
-  assert.deepEqual(e, H.limpiar(["teoria", "codigo", "entrenador:notas", "entrenador:colores", "entrenador:escalas", "acordeon"]));
+  const cfg = { intermedio: { extras: ["codigo", "teoria", "entrenador:notas"], series: [] } };
+  assert.deepEqual(N.extrasDe("intermedio", ["acordeon", "teoria"], cfg), H.limpiar(["teoria", "codigo", "entrenador:notas", "acordeon"]));
 });
-t("Avanzado trae todo menos 🎓 Mi clase (que se da a mano)", () => { const e = N.extrasDe("avanzado", [], null); assert.ok(e.includes("entrenador") && e.includes("acordeon") && !e.includes("escuela")); });
+t("niveles-2: de base ningún nivel trae herramientas en desarrollo (sólo cambian los ejercicios), y un «escuela» viejo no pasa", () => {
+  for (const n of N.IDS_NIVEL) assert.deepEqual(N.extrasDe(n, [], null), [], n);
+  assert.deepEqual(N.extrasDe("avanzado", ["escuela", "teoria"], null), ["teoria"]);
+  assert.ok(N.PAQUETES_BASE.inicial.series.length && N.PAQUETES_BASE.intermedio.series.length && !N.PAQUETES_BASE.avanzado.series.length);
+});
 t("lo que guardó el administrador manda sobre el paquete de base; un nivel que no guardó sigue con el de base", () => {
   const cfg = { inicial: { extras: ["teoria", "inventado"], series: ["g:escalas"] } };
   assert.deepEqual(N.extrasDe("inicial", [], cfg), ["teoria"]);

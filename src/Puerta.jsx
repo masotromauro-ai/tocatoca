@@ -1,4 +1,4 @@
-// Puerta-8 (10-dic-2026): niveles (el paquete de cada nivel se suma a lo propio del alumno) y el límite del profesor. Puerta-7 (8-dic-2026): deja `window.__CLASE` (la clase en curso, para mandarla a la escuela: src/shared/clase.js). Puerta-6 (8-dic-2026): deja `window.__PROG` (el avance del acordeón en la cuenta). Puerta-5 (7-dic-2026): carga también las habilitaciones (etapa 3: window.__HAB / window.__EXTRAS), las estadísticas (etapa 4: window.__EST) y el contenido editable (etapa 5: window.__CONT).
+// Puerta-9 (11-dic-2026): sin la escuela —se sacó 🎓 Mi clase y la clase en curso que se le mandaba—. Puerta-8 (10-dic-2026): niveles (el paquete de cada nivel se suma a lo propio del alumno) y el límite del profesor. Puerta-7 (8-dic-2026, sacado el 11-dic): la clase en curso para la escuela. Puerta-6 (8-dic-2026): deja `window.__PROG` (el avance del acordeón en la cuenta). Puerta-5 (7-dic-2026): carga también las habilitaciones (etapa 3: window.__HAB / window.__EXTRAS), las estadísticas (etapa 4: window.__EST) y el contenido editable (etapa 5: window.__CONT).
 // src/Puerta.jsx — la entrada a la app con la cuenta de BandoMaps (8-nov-2026).
 // Cableado: lo que se decide está en public/cuenta/puerta.js (pruebas/puerta.mjs).
 // El SDK de Firebase se pide a public/cuenta/firebase.js, el ÚNICO contacto con
@@ -32,6 +32,7 @@ export default function Puerta({ children }) {
   const [est, setEst] = useState({ listo: false });
   const [mail, setMail] = useState("");
   const [clave, setClave] = useState("");
+  const [cuenta, setCuenta] = useState(false);   // Puerta-9: el menú de la cuenta del alumno (arriba a la derecha)
   const [msg, setMsg] = useState({ t: "", ok: false });
   const [ocupado, setOcupado] = useState(false);
   const vaciarRef = useRef(null);   // manda lo medido ANTES de cerrar la sesión (después la base ya no deja)
@@ -69,8 +70,6 @@ export default function Puerta({ children }) {
   useEffect(() => {
     if (!uid || !m) return;
     const { fb, me } = m, acc = me.crearAcumulador();
-    // La clase en curso (Puerta-7): lo mismo que se mide, pero no se vacía al mandar; se vacía al guardarla en la escuela (🎓 Mi clase).
-    let cl = me.crearAcumulador(), clInicio = Date.now(), clCanciones = [];
     const mandar = () => {
       if (!acc.hayAlgo()) return Promise.resolve();
       const p = acc.vaciar();
@@ -78,18 +77,13 @@ export default function Puerta({ children }) {
         .catch(() => acc.devolver(p));
     };
     const visible = () => document.visibilityState === "visible";
-    const tic = () => { const t = window.__tab || "codigo", ms = Date.now(), v = visible(); acc.tic(t, ms, v); cl.tic(t, ms, v); };
-    const toque = () => { acc.actividad(); cl.actividad(); };
+    const tic = () => { const t = window.__tab || "codigo", ms = Date.now(), v = visible(); acc.tic(t, ms, v); };
+    const toque = () => { acc.actividad(); };
     vaciarRef.current = () => { tic(); return mandar(); };
-    window.__medir = (ej, bien, pc) => { try { acc.resultado(ej, bien, pc); acc.actividad(); cl.resultado(ej, bien, pc); cl.actividad(); } catch (e) {} };
-    window.__medirLote = (ej, a, f) => { try { acc.lote(ej, a, f); acc.actividad(); cl.lote(ej, a, f); cl.actividad(); } catch (e) {} };
+    window.__medir = (ej, bien, pc) => { try { acc.resultado(ej, bien, pc); acc.actividad(); } catch (e) {} };
+    window.__medirLote = (ej, a, f) => { try { acc.lote(ej, a, f); acc.actividad(); } catch (e) {} };
     try { const k = "bandomaps_ingreso_" + uid; if (!sessionStorage.getItem(k)) { sessionStorage.setItem(k, "1"); acc.ingreso(); } } catch (e) { acc.ingreso(); }
-    window.__CLASE = {
-      leer: () => { tic(); const p = cl.vaciar(); cl.devolver(p); return { inicio: clInicio, p, canciones: clCanciones.slice() }; },
-      cancion: (t) => { const x = String(t || "").trim().slice(0, 80); if (x && !clCanciones.includes(x)) clCanciones = [...clCanciones, x].slice(-8); },
-      reiniciar: () => { cl = me.crearAcumulador(); clInicio = Date.now(); clCanciones = []; cl.actividad(); },
-    };
-    acc.actividad(); cl.actividad(); tic();
+    acc.actividad(); tic();
     const evs = ["pointerdown", "keydown", "wheel", "touchstart"];
     evs.forEach((e) => window.addEventListener(e, toque, { passive: true }));
     const cambio = () => { tic(); if (!visible()) mandar(); };
@@ -104,7 +98,7 @@ export default function Puerta({ children }) {
     };
     return () => { tic(); mandar(); clearInterval(t1); clearInterval(t2); evs.forEach((e) => window.removeEventListener(e, toque));
       document.removeEventListener("visibilitychange", cambio); window.removeEventListener("pagehide", cambio);
-      delete window.__medir; delete window.__medirLote; delete window.__PROG; delete window.__CLASE; vaciarRef.current = null; };
+      delete window.__medir; delete window.__medirLote; delete window.__PROG; vaciarRef.current = null; };
   }, [uid, m]);
 
   // ── Habilitaciones (etapa 3): el acceso a la base de quien mira (`window.__HAB`) y, si es alumno, sus herramientas vigentes (`window.__EXTRAS`).
@@ -234,11 +228,27 @@ export default function Puerta({ children }) {
               </div>{msg.t && <Nota color={G.mal}>{msg.t}</Nota>}</>}
         </div>
       )}
+      {per.alumno ? (
+        // Puerta-9 (11-dic-2026, Mauro: «estética actual y minimalista»): el alumno tiene su cuenta en un botón redondo arriba a la derecha (antes, dos
+        // botones flotando abajo que tapaban el pie en el teléfono). Las pantallas de práctica lo tapan: ahí no molesta.
+        <div data-cuenta-alumno style={{ position: "fixed", right: 12, top: "calc(7px + env(safe-area-inset-top,0px))", zIndex: 60, fontFamily: ui }}>
+          <button type="button" aria-expanded={cuenta} aria-label={"Tu cuenta: " + (est.ficha.nombre || est.ficha.mail)} onClick={() => setCuenta((c) => !c)}
+            style={{ width: 34, height: 34, borderRadius: "50%", border: `1px solid ${G.line}`, background: cuenta ? "#ececec" : "#131315", color: cuenta ? "#0b0b0c" : "#ececec", fontFamily: ui, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>
+            {String(est.ficha.nombre || est.ficha.mail || "?").trim().charAt(0).toUpperCase()}</button>
+          {cuenta && (
+            <div role="dialog" aria-label="Tu cuenta" style={{ position: "absolute", right: 0, top: 42, width: 250, background: "#131315", border: `1px solid ${G.line}`, borderRadius: 14, padding: 14, boxShadow: "0 12px 32px rgba(0,0,0,.6)", fontSize: 13, color: "#ececec" }}>
+              <b style={{ display: "block", fontSize: 14 }}>{est.ficha.nombre || est.ficha.mail}</b>
+              <p style={{ margin: "6px 0 12px", color: G.mu, fontSize: 12, lineHeight: 1.45 }}>👁 Se guarda cuánto practicás y tus aciertos, para que tu profesor acompañe tu avance.</p>
+              <button type="button" onClick={salir} style={{ ...btn(false), width: "100%", padding: "9px 12px", fontSize: 13 }}>Salir</button>
+            </div>
+          )}
+        </div>
+      ) : (
       <div style={{ position: "fixed", right: 10, bottom: "calc(10px + env(safe-area-inset-bottom,0px))", zIndex: 60, display: "flex", gap: 6, fontFamily: ui }}>
-        {per.alumno && <span title="Se guarda cuánto practicás y tus aciertos, para que tu docente acompañe tu avance." style={{ ...btn(false), padding: "7px 10px", fontSize: 11.5, background: "#131315", color: G.mu, fontWeight: 600, cursor: "default", boxShadow: "0 4px 16px rgba(0,0,0,.6)" }}>👁 Tu docente ve tu avance</span>}
         {per.usuarios && <a href="/usuarios.html" style={{ ...btn(false), padding: "7px 12px", fontSize: 12, background: "#131315", textDecoration: "none", boxShadow: "0 4px 16px rgba(0,0,0,.6)" }}>👥 Usuarios</a>}
         <button type="button" onClick={salir} style={{ ...btn(false), padding: "7px 12px", fontSize: 12, background: "#131315", boxShadow: "0 4px 16px rgba(0,0,0,.6)" }}>Salir ({est.ficha.nombre || est.ficha.mail})</button>
       </div>
+      )}
     </>
   );
 }

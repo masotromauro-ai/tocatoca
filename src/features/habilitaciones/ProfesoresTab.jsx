@@ -9,7 +9,7 @@ import { F, tarjeta, boton, nombreDe, Titulo, Aviso, Chip, Interruptor, listaHer
 function LimiteProfesor({ p, doc, alumnos, recargar, verComoProfesor }) {
   const { api, H } = window.__HAB, N = niveles();
   const limite = N ? N.limiteDe(doc) : null;
-  const [editando, setEditando] = useState(false), [marcadas, setMarcadas] = useState(limite || H.IDS.filter((x) => x !== "escuela"));
+  const [editando, setEditando] = useState(false), [marcadas, setMarcadas] = useState(limite || H.IDS);
   const [ocupado, setOcupado] = useState(false), [msg, setMsg] = useState({ t: "", mal: false });
   const correr = async (f, bien) => {
     setOcupado(true); setMsg({ t: "", mal: false });

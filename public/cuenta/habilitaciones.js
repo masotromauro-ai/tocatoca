@@ -11,7 +11,7 @@
    Quién decide: el administrador habilita directo; el profesor del alumno (`usuarios/{uid}.docente`) PROPONE y vale cuando
    el administrador aprueba; mientras tanto el alumno sigue viendo lo vigente.
    ═══════════════════════════════════════════════════════════ */
-export const VERSION = "habilitaciones-4";   // habilitaciones-4 (8-dic-2026): 🎓 Mi clase (la clase va a la escuela) · habilitaciones-3 (7-dic-2026): el Acordeón
+export const VERSION = "habilitaciones-5";   // habilitaciones-5 (11-dic-2026): se sacó 🎓 Mi clase (la escuela ya no es parte de BandoMaps) ·   // habilitaciones-4 (8-dic-2026): 🎓 Mi clase (la clase va a la escuela) · habilitaciones-3 (7-dic-2026): el Acordeón
 
 /** Lo que se puede habilitar. `id` = id de la pestaña de la app. */
 export const CATALOGO = [
@@ -24,7 +24,6 @@ export const CATALOGO = [
   { id: "biblioteca", etiqueta: "Biblioteca", icono: "▤", texto: "Progresiones de tango y jazz." },
   { id: "modos", etiqueta: "Modos", icono: "≋", texto: "Los modos de cada escala." },
   { id: "acordeon", etiqueta: "Acordeón", icono: "▥", texto: "El acordeón a piano: ejercicios por niveles y canciones (experimental)." },
-  { id: "escuela", etiqueta: "Mi clase", icono: "🎓", texto: "Al terminar, la clase (tiempo, qué se trabajó y cómo te fue) se guarda en la escuela." },
 ];
 export const IDS = CATALOGO.map((x) => x.id);   // las pestañas (lo que decide un perfil)
 
@@ -53,7 +52,7 @@ export const etiquetaDe = (id) => {
 export const PERFILES = {
   basico: { etiqueta: "Básico", extras: [] },
   teoria: { etiqueta: "Con teoría", extras: ["teoria", "codigo"] },
-  completo: { etiqueta: "Completo", extras: IDS.filter((x) => x !== "escuela") },   // 🎓 Mi clase no: es sólo para quien tiene cuenta en la escuela de los chicos (se marca a mano)
+  completo: { etiqueta: "Completo", extras: IDS },
 };
 
 /** La lista limpia: sólo ids conocidos, sin repetir, en el orden del catálogo. */

@@ -1,4 +1,4 @@
-// roles-8 (10-dic-2026: el LÍMITE del profesor, niveles-1: el administrador le da más o menos herramientas; sin límite, todas) · roles-7 (8-dic-2026: 🎓 Mi clase —`escuela`— se habilita como una herramienta más) · roles-6 (7-dic-2026: el Acordeón se habilita como una herramienta más) · roles-5 (7-dic-2026: el Entrenador modo por modo, etapa 7; roles-4: Estadísticas, etapa 4; roles-3, 6-dic: las herramientas habilitadas, etapa 3; roles-2: las salas; roles-1: la vista del alumno) — las tres vistas de BandoMaps y qué pantallas le tocan a cada una. Lógica pura, sin React ni navegador
+// roles-9 (11-dic-2026: sin 🎓 Mi clase —la escuela se sacó de BandoMaps—) · roles-8 (10-dic-2026: el LÍMITE del profesor, niveles-1: el administrador le da más o menos herramientas; sin límite, todas) · roles-7 (8-dic-2026: 🎓 Mi clase —`escuela`— se habilita como una herramienta más) · roles-6 (7-dic-2026: el Acordeón se habilita como una herramienta más) · roles-5 (7-dic-2026: el Entrenador modo por modo, etapa 7; roles-4: Estadísticas, etapa 4; roles-3, 6-dic: las herramientas habilitadas, etapa 3; roles-2: las salas; roles-1: la vista del alumno) — las tres vistas de BandoMaps y qué pantallas le tocan a cada una. Lógica pura, sin React ni navegador
 // (banco: pruebas/alumno.mjs). El rol sale de la ficha (`usuarios/{uid}.rol`: admin | docente | alumno) y lo pone Puerta.jsx en window.__ROL.
 //
 //   alumno          practica: ve lo que se le habilita. Hoy (lanzamiento básico) = Práctica guiada y Canciones, más Mis tareas y
@@ -22,8 +22,12 @@ export const CONSULTA_ALUMNO = ["tareas", "colors", "circle"]; // enlaces chicos
 
 // Etapa 3: las pestañas que se pueden HABILITAR a un alumno (el mismo catálogo que public/cuenta/habilitaciones.js y las reglas; el banco los compara).
 // Aunque un documento dijera otra cosa, un alumno nunca abre algo que no esté acá.
-export const HABILITABLES = ["teoria", "codigo", "bandoneon", "entrenador", "chord", "prog", "biblioteca", "modos", "acordeon", "escuela"];   // roles-6: el acordeón a piano (experimental); roles-7 (8-dic-2026): 🎓 Mi clase, mandar la clase a la escuela de los chicos
+export const HABILITABLES = ["teoria", "codigo", "bandoneon", "entrenador", "chord", "prog", "biblioteca", "modos", "acordeon"];   // roles-6: el acordeón a piano (experimental); roles-7 (8-dic-2026): 🎓 Mi clase, mandar la clase a la escuela de los chicos
 // Etapa 7: los seis modos del Entrenador que se pueden habilitar de a uno (ids `entrenador:<modo>` en `extras`; el banco los compara con habilitaciones.js).
+/** pestanas-1 (11-dic-2026, Mauro: «los ejercicios que ha estado desarrollando Mariano y que aparecen para los administradores siguen en etapas de
+ *  desarrollo»): todo lo que se habilita, más Ejecución, está EN DESARROLLO. El profesor y el administrador lo ven marcado (●) en el menú; el
+ *  alumno no lo ve salvo que se lo den. */
+export const EN_DESARROLLO = [...HABILITABLES, "ejecucion"];
 export const MODOS_ENTRENADOR = ["forma", "lineas", "notas", "colores", "escalas", "acordes"];
 /** El grupo (uno de los seis) al que pertenece un modo de adentro del Entrenador: camino→escalas, arpegio/voz/construir/armonizar→acordes. */
 export function grupoDeModo(modo) {

@@ -64,4 +64,12 @@ t("regla 5: cada carpeta con código necesita su LEEME.md", () => assert.ok(errs
 // Lo de verdad: src/ de este repositorio
 const src = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "src");
 t("src/ cumple hoy lo que ya se exige", () => { const r = revisar(src); assert.deepEqual(r.errores, []); r.avisos.forEach((a) => console.log("      ⚠ " + a)); });
+// pestanas-1 (11-dic-2026): lo que no es del alumno de todos los días se baja a pedido; App.jsx no lo importa directo
+t("las pestañas diferidas (src/pestanas.js) no se importan directo en App.jsx", () => {
+  const app = fs.readFileSync(path.join(src, "App.jsx"), "utf8"), dif = fs.readFileSync(path.join(src, "pestanas.js"), "utf8");
+  const nombres = [...dif.matchAll(/export const (\w+) = diferida/g)].map((m) => m[1]);
+  assert.ok(nombres.length >= 19, "pestanas.js trae " + nombres.length);
+  for (const n of nombres) assert.ok(!new RegExp("import \\{[^}]*\\b" + n + "\\b[^}]*\\} from \"\\./features").test(app), n + " se importa directo en App.jsx");
+  for (const n of ["InicioAlumno", "PracticaGuiadaTab", "PracticaCancionTab", "MisTareasTab"]) assert.ok(!nombres.includes(n), n + " es del alumno: va en el paquete inicial");
+});
 console.log(`\n${ok} pasadas, ${mal} fallidas`); process.exit(mal ? 1 : 0);

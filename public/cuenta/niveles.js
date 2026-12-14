@@ -15,8 +15,8 @@
    El PROFESOR: el administrador puede ponerle un LÍMITE (`habilitaciones/{uid del profesor}`: las herramientas que él usa y puede dar). Sin
    límite, puede todo. Dentro de su límite, el profesor habilita directo a sus alumnos; lo que pide fuera de él queda como pedido para el administrador.
    ═══════════════════════════════════════════════════════════ */
-import { limpiar, IDS } from "./habilitaciones.js";
-export const VERSION = "niveles-1";
+import { limpiar } from "./habilitaciones.js";
+export const VERSION = "niveles-2";   // niveles-2 (11-dic-2026): los paquetes de base no traen herramientas en desarrollo; sólo cambian los ejercicios
 
 export const NIVELES = [
   { id: "inicial", etiqueta: "Principiante", texto: "Recién empiezo o toco hace poco: quiero conocer el teclado y mis primeras canciones." },
@@ -30,11 +30,14 @@ export const etiquetaNivel = (n) => (NIVELES.find((x) => x.id === n) || { etique
 /** Los grupos de la Práctica guiada (guiada-series.js). Una entrada `g:<grupo>` del paquete vale por todas las series de ese grupo. */
 export const GRUPOS_GUIADA = [["escalas", "Escalas"], ["grados", "Grados de la escala"], ["arpegios", "Arpegios"], ["acordes", "Acordes con las dos manos"], ["lineas", "Líneas del teclado"]];
 
-/** El paquete de cada nivel si el administrador todavía no armó otro. `series: []` = todas. */
+/** El paquete de cada nivel si el administrador todavía no armó otro. `series: []` = todas.
+ *  niveles-2 (11-dic-2026, Mauro: «la aplicación para alumnos es la versión más simplificada… los ejercicios que ha estado desarrollando Mariano… siguen
+ *  en etapas de desarrollo»): ningún nivel trae de base una herramienta en desarrollo (todo el catálogo lo está: `EN_DESARROLLO` de roles.js); los
+ *  niveles se distinguen por los EJERCICIOS de la Práctica guiada. Lo demás lo suma el administrador en Niveles o el profesor a cada alumno. */
 export const PAQUETES_BASE = {
   inicial: { extras: [], series: ["g:lineas", "esc-mayor", "esc-crom", "arp-M-none"] },
-  intermedio: { extras: ["teoria", "codigo", "entrenador:notas", "entrenador:colores", "entrenador:escalas"], series: ["g:lineas", "g:escalas", "g:grados", "g:arpegios"] },
-  avanzado: { extras: IDS.filter((x) => x !== "escuela"), series: [] },
+  intermedio: { extras: [], series: ["g:lineas", "g:escalas", "g:grados", "g:arpegios"] },
+  avanzado: { extras: [], series: [] },
 };
 
 const limpiarSeries = (l) => [...new Set((Array.isArray(l) ? l : []).filter((x) => typeof x === "string" && /^(g:)?[a-zA-Z0-9-]{1,40}$/.test(x)))].slice(0, 60);

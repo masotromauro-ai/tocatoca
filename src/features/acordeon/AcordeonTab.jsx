@@ -19,7 +19,6 @@ import { Seguimiento } from "./Seguimiento.jsx";
 import { Escenario } from "./Escenario.jsx";
 import { useAvanceAcordeon, hoyLocal } from "./useAvanceAcordeon.js";
 import { ESTILO_TOQUE, useToqueLimpio } from "../../shared/ui/toqueLimpio.js";
-import { anotarCancion as anotarEnClase } from "../../shared/clase.js";
 import { crearVoces } from "./voces.js";
 const caja = { background: "#141416", border: "1px solid #26262b", borderRadius: 14, padding: 14 };
 
@@ -76,8 +75,8 @@ export function AcordeonTab({ previa = false, pedido = null, onBandoneon = null 
   const miCancion = av.cancion && canciones.find((c) => String(c.id) === av.cancion.id);
   // Por partes (acordeon-3): «Por una cabeza» y las demás se aprenden de a una parte; «mi canción» sólo anota las vueltas ENTERAS.
   // acordeon-6: las canciones se tocan en la cascada (Escenario.jsx), enteras o por partes.
-  const tocarParte = (c, partes, k) => { const p = prepAcordeon(c, modelo, partes[k].nombre); if (p) { anotarEnClase(c.titulo); setAct(null); setEsc({ prep: p, medirId: "acordeon-cancion", cancion: c, partes, k, dbId: c.dbId || "" }); } };
-  const tocar = (c) => { const p = prepAcordeon(c, modelo); if (p) { anotarEnClase(c.titulo); setAct(null); setEsc({ prep: p, medirId: "acordeon-cancion", dbId: c.dbId || "", cancionId: av.cancion && av.cancion.id === String(c.id) ? String(c.id) : null }); } };
+  const tocarParte = (c, partes, k) => { const p = prepAcordeon(c, modelo, partes[k].nombre); if (p) { setAct(null); setEsc({ prep: p, medirId: "acordeon-cancion", cancion: c, partes, k, dbId: c.dbId || "" }); } };
+  const tocar = (c) => { const p = prepAcordeon(c, modelo); if (p) { setAct(null); setEsc({ prep: p, medirId: "acordeon-cancion", dbId: c.dbId || "", cancionId: av.cancion && av.cancion.id === String(c.id) ? String(c.id) : null }); } };
   // El pedido de Canciones se atiende una vez por nonce, cuando ya llegaron las canciones (las de la base tardan un momento).
   const atendido = useRef(null);
   useEffect(() => {

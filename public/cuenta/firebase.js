@@ -11,7 +11,7 @@
    deja la página en blanco si gstatic no contesta. Lo exportado son `let`
    (enlaces vivos) que valen undefined hasta que cargarFirebase() resuelve.
    ═══════════════════════════════════════════════════════════ */
-export const VERSION = "cuenta-init-3";   // cuenta-init-3 (8-dic-2026): `SDK` se exporta, para que la escuela (cuenta/escuela.js) abra su contrato con el mismo SDK
+export const VERSION = "cuenta-init-3";   // cuenta-init-3 (8-dic-2026): `SDK` se exporta (lo usaba la escuela, que se sacó el 11-dic-2026; queda exportado, sin otro uso)
 export const SDK = "https://www.gstatic.com/firebasejs/12.16.0/";
 
 export const firebaseConfig = {

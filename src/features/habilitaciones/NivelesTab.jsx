@@ -1,4 +1,4 @@
-// NivelesTab-1 (10-dic-2026, niveles-1, Mauro: «el administrador del sitio desarrolla paquetes de funciones o habilita ejercicios para cada uno de
+// NivelesTab-2 (11-dic-2026: las herramientas se marcan en desarrollo) · NivelesTab-1 (10-dic-2026, niveles-1, Mauro: «el administrador del sitio desarrolla paquetes de funciones o habilita ejercicios para cada uno de
 // los niveles. Esto tiene que quedar bien claro en la interfaz del administrador») — Administración → «Niveles».
 // Por nivel (Principiante, Intermedio, Avanzado): qué herramientas trae y qué series de la Práctica guiada se le ofrecen. Se guarda en
 // `config/niveles` (un documento; reglas v17). La cuenta es public/cuenta/niveles.js; el criterio, para Mariano, en GUIA-NIVELES.md.
@@ -75,6 +75,7 @@ export function NivelesTab({ verComoNivel }) {
         {cambiado && <Aviso>Guardá los cambios para verlos como alumno.</Aviso>}
 
         <p style={{ ...pequeno, marginTop: 16 }}>Herramientas que trae</p>
+        <p style={{ margin: "0 0 8px", fontSize: 12, color: "#9a9aa0", lineHeight: 1.45 }}><span style={{ display: "inline-block", width: 6, height: 6, borderRadius: "50%", background: "#c9a227", marginRight: 6 }} />Todas están en desarrollo: de base ningún nivel trae una; sumalas para quienes las vayan a probar.</p>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
           {p.extras.length ? p.extras.map((id) => <Chip key={id} color="#2dd4bf">{H.etiquetaDe(id)}</Chip>) : <Chip>Sólo lo básico</Chip>}
         </div>

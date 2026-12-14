@@ -133,6 +133,10 @@ async function entrar(rol, semilla) {
   // el aviso inicial (sólo de alumnos) tapa la pantalla hasta que se toca «Entendido»
   const entendido = await pag.$('[role="dialog"] button:has-text("Entendido")'); ok(!!entendido, "el aviso inicial sigue apareciendo para el alumno");
   if (entendido) { await entendido.click(); await pag.waitForTimeout(300); }
+  ok(/Hola,/.test(t0) && !!(await pag.$("[data-cuenta-alumno]")) && !/Tu docente ve tu avance/.test(t0), "InicioAlumno-3: saluda, y la cuenta es un botón redondo arriba (sin botones flotando abajo)");
+  await pag.click('[data-cuenta-alumno] button[aria-expanded]');
+  ok(/acompañe tu avance/.test(await txt()) && !!(await pag.$('[data-cuenta-alumno] [role="dialog"] button:has-text("Salir")')), "el botón abre su cuenta: el aviso de que se guarda su avance y Salir");
+  await pag.click('[data-cuenta-alumno] button[aria-expanded]');
   if (process.env.CAPTURA) await pag.screenshot({ path: process.env.CAPTURA });   // sólo para mirarla: CAPTURA=/ruta.png node pruebas/alumno.mjs
   await (await pag.$(".inicio-tarjeta")).click(); await pag.waitForTimeout(600);
   ok((await pag.$$(".inicio-tarjeta")).length === 0, "al tocar una tarjeta se va de la pantalla de inicio");
@@ -167,6 +171,7 @@ for (const rol of ["admin", "docente"]) {
   await pag.waitForSelector(".nav-item", { timeout: 15000 }).catch(() => {});
   const n = (await pag.$$(".nav-item")).length;
   if (rol === "admin") ok(n >= 14, `admin sigue viendo todas las pestañas (${n})`);
+  if (rol === "admin") ok((await pag.$$(".nav-item .en-desarrollo")).length >= 9 && !(await pag.$('.nav-item:has-text("Canciones") .en-desarrollo')) && !!(await pag.$(".leyenda-desarrollo")), "pestanas-1: lo de Mariano se ve marcado «en desarrollo» (●), Canciones no; con su leyenda");
   else ok(n >= 8 && !(await pag.$('.nav-item:has-text("Modos")')), `el profesor con límite (Teoría y El Código) no ve las herramientas que no puede dar (${n} pestañas)`);
   ok((await pag.$$(".inicio-tarjeta")).length === 0, `${rol} no pasa por el inicio del alumno`);
   const franja = await pag.$(".franja-rol");
@@ -525,10 +530,10 @@ const SEM_CONT = { "canciones/pend": cancionBD({ titulo: "De Ana" }), "canciones
   ok(!!(await pag.$(".banner-ver-como")) && /un alumno \(Principiante\)/.test(t) && (await pag.$$(".inicio-tarjeta")).length === 2 && (await pag.$$(".inicio-extra")).length === 0, "como alumno: franja de aviso, dos tarjetas y ninguna herramienta extra (nivel Principiante, el paquete de base)");
   ok(!(await pag.$(".franja-rol")) && (await pag.$$(".nav-item")).length === 0, "sin franja de rol ni menú: es la pantalla del alumno");
   await pag.click('[data-nivel-previa="avanzado"]'); await pag.waitForTimeout(300);
-  ok((await pag.$$(".inicio-extra")).length === 9 && /un alumno \(Avanzado\)/.test(await txt()), "elegir «Avanzado» en la franja muestra las 9 herramientas habilitables (todas menos Mi clase)");
+  ok((await pag.$$(".inicio-extra")).length === 0 && /un alumno \(Avanzado\)/.test(await txt()), "niveles-2: «Avanzado» de base tampoco trae herramientas en desarrollo (cambian los ejercicios)");
   await pag.click('[data-nivel-previa="intermedio"]'); await pag.waitForTimeout(300);
   { const ex = await pag.$$eval(".inicio-extra", (l) => l.map((e) => e.innerText).join("|"));
-    ok(/Teoría/.test(ex) && /Código/.test(ex) && /Entrenador/.test(ex) && !/Modos/.test(ex), "«Intermedio» muestra Teoría, El Código y el Entrenador (tres modos): " + ex.replace(/\s+/g, " ")); }
+    ok(ex === "" && /un alumno \(Intermedio\)/.test(await txt()), "«Intermedio» de base: lo básico, sin herramientas en desarrollo: " + ex.replace(/\s+/g, " ")); }
   await pag.click('button:has-text("Salir de esta vista")'); await pag.waitForSelector(".puerta-admin");
   ok(!(await pag.$(".banner-ver-como")), "«Salir de esta vista» vuelve a la Administración");
   // como profesor
@@ -573,7 +578,7 @@ const SEM_CONT = { "canciones/pend": cancionBD({ titulo: "De Ana" }), "canciones
   ok(/tres capas/i.test(t) && /Lo básico/.test(t) && /paquete de su nivel/.test(t) && /profesor/.test(t), "Niveles explica las tres capas que se suman");
   ok((await pag.$$("[data-nivel-edita]")).length === 3 && /Principiante/.test(t) && /Intermedio/.test(t) && /Avanzado/.test(t), "los tres niveles, para elegir cuál se arma");
   await pag.click('[data-nivel-edita="intermedio"]'); await pag.waitForTimeout(200);
-  ok(await pag.getAttribute('.interruptor[aria-label="Teoría"]', "aria-checked") === "true", "Intermedio trae Teoría (el paquete de base)");
+  ok(await pag.getAttribute('.interruptor[aria-label="Teoría"]', "aria-checked") === "false" && /Todas están en desarrollo/.test(await txt()), "Intermedio de base no trae herramientas, y Niveles avisa que están en desarrollo");
   await pag.click('.interruptor[aria-label="Modos"]'); await pag.waitForTimeout(200);
   ok(await pag.isDisabled(".ver-como-nivel") && /Guardá los cambios/.test(await txt()), "con cambios sin guardar, primero se guarda y después se mira");
   await pag.click(".guardar-niveles"); await pag.waitForTimeout(500);

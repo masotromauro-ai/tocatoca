@@ -59,7 +59,7 @@ export function FichaAlumno({ alumno, doc, profesor, volver, verComo, recargar, 
       {como ? (
         <div style={{ ...tarjeta, marginTop: 12 }}>
           <p style={{ margin: "0 0 4px", fontSize: 13.5, fontWeight: 700, color: "#ececec" }}>Lo que le sumás a él (además de su nivel)</p>
-          <p style={{ margin: "0 0 8px", fontSize: 12.5, color: "#9a9aa0" }}>Un atajo, y después afinás con los interruptores:</p>
+          <p style={{ margin: "0 0 8px", fontSize: 12.5, color: "#9a9aa0" }}>Están en desarrollo: dale sólo lo que vaya a usar. Un atajo, y después afinás con los interruptores:</p>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
             {Object.entries(H.PERFILES).map(([k, p]) => (
               <button key={k} className="perfil-boton" aria-pressed={H.perfilDe(marcadas) === k} onClick={() => setMarcadas(H.limpiar(p.extras))}

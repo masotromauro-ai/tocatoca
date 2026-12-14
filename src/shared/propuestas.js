@@ -1,7 +1,7 @@
 // propuestas.js (propuestas-1, 8-dic-2026) — QUÉ CONVIENE PROPONERLE a un alumno, para su profesor.
 //
 // Mauro, 8-dic-2026: «que Mauro tenga dentro de BandoMaps la visualización de propuestas de ejercicios para los alumnos que dependen de él»
-// (Kala y Yacko: bandoneón o acordeón, y más adelante otros instrumentos). Sale SÓLO de lo que ya se guarda: el resumen de sus días
+// (bandoneón o acordeón, y más adelante otros instrumentos). Sale SÓLO de lo que ya se guarda: el resumen de sus días
 // (`resumir` de public/cuenta/estadisticas.js) y su avance del Acordeón (progreso/{uid}.acordeon). Nada se escribe. Sin DOM ni red
 // (banco pruebas/clase.mjs). La pantalla es «Mis alumnos» → Propuestas (features/habilitaciones/PropuestasAlumnos.jsx).
 import { resumen, ejerciciosPara, MODELO_INICIAL } from "./acordeon/acordeon.js";
@@ -43,6 +43,5 @@ export function propuestas({ r, acordeon = null, docs = [], hoy, extras = [] }) 
     detalle: "Aciertos " + r.flojas.map((n) => NOTAS[n.nota] + " " + Math.round((n.prec || 0) * 100) + " %").join(", ") + ". En el Entrenador → Notas, o un ejercicio que las use." });
   if (r && r.ejercicios && r.ejercicios.length) out.push({ id: "errores", icono: "✎", texto: "Con más errores: " + r.ejercicios.slice(0, 3).map((e) => nombreEjercicio(e.id)).join(" · "),
     detalle: "Repetirlos más lento, hasta una vuelta limpia." });
-  if (extras.includes("escuela")) out.push({ id: "escuela", icono: "🎓", texto: "Sus clases van a la escuela (🎓 Mi clase).", detalle: "Al terminar elige la propuesta: Entrenamiento, Canción, Experimentación libre o Clase con el profe." });
   return out.sort((x, y) => (y.importante ? 1 : 0) - (x.importante ? 1 : 0));
 }

@@ -21,7 +21,7 @@ export const NOTAS = ["Do", "Do♯", "Re", "Re♯", "Mi", "Fa", "Fa♯", "Sol", 
 export const HERRAMIENTAS = {
   codigo: "El Código", teoria: "Teoría", bandoneon: "Bandoneón", ejecucion: "Ejecución", guiada: "Práctica guiada", cancion: "Canciones",
   entrenador: "Entrenador", tareas: "Mis tareas", organizador: "Organizador", chord: "Acorde", prog: "Progresión", biblioteca: "Biblioteca",
-  circle: "Quintas", colors: "Colores", modos: "Modos", practica: "Práctica", acordeon: "Acordeón", escuela: "Mi clase",
+  circle: "Quintas", colors: "Colores", modos: "Modos", practica: "Práctica", acordeon: "Acordeón",
 };
 export const nombreHerramienta = (id) => HERRAMIENTAS[id] || id;
 

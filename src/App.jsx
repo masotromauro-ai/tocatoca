@@ -12,29 +12,18 @@ import { PaintCanvas } from "./features/entrenador/ayudas/lienzo.jsx";
 import { NotaPicker } from "./shared/ui/ayudas.jsx";
 import { FORMA_NIVELES, FormaCanvas, LIN_TIPOS } from "./features/entrenador/ayudas/formas.jsx";
 import { PopoverAnclado } from "./shared/ui/Popover.jsx";
-import { ElCodigoTab } from "./features/codigo/ElCodigoTab.jsx";
 import { HojaDeColor } from "./shared/ui/hoja-de-color.jsx";
 import { CirculoQuintas } from "./features/herramientas/quintas/CirculoQuintas.jsx";
 import { medirLote } from "./shared/medicion.js";
 import { registrar } from "./features/clases/org.jsx";
 import { nomDedo } from "./shared/ui/dedos.js";
-import { OrganizadorTab } from "./features/clases/OrganizadorTab.jsx";
 import { MisTareasTab } from "./features/clases/MisTareasTab.jsx";
-import { ModosTab } from "./features/herramientas/modos/ModosTab.jsx";
 import { ColoresTab } from "./features/herramientas/colores/ColoresTab.jsx";
-import { TeoriaTab } from "./features/teoria/TeoriaTab.jsx";
 import { ArmadorAcordes } from "./shared/bandoneon/armador.jsx";
 import { ControlesDisposicion } from "./shared/bandoneon/disposicion.jsx";
 import { AvisoInicial } from "./features/aviso/AvisoInicial.jsx";
-import { BandoneonTab } from "./features/bandoneon/BandoneonTab.jsx";
-import { EjecucionTab } from "./features/bandoneon/EjecucionTab.jsx";
 import { PracticaGuiadaTab } from "./features/bandoneon/PracticaGuiadaTab.jsx";
 import { PracticaCancionTab } from "./features/bandoneon/PracticaCancionTab.jsx";
-import { AcordeonTab } from "./features/acordeon/AcordeonTab.jsx";
-import { EscuelaTab } from "./features/escuela/EscuelaTab.jsx";
-import { AcordeTab } from "./features/herramientas/acorde/AcordeTab.jsx";
-import { ProgresionTab } from "./features/herramientas/progresion/ProgresionTab.jsx";
-import { BibliotecaTab } from "./features/herramientas/biblioteca/BibliotecaTab.jsx";
 import { useEntrenador, useEscalasEntrenador, useLineasEntrenador, usePracticaEscalas, useNotasYForma } from "./features/entrenador/hooks.jsx";
 import { useAcordesEntrenador } from "./features/entrenador/acordes.jsx";
 import { useCaminoEntrenador } from "./features/entrenador/camino.jsx";
@@ -45,22 +34,16 @@ import { PanelVoz } from "./features/entrenador/paneles/voz.jsx";
 import { PanelConstruir } from "./features/entrenador/paneles/construir.jsx";
 import { PanelLineas } from "./features/entrenador/paneles/lineas.jsx";
 import { usePiezasEntrenador, usePanelesAcordes } from "./features/entrenador/piezas.jsx";
-import { EntrenadorTab } from "./features/entrenador/EntrenadorTab.jsx";
 import { InicioAlumno } from "./features/alumno/InicioAlumno.jsx";
 import { Franja } from "./features/administracion/Franja.jsx";
-import { AdministracionTab } from "./features/administracion/AdministracionTab.jsx";
-import { AvanzadoTab } from "./features/administracion/AvanzadoTab.jsx";
-import { MisAlumnosTab } from "./features/habilitaciones/MisAlumnosTab.jsx";
-import { HabilitacionesTab } from "./features/habilitaciones/HabilitacionesTab.jsx";
-import { ProfesoresTab } from "./features/habilitaciones/ProfesoresTab.jsx";
-import { NivelesTab } from "./features/habilitaciones/NivelesTab.jsx";
 import { BannerVerComo } from "./features/habilitaciones/BannerVerComo.jsx";
-import { EstadisticasTab } from "./features/estadisticas/EstadisticasTab.jsx";
-import { ContenidoTab } from "./features/contenido/ContenidoTab.jsx";
 import { CLAVES } from "./shared/claves.js";
+// pestanas-1 (11-dic-2026): lo que no es del alumno de todos los días se baja a pedido (src/pestanas.js) y se dibuja dentro de <Diferida>.
+import { ElCodigoTab, TeoriaTab, OrganizadorTab, ModosTab, AcordeTab, ProgresionTab, BibliotecaTab, BandoneonTab, EjecucionTab, AcordeonTab, EntrenadorTab, AdministracionTab, AvanzadoTab, MisAlumnosTab, HabilitacionesTab, ProfesoresTab, NivelesTab, EstadisticasTab, ContenidoTab } from "./pestanas.js";
+import { Diferida } from "./shared/ui/Diferida.jsx";
 import { BotonesVerComo } from "./features/habilitaciones/BotonesVerComo.jsx";
 import { useExtras, useLimite, useNivel, niveles, herramientasDelInicio } from "./shared/useHabilitaciones.js";
-import { vistaDe, tabSegura, salaDe, SALAS, SALAS_DE, TAB_DE_SALA, FRANJA, INICIO_ALUMNO, CONSULTA_ALUMNO, modosDelEntrenador, puedeVerTab } from "./shared/roles.js";
+import { vistaDe, tabSegura, salaDe, SALAS, SALAS_DE, TAB_DE_SALA, FRANJA, INICIO_ALUMNO, CONSULTA_ALUMNO, modosDelEntrenador, puedeVerTab, EN_DESARROLLO } from "./shared/roles.js";
 
 export default function BandoMapsApp(){
   // Aviso inicial (solo en la versión de alumnos): se cuenta cada ingreso; desde el cuarto se puede ocultar
@@ -140,7 +123,6 @@ export default function BandoMapsApp(){
     {id:"cancion",label:"Canciones",icon:"♫"},
     {id:"entrenador",label:"Entrenador",icon:"◎"},
     {id:"acordeon",label:"Acordeón",icon:"▥"},
-    {id:"escuela",label:"Mi clase",icon:"🎓"},
     window.__ALUMNO ? {id:"tareas",label:"Mis tareas",icon:"✎"} : {id:"organizador",label:"Organizador",icon:"▦"},
   ];
   const HERRAMIENTAS=[
@@ -245,12 +227,14 @@ export default function BandoMapsApp(){
                           ? <span style={{width:20,height:20,borderRadius:"50%",border:`1.5px solid ${act?"#ececec":"#4a4a50"}`,display:"inline-flex",alignItems:"center",justifyContent:"center",fontSize:10.5,fontWeight:800,flexShrink:0}}>{k+1}</span>
                           : <span style={{width:20,textAlign:"center",fontSize:14,opacity:act?1:.55,flexShrink:0}}>{t.icon}</span>}
                         <span>{t.label}</span>
+                        {EN_DESARROLLO.includes(t.id)&&<span className="en-desarrollo" role="img" aria-label="en desarrollo" title="En desarrollo: un alumno no la ve si no se la habilitan" style={{marginLeft:"auto",width:6,height:6,borderRadius:"50%",background:"#c9a227",flexShrink:0}}/>}
                       </button>
                     );
                   })}
                 </div>
               </div>
             ))}
+            <p className="leyenda-desarrollo" style={{fontFamily:UI_FONT,fontSize:11,color:"#6a6a70",margin:"10px 12px 4px",lineHeight:1.4}}><span style={{display:"inline-block",width:6,height:6,borderRadius:"50%",background:"#c9a227",marginRight:6}}/>en desarrollo: el alumno no lo ve si no se lo habilitan</p>
           </nav>
         </div>}
 
@@ -258,8 +242,9 @@ export default function BandoMapsApp(){
         <div className="flex-1 overflow-y-auto">
           <div className={`${(tab==="bandoneon"||tab==="entrenador")?"max-w-[1700px]":tab==="codigo"?"max-w-3xl":(tab==="organizador"||tab==="tareas"||tab==="alumnos"||tab==="habilitaciones"||tab==="profesores"||tab==="niveles"||tab==="estadisticas"||tab==="contenido")?"max-w-4xl":"max-w-2xl"} mx-auto ${(tab==="bandoneon"||tab==="entrenador")?"px-2 py-4 md:px-5 md:py-6":"px-3 py-4 md:px-8 md:py-8"}`}>
 
+            <Diferida key={tab}>
             {/* ══ INICIO DEL ALUMNO (lanzamiento básico) ══ */}
-            {tab==="inicio"&&<InicioAlumno irA={setTab} principales={INICIO_ALUMNO} consulta={CONSULTA_ALUMNO} extras={herramientasDelInicio(extras)}/>}
+            {tab==="inicio"&&<InicioAlumno irA={setTab} principales={INICIO_ALUMNO} consulta={CONSULTA_ALUMNO} extras={herramientasDelInicio(extras)} nombre={verComo?"":(window.__USUARIO||"")} nivel={verComo?(verComo.nivel?verComo.perfil:""):(miNivel&&niveles()&&niveles().nivelValido(miNivel.id)?niveles().etiquetaNivel(miNivel.id):"")}/>}
 
             {/* ══ ADMINISTRACIÓN (sólo administrador) ══ */}
             {tab==="admin"&&<AdministracionTab irA={setTab} acciones={botonesVerComo(true)}/>}
@@ -312,7 +297,6 @@ export default function BandoMapsApp(){
             {/* ══ PRÁCTICA GUIADA (experimental, pantalla completa) ══ */}
             {tab==="guiada"&&<PracticaGuiadaTab seriesNivel={seriesNivel} pedido={pedidoGuiada} onTerminada={marcarHecha} onVolverTareas={()=>{ setPedidoGuiada(null); setTab("tareas"); }} onSalir={()=>{ const v=!!pedidoGuiada; setPedidoGuiada(null); setTab(v?"tareas":(esAlumno?"inicio":"bandoneon")); }}/>}
             {tab==="cancion"&&<PracticaCancionTab onAcordeon={alAcordeon} pedido={pedidoCancion} onTerminada={marcarHecha} onVolverTareas={()=>{ setPedidoCancion(null); setTab("tareas"); }} onSalir={()=>{ const v=!!pedidoCancion; setPedidoCancion(null); setTab(v?"tareas":(esAlumno?"inicio":"bandoneon")); }}/>}
-            {tab==="escuela"&&<EscuelaTab previa={!!verComo}/>}
             {tab==="acordeon"&&<AcordeonTab previa={!!verComo} pedido={pedidoAcordeon} onBandoneon={pedidoAcordeon?(()=>{ setPedidoAcordeon(null); setTab("cancion"); }):null}/>}
 
             {/* ══ ENTRENADOR ══ */}
@@ -328,7 +312,7 @@ export default function BandoMapsApp(){
 
             {/* ══ COLORES ══ */}
             {tab==="colors"&&<ColoresTab/>}
-
+            </Diferida>
           </div>
         </div>
       </div>

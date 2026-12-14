@@ -7,12 +7,12 @@ const ok = (c, m) => { if (c) pasadas++; else { fallidas++; console.log("✖", m
 const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 // ── lo puro ──
-ok(igual(H.IDS, ["teoria", "codigo", "bandoneon", "entrenador", "chord", "prog", "biblioteca", "modos", "acordeon", "escuela"]), "el catálogo lleva los ids de las pestañas");
+ok(igual(H.IDS, ["teoria", "codigo", "bandoneon", "entrenador", "chord", "prog", "biblioteca", "modos", "acordeon"]), "el catálogo lleva los ids de las pestañas (sin 🎓 Mi clase desde el 11-dic-2026)");
 ok(H.CATALOGO.every((x) => x.etiqueta && x.icono && x.texto), "cada herramienta tiene etiqueta, ícono y texto");
 ok(igual(H.limpiar(["modos", "magia", "teoria", "teoria"]), ["teoria", "modos"]), "limpiar saca lo desconocido y lo repetido, en el orden del catálogo");
 ok(igual(H.limpiar(null), []) && igual(H.limpiar("x"), []), "limpiar tolera cualquier cosa");
 ok(H.perfilDe([]) === "basico" && H.perfilDe(["codigo", "teoria"]) === "teoria" && H.perfilDe(H.PERFILES.completo.extras) === "completo" && H.perfilDe(["modos"]) === "personalizado", "el perfil sale de la lista");
-ok(!H.PERFILES.completo.extras.includes("escuela") && H.perfilDe(H.IDS) === "personalizado", "«Completo» no trae 🎓 Mi clase (sólo para quien tiene cuenta en la escuela; se marca a mano)");
+ok(H.PERFILES.completo.extras.join() === H.IDS.join() && H.perfilDe(H.IDS) === "completo" && !H.limpiar(["escuela", "teoria"]).includes("escuela"), "«Completo» es todo el catálogo, y un «escuela» viejo de la base se descarta al limpiar");
 ok(igual(H.vigente(null).extras, []) && H.vigente(null).perfil === "basico", "sin documento el alumno es básico");
 ok(igual(H.vigente({ extras: ["teoria", "x"], pedido: { extras: ["modos"], estado: "pendiente" } }).extras, ["teoria"]), "lo vigente no mira el pedido");
 ok(!!H.pendiente({ pedido: { estado: "pendiente" } }) && !H.pendiente({ pedido: { estado: "rechazado" } }) && !H.pendiente(null), "pendiente");
