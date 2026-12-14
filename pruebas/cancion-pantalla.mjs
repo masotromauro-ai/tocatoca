@@ -161,8 +161,11 @@ const lanzar = (archivo) => chromium.launch({ args: ["--use-fake-device-for-medi
   const estado = () => pag.evaluate(() => { const e = document.querySelector("[data-calibracion]"); return e ? e.getAttribute("data-calibracion") : null; });
   const lit = await pag.evaluate(() => [...document.querySelectorAll('[data-btn][data-estado="pide"]')].map((e) => e.getAttribute("data-btn")));
   ok(lit.length === 1 && lit[0] === obj[0].id, "la botonera marca la tecla que hay que tocar: " + lit.join());
-  ok(await espera(pag, '[data-calibracion="bien"]', 12000), "suena la nota pedida → ✓ y pasa sola");
-  ok(await espera(pag, '[data-calibracion="espera"]', 6000), "y sigue con la siguiente tecla");
+  ok(await espera(pag, '[data-calibracion="bien"]', 12000), "suena la nota pedida → ✓");
+  await pag.waitForTimeout(2500);
+  ok(await pag.evaluate(() => document.querySelector("[data-calibracion]").getAttribute("data-calibracion") === "bien" && !!document.querySelector("[data-seguir]")), "calib-3: se queda en el ✓ hasta que la persona confirme (no pasa sola)");
+  await pag.click("[data-seguir]");
+  ok(await espera(pag, '[data-calibracion="espera"]', 6000), "«Siguiente» sigue con la tecla siguiente");
   if (obj[1] && obj[1].midi !== primera.midi && Math.abs(obj[1].midi - primera.midi) !== 12) {
     ok(await espera(pag, '[data-calibracion="otra"]', 15000), "si suena OTRA nota, pregunta qué hacer");
     const pregunta = await pag.evaluate(() => document.querySelector('[data-calibracion="otra"]').innerText);
@@ -245,6 +248,7 @@ const lanzar = (archivo) => chromium.launch({ args: ["--use-fake-device-for-medi
     const e = await pag.evaluate(() => { const c = document.querySelector("[data-calibracion]"); return c ? c.getAttribute("data-calibracion") : (document.querySelector("[data-registrar]") ? "VUELTA" : null); });
     if (e === "VUELTA") vuelta = true;
     else if (e === "otra") { vistos.add("otra"); await pag.click('[data-otra="registrar"]'); }
+    else if (e === "bien") { vistos.add("bien"); await pag.click("[data-seguir]"); }
     else if (e) vistos.add(e);
   }
   ok(vuelta, "al registrar abriendo y cerrando vuelve a pedir otra tecla");

@@ -11,7 +11,7 @@ export function micEstimar(mag,sr,N,cands,maxN){
   if(maxAll<1e-3) return [];
   const W=[1,.7,.5,.35,.25,.18], salida=[]; let primero=0;
   const puntaje=new Map();
-  const score=(m)=>{ const f=440*Math.pow(2,(m-69)/12); if(f<55||f>1800) return 0;
+  const score=(m)=>{ const f=440*Math.pow(2,(m-69)/12); if(f<55||f>2400) return 0;   // 2400 Hz (calib-3): la octava de la tecla más aguda (Si5 ≈ 988 Hz → 1976 Hz) a veces suena más que la fundamental, sobre todo por el micrófono de un teléfono
     const p=[]; for(let h=1;h<=6;h++){ p.push(f*h>4000?0:peak(f*h)); }
     let s=0; for(let h=0;h<6;h++) s+=W[h]*p[h];
     s*=Math.min(1,0.15+2.5*p[0]/Math.max(p[0],p[1],p[2],1e-9));   // la fundamental pesa, pero puede ser débil

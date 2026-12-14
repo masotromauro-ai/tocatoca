@@ -84,7 +84,15 @@ export function PanelCalibracion({ c, estilo, onFin, onCancelar }) {
       </div>
       <div role="progressbar" aria-valuemin={0} aria-valuemax={c.total} aria-valuenow={c.i} style={{ height: 6, borderRadius: 3, background: "#1b1b1e", overflow: "hidden" }}><div style={{ width: `${(c.i / Math.max(1, c.total)) * 100}%`, height: "100%", background: "#3ddc84" }} /></div>
       {c.fase === "espera" && <p style={{ margin: 0, fontSize: 15 }}>Tocá en tu bandoneón la tecla <b style={{ color: "#ffd400" }}>iluminada</b>, {o.fuelle === "abre" ? "ABRIENDO" : "CERRANDO"} el fuelle: tiene que sonar <b>{nombreMidi(o.midi)}</b>. <span style={{ color: "#9a9aa0" }}>{c.oyendo ? `Oigo ${nombreMidi(c.oyendo.midi)}…` : "Esperando el sonido…"}</span></p>}
-      {c.fase === "bien" && <p style={{ margin: 0, fontSize: 16, color: "#3ddc84", fontWeight: 700 }}>✓ Sonó {nombreMidi(o.midi)}{c.visto && Number.isFinite(c.visto.cents) ? ` (${cts(c.visto.cents)})` : ""}. Pasamos a la siguiente…</p>}
+      {c.fase === "bien" && (
+        <div style={{ display: "grid", gap: 8 }}>
+          <p style={{ margin: 0, fontSize: 16, color: "#3ddc84", fontWeight: 700 }}>✓ Sonó {nombreMidi(o.midi)}{c.visto && Number.isFinite(c.visto.cents) ? ` (${cts(c.visto.cents)})` : ""}, {o.fuelle === "abre" ? "abriendo" : "cerrando"}. Quedó anotada.</p>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            <button data-seguir="" onClick={c.seguir} style={{ ...claro, minHeight: 48, fontSize: 16, flex: "1 1 160px" }}>Siguiente ▶</button>
+            <button data-repetir="" onClick={c.reintentar} style={boton}>↺ Repetir esta tecla</button>
+          </div>
+          <span style={{ fontSize: 12, color: "#9a9aa0" }}>Se queda acá hasta que toques «Siguiente», así tenés tiempo de cambiar el fuelle.</span>
+        </div>)}
       {c.fase === "otra" && c.visto && (
         <div style={{ display: "grid", gap: 8 }}>
           <p style={{ margin: 0, fontSize: 15 }}>Escuché <b style={{ color: "#ffd400" }}>{nombreMidi(c.visto.midi)}</b>{Number.isFinite(c.visto.cents) ? ` (${cts(c.visto.cents)})` : ""}, pero esta tecla tendría que sonar <b>{nombreMidi(o.midi)}</b>. ¿Tocaste la tecla iluminada?</p>

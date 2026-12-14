@@ -159,5 +159,13 @@ t("sin {rapido:true} el worklet manda lo de siempre (la pestaña Bandoneón no c
   for (let i = 0; i < N + 3 * Math.round(SR * 0.07); i += 128) proc.process([[desafinada(62, 0, 128, i)]]);
   assert.ok(env.length > 0 && env.every((m) => Array.isArray(m)));
 });
+t("calib-3: la tecla más aguda (Si5, 988 Hz) se reconoce aunque suene más su octava (1976 Hz), como por el micrófono de un teléfono", () => {
+  const SR2 = 48000, N2 = 4096, f0 = hz(83);
+  const x = Float32Array.from({ length: N2 }, (_, i) => { const tt = i / SR2; return 0.005 * Math.sin(2 * Math.PI * f0 * tt) + 0.1 * Math.sin(2 * Math.PI * 2 * f0 * tt) + 0.02 * Math.sin(2 * Math.PI * 3 * f0 * tt); });
+  const mag = espectroComoAnalizador(x, null, 0.3);
+  const r = micEstimar(mag, SR2, N2, new Set(Array.from({ length: 17 }, (_, i) => 79 + i)), 1);
+  assert.ok(r.length === 1 && (r[0] === 83 || r[0] === 95), "oyó " + r);
+  assert.ok(Math.abs(micCents(mag, SR2, N2, r[0])) < 25, "y mide los cents de esa nota");
+});
 console.log(`${ok} pasadas, ${mal} fallidas`);
 process.exit(mal ? 1 : 0);
