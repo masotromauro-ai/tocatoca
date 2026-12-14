@@ -98,7 +98,7 @@ export function PanelCalibracion({ c, estilo, onFin, onCancelar }) {
         </div>)}
       {c.fase === "otra" && c.visto && (
         <div style={{ display: "grid", gap: 8 }}>
-          <p style={{ margin: 0, fontSize: 15 }}>Escuché <b style={{ color: "#ffd400" }}>{nombreMidi(c.visto.midi)}</b>{Number.isFinite(c.visto.cents) ? ` (${cts(c.visto.cents)})` : ""}, pero esta tecla tendría que sonar <b>{nombreMidi(o.midi)}</b>. ¿Tocaste la tecla iluminada?</p>
+          <p style={{ margin: 0, fontSize: 15 }}>Escuché <b style={{ color: "#ffd400" }}>{nombreMidi(c.visto.midi)}</b>{Number.isFinite(c.visto.cents) ? ` (${cts(c.visto.cents)})` : ""}, pero esta tecla tendría que sonar <b>{nombreMidi(o.midi)}</b>. ¿Tocaste la tecla iluminada?{Math.abs(c.visto.midi - o.midi) > 12 && <span style={{ color: "#ffd400" }}> Es una diferencia muy grande ({Math.abs(c.visto.midi - o.midi)} semitonos): si tu bandoneón suena así en esa tecla, registrala; queda anotado lo que suena de verdad.</span>}</p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
             <button data-otra="registrar" onClick={c.registrarAsi} style={claro}>Sí: mi tecla suena {nombreMidi(c.visto.midi)}, registrarla</button>
             <button data-otra="reintentar" onClick={c.reintentar} style={boton}>No, probar de nuevo</button>

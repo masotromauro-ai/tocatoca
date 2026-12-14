@@ -6,6 +6,24 @@
 // nivel mínimo (en la escala del AnalyserNode: un seno de amplitud 1 da 0,21) que tiene que alcanzar la nota para contar, y `prom` cuántas veces tiene que sobresalir del ruido de fondo
 // (la mediana del espectro): el ruido de ambiente es parejo, una lengüeta es un pico. Sin ellos (1e-3 y 0) es el detector de siempre.
 export function micNivel(mag,sr,N){ const binHz=sr/N, nb=mag.length; let m=0; for(let i=Math.floor(40/binHz);i<Math.min(nb,Math.floor(3000/binHz));i++) if(mag[i]>m) m=mag[i]; return m; }
+/** El pico más fuerte del espectro (40–3000 Hz): {f en Hz, v}. Para decirle a la persona qué está oyendo el micrófono cuando no reconoce ninguna nota. */
+export function micPico(mag,sr,N){ const binHz=sr/N, nb=mag.length; let m=0,k=0; for(let i=Math.max(1,Math.floor(40/binHz));i<Math.min(nb-1,Math.floor(3000/binHz));i++) if(mag[i]>m){m=mag[i];k=i;} if(!k) return {f:0,v:0}; const a=mag[k-1],b=mag[k],c=mag[k+1],d=a-2*b+c, delta=d<0?0.5*(a-c)/d:0; return {f:(k+delta)*binHz,v:m}; }
+// calib-5 (14-dic-2026, Mauro: Do2 cerrando «no llega a reconocer»): una nota GRAVE por el micrófono de un teléfono llega con la fundamental casi sin energía y los armónicos 2 a 5 fuertes («fundamental
+// ausente»), y micEstimar —que mira todas las notas posibles y ve que una octava arriba explica casi igual— no devuelve nada. Cuando se SABE qué nota se espera (la calibración), se pregunta de otra manera:
+// ¿tiene el espectro el peine de armónicos de esa nota (o de su octava, que es la que de verdad suena)? Hace falta que al menos 3 de sus primeros 5 armónicos sobresalgan, que el pico más fuerte de todo el
+// espectro sea uno de ellos y que se pase el piso y la prominencia. Devuelve la altura que coincide (la octava real o la escrita) o null.
+export function micEsperada(mag,sr,N,midi,piso,prom){
+  const binHz=sr/N, nb=mag.length, pisoAbs=piso>0?piso:1e-3;
+  const pk=(g)=>{ const k=g/binHz; let m=0; for(let i=Math.max(1,Math.floor(k*0.985-0.5));i<=Math.min(nb-2,Math.ceil(k*1.015+0.5));i++) if(mag[i]>m) m=mag[i]; return m; };
+  let nivel=0; for(let i=Math.floor(40/binHz);i<Math.min(nb,Math.floor(3000/binHz));i++) if(mag[i]>nivel) nivel=mag[i];
+  if(nivel<pisoAbs) return null;
+  let med=0; if(prom>0){ const v=[]; for(let i=Math.max(1,Math.floor(100/binHz));i<Math.min(nb,Math.floor(3000/binHz));i++) v.push(mag[i]); v.sort((a,b)=>a-b); med=v.length?v[v.length>>1]:0; }
+  for(const m of [midi+12,midi]){
+    const f=440*Math.pow(2,(m-69)/12), p=[1,2,3,4,5].map((h)=>f*h>4000?0:pk(f*h)), pm=Math.max(...p);
+    if(pm>=0.6*nivel && pm>=pisoAbs && (!(prom>0)||pm>=prom*med) && p.filter((x)=>x>=0.3*pm).length>=3) return m;
+  }
+  return null;
+}
 export function micEstimar(mag,sr,N,cands,maxN,piso,prom){
   const binHz=sr/N, nb=mag.length;
   const res=Float32Array.from(mag);
@@ -104,12 +122,12 @@ function procesadorEscucha() {
       super();
       this.N = 16384; this.buf = new Float32Array(this.N); this.pos = 0; this.lleno = 0;
       this.cada = Math.round(sampleRate * 0.07); this.desde = 0; this.anterior = null;
-      this.cands = new Set(); this.maxN = 1; this.conCents = false; this.piso = 0; this.prom = 0;
+      this.cands = new Set(); this.maxN = 1; this.conCents = false; this.piso = 0; this.prom = 0; this.esperada = null; this.amplias = null;
       // escucha-2 (10-dic-2026): la escucha RÁPIDA. Con {rapido:true}, además del cuadro largo (16384 muestras, ~0,34 s: preciso pero lento), cada ~11 ms mira
       // sólo las últimas 4096 (~85 ms) sin suavizar y manda {r: notas}. Con las muestras reales del bandoneón (pruebas/escucha.mjs) reconoce una nota nueva en
       // ~60 ms en vez de ~370, sin confundir la mano derecha; la pantalla la usa sólo para ACEPTAR la nota que espera (los errores los sigue diciendo el cuadro largo).
       this.rapido = false; this.Nr = sampleRate > 60000 ? 8192 : 4096; this.cadaR = this.Nr / 8; this.desdeR = 0;
-      this.port.onmessage = (e) => { const d = e.data || {}; if (Array.isArray(d.cands)) this.cands = new Set(d.cands); if (d.maxN) this.maxN = d.maxN; if (d.piso !== undefined) this.piso = d.piso; if (d.prom !== undefined) this.prom = d.prom; if (d.cents !== undefined) this.conCents = !!d.cents; if (d.rapido !== undefined) this.rapido = !!d.rapido; };
+      this.port.onmessage = (e) => { const d = e.data || {}; if (Array.isArray(d.cands)) this.cands = new Set(d.cands); if (d.maxN) this.maxN = d.maxN; if (d.esperada !== undefined) this.esperada = d.esperada; if (d.amplias !== undefined) this.amplias = Array.isArray(d.amplias) ? new Set(d.amplias) : null; if (d.piso !== undefined) this.piso = d.piso; if (d.prom !== undefined) this.prom = d.prom; if (d.cents !== undefined) this.conCents = !!d.cents; if (d.rapido !== undefined) this.rapido = !!d.rapido; };
     }
     process(inputs) {
       const ch = inputs[0] && inputs[0][0];
@@ -127,10 +145,12 @@ function procesadorEscucha() {
         const x = new Float32Array(this.N);
         x.set(this.buf.subarray(this.pos)); x.set(this.buf.subarray(0, this.pos), this.N - this.pos);
         this.anterior = espectroComoAnalizador(x, this.anterior, 0.3);
-        const est = micEstimar(this.anterior, sampleRate, this.N, this.cands, this.maxN, this.piso, this.prom);
+        let est = micEstimar(this.anterior, sampleRate, this.N, this.cands, this.maxN, this.piso, this.prom);
+        if (!est.length && this.esperada !== null) { const e = micEsperada(this.anterior, sampleRate, this.N, this.esperada, this.piso, this.prom); if (e !== null) est = [e]; }   // calib-5: la nota esperada sin fundamental
+        if (!est.length && this.amplias) est = micEstimar(this.anterior, sampleRate, this.N, this.amplias, 1, this.piso, this.prom);   // calib-5: si suena algo sostenido y no es nada de lo esperado, se oye con todas las notas posibles
         if (this.conCents) {   // con {cents:true}: además de las notas, cuánto se aparta cada una del afinado (la calibración del bandoneón)
           const c = {}; for (const m of est) c[m] = micCents(this.anterior, sampleRate, this.N, m);
-          this.port.postMessage({ notas: est, cents: c, nivel: micNivel(this.anterior, sampleRate, this.N) });
+          this.port.postMessage({ notas: est, cents: c, nivel: micNivel(this.anterior, sampleRate, this.N), pico: micPico(this.anterior, sampleRate, this.N) });
         } else this.port.postMessage(est);
       }
       return true;
@@ -141,5 +161,5 @@ function procesadorEscucha() {
 
 // El código del worklet, armado con las MISMAS funciones de este archivo (una sola copia de la lógica).
 export function fuenteWorklet() {
-  return [fftEnLugar, espectroComoAnalizador, micNivel, micEstimar, micCents].map(String).join("\n") + "\n(" + String(procesadorEscucha) + ")();\n";
+  return [fftEnLugar, espectroComoAnalizador, micNivel, micPico, micEsperada, micEstimar, micCents].map(String).join("\n") + "\n(" + String(procesadorEscucha) + ")();\n";
 }

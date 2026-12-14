@@ -3,7 +3,7 @@
 // cosa), que el worklet detecte un acorde de verdad, y que su código salga de las mismas funciones (una copia).
 import assert from "node:assert/strict";
 import vm from "node:vm";
-import { fftEnLugar, espectroComoAnalizador, micEstimar, micCents, micNivel, fuenteWorklet } from "../src/shared/audio/mic.js";
+import { fftEnLugar, espectroComoAnalizador, micEstimar, micEsperada, micPico, micCents, micNivel, fuenteWorklet } from "../src/shared/audio/mic.js";
 import { pisoDe, promDe, umbralParaRuido, UMBRAL_INICIAL } from "../src/shared/audio/escucha.js";
 let ok = 0, mal = 0;
 const t = (n, f) => { try { f(); ok++; } catch (e) { mal++; console.log("✖", n, e.message); } };
@@ -205,6 +205,66 @@ t("calib-3: la tecla más aguda (Si5, 988 Hz) se reconoce aunque suene más su o
     const x = Float32Array.from({ length: N2 }, (_, i) => 0.5 * Math.sin(2 * Math.PI * 440 * i / sr2));
     assert.ok(cerca(micNivel(espectroComoAnalizador(x, null, 0.3), sr2, N2), 0.105, 0.01));
     assert.ok(/nivel: micNivel/.test(fuenteWorklet()));
+  });
+}
+
+// ── calib-5 (14-dic-2026): una tecla grave que por el micrófono del teléfono llega sin fundamental (Do2 cerrando) ──
+{
+  let semilla = 5; const azar = () => { semilla = (semilla * 16807) % 2147483647; return semilla / 2147483647 - 0.5; };
+  const SR3 = 48000, N3 = 16384;
+  const suena = (midi, amps, aire = 0.004) => espectroComoAnalizador(Float32Array.from({ length: N3 }, (_, i) => { const tt = i / SR3; let v = aire * azar(); amps.forEach((a, k) => { v += a * Math.sin(2 * Math.PI * hz(midi) * (k + 1) * tt); }); return v; }), null, 0.3);
+  const SIN_FUND = [0.0005, 0.03, 0.05, 0.04, 0.03], cands3 = new Set([32, 33, 34, 35, 36, 37, 38, 39, 40, 44, 45, 46, 47, 48, 49, 50]);
+  t("sin fundamental, micEstimar solo no la ve (es el caso de la tecla que no se reconocía)", () => { assert.deepEqual(micEstimar(suena(48, SIN_FUND), SR3, N3, cands3, 1), []); });
+  t("sabiendo qué nota se espera (Do2), el peine de armónicos de su octava real la reconoce (con y sin umbral)", () => {
+    for (const u of [undefined, UMBRAL_INICIAL]) assert.equal(micEsperada(suena(48, SIN_FUND), SR3, N3, 36, u === undefined ? undefined : pisoDe(u), u === undefined ? undefined : promDe(u)), 48);
+  });
+  t("y mide bien sus cents aunque falte la fundamental (una nota 20 ¢ alta)", () => {
+    const m = Math.round(48), f = (hz(m) * Math.pow(2, 20 / 1200));
+    const mag = espectroComoAnalizador(Float32Array.from({ length: N3 }, (_, i) => { const tt = i / SR3; let v = 0.004 * azar(); SIN_FUND.forEach((a, k) => { v += a * Math.sin(2 * Math.PI * f * (k + 1) * tt); }); return v; }), null, 0.3);
+    assert.ok(Math.abs(micCents(mag, SR3, N3, 48) - 20) < 6, "cents " + micCents(mag, SR3, N3, 48));
+  });
+  t("no la da por tocada si suena OTRA nota (Sol2, Do4, Mi2 o Si1 al lado), ni con silencio ni con ruido de ambiente", () => {
+    for (const otra of [43, 60, 40, 41, 35, 55]) assert.equal(micEsperada(suena(otra, SIN_FUND), SR3, N3, 36, pisoDe(UMBRAL_INICIAL), promDe(UMBRAL_INICIAL)), null, "sonando " + otra);
+    assert.equal(micEsperada(suena(48, [0, 0, 0, 0, 0], 0), SR3, N3, 36, pisoDe(UMBRAL_INICIAL), promDe(UMBRAL_INICIAL)), null);
+    assert.equal(micEsperada(suena(48, [0, 0, 0, 0, 0], 0.03), SR3, N3, 36, pisoDe(UMBRAL_INICIAL), promDe(UMBRAL_INICIAL)), null);
+  });
+  t("con la fundamental bien presente, micEsperada y micEstimar coinciden (nada cambia para las teclas normales)", () => {
+    const n = suena(48, [0.1, 0.08, 0.05, 0.03, 0.02]); assert.deepEqual(micEstimar(n, SR3, N3, cands3, 1), [48]); assert.equal(micEsperada(n, SR3, N3, 36), 48);
+  });
+  t("el medidor dice qué oye: micPico encuentra la frecuencia más fuerte", () => {
+    const p = micPico(suena(48, SIN_FUND), SR3, N3); assert.ok(Math.abs(p.f - 2 * hz(48) * 1.5) < 6 || Math.abs(p.f - hz(48) * 3) < 6, "pico " + p.f); assert.ok(p.v > 0.005);
+  });
+  t("el worklet usa la nota esperada cuando no oye nada más", () => {
+    const x = Float32Array.from({ length: N3 + 4096 }, (_, i) => { const tt = i / SR3; let v = 0; SIN_FUND.forEach((a, k) => { v += a * Math.sin(2 * Math.PI * hz(48) * (k + 1) * tt); }); return v; });
+    const env = []; let proc = null;
+    vm.runInNewContext(fuenteWorklet(), { sampleRate: SR3, Math, Float32Array, Map, Set, Array, AudioWorkletProcessor: class { constructor() { this.port = { postMessage: (m) => env.push(m), onmessage: null }; } }, registerProcessor: (_n, C) => { proc = new C(); } });
+    proc.port.onmessage({ data: { cands: [...cands3], maxN: 1, cents: true, esperada: 36 } });
+    for (let n = 0; n + 128 <= x.length; n += 128) proc.process([[x.subarray(n, n + 128)]]);
+    assert.ok(env.some((m) => m.notas && m.notas.includes(48)), "no confirmó la nota esperada");
+  });
+}
+
+// ── calib-5: una tecla que suena MUY fuera de lo esperado (Do2 cerrando que suena Si3) se oye igual, con todas las notas, cuando el sonido es sostenido ──
+{
+  const SR4 = 48000, N4 = 16384, TODAS4 = new Set(Array.from({ length: 73 }, (_, i) => 28 + i)), CERCA = new Set([32, 33, 34, 35, 36, 37, 38, 39, 40, 44, 45, 46, 47, 48, 49, 50]);
+  const x = Float32Array.from({ length: N4 + 4096 }, (_, i) => { const tt = i / SR4; let v = 0; [0.1, 0.07, 0.04, 0.02].forEach((a, k) => { v += a * Math.sin(2 * Math.PI * hz(59) * (k + 1) * tt); }); return v; });
+  const corre = (cfg) => { const env = []; let proc = null;
+    vm.runInNewContext(fuenteWorklet(), { sampleRate: SR4, Math, Float32Array, Map, Set, Array, AudioWorkletProcessor: class { constructor() { this.port = { postMessage: (m) => env.push(m), onmessage: null }; } }, registerProcessor: (_n, C) => { proc = new C(); } });
+    proc.port.onmessage({ data: { maxN: 1, cents: true, ...cfg } });
+    for (let n = 0; n + 128 <= x.length; n += 128) proc.process([[x.subarray(n, n + 128)]]);
+    return env.filter((m) => m.notas && m.notas.length).map((m) => m.notas[0]); };
+  t("buscando sólo cerca de Do2, un Si3 sostenido no se oye", () => { assert.deepEqual(corre({ cands: [...CERCA], esperada: 36 }), []); });
+  t("con todas las notas de reserva, el Si3 sostenido se oye (y es lo que se ofrece registrar)", () => {
+    const r = corre({ cands: [...CERCA], esperada: 36, amplias: [...TODAS4] });
+    assert.ok(r.length >= 1 && r.every((m) => m === 59), "oyó " + [...new Set(r)]);
+  });
+  t("y si suena lo esperado, no se mete: manda la búsqueda de cerca", () => {
+    const y = Float32Array.from({ length: N4 + 4096 }, (_, i) => { const tt = i / SR4; let v = 0; [0.1, 0.07, 0.04, 0.02].forEach((a, k) => { v += a * Math.sin(2 * Math.PI * hz(48) * (k + 1) * tt); }); return v; });
+    const env = []; let proc = null;
+    vm.runInNewContext(fuenteWorklet(), { sampleRate: SR4, Math, Float32Array, Map, Set, Array, AudioWorkletProcessor: class { constructor() { this.port = { postMessage: (m) => env.push(m), onmessage: null }; } }, registerProcessor: (_n, C) => { proc = new C(); } });
+    proc.port.onmessage({ data: { cands: [...CERCA], maxN: 1, cents: true, esperada: 36, amplias: [...TODAS4] } });
+    for (let n = 0; n + 128 <= y.length; n += 128) proc.process([[y.subarray(n, n + 128)]]);
+    const r = env.filter((m) => m.notas && m.notas.length).map((m) => m.notas[0]); assert.ok(r.length && r.every((m) => m === 48), "oyó " + [...new Set(r)]);
   });
 }
 console.log(`${ok} pasadas, ${mal} fallidas`);

@@ -7,6 +7,8 @@ import { juzgar, resumen } from "../../shared/bandoneon/afinacion.js";
 
 const SOSTENIDA_MS = 1200;   // cuánto tiene que sonar una OTRA nota para preguntar
 
+// calib-5 (14-dic-2026, Mauro: su tecla de Do2 cerrando suena un Si3): si lo que suena es sostenido y no está entre las notas de al lado, se prueba con todo el rango del bandoneón
+const TODAS = Array.from({ length: 73 }, (_, i) => 28 + i);
 const cercanas = (m) => { const s = []; for (let d = -4; d <= 4; d++) s.push(m + d); for (const o of [-12, 12]) for (let d = -2; d <= 2; d++) s.push(m + o + d); return s; };
 
 /** `objetivos`: [{id, fuelle, midi, mano, clave}] o null (no se calibra). `inicial`: el registro que ya había. Devuelve el estado para dibujar y las acciones. */
@@ -39,11 +41,11 @@ export function useCalibracion({ objetivos, inicial }) {
         else if (ahora - o.t > SOSTENIDA_MS) { setVisto({ midi: j.midi, cents: j.cents }); setFase("otra"); }
       } else otraDesde.current = { midi: null, t: 0 };
     };
-    crearEscucha({ alOir, cands: obj ? cercanas(obj.midi) : [], maxN: 1 })
+    crearEscucha({ alOir, cands: obj ? cercanas(obj.midi) : [], maxN: 1, esperada: obj ? obj.midi : null, amplias: TODAS })
       .then((e) => { if (!vivo) e.parar(); else esc.current = e; }).catch((e) => { if (vivo) setError("No se pudo usar el micrófono: " + ((e && e.message) || "no hay permiso")); });
     return () => { vivo = false; if (esc.current) { esc.current.parar(); esc.current = null; } };
   }, [activo, fase === "fin", avanzar, guardar]);   // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (esc.current && obj) esc.current.poner({ cands: cercanas(obj.midi), maxN: 1 }); }, [obj]);
+  useEffect(() => { if (esc.current && obj) esc.current.poner({ cands: cercanas(obj.midi), maxN: 1, esperada: obj.midi }); }, [obj]);
 
   const registrarAsi = useCallback(() => { const v = viva.current; if (v.obj && visto) { guardar(v.obj.clave, { midi: visto.midi, cents: visto.cents || 0 }); avanzar(); } }, [visto, avanzar, guardar]);
   const reintentar = useCallback(() => { setVisto(null); otraDesde.current = { midi: null, t: 0 }; setFase("espera"); }, []);

@@ -3,7 +3,7 @@
 // Sin React: crearEscucha() abre el micrófono (sin control automático de ganancia, ni supresión de ruido, ni cancelación de eco: alteran el sonido sostenido), corre el detector de
 // mic.js en un AudioWorklet (o, si el navegador no lo tiene, en un AnalyserNode) y llama a `alOir([{midi, cents}])` unas 14 veces por segundo con las notas CONFIRMADAS
 // (presentes en 3 de los últimos 5 cuadros, igual que la escucha de la pestaña Bandoneón). Nada se graba ni sale del aparato: el audio sólo se analiza.
-import { micEstimar, micCents, micNivel, fuenteWorklet } from "./mic.js";
+import { micEstimar, micEsperada, micCents, micNivel, micPico, fuenteWorklet } from "./mic.js";
 import { CLAVES } from "../claves.js";
 
 // calib-4 (14-dic-2026, Mauro: «la escucha interpreta el sonido de una tecla tocada cuando no hay nada, por el sonido del ambiente… una regulación de la capacidad de escucha del micrófono para
@@ -41,11 +41,13 @@ export function confirmarRapida(hist) {
   return u[0].filter((m) => u.every((f) => f.includes(m))).sort((a, b) => a - b);
 }
 
-/** `cands`: las notas (midi) que se buscan; `maxN`: cuántas a la vez (1 = una sola nota). Devuelve {parar(), poner({cands, maxN})}; rechaza si no hay micrófono o no se dio el permiso. */
-export async function crearEscucha({ alOir, alOirRapido = null, cands = [], maxN = 1 }) {
+/** `amplias` (calib-5): todas las notas posibles; sólo se prueban si no se reconoce nada de `cands` (una tecla que suena MUY fuera de lo esperado, p. ej. un Si3 donde va un Do2).
+ *  `cands`: las notas (midi) que se buscan; `maxN`: cuántas a la vez (1 = una sola nota). Devuelve {parar(), poner({cands, maxN})}; rechaza si no hay micrófono o no se dio el permiso. */
+export async function crearEscucha({ alOir, alOirRapido = null, cands = [], maxN = 1, esperada = null, amplias = null }) {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("Este navegador no deja usar el micrófono");
-  let vivo = true, ctx = null, stream = null, nodo = null, raf = 0, ultimo = 0, cfg = { cands: new Set(cands), maxN }, umbral = leerUmbral();
+  let vivo = true, ctx = null, stream = null, nodo = null, raf = 0, ultimo = 0, cfg = { cands: new Set(cands), maxN, esperada, amplias: amplias ? new Set(amplias) : null }, umbral = leerUmbral();
   const nivelar = (n) => { try { window.dispatchEvent(new CustomEvent("bandomaps-nivel", { detail: n })); } catch (e) {} };
+  const picar = (p) => { try { window.dispatchEvent(new CustomEvent("bandomaps-pico", { detail: p })); } catch (e) {} };   // calib-5: el pico más fuerte {f, v}, para decir qué oye el micrófono
   const alUmbral = (e) => { umbral = entre(e.detail); if (nodo) nodo.port.postMessage({ piso: pisoDe(umbral), prom: promDe(umbral) }); };
   window.addEventListener("bandomaps-umbral", alUmbral);
   const hist = [], histR = [];
@@ -73,10 +75,11 @@ export async function crearEscucha({ alOir, alOirRapido = null, cands = [], maxN
           const d = e.data || {};
           if (d.r) { if (!vivo || !alOirRapido) return; histR.push(d.r); if (histR.length > RAPIDA_NECESITO) histR.shift(); alOirRapido(confirmarRapida(histR)); return; }
           if (Number.isFinite(d.nivel)) nivelar(d.nivel);
+          if (d.pico) picar(d.pico);
           recibir({ notas: Array.isArray(d.notas) ? d.notas : [], cents: d.cents || {} });
         };
-        nodo.port.postMessage({ cands: [...cfg.cands], maxN: cfg.maxN, cents: true, rapido: !!alOirRapido, piso: pisoDe(umbral), prom: promDe(umbral) });
-        return { parar, poner: (n) => { cfg = { cands: new Set(n.cands || cfg.cands), maxN: n.maxN || cfg.maxN }; nodo.port.postMessage({ cands: [...cfg.cands], maxN: cfg.maxN }); } };
+        nodo.port.postMessage({ cands: [...cfg.cands], maxN: cfg.maxN, cents: true, rapido: !!alOirRapido, piso: pisoDe(umbral), prom: promDe(umbral), esperada: cfg.esperada, amplias: cfg.amplias ? [...cfg.amplias] : null });
+        return { parar, poner: (n) => { cfg = { cands: new Set(n.cands || cfg.cands), maxN: n.maxN || cfg.maxN, esperada: n.esperada !== undefined ? n.esperada : cfg.esperada, amplias: cfg.amplias }; nodo.port.postMessage({ cands: [...cfg.cands], maxN: cfg.maxN, esperada: cfg.esperada }); } };
       } catch (e) { nodo = null; console.warn("Sin AudioWorklet, la escucha va por el camino de antes:", e); }
     }
     const an = ctx.createAnalyser(); an.fftSize = 16384; an.smoothingTimeConstant = 0.3; an.minDecibels = -110; an.maxDecibels = -5; src.connect(an);
@@ -85,12 +88,14 @@ export async function crearEscucha({ alOir, alOirRapido = null, cands = [], maxN
       if (!vivo) return; raf = requestAnimationFrame(tick);
       if (t - ultimo < 70) return; ultimo = t;
       an.getFloatFrequencyData(db); for (let i = 0; i < db.length; i++) mag[i] = Math.pow(10, db[i] / 20);
-      nivelar(micNivel(mag, ctx.sampleRate, N));
-      const notas = micEstimar(mag, ctx.sampleRate, N, cfg.cands, cfg.maxN, pisoDe(umbral), promDe(umbral)), cents = {};
+      nivelar(micNivel(mag, ctx.sampleRate, N)); picar(micPico(mag, ctx.sampleRate, N));
+      let notas = micEstimar(mag, ctx.sampleRate, N, cfg.cands, cfg.maxN, pisoDe(umbral), promDe(umbral)); const cents = {};
+      if (!notas.length && cfg.esperada !== null) { const e = micEsperada(mag, ctx.sampleRate, N, cfg.esperada, pisoDe(umbral), promDe(umbral)); if (e !== null) notas = [e]; }
+      if (!notas.length && cfg.amplias) notas = micEstimar(mag, ctx.sampleRate, N, cfg.amplias, 1, pisoDe(umbral), promDe(umbral));
       for (const m of notas) cents[m] = micCents(mag, ctx.sampleRate, N, m);
       recibir({ notas, cents });
     };
     raf = requestAnimationFrame(tick);
-    return { parar, poner: (n) => { cfg = { cands: new Set(n.cands || cfg.cands), maxN: n.maxN || cfg.maxN }; } };
+    return { parar, poner: (n) => { cfg = { cands: new Set(n.cands || cfg.cands), maxN: n.maxN || cfg.maxN, esperada: n.esperada !== undefined ? n.esperada : cfg.esperada, amplias: cfg.amplias }; } };
   } catch (e) { parar(); throw e; }
 }

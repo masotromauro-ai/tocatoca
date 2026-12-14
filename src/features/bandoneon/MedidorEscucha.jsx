@@ -4,6 +4,7 @@
 // que manda cada escucha abierta: si no hay ninguna, no hay barra.
 import { useEffect, useRef, useState } from "react";
 import { guardarUmbral, leerUmbral, pisoDe, umbralParaRuido } from "../../shared/audio/escucha.js";
+import { nombreNota } from "../../shared/bandoneon/probar.js";
 
 const MIN = 1e-4, MAX = 1e-1;
 const pos = (v) => Math.max(0, Math.min(1, Math.log(Math.max(MIN, v) / MIN) / Math.log(MAX / MIN)));
@@ -12,12 +13,13 @@ const pos = (v) => Math.max(0, Math.min(1, Math.log(Math.max(MIN, v) / MIN) / Ma
 export function MedidorEscucha({ estilo, sinControl = false }) {
   const { boton } = estilo;
   const [nivel, setNivel] = useState(0), [umbral, setUmbral] = useState(leerUmbral), [midiendo, setMidiendo] = useState(false), [aviso, setAviso] = useState("");
-  const mx = useRef(0), t = useRef(0);
+  const [pico, setPico] = useState(null), mx = useRef(0), t = useRef(0), pq = useRef(0);
   useEffect(() => {
     const alNivel = (e) => { const v = e.detail; if (midiendo) mx.current = Math.max(mx.current, v); const q = Math.round(pos(v) * 40); if (q !== t.current) { t.current = q; setNivel(v); } };
+    const alPico = (e) => { const p = e.detail; if (!p || !p.f || p.v < 1e-3) { if (pq.current !== -1) { pq.current = -1; setPico(null); } return; } const q = Math.round(p.f / 4); if (q !== pq.current) { pq.current = q; setPico(p.f); } };   // calib-5: la frecuencia que más suena
     const alUmbral = (e) => setUmbral(e.detail);
-    window.addEventListener("bandomaps-nivel", alNivel); window.addEventListener("bandomaps-umbral", alUmbral);
-    return () => { window.removeEventListener("bandomaps-nivel", alNivel); window.removeEventListener("bandomaps-umbral", alUmbral); };
+    window.addEventListener("bandomaps-nivel", alNivel); window.addEventListener("bandomaps-umbral", alUmbral); window.addEventListener("bandomaps-pico", alPico);
+    return () => { window.removeEventListener("bandomaps-nivel", alNivel); window.removeEventListener("bandomaps-umbral", alUmbral); window.removeEventListener("bandomaps-pico", alPico); };
   }, [midiendo]);
   const ajustar = () => {
     setAviso(""); mx.current = 0; setMidiendo(true);
@@ -30,6 +32,7 @@ export function MedidorEscucha({ estilo, sinControl = false }) {
         <div data-nivel="" style={{ width: `${pos(nivel) * 100}%`, height: "100%", background: sobre ? "#3ddc84" : "#6b6b72", transition: "width .08s" }} />
         <div data-marca="" style={{ position: "absolute", left: `${pos(pisoDe(umbral)) * 100}%`, top: 0, bottom: 0, width: 2, background: "#ffd400" }} />
       </div>
+      <span data-pico="" style={{ fontSize: 12, color: "#9a9aa0" }}>{pico ? `Lo que más suena: ${Math.round(pico)} Hz ≈ ${nombreNota(Math.round(69 + 12 * Math.log2(pico / 440)))}` : "Lo que más suena: —"}</span>
       {!sinControl && (<>
         <label style={{ display: "grid", gap: 4, fontSize: 12.5, color: "#c9c9ce" }}>
           <span>Umbral de escucha: <b>{umbral}</b> <span style={{ color: "#9a9aa0" }}>({umbral === 0 ? "oye todo, como antes" : umbral < 30 ? "sensible" : umbral < 60 ? "medio" : "exigente: sólo lo fuerte"})</span></span>
