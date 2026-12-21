@@ -31,7 +31,7 @@ Mientras nadie arme otro, cada nivel trae un **paquete de base** (para empezar a
 
 «Volver al paquete de base» deja un nivel como venía.
 
-Un alumno **sin nivel** (las cuentas de antes del 10-dic) ve lo de siempre: lo básico, lo suyo y todos los ejercicios.
+Un alumno **sin nivel** (las cuentas de antes del 10-dic) cuenta como **Principiante** (desde el 21-dic): todos los alumnos arrancan con la versión simple. Después, en la ficha de cada uno («Agregarle o quitarle ejercicios y herramientas»), el profesor o el administrador le **prende** un ejercicio que su nivel no trae o le **apaga** uno que sí trae; sólo cambia a ese alumno y queda anotado. Las tareas que deja el profesor se abren siempre.
 
 ## 3. Los profesores
 

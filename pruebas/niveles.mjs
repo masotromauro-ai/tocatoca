@@ -1,5 +1,5 @@
 // pruebas/niveles.mjs — los niveles de los alumnos y el límite de cada profesor (niveles-1, 10-dic-2026), con node a secas. Lo que cuida: que las tres capas
-// SUMEN (básico + paquete del nivel + lo propio), que un alumno sin nivel siga como antes, que el paquete que guardó el administrador mande sobre el de base,
+// SUMEN (básico + paquete del nivel + lo propio), que un alumno sin nivel cuente como Principiante, que el ajuste de cada alumno agregue y quite, que el paquete que guardó el administrador mande sobre el de base,
 // que las series de la Práctica guiada se filtren por id o por grupo (y las de las tareas pasen siempre), y que el profesor sólo dé directo lo de su límite.
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -10,8 +10,41 @@ let ok = 0, mal = 0;
 const t = (n, f) => { try { f(); ok++; console.log("  ✓", n); } catch (e) { mal++; console.log("  ✖", n, "—", e.message); } };
 
 t("tres niveles: Principiante, Intermedio, Avanzado", () => { assert.deepEqual(N.NIVELES.map((n) => n.etiqueta), ["Principiante", "Intermedio", "Avanzado"]); assert.ok(N.nivelValido("intermedio") && !N.nivelValido("experto")); });
-t("sin nivel: sólo lo suyo (las cuentas de antes no cambian) y todas las series", () => {
-  assert.deepEqual(N.extrasDe("", ["teoria"], null), ["teoria"]); assert.deepEqual(N.extrasDe(undefined, [], null), []); assert.equal(N.seriesDe("", null), null);
+t("simple-1: sin nivel cuenta como Principiante (todos arrancan simples): lo suyo y la serie de Principiante", () => {
+  assert.deepEqual(N.extrasDe("", ["teoria"], null), ["teoria"]); assert.deepEqual(N.extrasDe(undefined, [], null), []);
+  assert.deepEqual(N.seriesDe("", null), N.seriesDe("inicial", null)); assert.ok(N.seriesDe("", null).length > 0); assert.equal(N.nivelEfectivo("raro"), "inicial");
+});
+t("simple-1: el ajuste de un alumno AGREGA ejercicios y QUITA lo que trae su nivel (el ajuste manda sobre el paquete)", () => {
+  const cat = catalogo(), vale = (l) => cat.filter((s) => N.serieVale(l, s)).map((s) => s.id);
+  const base = vale(N.seriesDe("inicial", null));
+  const mas = vale(N.seriesDe("inicial", null, ["acor-M"], []));
+  assert.ok(!base.includes("acor-M") && mas.includes("acor-M") && mas.length === base.length + 1);
+  const menos = vale(N.seriesDe("inicial", null, [], ["esc-mayor", "g:lineas"]));
+  assert.ok(base.includes("esc-mayor") && !menos.includes("esc-mayor") && !menos.some((x) => x.startsWith("lin-")) && menos.includes("esc-crom"));
+  const todasMenos = vale(N.seriesDe("avanzado", null, [], ["g:arpegios"]));
+  assert.ok(todasMenos.length === cat.length - cat.filter((s) => s.grupo === "arpegios").length, "quitarle algo a quien ve todo");
+  assert.ok(N.serieVale(N.seriesDe("inicial", null, [], ["g:escalas"]), { id: "tarea-x", grupo: "tareas" }), "las tareas siempre pasan");
+});
+t("simple-1: de lo que tiene que ver a lo que se guarda (ida y vuelta), sin repetir lo que ya trae el nivel", () => {
+  const cat = catalogo().filter((s) => s.grupo !== "profesor"), base = N.seriesDe("inicial", null);
+  const ve = new Set(cat.filter((s) => N.serieVale(base, s)).map((s) => s.id)); ve.add("acor-M"); ve.delete("esc-mayor");
+  const aj = N.ajusteDeVisibles("inicial", null, ve, cat);
+  assert.deepEqual(aj, { series: ["acor-M"], sacar: ["esc-mayor"] });
+  const vuelta = new Set(cat.filter((s) => N.serieVale(N.seriesDe("inicial", null, aj.series, aj.sacar), s)).map((s) => s.id));
+  assert.deepEqual([...vuelta].sort(), [...ve].sort());
+  assert.deepEqual(N.ajusteDeVisibles("inicial", null, cat.filter((s) => N.serieVale(base, s)).map((s) => s.id), cat), { series: [], sacar: [] });
+});
+t("simple-1: se le pueden quitar herramientas que trae su nivel o que le dieron (el Entrenador entero, o un solo modo)", () => {
+  const cfg = { intermedio: { extras: ["teoria", "codigo", "entrenador"], series: [] } };
+  assert.deepEqual(N.extrasDe("intermedio", [], cfg, ["codigo"]), H.limpiar(["teoria", "entrenador"]));
+  assert.deepEqual(N.extrasDe("intermedio", [], cfg, ["entrenador"]), ["teoria", "codigo"]);
+  assert.deepEqual(N.extrasDe("intermedio", [], cfg, ["entrenador:notas"]).filter((x) => x.startsWith("entrenador")).length, 5);
+  assert.deepEqual(N.extrasDe("intermedio", ["modos"], cfg, ["modos"]).includes("modos"), false);
+});
+t("simple-1: el ajuste leído de la base es sólo ids con forma de id y acotado", () => {
+  assert.deepEqual(N.ajusteDe(null), { series: [], sacar: [] });
+  const a = N.ajusteDe({ series: ["esc-mayor", "<x>", 5, "g:lineas", "entrenador:notas"], sacar: Array.from({ length: 200 }, (_, i) => "s" + i) });
+  assert.deepEqual(a.series, ["esc-mayor", "g:lineas", "entrenador:notas"]); assert.equal(a.sacar.length, 80);
 });
 t("con nivel: el paquete + lo suyo, sin repetir y en el orden del catálogo", () => {
   const cfg = { intermedio: { extras: ["codigo", "teoria", "entrenador:notas"], series: [] } };

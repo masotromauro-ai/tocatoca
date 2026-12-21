@@ -123,6 +123,22 @@ const T = () => 1000;
   ok(igual((await a.niveles()).inicial, { extras: ["teoria"], series: ["g:lineas"] }) && (await a.niveles()).por === "A", "el administrador guarda los paquetes");
   let e4 = null; try { await p.guardarNiveles({}); } catch (x) { e4 = x; } ok(e4 && e4.code === "permission-denied", "el profesor no arma los niveles");
 }
+{ // simple-1 (21-dic-2026): el ajuste por alumno: agregar y quitar ejercicios y herramientas
+  const b = baseFalsa({ "habilitaciones/S": H.docVigente(["teoria"], adm, 1) });
+  const p = crearApi(b, prof, T), a = crearApi(b, adm, () => 7000), ana = { id: "S", rol: "alumno", activo: true, docente: "P" };
+  ok(await p.guardarAjuste(ana, b.datos["habilitaciones/S"], { series: ["acor-M"], sacar: ["esc-mayor", "teoria"] }) === true, "el profesor del alumno le agrega y le quita");
+  const d = b.datos["habilitaciones/S"];
+  ok(igual(d.series, ["acor-M"]) && igual(d.sacar, ["esc-mayor", "teoria"]) && igual(H.vigente(d).extras, ["teoria"]), "se guarda en su documento, sin tocar lo vigente");
+  const r = (await a.registro("S"))[0];
+  ok(r.tipo === "habilito" && /Agrega acor-M/.test(r.nota) && /Quita esc-mayor, teoria/.test(r.nota), "y queda en el registro con qué agregó y qué quitó: " + r.nota);
+  ok(await p.guardarAjuste(ana, d, { series: ["acor-M"], sacar: ["esc-mayor", "teoria"] }) === false, "sin cambios no escribe ni anota");
+  b.F.setDoc = async (rf, v) => { b.datos[rf.ruta] = v; };
+  await a.guardar(ana, b.datos["habilitaciones/S"], ["teoria", "codigo"]);
+  ok(igual(b.datos["habilitaciones/S"].series, ["acor-M"]) && igual(b.datos["habilitaciones/S"].sacar, ["esc-mayor", "teoria"]), "guardar las herramientas después no pierde el ajuste");
+  let e1 = null; try { await crearApi(b, prof2, T).guardarAjuste(ana, d, { series: [], sacar: [] }); } catch (x) { e1 = x; } ok(e1 && e1.code === "permission-denied", "otro profesor no ajusta");
+  await a.guardarAjuste(ana, b.datos["habilitaciones/S"], { series: ["<x>", "acor-M"], sacar: [] });
+  ok(igual(b.datos["habilitaciones/S"].series, ["acor-M"]) && igual(b.datos["habilitaciones/S"].sacar, []), "sólo ids con forma de id; y volver a darle lo quitado lo saca de la lista");
+}
 { // lo que NO se puede
   const b = baseFalsa(); const p = crearApi(b, prof2, T), q = crearApi(b, prof, T);
   let e1 = null, e2 = null, e3 = null;

@@ -122,15 +122,15 @@ export default function Puerta({ children }) {
     window.__CONT = { api: C.crearApi(m.fb, yo) };
     // Estadísticas (etapa 4): sólo para quien enseña o administra; lee lo que cada alumno ya guarda por día.
     if (ficha.rol === "admin" || ficha.rol === "docente") window.__EST = { E, leer: E.crearLector(m.fb) };
-    let des = () => {}, vivo = true, cfg = null, propias = [];
+    let des = () => {}, vivo = true, cfg = null, propias = [], ajuste = { series: [], sacar: [] };   // simple-1: ajuste = lo que su profesor o el administrador le agregó o le quitó
     const avisar = () => window.dispatchEvent(new Event("bm-hab"));
     const nivel = ficha.nivel || "";
-    const ponerAlumno = () => { window.__EXTRAS = N.extrasDe(nivel, propias, cfg); window.__NIVEL = { id: nivel, series: N.seriesDe(nivel, cfg) }; avisar(); };
+    const ponerAlumno = () => { window.__EXTRAS = N.extrasDe(nivel, propias, cfg, ajuste.sacar); window.__NIVEL = { id: nivel, series: N.seriesDe(nivel, cfg, ajuste.series, ajuste.sacar) }; avisar(); };
     window.__HAB.api.niveles().then((c) => { if (!vivo) return; cfg = c; window.__NIVELES_CFG = c; if (ficha.rol === "alumno") ponerAlumno(); else avisar(); }).catch(() => {});
     if (ficha.rol === "admin") { window.__EXTRAS = H.IDS; window.__LIMITE = null; avisar(); }
     else if (ficha.rol === "docente") des = window.__HAB.api.escuchar(uid, (d) => { window.__LIMITE = N.limiteDe(d); window.__EXTRAS = window.__LIMITE || H.IDS; avisar(); },
       () => { window.__LIMITE = null; window.__EXTRAS = H.IDS; avisar(); });
-    else des = window.__HAB.api.escuchar(uid, (d) => { propias = H.vigente(d).extras; ponerAlumno(); }, () => { propias = []; ponerAlumno(); });
+    else des = window.__HAB.api.escuchar(uid, (d) => { propias = H.vigente(d).extras; ajuste = N.ajusteDe(d); ponerAlumno(); }, () => { propias = []; ajuste = { series: [], sacar: [] }; ponerAlumno(); });
     return () => { vivo = false; des(); delete window.__HAB; delete window.__EXTRAS; delete window.__EST; delete window.__CONT; delete window.__NIVEL; delete window.__LIMITE; delete window.__NIVELES_CFG; };
   }, [uid, m, ficha && ficha.rol, ficha && ficha.activo, ficha && ficha.nivel]);
 

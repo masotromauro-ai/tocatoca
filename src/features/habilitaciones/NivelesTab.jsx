@@ -57,9 +57,9 @@ export function NivelesTab({ verComoNivel }) {
         <ol style={{ margin: "10px 0 0", paddingLeft: 20, fontSize: 13, lineHeight: 1.6, color: "#cfcfd4" }}>
           <li><b>Lo básico</b>, que tiene todo alumno: Práctica guiada, Canciones, Mis tareas, Colores y Quintas.</li>
           <li><b>El paquete de su nivel</b>, que armás acá: herramientas y qué ejercicios de la Práctica guiada se le ofrecen.</li>
-          <li><b>Lo que le suma su profesor</b> (o vos) a él solo, en su ficha, y las tareas que le deja. Las tareas se abren siempre, aunque el ejercicio no esté en su nivel.</li>
+          <li><b>Lo que le suma o le quita su profesor</b> (o vos) a él solo, en su ficha, y las tareas que le deja. Las tareas se abren siempre, aunque el ejercicio no esté en su nivel.</li>
         </ol>
-        <p style={{ margin: "8px 0 0", fontSize: 12.5, color: "#9a9aa0", lineHeight: 1.5 }}>Nada se resta: si un alumno tiene algo por su nivel y algo por su profesor, ve las dos cosas. Un alumno sin nivel (las cuentas viejas) ve lo básico, lo suyo y todos los ejercicios, como antes. Lo que puede dar cada profesor se elige en Profesores. La guía completa está en GUIA-NIVELES.md.</p>
+        <p style={{ margin: "8px 0 0", fontSize: 12.5, color: "#9a9aa0", lineHeight: 1.5 }}>Lo de su nivel y lo que le suma su profesor se juntan; para un alumno puntual, en su ficha, se le puede además agregar o quitar ejercicios y herramientas. Un alumno sin nivel (las cuentas viejas) cuenta como Principiante: todos arrancan con la versión simple. Lo que puede dar cada profesor se elige en Profesores. La guía completa está en GUIA-NIVELES.md.</p>
       </details>
 
       <div role="tablist" aria-label="Nivel" style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>

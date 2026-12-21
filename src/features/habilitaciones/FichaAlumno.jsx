@@ -3,13 +3,15 @@
 // Lo que decide quién puede qué está en public/cuenta/habilitaciones.js (`comoActua`); las reglas lo exigen de verdad.
 import { useEffect, useState } from "react";
 import { motivo, niveles } from "../../shared/useHabilitaciones.js";
+import { AjusteAlumno } from "./AjusteAlumno.jsx";
 import { F, tarjeta, boton, nombreDe, Chip, Aviso, Herramientas } from "./habUi.jsx";
 
 export function FichaAlumno({ alumno, doc, profesor, volver, verComo, recargar, previa = false }) {
   const { api, H } = window.__HAB;
   const como = previa ? "propone" : H.comoActua(api.yo, alumno);   // «directo» | «propone» | null (en la vista previa de profesor se ve como propone, pero no se guarda)
   const N = niveles(), cfg = window.__NIVELES_CFG || null, nivel = alumno.nivel || "";
-  const paquete = N && N.nivelValido(nivel) ? N.paquetes(cfg)[nivel].extras : [];
+  const paquete = N ? N.paquetes(cfg)[N.nivelEfectivo(nivel)].extras : [];   // simple-1: sin nivel cuenta como Principiante
+  const aj = N ? N.ajusteDe(doc) : { series: [], sacar: [] };
   const [nivelNuevo, setNivelNuevo] = useState(nivel);
   const vig = H.vigente(doc).extras, ped = H.pendiente(doc), rech = H.rechazado(doc);
   const [marcadas, setMarcadas] = useState(ped ? H.limpiar(ped.extras) : vig);
@@ -28,7 +30,7 @@ export function FichaAlumno({ alumno, doc, profesor, volver, verComo, recargar, 
   const guardarNivel = () => previa ? setMsg({ t: "Es una vista previa: no se guarda nada.", mal: false }) : correr(() => api.guardarNivel(alumno, nivelNuevo), "Listo: " + nombreDe(alumno) + " ahora es " + (N ? N.etiquetaNivel(nivelNuevo) : nivelNuevo) + ".");
   const retirar = () => correr(() => api.retirar(alumno, doc), "Pedido retirado.");
   const sinCambioConVigente = H.sinCambios(dif);
-  const mirar = (ex) => verComo({ id: alumno.id, nombre: nombreDe(alumno), extras: N ? N.extrasDe(nivel, ex, cfg) : ex, series: N ? N.seriesDe(nivel, cfg) : null,
+  const mirar = (ex) => verComo({ id: alumno.id, nombre: nombreDe(alumno), extras: N ? N.extrasDe(nivel, ex, cfg, aj.sacar) : ex, series: N ? N.seriesDe(nivel, cfg, aj.series, aj.sacar) : null,
     perfil: N && N.nivelValido(nivel) ? N.etiquetaNivel(nivel) + (ex.length ? " + lo suyo" : "") : (ex.length ? "a medida" : "lo básico") });
 
   return (
@@ -42,7 +44,7 @@ export function FichaAlumno({ alumno, doc, profesor, volver, verComo, recargar, 
           {paquete.length > 0 && <span title="Por su nivel" style={{ display: "contents" }}><Herramientas ids={paquete.filter((x) => !H.estaOn(vig, x))} H={H} /></span>}<Herramientas ids={vig} H={H} /></div>
         {N && (
           <div data-nivel-alumno={nivel || "ninguno"} style={{ marginTop: 12, paddingTop: 10, borderTop: "1px solid #1f1f22" }}>
-            <p style={{ margin: "0 0 6px", fontSize: 12.5, color: "#cfcfd4" }}>Nivel: <b>{N.etiquetaNivel(nivel)}</b>{paquete.length ? " · por su nivel ve además: " + paquete.map(H.etiquetaDe).join(", ") : N.nivelValido(nivel) ? " · su nivel no suma herramientas (sólo series de la Práctica guiada)" : " · sin nivel: ve lo básico y lo que se le habilitó a él"}.</p>
+            <p style={{ margin: "0 0 6px", fontSize: 12.5, color: "#cfcfd4" }}>Nivel: <b>{N.etiquetaNivel(nivel)}</b>{paquete.length ? " · por su nivel ve además: " + paquete.map(H.etiquetaDe).join(", ") : N.nivelValido(nivel) ? " · su nivel no suma herramientas (sólo series de la Práctica guiada)" : " · todavía sin nivel: ve la versión simple de Principiante"}.</p>
             {como && (
               <div role="radiogroup" aria-label="Nivel del alumno" style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
                 {N.NIVELES.map((n) => <button key={n.id} role="radio" aria-checked={nivelNuevo === n.id} data-elige-nivel={n.id} onClick={() => setNivelNuevo(n.id)} style={{ ...boton(), ...(nivelNuevo === n.id ? { borderColor: "#ececec", color: "#ececec", background: "#17171a" } : {}) }}>{n.etiqueta}</button>)}
@@ -88,6 +90,8 @@ export function FichaAlumno({ alumno, doc, profesor, volver, verComo, recargar, 
           {como === "propone" && guarda === "directo" && <p style={{ margin: "8px 0 0", fontSize: 12, color: "#8a8a90" }}>Está dentro de lo que podés dar: vale al instante.</p>}
         </div>
       ) : <Aviso>Este alumno no es tuyo: sólo podés mirarlo.</Aviso>}
+
+      {como && N && <AjusteAlumno key={nivel} alumno={alumno} doc={doc} nivel={nivel} cfg={cfg} previa={previa} recargar={recargar} />}
 
       {msg.t && <Aviso mal={msg.mal}>{msg.t}</Aviso>}
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>

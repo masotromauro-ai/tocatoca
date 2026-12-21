@@ -622,6 +622,12 @@ const SEM_CONT = { "canciones/pend": cancionBD({ titulo: "De Ana" }), "canciones
   ok(d.extras.includes("entrenador") && d.aprobadoPor === "prueba" && !(d.pedido && d.pedido.estado === "pendiente"), "y vale al instante, a su nombre");
   await pag.click('[data-elige-nivel="avanzado"]'); await pag.click(".guardar-nivel"); await pag.waitForTimeout(500);
   ok((await pag.evaluate(() => window.__BD["usuarios/a1"])).nivel === "avanzado", "el profesor cambia el nivel de su alumno");
+  // simple-1: el profesor le quita al alumno un grupo de ejercicios y le agrega uno que su nivel no trae
+  await pag.waitForSelector("[data-ajuste-alumno]");
+  await pag.click('[data-ajuste-grupo="escalas"] .ajuste-grupo'); await pag.click(".guardar-ajuste"); await pag.waitForTimeout(500);
+  const aj = await pag.evaluate(() => window.__BD["habilitaciones/a1"]);
+  ok(aj.sacar && aj.sacar.length === 7 && aj.sacar.includes("esc-mayor") && aj.sacar.includes("dos-menor") && aj.extras.includes("entrenador"), "simple-1: apagar un grupo de ejercicios se lo quita a ese alumno (y no toca sus herramientas): " + JSON.stringify(aj.sacar));
+  ok((await pag.evaluate(() => document.body.innerText)).includes("Listo: el alumno ya ve lo nuevo"), "y lo dice");
   ok(errores.length === 0, "sin errores en la consola (profesor sin límite): " + errores.join(" | ").slice(0, 200));
   await ctx.close();
 }

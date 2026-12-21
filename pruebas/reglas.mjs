@@ -339,4 +339,15 @@ await t("v18: el agente la lee", assertSucceeds(getDoc(doc(db("agente"),"calibra
 await t("v18: el agente no escribe una calibración ajena", assertFails(setDoc(doc(db("agente"),"calibraciones/alu3"),cal())));
 await t("v18: el administrador la borra", assertSucceeds(deleteDoc(doc(db("adm1"),"calibraciones/alu3"))));
 await t("v18: el alumno no borra la de nadie", assertFails(deleteDoc(doc(db("alu3"),"calibraciones/alu3/eventos/x"))));
+// ── v19 (21-dic-2026): el ajuste por alumno: ejercicios que se le agregan y cosas que se le quitan de lo que trae su nivel ──
+await t("v19: el administrador ajusta lo que ve un alumno (agrega y quita)", assertSucceeds(updateDoc(doc(db("adm1"),"habilitaciones/alu3"),{series:["acor-M","g:lineas"],sacar:["esc-mayor","teoria"]})));
+await t("v19: …también en un alumno que no tenía documento", assertSucceeds(setDoc(doc(db("adm1"),"habilitaciones/alu1"),{series:["acor-M"],sacar:[]})));
+await t("v19: su profesor ajusta lo que ve (sólo esos dos campos)", assertSucceeds(updateDoc(doc(db("doc1"),"habilitaciones/alu3"),{series:["acor-M"],sacar:["esc-mayor"]})));
+await t("v19: …y lo anota en el registro", assertSucceeds(addDoc(collection(db("doc1"),"habilitaciones/alu3/registro"),{tipo:"habilito",por:"doc1",en:3,perfil:"personalizado",extras:["teoria"],de:["teoria"],nota:"Quita esc-mayor"})));
+await t("v19: no aprovecha para darle herramientas fuera de su límite", assertFails(updateDoc(doc(db("doc1"),"habilitaciones/alu3"),{series:["acor-M"],extras:["bandoneon"]})));
+await t("v19: otro profesor no", assertFails(updateDoc(doc(db("doc2"),"habilitaciones/alu3"),{series:["acor-M"]})));
+await t("v19: el alumno no se ajusta solo", assertFails(updateDoc(doc(db("alu3"),"habilitaciones/alu3"),{sacar:["teoria"]})));
+await t("v19: más de 80 ids, no", assertFails(updateDoc(doc(db("adm1"),"habilitaciones/alu3"),{series:Array.from({length:81},(_,i)=>"s"+i)})));
+await t("v19: una lista que no es lista, no", assertFails(updateDoc(doc(db("adm1"),"habilitaciones/alu3"),{sacar:"teoria"})));
+await t("v19: el alumno lee su ajuste (es parte de su documento)", assertSucceeds(getDoc(doc(db("alu3"),"habilitaciones/alu3"))));
 console.log(`${ok} pasadas, ${mal} fallidas`); await env.cleanup(); process.exit(mal?1:0);

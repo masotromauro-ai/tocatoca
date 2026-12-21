@@ -7,12 +7,14 @@
    Colecciones: habilitaciones/{uid} (lo vigente + el pedido) y habilitaciones/{uid}/registro/{id} (quién, cuándo y qué).
    ═══════════════════════════════════════════════════════════ */
 import { vigente, pendiente, comoActua, docVigente, docPedido, docRechazo, lineaRegistro, sinCambios, diferencia, limpiar } from "./habilitaciones.js";
-import { dentroDelLimite, limiteDe, docNiveles, nivelValido } from "./niveles.js";
-export const VERSION = "habilitaciones-datos-2";
+import { dentroDelLimite, limiteDe, docNiveles, nivelValido, ajusteDe, limpiarAjuste } from "./niveles.js";
+export const VERSION = "habilitaciones-datos-3";   // -3 (21-dic-2026, reglas v19): el ajuste por alumno (agregar o quitar ejercicios y herramientas)
 
 export function crearApi(fb, yo, ahora = () => Date.now()) {
   const { F, db } = fb;
   const ref = (uid) => F.doc(db, "habilitaciones", uid);
+  // simple-1: el ajuste del alumno (`series` = ejercicios que se le agregan, `sacar` = lo que se le quita de su nivel) viaja con lo vigente y no se pierde al guardar las herramientas
+  const ajusteDoc = (doc) => { const a = ajusteDe(doc), o = {}; if (a.series.length) o.series = a.series; if (a.sacar.length) o.sacar = a.sacar; return o; };
   const lista = (s) => s.docs.map((d) => ({ id: d.id, ...d.data() }));
   const anotar = (lote, uid, linea) => lote.set(F.doc(F.collection(db, "habilitaciones", uid, "registro")), linea);
   const limite = async (uid = yo.id) => { const d = await F.getDoc(ref(uid)); return d.exists() ? limiteDe(d.data()) : null; };
@@ -53,7 +55,7 @@ export function crearApi(fb, yo, ahora = () => Date.now()) {
       if (!como) throw Object.assign(new Error("No podés cambiar las herramientas de este alumno."), { code: "permission-denied" });
       const antes = vigente(doc).extras, t = ahora(), lote = F.writeBatch(db);
       if (como === "directo") {
-        lote.set(ref(alumno.id), docVigente(extras, yo, t));   // reemplaza todo el documento: el pedido, si había, queda resuelto
+        lote.set(ref(alumno.id), { ...docVigente(extras, yo, t), ...ajusteDoc(doc) });   // reemplaza todo el documento: el pedido, si había, queda resuelto
         anotar(lote, alumno.id, lineaRegistro("habilito", { yo, extras, antes, ahora: t }));
       } else {
         // update (no set con merge): el pedido nuevo REEMPLAZA al anterior, no se mezcla con una nota vieja
@@ -64,13 +66,33 @@ export function crearApi(fb, yo, ahora = () => Date.now()) {
       return como;
     },
 
+    /** simple-1 (21-dic-2026, Mauro: «dando al profesor o administrador la capacidad de agregar o quitar funcionalidades al alumno: herramientas, ejercicios…»): el AJUSTE de un alumno.
+     *  `series`: ejercicios que se le agregan; `sacar`: ejercicios o herramientas que se le quitan de lo que trae su nivel. Vale al instante (el administrador, o el profesor del alumno)
+     *  y deja su línea en el registro. Reglas v19. */
+    async guardarAjuste(alumno, doc, ajuste) {
+      if (!comoActua(yo, alumno)) throw Object.assign(new Error("No podés cambiar lo que ve este alumno."), { code: "permission-denied" });
+      const antes = ajusteDe(doc), nuevo = { series: limpiarAjuste(ajuste && ajuste.series), sacar: limpiarAjuste(ajuste && ajuste.sacar) };
+      const suma = (a, b) => b.filter((x) => !a.includes(x)), dif = [];
+      for (const [k, t] of [["series", "Agrega"], ["sacar", "Quita"]]) {
+        const m = suma(antes[k], nuevo[k]), q = suma(nuevo[k], antes[k]);
+        if (m.length) dif.push((k === "series" ? "Agrega " : "Quita ") + m.join(", "));
+        if (q.length) dif.push((k === "series" ? "Ya no agrega " : "Vuelve a darle ") + q.join(", "));
+      }
+      if (!dif.length) return false;
+      const t = ahora(), lote = F.writeBatch(db), vig = vigente(doc).extras;
+      if (doc) lote.update(ref(alumno.id), { series: nuevo.series, sacar: nuevo.sacar }); else lote.set(ref(alumno.id), { series: nuevo.series, sacar: nuevo.sacar });
+      anotar(lote, alumno.id, lineaRegistro("habilito", { yo, extras: vig, antes: vig, nota: dif.join(" · "), ahora: t }));
+      await lote.commit();
+      return true;
+    },
+
     /** El administrador resuelve el pedido de un profesor: aprueba (pasa a vigente) o rechaza (con una nota que ve el profesor). */
     async resolver(alumnoId, doc, aprobar, nota = "") {
       if (yo.rol !== "admin" || yo.activo !== true) throw Object.assign(new Error("Sólo el administrador resuelve pedidos."), { code: "permission-denied" });
       const p = pendiente(doc); if (!p) throw new Error("Ese pedido ya no está pendiente.");
       const antes = vigente(doc).extras, t = ahora(), lote = F.writeBatch(db);
       if (aprobar) {
-        lote.set(ref(alumnoId), docVigente(p.extras, yo, t));
+        lote.set(ref(alumnoId), { ...docVigente(p.extras, yo, t), ...ajusteDoc(doc) });
         anotar(lote, alumnoId, lineaRegistro("aprobo", { yo, extras: p.extras, antes, ahora: t }));
       } else {
         const { pedido, ...resto } = doc;
