@@ -16,7 +16,7 @@
      · Lo demás del mismo sitio (íconos, imágenes…): la copia al instante y se renueva por detrás.
      · La base (googleapis) NO pasa por acá: la guarda Firestore en el aparato (cuenta/firebase.js).
    ═══════════════════════════════════════════════════════════ */
-const VERSION = "bandomaps-sw-2";   // sw-2 (9-dic-2026): el código de public/ (cuenta/, gestos/, codigo/) va RED PRIMERO; antes se servía la copia vieja y un aparato corría una versión anterior de cuenta/*.js (sin la grabación, sin las canciones compartidas)
+const VERSION = "bandomaps-sw-3";   // sw-3 (21-dic-2026): las muestras .wav se recosieron (H12); sin subir la versión un aparato seguía con las viejas. sw-2 (9-dic-2026): el código de public/ (cuenta/, gestos/, codigo/) va RED PRIMERO; antes se servía la copia vieja y un aparato corría una versión anterior de cuenta/*.js (sin la grabación, sin las canciones compartidas)
 const PORTADA = "/";
 
 // Lo que se puede guardar por pedido de la página: del mismo sitio, o el SDK de Firebase.

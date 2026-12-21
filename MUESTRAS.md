@@ -199,3 +199,11 @@ y `-71`). **Es lo mismo que se había arreglado el 22-nov**, así que vuelve a o
 1. **Quedarse con las nuevas:** subir las grabaciones originales que faltan y que Claude las cosa de nuevo (queda parejo y sin cortes).
 2. **Volver a las del 24-nov**, que sí pasan el control.
 El detalle por nota está en el pendiente `harmonia:H12` del panel.
+
+## Cierre de H12 (21-dic-2026)
+
+Mauro autorizó seguir con lo que Mariano eligió en C5: quedan las muestras nuevas del 28-nov, sin más grabaciones. Se hizo así:
+- **Las grabaciones nuevas pasaron a ser los originales** (`public/muestras-originales/` y su `indice.json`, que ahora trae el campo `grabacion`); las tres que no tenían original (`izq-abre-37`, `-69`, `-71`) lo tienen desde ahora. Se cosió **todo** con `pruebas/coser-muestras.py` desde ahí (sin `--solo`, sin tocar el programa ni el banco).
+- **Cinco notas quedan con su grabación anterior** (`izq-abre-51`, `-52`, `-56`, `-57`, `-58`): la nueva dura 1,16 a 1,21 s y el programa pide 1,2 s de nota sostenida como mínimo. Si Mariano las vuelve a grabar más largas (1,5 a 3 s), se reemplaza el original y se vuelve a coser.
+- **`bando-der-abre-62` y `bando-izq-abre-61`** se cosieron con el comienzo del tramo entre 0,40 y 0,90 s (el programa estándar daba 1,31 y 0,99 dB de cambio de color en la medida del banco); el resto, con el programa tal cual.
+- `pruebas/muestras.mjs`: de 94 problemas a **0**. `sw.js` sube a `bandomaps-sw-3` para que los aparatos bajen las muestras nuevas.
