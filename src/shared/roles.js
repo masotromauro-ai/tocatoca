@@ -18,7 +18,7 @@ export function vistaDe(rol) {
 
 // Lanzamiento básico (Mariano, 6-dic-2026: C7, C15, C21): dos botones grandes y poco más.
 export const INICIO_ALUMNO = ["guiada", "cancion", "calibrar"];     // las tarjetas de la pantalla de inicio (calib-6: «Calibrar mi bandoneón», para usar el micrófono)
-export const CONSULTA_ALUMNO = ["tareas", "colors", "circle"]; // enlaces chicos: Mis tareas, Colores y Quintas
+export const CONSULTA_ALUMNO = ["mensajes", "tareas", "colors", "circle"];   // chat-1: «Mensajes» con su profesor, primero // enlaces chicos: Mis tareas, Colores y Quintas
 
 // Etapa 3: las pestañas que se pueden HABILITAR a un alumno (el mismo catálogo que public/cuenta/habilitaciones.js y las reglas; el banco los compara).
 // Aunque un documento dijera otra cosa, un alumno nunca abre algo que no esté acá.
@@ -27,7 +27,7 @@ export const HABILITABLES = ["teoria", "codigo", "bandoneon", "entrenador", "cho
 /** pestanas-1 (11-dic-2026, Mauro: «los ejercicios que ha estado desarrollando Mariano y que aparecen para los administradores siguen en etapas de
  *  desarrollo»): todo lo que se habilita, más Ejecución, está EN DESARROLLO. El profesor y el administrador lo ven marcado (●) en el menú; el
  *  alumno no lo ve salvo que se lo den. */
-export const EN_DESARROLLO = [...HABILITABLES, "ejecucion", "afinador"];   // afinacion-2: «Afinar lengüetas» (sólo profesor y administrador: no está entre las habilitables)
+export const EN_DESARROLLO = [...HABILITABLES, "ejecucion", "afinador", "mensajes"];   // afinacion-2: «Afinar lengüetas» (sólo profesor y administrador: no está entre las habilitables)
 export const MODOS_ENTRENADOR = ["forma", "lineas", "notas", "colores", "escalas", "acordes"];
 /** El grupo (uno de los seis) al que pertenece un modo de adentro del Entrenador: camino→escalas, arpegio/voz/construir/armonizar→acordes. */
 export function grupoDeModo(modo) {

@@ -22,8 +22,8 @@ ok(vistaDe("admin") === "admin" && vistaDe("docente") === "profesor" && vistaDe(
 ok(vistaDe(undefined) === "alumno" && vistaDe("loquesea") === "alumno" && vistaDe("") === "alumno", "un rol raro o ausente es alumno (lo mínimo)");
 ok(VISTAS.length === 3, "son tres vistas: alumno, profesor, admin");
 ok(INICIO_ALUMNO.join() === "guiada,cancion,calibrar", "el corazón del alumno son Práctica guiada y Canciones (C7), más Calibrar mi bandoneón (calib-6)");
-ok(CONSULTA_ALUMNO.join() === "tareas,colors,circle", "enlaces chicos: Mis tareas, Colores y Quintas (C11, C15)");
-const TODAS = ["inicio", "alumnos", "habilitaciones", "profesores", "estadisticas", "codigo", "teoria", "bandoneon", "ejecucion", "guiada", "cancion", "entrenador", "tareas", "organizador", "chord", "prog", "biblioteca", "circle", "colors", "modos"];
+ok(CONSULTA_ALUMNO.join() === "mensajes,tareas,colors,circle", "enlaces chicos: Mis tareas, Colores y Quintas (C11, C15)");
+const TODAS = ["inicio", "alumnos", "habilitaciones", "profesores", "estadisticas", "codigo", "teoria", "bandoneon", "ejecucion", "guiada", "cancion", "entrenador", "tareas", "organizador", "chord", "prog", "biblioteca", "circle", "colors", "modos", "mensajes"];
 const PRACT = TODAS.filter((t) => !SOLO_ADMIN.includes(t));
 for (const v of ["profesor", "admin"]) ok(PRACT.every((t) => puedeVerTab(v, t)), `${v} abre todas las pestañas de práctica`);
 ok(puedeVerTab("profesor", "afinador") && puedeVerTab("admin", "afinador") && !puedeVerTab("alumno", "afinador", { extras: ["afinador", "bandoneon"] }) && !HABILITABLES.includes("afinador"), "afinacion-2: «Afinar lengüetas» es de profesor y administrador; el alumno no la abre ni habilitada (no es una herramienta habilitable)");
@@ -34,7 +34,7 @@ ok(SALAS_DE.alumno.length === 0 && SALAS_DE.profesor.join() === "practicar,alumn
 ok(salaDe("organizador") === "alumnos" && salaDe("alumnos") === "alumnos" && salaDe("habilitaciones") === "admin" && salaDe("profesores") === "admin" && salaDe("estadisticas") === "admin" && salaDe("admin") === "admin" && salaDe("avanzado") === "admin" && salaDe("codigo") === "practicar" && salaDe("ejecucion") === "practicar", "salaDe ubica cada pestaña");
 ok(Object.values(TAB_DE_SALA).every((t) => puedeVerTab("admin", t)) && !FRANJA.alumno && FRANJA.profesor && FRANJA.admin, "franja: profesor y administrador, el alumno no");
 const verAl = TODAS.filter((t) => puedeVerTab("alumno", t));
-ok(verAl.sort().join() === ["circle", "colors", "guiada", "cancion", "inicio", "tareas"].sort().join(), "el alumno abre sólo inicio, guiada, canciones, tareas, colores y quintas: " + verAl.join());
+ok(verAl.sort().join() === ["circle", "colors", "guiada", "cancion", "inicio", "tareas", "mensajes"].sort().join(), "el alumno abre sólo inicio, guiada, canciones, mensajes, tareas, colores y quintas: " + verAl.join());
 for (const t of ["codigo", "teoria", "bandoneon", "ejecucion", "organizador", "alumnos", "chord", "prog", "biblioteca", "modos"]) ok(!puedeVerTab("alumno", t), `el alumno NO abre ${t}`);
 import * as HAB from "../public/cuenta/habilitaciones.js";
 import * as EST from "../public/cuenta/estadisticas.js";

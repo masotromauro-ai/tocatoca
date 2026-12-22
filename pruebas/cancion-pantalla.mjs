@@ -32,10 +32,11 @@ export const auth = {}; export const db = {};
 export const A = { onAuthStateChanged: (_a, cb) => { setTimeout(() => cb(usuario), 0); return () => {}; }, signOut: async () => {} };
 export const F = {
   doc: (...p) => ({ ruta: p.slice(1).join("/") }),
-  onSnapshot: (ref, ok) => { setTimeout(() => ok({ exists: () => ref.ruta.startsWith("usuarios/"), data: () => ficha }), 0); return () => {}; },
+  onSnapshot: (ref, ok) => { setTimeout(() => ok({ exists: () => ref.ruta.startsWith("usuarios/"), data: () => ficha, docs: [], forEach() {} }), 0); return () => {}; },
   getDoc: async () => ({ exists: () => false, data: () => ({}) }),
   setDoc: async () => {}, increment: (n) => n, collection: () => ({}), getDocs: async () => ({ docs: [], forEach() {} }),
-  query: () => ({}), where: () => ({}),
+  query: () => ({}), where: () => ({}), limit: () => ({}), orderBy: () => ({}),
+  writeBatch: () => ({ set() {}, commit: async () => {} }),
 };
 export async function cargarFirebase() { return true; }
 `;

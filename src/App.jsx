@@ -38,10 +38,11 @@ import { Franja } from "./features/administracion/Franja.jsx";
 import { BannerVerComo } from "./features/habilitaciones/BannerVerComo.jsx";
 import { CLAVES } from "./shared/claves.js";
 // pestanas-1 (11-dic-2026): lo que no es del alumno de todos los días se baja a pedido (src/pestanas.js) y se dibuja dentro de <Diferida>.
-import { ElCodigoTab, TeoriaTab, OrganizadorTab, ModosTab, AcordeTab, ProgresionTab, BibliotecaTab, BandoneonTab, CalibrarTab, AfinadorTab, EjecucionTab, AcordeonTab, EntrenadorTab, AdministracionTab, AvanzadoTab, MisAlumnosTab, HabilitacionesTab, ProfesoresTab, NivelesTab, EstadisticasTab, ContenidoTab } from "./pestanas.js";
+import { ElCodigoTab, TeoriaTab, OrganizadorTab, ModosTab, AcordeTab, ProgresionTab, BibliotecaTab, BandoneonTab, CalibrarTab, AfinadorTab, MensajesTab, EjecucionTab, AcordeonTab, EntrenadorTab, AdministracionTab, AvanzadoTab, MisAlumnosTab, HabilitacionesTab, ProfesoresTab, NivelesTab, EstadisticasTab, ContenidoTab } from "./pestanas.js";
 import { Diferida } from "./shared/ui/Diferida.jsx";
 import { BotonesVerComo } from "./features/habilitaciones/BotonesVerComo.jsx";
 import { useExtras, useLimite, useNivel, niveles, herramientasDelInicio } from "./shared/useHabilitaciones.js";
+import { useSinLeer } from "./features/mensajes/useMensajes.js";
 import { vistaDe, tabSegura, salaDe, SALAS, SALAS_DE, TAB_DE_SALA, FRANJA, INICIO_ALUMNO, CONSULTA_ALUMNO, modosDelEntrenador, puedeVerTab, EN_DESARROLLO } from "./shared/roles.js";
 
 export default function BandoMapsApp(){
@@ -57,6 +58,7 @@ export default function BandoMapsApp(){
   window.__CAL_PREVIA=!!verComo;   // en «Ver como» la calibración no se manda a la base
   const vista=verComo?(verComo.vista||"alumno"):vistaDe(window.__ROL||(window.__ALUMNO?"alumno":"admin"));
   const esAlumno=vista==="alumno";
+  const sinLeerMsg=useSinLeer(esAlumno&&!verComo);   // chat-1: ¿le escribió su profesor?
   const misExtras=useExtras(), extras=verComo?verComo.extras:(esAlumno?misExtras:[]);
   // niveles-1 (10-dic-2026): el profesor ve sólo lo de su límite (si el administrador le puso uno); el alumno, las series de la Práctica guiada de su nivel.
   const miLimite=useLimite(), miNivel=useNivel();
@@ -123,6 +125,7 @@ export default function BandoMapsApp(){
     {id:"cancion",label:"Canciones",icon:"♫"},
     {id:"calibrar",label:"Calibrar bandoneón",icon:"🎛"},
     {id:"afinador",label:"Afinar lengüetas",icon:"🎯"},
+    {id:"mensajes",label:"Mensajes",icon:"💬"},
     {id:"entrenador",label:"Entrenador",icon:"◎"},
     {id:"acordeon",label:"Acordeón",icon:"▥"},
     window.__ALUMNO ? {id:"tareas",label:"Mis tareas",icon:"✎"} : {id:"organizador",label:"Organizador",icon:"▦"},
@@ -247,7 +250,7 @@ export default function BandoMapsApp(){
 
             <Diferida key={tab}>
             {/* ══ INICIO DEL ALUMNO (lanzamiento básico) ══ */}
-            {tab==="inicio"&&<InicioAlumno irA={setTab} principales={INICIO_ALUMNO} consulta={CONSULTA_ALUMNO} extras={herramientasDelInicio(extras)} nombre={verComo?"":(window.__USUARIO||"")} nivel={verComo?(verComo.nivel?verComo.perfil:""):(miNivel&&niveles()&&niveles().nivelValido(miNivel.id)?niveles().etiquetaNivel(miNivel.id):"")}/>}
+            {tab==="inicio"&&<InicioAlumno irA={setTab} sinLeer={sinLeerMsg} principales={INICIO_ALUMNO} consulta={CONSULTA_ALUMNO} extras={herramientasDelInicio(extras)} nombre={verComo?"":(window.__USUARIO||"")} nivel={verComo?(verComo.nivel?verComo.perfil:""):(miNivel&&niveles()&&niveles().nivelValido(miNivel.id)?niveles().etiquetaNivel(miNivel.id):"")}/>}
 
             {/* ══ ADMINISTRACIÓN (sólo administrador) ══ */}
             {tab==="admin"&&<AdministracionTab irA={setTab} acciones={botonesVerComo(true)}/>}
@@ -301,6 +304,7 @@ export default function BandoMapsApp(){
             {tab==="guiada"&&<PracticaGuiadaTab seriesNivel={seriesNivel} pedido={pedidoGuiada} onTerminada={marcarHecha} onVolverTareas={()=>{ setPedidoGuiada(null); setTab("tareas"); }} onSalir={()=>{ const v=!!pedidoGuiada; setPedidoGuiada(null); setTab(v?"tareas":(esAlumno?"inicio":"bandoneon")); }}/>}
             {tab==="cancion"&&<PracticaCancionTab onAcordeon={alAcordeon} onCalibrar={()=>{ setCalDesde("cancion"); setTab("calibrar"); }} pedido={pedidoCancion} onTerminada={marcarHecha} onVolverTareas={()=>{ setPedidoCancion(null); setTab("tareas"); }} onSalir={()=>{ const v=!!pedidoCancion; setPedidoCancion(null); setTab(v?"tareas":(esAlumno?"inicio":"bandoneon")); }}/>}
             {tab==="afinador"&&<AfinadorTab/>}
+            {tab==="mensajes"&&<MensajesTab previa={!!verComo} comoAlumno={!!verComo&&esAlumno} onSalir={()=>setTab(esAlumno?"inicio":"cancion")}/>}
             {tab==="calibrar"&&<CalibrarTab onSalir={()=>{ const d=calDesde; setCalDesde(null); setTab(d==="cancion"?"cancion":(esAlumno?"inicio":"bandoneon")); }}/>}
             {tab==="acordeon"&&<AcordeonTab previa={!!verComo} pedido={pedidoAcordeon} onBandoneon={pedidoAcordeon?(()=>{ setPedidoAcordeon(null); setTab("cancion"); }):null}/>}
 

@@ -8,10 +8,10 @@ const TARJETAS = {
   cancion: { titulo: "Canciones", texto: "Las notas caen en barras hasta el botón que hay que tocar.", color: "#2dd4bf" },
   calibrar: { titulo: "Calibrar mi bandoneón", texto: "Antes de usar el micrófono: tecla por tecla, para que la pantalla sepa qué suena cada una.", color: "#4dd0e1" },
 };
-const ENLACES = { tareas: "Mis tareas", colors: "Colores", circle: "Quintas" };
+const ENLACES = { mensajes: "💬 Mensajes", tareas: "Mis tareas", colors: "Colores", circle: "Quintas" };
 const rotulo = { fontSize: 11, letterSpacing: ".14em", textTransform: "uppercase", color: "#6a6a70", margin: "28px 0 10px" };
 
-export function InicioAlumno({ irA, principales, consulta, extras = [], nombre = "", nivel = "" }) {
+export function InicioAlumno({ irA, principales, consulta, extras = [], nombre = "", nivel = "", sinLeer = false }) {
   return (
     <div className="stagger" style={{ fontFamily: UI_FONT, maxWidth: 560, margin: "0 auto" }}>
       <p data-saludo style={{ margin: "8px 0 2px", fontSize: 13.5, color: "#8a8a90" }}>
@@ -52,7 +52,7 @@ export function InicioAlumno({ irA, principales, consulta, extras = [], nombre =
         {consulta.filter((id) => ENLACES[id]).map((id) => (
           <button key={id} onClick={() => irA(id)}
             style={{ fontFamily: UI_FONT, fontSize: 13, fontWeight: 600, padding: "9px 16px", borderRadius: 999, background: "#131315", border: "1px solid #232327", color: "#c4c4ca", cursor: "pointer" }}>
-            {ENLACES[id]}
+            {ENLACES[id]}{id === "mensajes" && sinLeer && <span data-mensajes-sin-leer aria-label="mensajes sin leer" style={{ marginLeft: 6, color: "#2dd4bf" }}>●</span>}
           </button>
         ))}
       </div>

@@ -41,15 +41,16 @@ export default function Puerta({ children }) {
     let vivo = true, desFicha = () => {}, desAuth = () => {};
     (async () => {
       let fb, pu;
-      let me, hab = null, cal = null;
+      let me, hab = null, cal = null, msg = null;
       try { [fb, pu, me] = await Promise.all([cargar("/cuenta/firebase.js"), cargar("/cuenta/puerta.js"), cargar("/cuenta/medir.js")]); } catch (e) { fb = null; }
       // Las habilitaciones (etapa 3) van aparte: si no bajan, la app anda igual (el alumno ve lo básico).
       try { const [H, D, E, C, N] = await Promise.all([cargar("/cuenta/habilitaciones.js"), cargar("/cuenta/habilitaciones-datos.js"), cargar("/cuenta/estadisticas.js"), cargar("/cuenta/contenido-datos.js"), cargar("/cuenta/niveles.js")]); hab = { H, D, E, C, N }; } catch (e) { hab = null; }
+      try { const [M, D] = await Promise.all([cargar("/cuenta/mensajes.js"), cargar("/cuenta/mensajes-datos.js")]); msg = { M, D }; } catch (e) { msg = null; }   // chat-1: aparte; si no baja, la app anda igual
       try { cal = await cargar("/cuenta/calibraciones.js"); } catch (e) { cal = null; }   // calibracion-nube-1: aparte, si no baja la app anda igual
       const ok = !!fb && (await fb.cargarFirebase());
       if (!vivo) return;
       if (!ok) { setEst({ listo: true, firebase: false }); return; }
-      setM({ fb, pu, me, hab, cal });
+      setM({ fb, pu, me, hab, cal, msg });
       import("https://maurogasta-crypto.github.io/datos/ojos.js").catch(() => {});
       desAuth = fb.A.onAuthStateChanged(fb.auth, (u) => {
         desFicha();
@@ -110,6 +111,14 @@ export default function Puerta({ children }) {
       delete window.__medir; delete window.__medirLote; delete window.__PROG; delete window.__CAL; vaciarRef.current = null; };
   }, [uid, m]);
 
+  // chat-1 (22-dic-2026, reglas v20): el chat de un alumno con su profesor y los administradores. `window.__MSG` = { M (las cuentas), api (la base), alumno (si quien mira es alumno) }.
+  useEffect(() => {
+    if (!uid || !m || !m.msg || !est.ficha || est.ficha.activo !== true) return undefined;
+    const f = est.ficha, yo = { id: uid, rol: f.rol, nombre: f.nombre || "" };
+    window.__MSG = { M: m.msg.M, api: m.msg.D.crearApi(m.fb, yo), alumno: f.rol === "alumno" ? { id: uid, nombre: f.nombre || "", docente: f.docente || "" } : null };
+    window.dispatchEvent(new Event("bm-msg"));
+    return () => { delete window.__MSG; window.dispatchEvent(new Event("bm-msg")); };
+  }, [uid, m, est.ficha && est.ficha.rol, est.ficha && est.ficha.nombre, est.ficha && est.ficha.docente, est.ficha && est.ficha.activo]);   // eslint-disable-line react-hooks/exhaustive-deps
   // ── Habilitaciones (etapa 3): el acceso a la base de quien mira (`window.__HAB`) y, si es alumno, sus herramientas vigentes (`window.__EXTRAS`).
   // niveles-1 (10-dic-2026, reglas v17): el alumno ve lo de su NIVEL (el paquete de `config/niveles`, una lectura al entrar) + lo suyo; `window.__NIVEL`
   // dice su nivel y qué series de la Práctica guiada se le ofrecen. El profesor escucha su LÍMITE (`window.__LIMITE`: null = sin límite).

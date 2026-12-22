@@ -1,0 +1,51 @@
+/* ═══════════════════════════════════════════════════════════
+   cuenta/mensajes-datos.js — el acceso a la base del chat (lo que se escribe y se escucha). Sello: mensajes-datos-1 (22-dic-2026, reglas v20).
+   No importa el SDK: recibe `fb` (cuenta/firebase.js: { F, db }) y `yo` ({id, rol, nombre}). Así lo prueba pruebas/mensajes.mjs con una base de mentira.
+
+   CUPO (Spark, 50.000 lecturas y 20.000 escrituras por día): un mensaje son 2 escrituras (el mensaje y el resumen) y ~3 lecturas de reglas; al abrir una conversación se
+   leen los últimos MAX_MENSAJES (50) y después sólo lo nuevo, una lectura por mensaje para cada lado que lo está mirando. Para 10 personas con 40 mensajes por día cada una:
+   ~800 escrituras y ~3.000 lecturas por día. La lista del profesor es una sola consulta (hasta 100 conversaciones) y la de personas (para empezar una nueva) se lee una vez al abrir.
+   ═══════════════════════════════════════════════════════════ */
+import { cuerpoMensaje, cuerpoChat, cuerpoLeido, limpiarTexto, ordenarChats, ordenarMensajes, MAX_MENSAJES } from "./mensajes.js";
+export const VERSION = "mensajes-datos-1";
+
+export function crearApi(fb, yo, ahora = () => Date.now()) {
+  const { F, db } = fb;
+  const refChat = (uid) => F.doc(db, "chats", uid);
+  const lista = (s) => s.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const esAlumno = yo.rol === "alumno";
+  return {
+    yo,
+    /** Los últimos mensajes de la conversación de ese alumno, cada vez que cambian: ok(lista del más viejo al más nuevo). Devuelve cómo dejar de escuchar. */
+    escuchar: (alumnoId, ok, mal) => F.onSnapshot(
+      F.query(F.collection(db, "chats", alumnoId, "mensajes"), F.orderBy("en", "desc"), F.limit(MAX_MENSAJES)),
+      (s) => ok(ordenarMensajes(lista(s))), (e) => mal && mal(e)),
+    /** El resumen de esa conversación (null si todavía no hay). */
+    escucharChat: (alumnoId, ok, mal) => F.onSnapshot(refChat(alumnoId), (d) => ok(d.exists() ? { id: d.id, ...d.data() } : null), (e) => mal && mal(e)),
+    /** Las conversaciones que `yo` puede ver (administrador y profesor): la más reciente primero. El profesor pide sólo las de sus alumnos (así lo exigen las reglas). */
+    escucharLista: (ok, mal) => {
+      const c = F.collection(db, "chats");
+      const q = yo.rol === "admin" ? F.query(c, F.limit(100)) : F.query(c, F.where("docente", "==", yo.id), F.limit(100));
+      return F.onSnapshot(q, (s) => ok(ordenarChats(lista(s))), (e) => mal && mal(e));
+    },
+    /** Las personas (el administrador y el profesor listan `usuarios`): para empezar una conversación nueva. */
+    async personas() { return lista(await F.getDocs(F.collection(db, "usuarios"))); },
+    /** Manda un mensaje de texto a la conversación de `alumno` ({id, nombre, docente}); `previo` = su resumen actual. Mensaje y resumen van en un solo lote. */
+    async enviar(alumno, texto, previo) {
+      const t = limpiarTexto(texto);
+      if (!t) throw Object.assign(new Error("El mensaje está vacío."), { code: "vacio" });
+      const n = ahora(), lote = F.writeBatch(db);
+      lote.set(F.doc(F.collection(db, "chats", alumno.id, "mensajes")), cuerpoMensaje(yo, t, n));
+      lote.set(refChat(alumno.id), cuerpoChat(alumno, yo, t, n, previo));
+      await lote.commit();
+      return n;
+    },
+    /** Deja leído (de este lado) lo que hay; no escribe si no hay nada nuevo. */
+    async marcarLeido(chat) {
+      const b = cuerpoLeido(chat, esAlumno, ahora());
+      if (!b) return false;
+      await F.setDoc(refChat(chat.alumno || chat.id), b);
+      return true;
+    },
+  };
+}
