@@ -45,7 +45,7 @@ import { Diferida } from "./shared/ui/Diferida.jsx";
 import { BotonesVerComo } from "./features/habilitaciones/BotonesVerComo.jsx";
 import { useExtras, useLimite, useNivel, niveles, herramientasDelInicio } from "./shared/useHabilitaciones.js";
 import { useSinLeer, useChats, useMsg } from "./features/mensajes/useMensajes.js";
-import { vistaDe, tabSegura, salaDe, SALAS, SALAS_DE, TAB_DE_SALA, FRANJA, ENTRADA, ACCESOS_ALUMNO, HABILITABLES, modosDelEntrenador, puedeVerTab, EN_DESARROLLO } from "./shared/roles.js";
+import { vistaDe, tabSegura, salaDe, SALAS, SALAS_DE, TAB_DE_SALA, FRANJA, ENTRADA, ACCESOS_ALUMNO, HABILITABLES, modosDelEntrenador, puedeVerTab, EN_DESARROLLO, ICONO } from "./shared/roles.js";
 
 export default function BandoMapsApp(){
   // Aviso inicial (solo en la versión de alumnos): se cuenta cada ingreso; desde el cuarto se puede ocultar
@@ -178,7 +178,7 @@ export default function BandoMapsApp(){
         </button>}
         {enPractica&&tab!=="inicio"&&<button onClick={alInicio} aria-label={desdeExplorar&&tab!=="explorar"?"Volver a Explorar":"Volver al inicio"}
           style={{background:"transparent",border:0,padding:"9px 8px 9px 0",color:"#cfcfd4",fontFamily:UI_FONT,fontSize:14,fontWeight:600,cursor:"pointer"}}>‹ {desdeExplorar&&tab!=="explorar"?"Explorar":"Inicio"}</button>}
-        <img src="/pin-96.png" alt="" width="30" height="30" className={enPractica&&tab!=="inicio"?"hidden md:block":""} style={{flexShrink:0}}/>
+        <img src={ICONO[vista]} data-icono={vista} alt="" width="30" height="30" className={enPractica&&tab!=="inicio"?"hidden md:block":""} style={{flexShrink:0}}/>
         <h1 className={enPractica&&tab!=="inicio"?"hidden md:block":""} style={{fontSize:16,fontWeight:700,letterSpacing:"0.16em",textTransform:"uppercase",color:"#ececec",margin:0}}>BandoMaps</h1>
         {enPractica&&tab!=="inicio"&&<span data-titulo-tab style={{fontSize:14,fontWeight:600,color:"#d6d6da",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{(PESTANAS[tab]||{}).label||""}</span>}
         <div style={{marginLeft:"auto"}}><Franja franja={FRANJA[vista]} vista={vista} salas={SALAS_DE[vista]} defs={SALAS} sala={salaDe(tab)} irASala={irASala} avisos={{mensajes:chats.sinLeer>0}}/></div>

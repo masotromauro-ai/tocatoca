@@ -10,6 +10,8 @@
 // Plan completo: PROPUESTA-ALUMNO-ADMIN.md. Esto ordena lo que SE VE; no es una barrera de seguridad (la protegen las reglas).
 
 export const VISTAS = ["alumno", "profesor", "admin"];
+/** logo-2: el ícono del encabezado, con el pin del color de quien entra (herramientas/logo/). */
+export const ICONO = { alumno: "/fuelle-96.png", profesor: "/fuelle-profesor-96.png", admin: "/fuelle-admin-96.png" };
 
 /** Rol de la ficha → vista. Un rol desconocido es alumno (lo menos que se ve), igual que en public/cuenta/puerta.js. */
 export function vistaDe(rol) {

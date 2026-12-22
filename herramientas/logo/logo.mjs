@@ -1,48 +1,63 @@
-// herramientas/logo/logo.mjs — arma el logo de BandoMaps (logo-1, 22-dic-2026): la botonera del bandoneón es el mapa y el pin marca una nota.
+// herramientas/logo/logo.mjs — arma el logo de BandoMaps (logo-2, 22-dic-2026): el bandoneón visto de frente, con el fuelle abierto en la escala de
+// colores, y adelante el pin con la nota. El color del pin dice de quién es: rojo (La) alumnos, verde (Re) profesores, azul (Do) administradores.
 //   node herramientas/logo/logo.mjs            → los íconos del sitio (public/)
 //   node herramientas/logo/logo.mjs <carpeta>  → además, los PNG de las dos APK en esa carpeta (ver el LEEME)
-// teclado-nat.jpg y teclado-col.jpg salen de una foto propia de un bandoneón de la casa: la madera y el lugar de cada botón son los de la foto; los botones,
-// redibujados sin desgaste. El color del pin y del botón marcado es el de su nota ABRIENDO (la paleta NC): La (R20) en el sitio y los alumnos, Re (R15) en profesores.
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
-import { DEFS_R } from "../../src/shared/bandoneon/layouts.js";
-import { itemsMano } from "../../src/shared/bandoneon/tablas.js";
-import { CHROMATIC } from "../../src/shared/teoria/notas.js";
 import { nc } from "../../src/shared/teoria/color.js";
 
 const aca = (p) => fileURLToPath(new URL(p, import.meta.url));
 const { chromium } = createRequire(import.meta.url)("playwright");
-const foto = (k) => "data:image/jpeg;base64," + fs.readFileSync(aca(`teclado-${k}.jpg`)).toString("base64");
-const FOTO = { nat: foto("nat"), col: foto("col") }, X0 = 250, Y0 = 250, ANCHO = 1050, ALTO = 1600;   // el recorte que se guardó de la foto (1500 × 2000)
-const CARA = { R20: [726, 1180], R15: [779, 1435] };   // el centro de la cara de cada botón, en la foto
+export const COLOR = { alumno: nc("A"), profesor: nc("D"), admin: nc("C") };   // las notas de la paleta NC
 const GOTA = "M0 0C0 0 -132 -160 -132 -282A132 132 0 0 1 132 -282C132 -160 0 0 0 0Z";
 
-// ty: dónde cae la punta; z: cuánto se acerca el teclado; e: el tamaño del pin; r: las esquinas (0 = cuadrado entero, lo recorta el aparato)
-export function svg({ id, ty, z, e, r }, px) {
-  const [cx, cy] = CARA[id], it = itemsMano(DEFS_R, "abre").find((i) => i.b.id === id), color = nc(CHROMATIC[it.midi % 12]), R = (43 + (cx + 19 - 500) * 0.0165) * z;
-  const im = (k, extra = "") => `<image href="${FOTO[k]}" x="${256 - (cx - X0) * z}" y="${ty - (cy - Y0) * z}" width="${ANCHO * z}" height="${ALTO * z}" ${extra}/>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 512 512"><defs>
-<radialGradient id="o" gradientUnits="userSpaceOnUse" cx="256" cy="${ty}" r="430"><stop offset="0" stop-opacity="0"/><stop offset=".25" stop-opacity=".22"/><stop offset="1" stop-opacity=".45"/></radialGradient>
-<linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-opacity=".25"/></linearGradient>
-<clipPath id="c"><circle cx="256" cy="${ty}" r="${R + 1}"/></clipPath><clipPath id="m"><rect width="512" height="512" rx="${r}"/></clipPath><filter id="b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="11"/></filter></defs>
-<g clip-path="url(#m)"><rect width="512" height="512" fill="#2a0c07"/>${im("nat")}<rect width="512" height="512" fill="url(#o)"/>${im("col", 'clip-path="url(#c)"')}
-<circle cx="256" cy="${ty}" r="${R + 10 * e}" fill="none" stroke="#fffaf0" stroke-width="${10 * e}"/>
-<g transform="translate(256 ${ty}) scale(${e})"><path d="${GOTA}" transform="translate(16 12)" opacity=".6" filter="url(#b)"/><path d="${GOTA}" fill="${color}" stroke="#fffaf0" stroke-width="16" stroke-linejoin="round"/><path d="${GOTA}" fill="url(#g)"/>
-<g fill="#fffaf0"><ellipse cx="-24" cy="-228" rx="42" ry="31" transform="rotate(-22 -24 -228)"/><path d="M2 -236V-372h16c4 34 56 44 48 104c-12-30-36-38-48-38V-236Z"/></g></g></g></svg>`;
-}
-const LLENO = { ty: 416, z: 0.74, e: 0.88 };        // el ícono de siempre
-const SEGURO = { ty: 382, z: 0.54, e: 0.64, r: 0 };  // el que recorta el aparato: el pin entra entero en el círculo del medio
+// Del rojo al rosa, en orden de arcoíris: son colores de la paleta NC, salvo el azul, aclarado para que se lea sobre el cuero negro.
+const ESCALA = ["#cd2821", "#dc7212", "#f1b302", "#91a51e", "#357a25", "#23879f", "#2a4fa8", "#672e87", "#da4571"].map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
+const CUERO = [38, 32, 31], TINTE = 0.8;   // cuánto color toma el cuero (0 = negro; Mauro eligió 0,8)
+const mezcla = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t), rgb = (c) => `rgb(${c.map(Math.round).join(",")})`, rad = (g) => g * Math.PI / 180;
+const tono = (t) => { const x = t * (ESCALA.length - 1), i = Math.min(ESCALA.length - 2, Math.floor(x)); return mezcla(ESCALA[i], ESCALA[i + 1], x - i); };
 
-const lista = [["../../public/pin-96.png", { id: "R20", ...LLENO, r: 112 }, 96], ["../../public/pin-192.png", { id: "R20", ...LLENO, r: 112 }, 192], ["../../public/pin-512.png", { id: "R20", ...LLENO, r: 112 }, 512],
-  ["../../public/pin-512-maskable.png", { id: "R20", ...SEGURO }, 512], ["../../public/apple-touch-icon.png", { id: "R20", ...LLENO, r: 0 }, 180]].map(([f, o, px]) => [aca(f), o, px]);
+const F = { cx: 256, cy: 372, r1: 96, r2: 262, a0: rad(-160), a1: rad(-20), pliegues: 21, caja: 46 };   // el abanico: centro, radios, ángulos
+function bandoneon({ cx, cy, r1, r2, a0, a1, pliegues, caja }) {
+  const P = (r, a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)].map((x) => x.toFixed(2)).join(" "), d = (a1 - a0) / pliegues, z = 6;
+  let fuelle = "", punteras = "";
+  for (let i = 0; i < pliegues; i++) {   // cada pliegue: una cara con luz y otra en sombra
+    const a = a0 + i * d, m = a + d / 2, b = a + d, c = mezcla(CUERO, tono((i + .5) / pliegues), TINTE);
+    const cara = (x, y, k) => `<path d="M${P(x === m ? r1 : r1 + 3, x)}L${P(x === m ? r2 : r2 - z, x)}L${P(y === m ? r2 : r2 - z, y)}L${P(y === m ? r1 : r1 + 3, y)}Z" fill="${rgb(k)}"/>`;
+    fuelle += cara(a, m + d * .02, mezcla(c, [255, 244, 225], .13)) + cara(m, b + d * .02, mezcla(c, [0, 0, 0], .42));
+    punteras += `<path d="M${P(r2 - 13, m)}L${P(r2, m)}" stroke="#d9c9a4" stroke-opacity=".55" stroke-width="2.2"/>`;
+  }
+  const h = r2 - r1 + 10;   // las cajas, de madera lisa: de frente los botones no se ven
+  const madera = (a, x) => `<g transform="translate(${cx} ${cy}) rotate(${a * 180 / Math.PI + 90})"><rect x="${x}" y="${-(r2 + 5)}" width="${caja}" height="${h}" rx="5" fill="url(#madera)"/><rect x="${x + 1}" y="${-(r2 + 4)}" width="${caja - 2}" height="${h - 2}" rx="4" fill="none" stroke="#e8b98a" stroke-opacity=".22" stroke-width="1.5"/></g>`;
+  const volumen = `<path d="M${P(r1, a0)}L${P(r2, a0)}A${r2} ${r2} 0 0 1 ${P(r2, a1)}L${P(r1, a1)}A${r1} ${r1} 0 0 0 ${P(r1, a0)}Z" fill="url(#vol)"/>`;
+  return madera(a0, -caja) + madera(a1, 0) + fuelle + punteras + volumen;
+}
+
+// r: las esquinas (0 = cuadrado entero, lo recorta el aparato); todo: cuánto se achica el dibujo para entrar en el círculo del medio
+export function svg({ color, r = 112, todo = 1 }, px) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 512 512"><defs>
+<radialGradient id="fondo" cx=".5" cy=".38" r=".8"><stop stop-color="#2a282b"/><stop offset="1" stop-color="#0c0b0d"/></radialGradient>
+<linearGradient id="madera" x2="0" y2="1"><stop stop-color="#5b2a1a"/><stop offset=".45" stop-color="#3b170d"/><stop offset="1" stop-color="#200a06"/></linearGradient>
+<radialGradient id="vol" gradientUnits="userSpaceOnUse" cx="${F.cx}" cy="${F.cy}" r="${F.r2}"><stop offset=".36" stop-opacity=".6"/><stop offset=".72" stop-opacity=".08"/><stop offset=".9" stop-color="#fff" stop-opacity=".07"/><stop offset="1" stop-opacity=".25"/></radialGradient>
+<linearGradient id="g" x1=".2" x2=".8" y2="1"><stop stop-color="#fff" stop-opacity=".18"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-opacity=".28"/></linearGradient>
+<clipPath id="m"><rect width="512" height="512" rx="${r}"/></clipPath><filter id="b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="16"/></filter><filter id="s" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="12"/></filter></defs>
+<g clip-path="url(#m)"><rect width="512" height="512" fill="url(#fondo)"/><g transform="translate(256 256) scale(${todo}) translate(-256 -256)">
+<g transform="translate(256 256) scale(.88) translate(-256 -256)"><ellipse cx="256" cy="300" rx="200" ry="70" opacity=".5" filter="url(#s)"/>${bandoneon(F)}</g>
+<g transform="translate(256 440) scale(.68)"><path d="${GOTA}" transform="translate(8 16)" opacity=".7" filter="url(#b)"/><path d="${GOTA}" fill="${color}" stroke="#f6f0e4" stroke-width="11" stroke-linejoin="round"/><path d="${GOTA}" fill="url(#g)"/>
+<g fill="#f6f0e4"><ellipse cx="-24" cy="-228" rx="40" ry="29" transform="rotate(-22 -24 -228)"/><path d="M4 -236V-372h11c4 34 56 44 48 104c-12-30-36-38-48-38V-236Z"/></g></g></g></g></svg>`;
+}
+const SEGURO = { r: 0, todo: 0.82 }, SEGURO_APK = { r: 0, todo: 0.65 };   // Android recorta más que el navegador
+
+const lista = [["fuelle-96", { color: COLOR.alumno }, 96], ["fuelle-profesor-96", { color: COLOR.profesor }, 96], ["fuelle-admin-96", { color: COLOR.admin }, 96],
+  ["fuelle-192", { color: COLOR.alumno }, 192], ["fuelle-512", { color: COLOR.alumno }, 512], ["fuelle-512-maskable", { color: COLOR.alumno, ...SEGURO }, 512],
+  ["apple-touch-icon", { color: COLOR.alumno, r: 0 }, 180]].map(([f, o, px]) => [aca(`../../public/${f}.png`), o, px]);
 const apk = process.argv[2];
-if (apk) for (const [quien, id] of [["alumno", "R20"], ["docente", "R15"]]) lista.push([`${apk}/${quien}-lleno.png`, { id, ...LLENO, r: 112 }, 512], [`${apk}/${quien}-adaptable.png`, { id, ...SEGURO }, 512]);
+if (apk) for (const [quien, rol] of [["alumno", "alumno"], ["docente", "profesor"]]) lista.push([`${apk}/${quien}-lleno.png`, { color: COLOR[rol] }, 512], [`${apk}/${quien}-adaptable.png`, { color: COLOR[rol], ...SEGURO_APK }, 512]);
 const nav = await chromium.launch(), pag = await nav.newPage();
 for (const [f, o, px] of lista) {
   await pag.setViewportSize({ width: px, height: px });
   await pag.setContent(`<style>*{margin:0}svg{display:block}</style>${svg(o, px)}`);
-  await pag.evaluate(() => Promise.all([...document.querySelectorAll("image")].map((i) => { const x = new Image(); x.src = i.getAttribute("href"); return x.decode(); })));
   await pag.screenshot({ path: f, omitBackground: true }); console.log(f, fs.statSync(f).size);
 }
 await nav.close();

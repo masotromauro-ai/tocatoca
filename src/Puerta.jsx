@@ -18,7 +18,7 @@ function Caja({ children }) {
   return (
     <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 16, background: G.bg, fontFamily: ui }}>
       <div style={{ width: "100%", maxWidth: 380, background: G.card, border: `1px solid ${G.line}`, borderRadius: 16, padding: "26px 22px", color: G.tx }}>
-        <img src="/pin-192.png" alt="" width="84" height="84" style={{ display: "block", margin: "0 auto 14px" }} />
+        <img src="/fuelle-192.png" alt="" width="84" height="84" style={{ display: "block", margin: "0 auto 14px" }} />
         <h1 style={{ fontFamily: "'Libre Baskerville',Georgia,serif", fontSize: 22, letterSpacing: "0.2em", textTransform: "uppercase", margin: 0, textAlign: "center" }}>BandoMaps</h1>
         <p style={{ fontSize: 10, letterSpacing: "0.22em", textTransform: "uppercase", color: G.mu, textAlign: "center", margin: "6px 0 22px" }}>Bandoneón · Tango · Jazz</p>
         {children}

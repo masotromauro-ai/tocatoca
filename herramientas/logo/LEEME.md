@@ -1,9 +1,11 @@
-# El logo (logo-1, 22-dic-2026)
+# El logo (logo-2, 22-dic-2026)
 
-La botonera del bandoneón es el mapa y el pin marca una nota: el color del pin y del botón es el de la nota que ese botón da **abriendo** (paleta `NC`). **Rojo, La (R20)**: el sitio y la APK de alumnos. **Verde, Re (R15)**: la APK de profesores.
+El bandoneón de frente, con el **fuelle abierto en la escala de colores**, y adelante el **pin con la nota**. El color del pin dice de quién es (paleta `NC`): **rojo (La), alumnos**; **verde (Re), profesores**; **azul (Do), administradores**.
 
-- `teclado-nat.jpg` y `teclado-col.jpg` (nácar y pintado) salen de una foto propia de Mauro de un bandoneón de la casa: la madera y el lugar de cada botón son los de la foto; los botones están redibujados.
-- `node herramientas/logo/logo.mjs` rehace `public/pin-96.png` (pestaña y encabezado), `pin-192.png` (entrada), `pin-512.png`, `pin-512-maskable.png` (el que recorta el aparato: el pin entra entero en el círculo) y `apple-touch-icon.png`.
+- Lo pidió Mauro: «la imagen del fuelle en colores, con una escala de colores, abierto como detrás, y delante el pin… rojo para los alumnos y verde para los profesores, azul para los administradores»; «menos caricaturesco»; «sacarle los botones del frente, que no los tendría». Es un dibujo hecho por código, sin fotos.
+- **Dónde va cada color:** la pestaña del navegador, la entrada, el sitio instalado y la APK de alumnos, rojo (ahí todavía no se sabe quién entra); la APK de profesores, verde; el encabezado de la app, según la vista (`App.jsx`, `ICONO` de `shared/roles.js`). No hay APK de administradores.
+- `node herramientas/logo/logo.mjs` rehace `public/fuelle-96.png`, `fuelle-profesor-96.png`, `fuelle-admin-96.png`, `fuelle-192.png` (entrada), `fuelle-512.png`, `fuelle-512-maskable.png` (el que recorta el aparato: el dibujo entra entero en el círculo) y `apple-touch-icon.png`.
 - `node herramientas/logo/logo.mjs <carpeta>` deja además los de las APK; en cada repo de APK: `python3 herramientas/iconos.py <quien>-lleno.png <quien>-adaptable.png`.
-- Si el dibujo cambia, **cambia el nombre del archivo** (`pin-…`): un aparato con la copia guardada seguiría mostrando el viejo.
+- Si el dibujo cambia, **cambia el nombre del archivo** (`fuelle-…`): un aparato con la copia guardada seguiría mostrando el viejo.
 - `gestos.html` no lleva el ícono: es copia idéntica de la de `maurogasta-crypto/gestos`.
+- El anterior (logo-1, la botonera con el pin, desde una foto) está en la historia de git, en el commit «logo-1».
