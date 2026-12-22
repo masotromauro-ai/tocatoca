@@ -177,18 +177,13 @@ await P.pag.fill("[data-soporte-texto]", "El micrófono no oye la nota más agud
 await P.pag.setInputFiles("[data-soporte-archivo]", { name: "p.png", mimeType: "image/png", buffer: png });
 await P.pag.waitForSelector("[data-soporte-foto]", { timeout: 8000 });
 await P.pag.click("[data-soporte-enviar]");
-await P.pag.waitForSelector('[data-soporte-item="nuevo"]', { timeout: 5000 });
+await P.pag.waitForSelector("[data-mandados='1']", { timeout: 5000 });
+ok(/Enviado/.test(await P.pag.innerText("[data-soporte-aviso]")), "queda «Enviado ✓» (solo de ida)");
 const baseS = await P.pag.evaluate(() => window.__BASE);
 const kS = Object.keys(baseS).find((k) => /^soporte\/[^/]+$/.test(k));
-ok(!!kS && baseS[kS].tipo === "reclamo" && baseS[kS].estado === "nuevo" && baseS[kS].de === "P" && baseS[kS].foto === true, "queda el reclamo «nuevo» a su nombre, con foto");
+ok(!!kS && baseS[kS].tipo === "reclamo" && baseS[kS].app === "bandomaps" && baseS[kS].de === "P" && baseS[kS].foto === true && !("estado" in baseS[kS]), "queda el reclamo a su nombre y con la app, con foto, sin estado");
 ok(Object.keys(baseS).some((k) => k === kS + "/fotos/f"), "y su foto aparte");
-ok(/Enviado/.test(await P.pag.innerText("[data-soporte-estado]")), "en lo que dejó figura «Enviado»");
-// el agente (la ronda) le contesta: se ve el estado y la respuesta
-await P.pag.evaluate((k) => { window.__BASE[k] = { ...window.__BASE[k], estado: "visto", respuesta: "Lo estamos mirando." }; window.__ESC.forEach((e) => e()); }, kS);
-await P.pag.waitForSelector('[data-soporte-item="visto"] [data-soporte-respuesta]', { timeout: 5000 });
-ok(/mirando/.test(await P.pag.innerText("[data-soporte-respuesta]")), "la respuesta del chat de programación aparece debajo");
-await P.pag.click("[data-soporte-ver-foto]");
-await P.pag.waitForSelector('[data-soporte-item] img[alt="Foto adjunta"]', { timeout: 5000 });
+ok(/no vuelve una respuesta/.test(await P.pag.innerText("[data-soporte-explicacion]")), "la explicación dice que la respuesta no vuelve acá");
 ok(!errores.length, "sin errores en la consola: " + errores.join(" | "));
 await nav.close(); server.close();
 console.log(`${pasadas} pasadas, ${fallidas} fallidas`);

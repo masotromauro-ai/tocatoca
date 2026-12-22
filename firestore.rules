@@ -34,7 +34,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // ── SONDA (datos: reglas-sonda.js): dice desde afuera qué versión está publicada y si el agente entra. No hay documentos ni datos.
-    match /_reglas/{v} { allow get: if v == "v22-30263c98" || (v == "agente" && request.auth != null && request.auth.uid == "UID-DEL-AGENTE"); }
+    match /_reglas/{v} { allow get: if v == "v22-ad0151ea" || (v == "agente" && request.auth != null && request.auth.uid == "UID-DEL-AGENTE"); }
 
 
     function logueado()  { return request.auth != null; }
@@ -224,32 +224,27 @@ service cloud.firestore {
       allow delete: if esAdmin();
     }
 
-    // v22 — Soporte (public/cuenta/soporte.js): lo que el administrador y los profesores le dejan al CHAT DE PROGRAMACIÓN (un comentario, un pedido o un reclamo de algo
-    // que no funciona, con una foto si ayuda). Lo escribe quien lo deja (administrador o profesor, `de` = su uid, siempre «nuevo»); lo lee él, los administradores y el
-    // agente, que es quien lo lista en el panel; el agente sólo puede cambiar su estado y dejar una respuesta. La foto (achicada, base64 hasta 300.000 caracteres) va
-    // en soporte/{id}/fotos/f, creada en el MISMO lote (existsAfter). No se edita ni lo borra quien lo dejó; lo borra un administrador.
-    function soporteVe(d) { return esAgente() || esAdmin() || (activo() && d.de == request.auth.uid); }
+    // v22 — Soporte (public/cuenta/soporte.js): lo que el administrador y los profesores le dejan al CHAT DE PROGRAMACIÓN (un comentario, un pedido o un reclamo de algo que no
+    // funciona, con una foto si ayuda). SOLO DE IDA (Mauro, 22-dic-2026): lo escribe quien lo deja (administrador o profesor, `de` = su uid, `app` = esta app); lo leen los
+    // administradores y el agente, que lo lista en el panel; el seguimiento y las respuestas corren en el panel, no acá. Nadie lo edita. La foto (achicada, base64 hasta 300.000
+    // caracteres) va en soporte/{id}/fotos/f, creada en el MISMO lote (existsAfter). Lo borra un administrador.
+    function soporteVe() { return esAgente() || esAdmin(); }
     match /soporte/{id} {
-      allow get: if soporteVe(resource.data);
-      allow list: if soporteVe(resource.data);
+      allow get, list: if soporteVe();
       allow create: if esDocente()
-        && request.resource.data.keys().hasOnly(["de", "deNombre", "tipo", "texto", "en", "estado", "foto"])
-        && request.resource.data.keys().hasAll(["de", "deNombre", "tipo", "texto", "en", "estado"])
+        && request.resource.data.keys().hasOnly(["de", "deNombre", "app", "tipo", "texto", "en", "foto"])
+        && request.resource.data.keys().hasAll(["de", "deNombre", "app", "tipo", "texto", "en"])
         && request.resource.data.de == request.auth.uid
         && request.resource.data.deNombre is string && request.resource.data.deNombre.size() <= 60
+        && request.resource.data.app == "bandomaps"
         && request.resource.data.tipo in ["consulta", "pedido", "reclamo"]
         && request.resource.data.texto is string && request.resource.data.texto.size() >= 1 && request.resource.data.texto.size() <= 2000
         && request.resource.data.en is number
-        && request.resource.data.estado == "nuevo"
         && (!("foto" in request.resource.data)
             || (request.resource.data.foto == true && existsAfter(/databases/$(database)/documents/soporte/$(id)/fotos/f)));
-      allow update: if esAgente() && soloCambia(["estado", "respuesta", "respondidoEn"])
-        && request.resource.data.estado in ["nuevo", "visto", "en-curso", "hecho", "descartado"]
-        && (!("respuesta" in request.resource.data) || (request.resource.data.respuesta is string && request.resource.data.respuesta.size() <= 1000))
-        && (!("respondidoEn" in request.resource.data) || request.resource.data.respondidoEn is number);
       allow delete: if esAdmin();
       match /fotos/{f} {
-        allow read: if soporteVe(get(/databases/$(database)/documents/soporte/$(id)).data);
+        allow read: if soporteVe();
         allow create: if esDocente() && f == "f"
           && request.resource.data.keys().hasOnly(["de", "mime", "datos", "en"])
           && request.resource.data.de == request.auth.uid

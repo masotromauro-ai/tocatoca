@@ -110,15 +110,12 @@ ok(M.urlDe("image/jpeg", "QUJD") === "data:image/jpeg;base64,QUJD", "la direcci�
 // ── soporte (v22): lo que se le deja al chat de programación ──
 ok(S.problemaDeSoporte("reclamo", "no abre", null) === "" && S.problemaDeSoporte("otro", "x", null) && S.problemaDeSoporte("pedido", "   ", null), "se sirve un tipo conocido con texto; un tipo inventado o el texto vacío, no");
 ok(S.problemaDeSoporte("consulta", "x", { mime: "image/jpeg", datos: "QUJD" }) === "" && S.problemaDeSoporte("consulta", "x", { mime: "audio/webm", datos: "QUJD" }) && S.problemaDeSoporte("consulta", "x", { mime: "image/jpeg", datos: "x".repeat(S.MAX_FOTO + 1) }), "la foto: imagen y liviana");
-ok(igual(S.cuerpoSoporte({ id: "A", nombre: "Mauro" }, "pedido", " hola ", 5, true), { de: "A", deNombre: "Mauro", tipo: "pedido", texto: "hola", en: 5, estado: "nuevo", foto: true }) && !("foto" in S.cuerpoSoporte({ id: "A" }, "pedido", "x", 1, false)), "el aviso nace «nuevo», con foto sólo si hay");
-ok(igual(S.ordenarSoporte([{ en: 1 }, { en: 3 }]).map((x) => x.en), [3, 1]) && S.rotuloDeTipo("reclamo").icono === "⚠️" && S.ESTADOS.hecho === "Hecho", "lo más nuevo primero; los rótulos");
+ok(igual(S.cuerpoSoporte({ id: "A", nombre: "Mauro" }, "pedido", " hola ", 5, true), { de: "A", deNombre: "Mauro", app: "bandomaps", tipo: "pedido", texto: "hola", en: 5, foto: true }) && !("foto" in S.cuerpoSoporte({ id: "A" }, "pedido", "x", 1, false)) && !("estado" in S.cuerpoSoporte({ id: "A" }, "pedido", "x", 1, false)), "el aviso lleva la app y la persona, con foto sólo si hay; sin estado (solo de ida)");
+ok(S.rotuloDeTipo("reclamo").icono === "⚠️" && !S.ESTADOS, "no hay estados: el seguimiento corre en el panel");
 {
   const b = baseFalsa(); let t = 3000; const api = crearApi(b, adm, () => (t += 10));
-  let vistos = []; api.soporte.escuchar((l) => { vistos = l; });
   const id = await api.soporte.enviar("reclamo", "El micrófono no oye", { mime: "image/jpeg", datos: "QUJD" });
-  ok(b.lotes.at(-1) === 2 && b.datos["soporte/" + id] && b.datos["soporte/" + id].foto === true && b.datos["soporte/" + id + "/fotos/f"].datos === "QUJD", "aviso y foto viajan en UN lote (2 escrituras)");
-  ok(vistos.length === 1 && vistos[0].estado === "nuevo" && vistos[0].de === "A", "y aparece en lo que dejó");
-  ok((await api.soporte.foto(id)).mime === "image/jpeg", "la foto se baja al tocarla");
+  ok(b.lotes.at(-1) === 2 && b.datos["soporte/" + id] && b.datos["soporte/" + id].foto === true && b.datos["soporte/" + id].app === "bandomaps" && b.datos["soporte/" + id + "/fotos/f"].datos === "QUJD", "aviso y foto viajan en UN lote (2 escrituras)");
   const sinFoto = await api.soporte.enviar("consulta", "¿Cómo invito a alguien?", null);
   ok(b.lotes.at(-1) === 1 && !("foto" in b.datos["soporte/" + sinFoto]), "sin foto, una sola escritura");
   let fallo = null; try { await api.soporte.enviar("consulta", "   ", null); } catch (e) { fallo = e; }

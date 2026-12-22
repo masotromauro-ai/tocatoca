@@ -35,7 +35,7 @@ function Lista({ msg, onAbrir, irAProgramacion }) {
       <p data-nota-programacion style={{ margin: "0 0 4px", fontSize: 12.5, lineHeight: 1.5, color: "#8a8a90" }}>
         Acá hablás con tus alumnos. ¿Algo no anda, o querés pedir un cambio de la app? Dejalo en{" "}
         <button onClick={irAProgramacion} style={{ background: "none", border: 0, padding: 0, color: "#2dd4bf", font: "inherit", textDecoration: "underline", cursor: "pointer" }}>🛠 Programación</button>:
-        le llega al chat de programación y se lista en el panel.
+        le llega al chat de programación y se resuelve en el panel.
       </p>
       {chats === null && <p style={{ color: "#8a8a90" }}>Cargando…</p>}
       {chats && chats.length === 0 && <p data-lista-vacia style={{ color: "#8a8a90", fontSize: 14, lineHeight: 1.5 }}>Todavía no hay conversaciones. Empezá una con «Escribirle a un alumno».</p>}
