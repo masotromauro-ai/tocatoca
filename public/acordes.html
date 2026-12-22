@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>BandoMaps · Tus posiciones de acordes</title>
+<style>
+  :root { --bg:#0b0b0c; --card:#141416; --line:#2a2a2e; --tx:#f0f0f2; --mu:#9c9ca3; --ok:#2dd4bf; --na:#fb923c; --mal:#e08a84; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--tx); font-family:Inter,system-ui,sans-serif; padding:14px 12px 100px; -webkit-tap-highlight-color:transparent; }
+  main { max-width:820px; margin:0 auto; }
+  h1 { font-size:21px; margin:4px 0; } p { line-height:1.5; margin:6px 0; } .mu { color:var(--mu); font-size:14px; }
+  button, select, input, textarea { font:inherit; color:var(--tx); background:#0e0e10; border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  button { cursor:pointer; font-weight:600; } button:disabled { opacity:.4; cursor:default; } a { color:var(--tx); }
+  .fila { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:10px 0; }
+  .seg { display:flex; flex:1 1 240px; gap:4px; } .seg button { flex:1; padding:11px 6px; } .seg [aria-pressed=true] { background:#ececec; color:#111; border-color:#ececec; }
+  #grados { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin:10px 0; } #grados button { padding:7px 0; line-height:1.25; min-width:0; font-size:14px; }
+  #grados small { display:block; font-size:11px; color:var(--mu); } #grados .m { display:block; height:15px; font-size:12px; }
+  #grados .bien .m { color:var(--ok); } #grados .otra .m { color:var(--na); } #grados [aria-pressed=true] { border:2px solid #fff; background:#232327; }
+  #teclado { position:relative; width:100%; background:#131315; border-radius:14px; touch-action:manipulation; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; cursor:pointer; }
+  .t { position:absolute; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:700; opacity:.42; border:2px solid; pointer-events:none; text-shadow:0 1px 3px #000; }
+  .t.on { opacity:1; border-color:#fff !important; box-shadow:0 0 0 3px #ffffff55, 0 0 16px var(--c); background:var(--c) !important; }
+  #suena { font-size:19px; font-weight:700; min-height:26px; margin:6px 0 0; } #aviso { color:var(--na); font-size:13.5px; min-height:20px; margin:0; }
+  textarea { width:100%; resize:vertical; } .prin { background:var(--ok); color:#06201c; border-color:var(--ok); font-weight:800; font-size:17px; padding:12px; width:100%; margin:4px 0 10px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin:16px 0; } .card input { width:100%; margin:4px 0 10px; }
+  #pie { position:fixed; left:0; right:0; bottom:0; background:#0b0b0cf2; border-top:1px solid var(--line); padding:10px 12px calc(10px + env(safe-area-inset-bottom)); }
+  #pie > div { max-width:820px; margin:0 auto; display:flex; gap:10px; align-items:center; } #cuenta { flex:1; font-size:13.5px; }
+  #msg { min-height:22px; } .mal { color:var(--mal); } .ok { color:var(--ok); } [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <a href="/" class="mu">← BandoMaps</a>
+  <h1>¿Cómo armás estos acordes?</h1>
+  <p class="mu">Están marcados los botones que propone la app. Tocá un botón para sacarlo o ponerlo, hasta que quede como lo tocás vos, y dale a <b>Así la toco</b>. No hace falta contestar todos: con los que cambiarías alcanza. Se va guardando en este aparato.</p>
+
+  <div class="fila">
+    <div class="seg" id="mano"><button data-v="L">Mano izquierda</button><button data-v="R">Mano derecha</button></div>
+    <div class="seg" id="tipo"><button data-v="3">Tríadas</button><button data-v="7">Con séptima</button></div>
+  </div>
+  <div class="fila">
+    <div class="seg" id="fuelle"><button data-v="abre">◀ ▶ Abriendo</button><button data-v="cierra">▶ ◀ Cerrando</button></div>
+    <label class="mu">Escala mayor de <select id="raiz"></select></label>
+  </div>
+  <div id="grados"></div>
+  <div id="teclado" aria-label="Teclado"></div>
+  <div id="suena" aria-live="polite"></div>
+  <p id="aviso"></p>
+  <button id="asi" class="prin">✓ Así la toco</button>
+  <div class="fila">
+    <button id="oir">▶ Escuchar</button><button id="volver">↺ La de la app</button><button id="vaciar">✕ Vaciar</button>
+  </div>
+  <textarea id="nota" rows="2" maxlength="200" placeholder="Si querés, aclarás algo de este acorde (los dedos, por qué)"></textarea>
+
+  <div class="card">
+    <label for="general"><b>¿Hay una regla general?</b></label>
+    <p class="mu">Por ejemplo: «el bajo, el más cercano a la mano», «en la derecha uso inversiones», «la séptima siempre arriba». Con eso se arman todas las tonalidades.</p>
+    <textarea id="general" rows="3" maxlength="1500"></textarea>
+  </div>
+
+  <form id="entrar" class="card" hidden>
+    <b>Para enviarlo, entrá con tu cuenta de BandoMaps</b>
+    <p class="mu">Lo que marcaste no se pierde.</p>
+    <label for="mail">Mail</label><input id="mail" type="email" autocomplete="email" autocapitalize="none">
+    <label for="clave">Contraseña</label><input id="clave" type="password" autocomplete="current-password">
+    <button type="submit">Entrar y enviar</button>
+  </form>
+  <p id="msg" aria-live="polite"></p>
+  <button id="copiar" class="mu">Copiar lo que marqué (para mandarlo por mensaje)</button>
+</main>
+<div id="pie"><div><span id="cuenta"></span><button id="enviar" class="prin" style="width:auto;margin:0">Enviar</button></div></div>
+
+<script type="module">
+import { TAM, COLORES, RAICES, TECLAS, ACORDES } from "./acordes/datos.js";
+import { clave, partes, propuesta, tecla, notasDe, cambiada, ajenas, siguiente, textos, nombre, enOrden } from "./acordes/acordes.js";
+import { cargarFirebase, auth, db, A, F } from "./cuenta/firebase.js";
+import { causa } from "./cuenta/registro.js";
+import { crearApi } from "./cuenta/mensajes-datos.js";
+const $ = (id) => document.getElementById(id), GUARDA = "bandomaps_acordes_profesor";
+
+// resp: lo contestado; borr: lo que está tocando y todavía no confirmó; mando: lo ya enviado (para mandar sólo lo nuevo)
+let e = { k: "C-L-3-abre-0", resp: {}, borr: {}, general: "", mando: {}, mandoGeneral: "" };
+try { const g = JSON.parse(localStorage.getItem(GUARDA) || "null"); if (g && ACORDES[g.k]) e = { ...e, ...g }; } catch (x) {}
+const guardar = () => { try { localStorage.setItem(GUARDA, JSON.stringify(e)); } catch (x) {} };
+const actual = () => e.borr[e.k] || e.resp[e.k] || { ids: propuesta(e.k), nota: "" };
+const firma = (r) => JSON.stringify([[...r.ids].sort(), r.nota || ""]);
+const nuevas = () => Object.fromEntries(Object.entries(e.resp).filter(([k, r]) => e.mando[k] !== firma(r)));
+const hayGeneral = () => e.general.trim() && e.general.trim() !== e.mandoGeneral;
+const decir = (t, c = "") => { $("msg").textContent = t; $("msg").className = c; };
+
+$("raiz").innerHTML = RAICES.map(([v, n]) => `<option value="${v}">${n}</option>`).join("");
+let ancho = 1, alto = 1;
+function pintar() {
+  const p = partes(e.k), a = actual();
+  for (const id of ["mano", "tipo", "fuelle"]) for (const b of $(id).children) b.setAttribute("aria-pressed", b.dataset.v === p[id]);
+  $("raiz").value = p.raiz;
+  $("grados").innerHTML = Array.from({ length: 7 }, (_, g) => { const k = clave({ ...p, grado: g }), r = e.resp[k];
+    return `<button data-g="${g}" aria-pressed="${g === p.grado}" class="${r ? (cambiada(k, r) ? "otra" : "bien") : ""}"><small>${ACORDES[k][0]}</small>${ACORDES[k][1]}<span class="m">${r ? (cambiada(k, r) ? "✎" : "✓") : ""}</span></button>`; }).join("");
+  const T = TECLAS[p.mano]; ancho = Math.max(...T.map((t) => t.x)) + TAM + 12; alto = Math.max(...T.map((t) => t.y)) + TAM + 12;
+  const c = $("teclado"); c.style.aspectRatio = `${ancho}/${alto}`;
+  const px = c.clientWidth / ancho;
+  c.innerHTML = T.map((t) => { const m = t[p.fuelle], col = COLORES[m % 12]; return `<div class="t${a.ids.includes(t.id) ? " on" : ""}" data-id="${t.id}" style="left:${t.x / ancho * 100}%;top:${t.y / alto * 100}%;width:${TAM / ancho * 100}%;aspect-ratio:1;--c:${col};background:${col}66;border-color:${col}aa;font-size:${Math.max(8, 13 * px)}px">${nombre(m)}</div>`; }).join("");
+  $("suena").textContent = `${ACORDES[e.k][0]} · ${ACORDES[e.k][1]}:  ${notasDe(e.k, a.ids).join("  ") || "ningún botón"}`;
+  const aj = ajenas(e.k, a.ids); $("aviso").textContent = aj.length ? `Ojo: ${aj.join(", ")} no es del acorde. Si es a propósito, dejalo.` : "";
+  if (document.activeElement !== $("nota")) $("nota").value = a.nota || "";
+  $("asi").disabled = !a.ids.length;
+  const n = Object.keys(e.resp).length, f = Object.keys(nuevas()).length; $("cuenta").textContent = `${n} ${n === 1 ? "acorde contestado" : "acordes contestados"}${n && !f && !hayGeneral() ? " · todo enviado ✓" : f ? ` · ${f} sin enviar` : ""}`;
+  $("enviar").disabled = ocupado || (!f && !hayGeneral());
+}
+const editar = (cambio) => { e.borr[e.k] = { ...actual(), ...cambio }; guardar(); pintar(); };
+const ir = (k) => { e.k = k; guardar(); if (document.activeElement) document.activeElement.blur(); pintar(); };
+
+for (const id of ["mano", "tipo", "fuelle"]) $(id).addEventListener("click", (x) => { const b = x.target.closest("button"); if (b) ir(clave({ ...partes(e.k), [id]: b.dataset.v })); });
+$("raiz").addEventListener("change", () => ir(clave({ ...partes(e.k), raiz: $("raiz").value })));
+$("grados").addEventListener("click", (x) => { const b = x.target.closest("button"); if (b) ir(clave({ ...partes(e.k), grado: b.dataset.g })); });
+$("teclado").addEventListener("click", (x) => {   // va al botón más cercano al dedo: en el teléfono son chicos
+  const p = partes(e.k), r = $("teclado").getBoundingClientRect(), q = r.width / ancho, X = (x.clientX - r.left) / q - TAM / 2, Y = (x.clientY - r.top) / q - TAM / 2;
+  const [d, t] = TECLAS[p.mano].map((t) => [Math.hypot(t.x - X, t.y - Y), t]).sort((a, b) => a[0] - b[0])[0]; if (d > TAM) return;
+  const ids = actual().ids, on = ids.includes(t.id); if (!on) sonar([t.id], 0.7);
+  editar({ ids: on ? ids.filter((i) => i !== t.id) : [...ids, t.id] });
+});
+$("nota").addEventListener("input", () => editar({ nota: $("nota").value }));
+$("volver").onclick = () => editar({ ids: propuesta(e.k) });
+$("vaciar").onclick = () => editar({ ids: [] });
+$("oir").onclick = () => sonar(enOrden(e.k, actual().ids), 1.6);
+$("asi").onclick = () => { e.resp[e.k] = { ids: [...actual().ids], nota: actual().nota || "" }; delete e.borr[e.k]; decir(""); const s = siguiente(e.k); if (s) ir(s); else { guardar(); pintar(); decir("Llegaste al final de esta tonalidad. Podés enviarlo.", "ok"); } };
+$("general").value = e.general; $("general").addEventListener("input", () => { e.general = $("general").value; guardar(); pintar(); });
+addEventListener("resize", pintar);
+
+// ── El sonido: la grabación de cada botón, que se baja al usarla ──
+let ac = null, indice = null; const audios = new Map();
+async function sonar(ids, dur) {
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume();
+    const p = partes(e.k); indice = indice || fetch("./muestras/indice.json").then((r) => r.json());
+    const I = (await indice).muestras, l = await Promise.all(ids.map(async (id) => { const m = I.find((x) => x.boton === id && x.fuelle === p.fuelle); if (!m) return null;
+      if (!audios.has(m.archivo)) audios.set(m.archivo, fetch("./muestras/" + m.archivo).then((r) => r.arrayBuffer()).then((b) => ac.decodeAudioData(b))); return { m, b: await audios.get(m.archivo) }; }));
+    const t = ac.currentTime + 0.03;
+    for (const x of l) { if (!x) continue; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = x.b; if (x.m.velocidad) s.playbackRate.value = x.m.velocidad; if (x.m.loopEnd > x.m.loopStart) { s.loop = true; s.loopStart = x.m.loopStart; s.loopEnd = x.m.loopEnd; }
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.5, t + 0.02); g.gain.setValueAtTime(0.5, t + dur); g.gain.linearRampToValueAtTime(0.0001, t + dur + 0.08); s.connect(g); g.connect(ac.destination); s.start(t); s.stop(t + dur + 0.1); }
+  } catch (x) { indice = null; }
+}
+
+// ── Enviar: queda en «Programación» de BandoMaps ──
+let ocupado = false;
+async function enviar() {
+  const n = nuevas(), g = hayGeneral() ? e.general.trim() : ""; if (ocupado || (!Object.keys(n).length && !g)) return;
+  ocupado = true; pintar(); decir("Enviando…");
+  try {
+    if (!(await cargarFirebase())) throw new Error("No hay conexión. Lo que marcaste quedó guardado: probá de nuevo en un rato.");
+    await auth.authStateReady();
+    if (!auth.currentUser) { $("entrar").hidden = false; $("entrar").scrollIntoView({ block: "center" }); decir(""); return; }
+    const uid = auth.currentUser.uid, f = await F.getDoc(F.doc(db, "usuarios", uid)), d = f.exists() ? f.data() : {};
+    if (!d.activo || !["admin", "docente"].includes(d.rol)) throw new Error("Esta cuenta no es de profesor ni de administrador. Podés usar «Copiar lo que marqué».");
+    const api = crearApi({ F, db }, { id: uid, nombre: d.nombre || "" });
+    for (const t of textos(n, g)) await api.soporte.enviar("pedido", t);
+    for (const [k, r] of Object.entries(n)) e.mando[k] = firma(r); if (g) e.mandoGeneral = g;
+    guardar(); $("entrar").hidden = true; decir("Enviado ✓ ¡Gracias! Si después cambiás algo, volvé a enviar.", "ok");
+  } catch (x) { decir(x.code ? "No se pudo enviar. Lo que marcaste quedó guardado: probá de nuevo o usá «Copiar lo que marqué»." : x.message, "mal"); }
+  finally { ocupado = false; pintar(); }
+}
+$("enviar").onclick = enviar;
+$("entrar").addEventListener("submit", async (x) => { x.preventDefault(); try { await A.signInWithEmailAndPassword(auth, $("mail").value.trim(), $("clave").value); $("clave").value = ""; await enviar(); } catch (y) { decir(causa(y), "mal"); } });
+$("copiar").onclick = async () => { const t = textos(e.resp, e.general).join("\n\n"); if (!t) { decir("Todavía no contestaste ninguno."); return; } try { await navigator.clipboard.writeText(t); decir("Copiado ✓ Pegalo en un mensaje.", "ok"); } catch (x) { decir("No se pudo copiar.", "mal"); } };
+pintar();
+</script>
+</body>
+</html>
