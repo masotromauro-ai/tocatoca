@@ -66,6 +66,32 @@ function progresion(ctx, { root, modo }) {
   return { id: ["acor", modo, root].join("-"), titulo: `${nombreLat(root)} ${menor ? "menor" : "mayor"}: ${lista.map((x) => x[3]).join(" – ")}`, detalle: "Tocá juntos los botones iluminados: el bajo con la izquierda y el acorde con la derecha", mano: "LR", fuelle: ctx.fuelle, pasos };
 }
 
+// quintas-1 (22-dic-2026, Mauro: «agregá esa serie»): el círculo de quintas en menor, un acorde de séptima por paso con UNA mano. El recorrido (iv7 – VII7 – III△7 – VI△7 –
+// iiø7 – V7 – i7) es de uso común; el último, V7/iv, resuelve en la tonalidad que sigue, por eso la serie baja por quintas (La menor → Re menor → Sol menor…).
+// Las voces son las de `sugerirVoicing`; en la izquierda el bajo va en la octava más cercana al anterior.
+const QUINTAS = [[3, "m", "b7", "iv7", "m7"], [6, "M", "b7", "VII7", "7"], [2, "M", "M7", "III△7", "△7"], [5, "M", "M7", "VI△7", "△7"], [1, "dim", "b7", "iiø7", "ø7"], [4, "M", "b7", "V7", "7"], [0, "m", "b7", "i7", "m7"], [0, "M", "b7", "V7/iv", "7"]];
+const BAJO_TOPE = 40;   // Mi2 como lo escribe la app: más arriba, el bajo se pega al relleno
+export const RAICES_QUINTAS = [RAICES_MENOR[0], ...RAICES_MENOR.slice(1).reverse()];
+
+function quintas(ctx, { root, mano }) {
+  const nom = buildScale(root, escDef("menor").ivs), items = { izq: ctx.items.L, der: ctx.items.R };
+  let bajo = null;
+  const pasos = QUINTAS.map(([g, base, sept, rom, cola]) => {
+    const tones = calcAcorde({ ...ACORDE_INI, root: nom[g], base, sept }, false).tones, forma = (inv) => sugerirVoicing(items, tones, { mano: mano === "L" ? "izq" : "der", forma: "cerrada", inv });
+    let v = forma(0);
+    if (!v.notas.length || v.faltan.length) return null;
+    if (mano === "L" && bajo !== null) {
+      const arriba = (x) => x.notas.filter((n) => n.rol !== "Bajo").map((n) => n.b).join(), grave = (x) => x.notas.find((n) => n.rol === "Bajo").midi;
+      const otra = Array.from({ length: v.variantes }, (_, i) => forma(i)).find((x) => grave(x) !== grave(v) && grave(x) <= BAJO_TOPE && x.notas[0].rol === "Bajo" && arriba(x) === arriba(v));   // el bajo, siempre abajo de todo
+      if (otra && Math.abs(grave(otra) - bajo) < Math.abs(grave(v) - bajo)) v = otra;
+    }
+    if (mano === "L") bajo = v.notas.find((n) => n.rol === "Bajo").midi;
+    const notas = v.notas.map((n) => { const it = itemDe(ctx, mano, n.b); return it && nota(ctx, mano, it, { rot: n.lab, sub: n.nombre + n.oct }); });
+    return notas.some((x) => !x) ? null : { titulo: `${rom} · ${nombreLat(nom[g])}${cola}`, notas };
+  });
+  return pasos.some((p) => !p) ? null : { id: ["quin", root, mano].join("-"), titulo: `Círculo de quintas en ${nombreLat(root)} menor`, detalle: `Mano ${nombreMano[mano]}: tocá juntos los botones iluminados`, mano, fuelle: ctx.fuelle, pasos };
+}
+
 function lineas(ctx, { tipo, mano }) {
   return lineasDe(mano, ctx.btns[mano], tipo, ctx.fuelle).map((l, k) => {
     const its = l.ids.map((id) => itemDe(ctx, mano, id)).filter(Boolean);
@@ -90,6 +116,7 @@ export function catalogo(seriesProfesor = []) {
     def(`arp-${base}-${sept}`, "arpegios", `Arpegios ${nombre}`, "Las notas del acorde de a una, subiendo una octava.", (ctx, o) => RAICES_MAYOR.map((root) => arpegio(ctx, { root, base, sept, mano: o.mano, nombre }))));
   def("acor-M", "acordes", "I – IV – V7 – I en mayor", "Acordes con las dos manos, todas las tonalidades.", (ctx) => RAICES_MAYOR.map((root) => progresion(ctx, { root, modo: "M" })));
   def("acor-m", "acordes", "i – iv – V7 – i en menor", "Acordes con las dos manos, todas las tonalidades.", (ctx) => RAICES_MENOR.map((root) => progresion(ctx, { root, modo: "m" })));
+  def("quin-m", "acordes", "Círculo de quintas en menor", "Los siete acordes de séptima de cada tonalidad menor y el que lleva a la siguiente, con una mano.", (ctx, o) => RAICES_QUINTAS.map((root) => quintas(ctx, { root, mano: o.mano })));
   // estudio-1 (Mariano): la escala con la mano elegida y sus acordes con la otra. Es un estudio avanzado: a un alumno sólo se le ofrece si se lo habilitan (niveles.js, OPTATIVOS)
   [["mayor", "Escalas mayores"], ["menor", "Escalas menores naturales"], ["menorA", "Escalas menores armónicas"], ["menorM", "Escalas menores melódicas"]].forEach(([tipo, titulo]) => [false, true].forEach((sept) =>
     def(`est-${tipo}-${sept ? 7 : 3}`, "estudio", sept ? `${titulo} con acordes de séptima` : `${titulo} con tríadas`, "La escala con la mano elegida y, en cada nota, su acorde con la otra. Con «Mano que practica» se cambian.", (ctx, o) => raicesDe(tipo).map((root) => ejercicioEstudio(ctx, { tipo, root, mano: o.mano, dir: o.dir, sept })))));

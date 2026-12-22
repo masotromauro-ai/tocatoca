@@ -7,7 +7,7 @@ import { DEFS_L, DEFS_R } from "../src/shared/bandoneon/layouts.js";
 import { ESC_ENT, rutaEscala } from "../src/shared/bandoneon/camino.js";
 import { noteIdx } from "../src/shared/teoria/notas.js";
 import { PATRONES, contexto, ejercicioEscala, ejercicioGrados, estadoInicial, luces, tocar } from "../src/shared/bandoneon/guiada.js";
-import { GRUPOS, catalogo, seriesDeTareas } from "../src/shared/bandoneon/guiada-series.js";
+import { GRUPOS, RAICES_QUINTAS, catalogo, seriesDeTareas } from "../src/shared/bandoneon/guiada-series.js";
 
 let ok = 0, mal = 0;
 const t = (n, f) => { try { f(); ok++; console.log("  ✓ " + n); } catch (e) { mal++; console.log("  ✗ " + n + "\n      " + e.message); } };
@@ -113,6 +113,28 @@ t("acordes: I – IV – V7 – I en Do mayor, bajo en la izquierda y voces en l
   r = tocar(e, r.st, p[2].id); assert.equal(r.res, "mal", "el mismo botón dos veces no cuenta");
   r = tocar(e, r.st, p[0].id); assert.equal(r.res, "parcial");
   r = tocar(e, r.st, p[1].id); assert.equal(r.res, "bien"); assert.equal(r.st.paso, 1);
+});
+
+t("círculo de quintas en menor: 12 tonalidades bajando por quintas, 8 acordes de séptima cada una, con las dos manos y los dos fuelles; el bajo no salta de más", () => {
+  assert.deepEqual(RAICES_QUINTAS, ["A", "D", "G", "C", "F", "Bb", "Eb", "G#", "C#", "F#", "B", "E"]);
+  for (const ctx of [abre, cierra]) for (const mano of ["L", "R"]) {
+    const l = serie("quin-m").armar(ctx, { mano }); assert.equal(l.length, 12, ctx.fuelle + mano);
+    for (const e of l) { assert.equal(e.pasos.length, 8); assert.ok(e.pasos.every((p) => p.notas.length === (mano === "L" ? 3 : 4) && p.notas.every((n) => n.mano === mano)), e.id); }
+  }
+  const izq = serie("quin-m").armar(abre, { mano: "L" });
+  assert.deepEqual(izq[0].pasos.map((p) => p.titulo), ["iv7 · Rem7", "VII7 · Sol7", "III△7 · Do△7", "VI△7 · Fa△7", "iiø7 · Siø7", "V7 · Mi7", "i7 · Lam7", "V7/iv · La7"]);
+  // las raíces: del último acorde de una tonalidad al primero de la siguiente se baja una quinta (el V7/iv resuelve ahí)
+  izq.forEach((e, i) => { const r = (p) => p.notas[0].midi % 12; if (izq[i + 1]) assert.equal(r(izq[i + 1].pasos[6]), (r(e.pasos[7]) + 5) % 12, e.id); });
+  const arriba = (p) => p.notas.slice(1).map((n) => n.midi);
+  assert.deepEqual(izq[0].pasos.map(arriba), [[48, 53], [47, 53], [47, 52], [45, 52], [45, 53], [44, 50], [43, 48], [43, 49]], "las voces de la regla del profesor");
+  for (const e of izq) for (let i = 1; i < 8; i++) assert.ok(Math.abs(e.pasos[i].notas[0].midi - e.pasos[i - 1].notas[0].midi) <= 9, e.id + " salta " + i + ": " + e.pasos.map((p) => p.notas[0].midi));
+  assert.ok(izq.every((e) => e.pasos.every((p) => p.notas[0].midi <= 40)), "el bajo no pasa de Mi2");
+  // cada acorde suena lo que dice: raíz y sus terceras
+  const IV = { "m7": [0, 3, 10], "7": [0, 4, 10], "△7": [0, 4, 11], "ø7": [0, 6, 10] };
+  for (const ctx of [abre, cierra]) for (const e of serie("quin-m").armar(ctx, { mano: "L" })) for (const p of e.pasos) {
+    const c = /(m7|△7|ø7|7)$/.exec(p.titulo)[1], m = p.notas.map((n) => n.midi);
+    assert.deepEqual(m.map((x) => (x - m[0]) % 12).sort((a, b) => a - b), IV[c], e.id + " " + p.titulo);
+  }
 });
 
 t("líneas del teclado: cada línea se toca botón por botón y vale sólo el botón exacto", () => {
