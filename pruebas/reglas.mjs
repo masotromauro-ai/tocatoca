@@ -8,7 +8,7 @@
 //     --project tocatoca-prueba "node <ruta a este archivo>"
 // El marcador del UID del agente se cambia por «agente». «adm1» es un admin con ficha.
 import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, updateDoc, collection, getDocs, addDoc, deleteDoc, deleteField, query, where } from "firebase/firestore";
+import { doc, getDoc, setDoc, updateDoc, collection, getDocs, addDoc, deleteDoc, deleteField, query, where, writeBatch } from "firebase/firestore";
 import fs from "fs";
 const reglas = fs.readFileSync(process.env.REGLAS || new URL("../firestore.rules", import.meta.url), "utf8")
   .replaceAll("UID-DEL-AGENTE", "agente");
@@ -390,4 +390,37 @@ await t("v20: el agente no las lista", assertFails(getDocs(collection(db("agente
 await t("v20: el administrador borra un mensaje", assertSucceeds(deleteDoc(doc(db("adm1"),"chats/alu3/mensajes/m1"))));
 await t("v20: el alumno no borra", assertFails(deleteDoc(doc(db("alu3"),"chats/alu3/mensajes/m1"))));
 await t("v20: el administrador borra una conversación", assertSucceeds(deleteDoc(doc(db("adm1"),"chats/alu3"))));
+// ── v21 (22-dic-2026): fotos y notas de voz en el chat (chats/{uid}/adjuntos/{id}, creado en el mismo lote que el mensaje) ──
+const adjDoc = (de, o = {}) => ({ de, tipo: "imagen", mime: "image/jpeg", datos: "QUJD", en: 10, ...o });
+const conAdj = async (quien, uid, { id = "a1", adj = adjDoc(quien), ref = { tipo: "imagen", id, mime: "image/jpeg" }, texto = "", sinAdj = false } = {}) => {
+  const d = db(quien), l = writeBatch(d);
+  if (!sinAdj) l.set(doc(d, "chats/" + uid + "/adjuntos/" + id), adj);
+  l.set(doc(d, "chats/" + uid + "/mensajes/" + "m" + id), msg(quien, { texto, adj: ref }));
+  return l.commit();
+};
+await t("v21: el alumno manda una foto sola (mensaje sin texto + adjunto en el mismo lote)", assertSucceeds(conAdj("alu3", "alu3", { id: "f1" })));
+await t("v21: …con texto", assertSucceeds(conAdj("alu3", "alu3", { id: "f2", texto: "mirá" })));
+await t("v21: una nota de voz con su duración", assertSucceeds(conAdj("alu3", "alu3", { id: "n1", adj: adjDoc("alu3", { tipo: "audio", mime: "audio/webm" }), ref: { tipo: "audio", id: "n1", mime: "audio/webm", dur: 12.5 } })));
+await t("v21: su profesor manda una foto", assertSucceeds(conAdj("doc1", "alu3", { id: "f3" })));
+await t("v21: el administrador manda una foto", assertSucceeds(conAdj("adm1", "alu3", { id: "f4" })));
+await t("v21: un mensaje que apunta a un adjunto que no se creó, no", assertFails(conAdj("alu3", "alu3", { id: "f5", sinAdj: true })));
+await t("v21: sin adjunto y sin texto, no", assertFails(addDoc(collection(db("alu3"),"chats/alu3/mensajes"),msg("alu3",{ texto: "" }))));
+await t("v21: un adjunto de otro tipo (video), no", assertFails(conAdj("alu3", "alu3", { id: "f6", adj: adjDoc("alu3", { tipo: "video" }), ref: { tipo: "video", id: "f6", mime: "video/mp4" } })));
+await t("v21: un adjunto de más de 300.000 caracteres, no", assertFails(conAdj("alu3", "alu3", { id: "f7", adj: adjDoc("alu3", { datos: "x".repeat(300001) }) })));
+await t("v21: de exactamente 300.000, sí", assertSucceeds(conAdj("alu3", "alu3", { id: "f8", adj: adjDoc("alu3", { datos: "x".repeat(300000) }) })));
+await t("v21: un adjunto vacío, no", assertFails(conAdj("alu3", "alu3", { id: "f9", adj: adjDoc("alu3", { datos: "" }) })));
+await t("v21: un adjunto con un campo de más, no", assertFails(conAdj("alu3", "alu3", { id: "f10", adj: adjDoc("alu3", { extra: 1 }) })));
+await t("v21: un adjunto a nombre de otro, no", assertFails(conAdj("alu3", "alu3", { id: "f11", adj: adjDoc("doc1") })));
+await t("v21: otro profesor no manda adjuntos a esa conversación", assertFails(conAdj("doc2", "alu3", { id: "f12" })));
+await t("v21: otro alumno tampoco", assertFails(conAdj("alu1", "alu3", { id: "f13" })));
+await t("v21: la duración fuera de rango (más de 120 s), no", assertFails(conAdj("alu3", "alu3", { id: "n2", adj: adjDoc("alu3", { tipo: "audio", mime: "audio/webm" }), ref: { tipo: "audio", id: "n2", mime: "audio/webm", dur: 500 } })));
+await t("v21: el alumno lee su adjunto", assertSucceeds(getDoc(doc(db("alu3"),"chats/alu3/adjuntos/f1"))));
+await t("v21: su profesor lo lee", assertSucceeds(getDoc(doc(db("doc1"),"chats/alu3/adjuntos/f1"))));
+await t("v21: el administrador lo lee", assertSucceeds(getDoc(doc(db("adm1"),"chats/alu3/adjuntos/f1"))));
+await t("v21: otro profesor no lo lee", assertFails(getDoc(doc(db("doc2"),"chats/alu3/adjuntos/f1"))));
+await t("v21: otro alumno no lo lee", assertFails(getDoc(doc(db("alu1"),"chats/alu3/adjuntos/f1"))));
+await t("v21: el agente NO lo lee (conversación privada)", assertFails(getDoc(doc(db("agente"),"chats/alu3/adjuntos/f1"))));
+await t("v21: un adjunto no se edita", assertFails(updateDoc(doc(db("alu3"),"chats/alu3/adjuntos/f1"),{ datos: "otro" })));
+await t("v21: el alumno no borra un adjunto", assertFails(deleteDoc(doc(db("alu3"),"chats/alu3/adjuntos/f1"))));
+await t("v21: el administrador borra un adjunto", assertSucceeds(deleteDoc(doc(db("adm1"),"chats/alu3/adjuntos/f1"))));
 console.log(`${ok} pasadas, ${mal} fallidas`); await env.cleanup(); process.exit(mal?1:0);

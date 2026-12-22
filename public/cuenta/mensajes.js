@@ -1,12 +1,15 @@
 /* ═══════════════════════════════════════════════════════════
    cuenta/mensajes.js — el chat de un alumno con su equipo (su profesor y los administradores): la FORMA de cada documento y las cuentas. Sin SDK, sin red.
-   Sello: mensajes-1 (22-dic-2026, Mauro: «un espacio de comunicación dentro de la APK que permite al usuario mandar mensaje… al administrador o profesor y tener un chat»; reglas v20).
+   Sello: mensajes-2 (chat-2, 22-dic-2026: fotos y notas de voz; mensajes-1 era sólo texto; reglas v21). Antes: mensajes-1 (22-dic-2026, Mauro: «un espacio de comunicación dentro de la APK que permite al usuario mandar mensaje… al administrador o profesor y tener un chat»; reglas v20).
    Colecciones: chats/{uid del alumno} (el resumen: quién escribió último y hasta cuándo leyó cada lado) y chats/{uid}/mensajes/{id} ({de, deNombre, texto, en}).
-   Lo que se escribe lo exigen las reglas v20 (firestore.rules); acá sólo se arma. Hoy sólo TEXTO; imágenes y sonidos vienen después, con sus propias reglas.
+   Lo que se escribe lo exigen las reglas v20 (firestore.rules); acá sólo se arma. Un mensaje puede traer un ADJUNTO (foto o nota de voz): el mensaje lleva `adj` {tipo, id, mime, dur} y el contenido vive en chats/{uid}/adjuntos/{id} ({de, tipo, mime, datos en base64, en}), que se baja sólo al tocarlo.
    ═══════════════════════════════════════════════════════════ */
-export const VERSION = "mensajes-1";
+export const VERSION = "mensajes-2";
 export const MAX_TEXTO = 1000;      // caracteres por mensaje (las reglas lo exigen)
 export const MAX_NOMBRE = 60;
+export const MAX_ADJUNTO = 300000;  // caracteres de base64 por adjunto (las reglas lo exigen; ~225 KB)
+export const MAX_NOTA_SEG = 45;      // lo que dura como mucho una nota de voz
+export const TIPOS_ADJUNTO = ["imagen", "audio"];
 export const MAX_MENSAJES = 50;     // los últimos que se escuchan al abrir una conversación (cupo: ver mensajes-datos.js)
 
 /** El texto como se manda: sin espacios de más en las puntas, saltos de línea parejos y a lo sumo MAX_TEXTO. Vacío = no se manda. */
@@ -19,16 +22,41 @@ const nombreDe = (n) => String(n || "").trim().slice(0, MAX_NOMBRE);
 export function resumenDe(texto) { const s = String(texto || "").replace(/\s+/g, " ").trim(); return s.length > 120 ? s.slice(0, 119) + "…" : s; }
 
 /** El documento de un mensaje nuevo. `yo` = quien escribe ({id, nombre}). */
-export function cuerpoMensaje(yo, texto, ahora) {
-  return { de: yo.id, deNombre: nombreDe(yo.nombre) || "—", texto: limpiarTexto(texto), en: ahora };
+export function cuerpoMensaje(yo, texto, ahora, adj) {
+  const m = { de: yo.id, deNombre: nombreDe(yo.nombre) || "—", texto: limpiarTexto(texto), en: ahora };
+  if (adj) m.adj = adj;
+  return m;
 }
+/** ¿Sirve este adjunto ({tipo, mime, datos, dur})? Devuelve un texto con el problema o "" si está bien. */
+export function problemaDeAdjunto(a) {
+  if (!a || !TIPOS_ADJUNTO.includes(a.tipo)) return "No es una foto ni una nota de voz.";
+  if (typeof a.mime !== "string" || !a.mime || a.mime.length > 40) return "No se reconoce el tipo de archivo.";
+  if (a.tipo === "imagen" && !/^image\//.test(a.mime)) return "Esa no es una imagen.";
+  if (a.tipo === "audio" && !/^audio\//.test(a.mime)) return "Ese no es un audio.";
+  if (typeof a.datos !== "string" || !a.datos) return "El archivo está vacío.";
+  if (a.datos.length > MAX_ADJUNTO) return a.tipo === "audio" ? "La nota es muy larga: grabá una más corta." : "La foto es muy pesada.";
+  return "";
+}
+/** El documento del adjunto (chats/{uid}/adjuntos/{id}). */
+export function cuerpoAdjunto(yo, a, ahora) { return { de: yo.id, tipo: a.tipo, mime: a.mime, datos: a.datos, en: ahora }; }
+/** Lo que lleva el mensaje para apuntar a su adjunto. */
+export function refAdjunto(id, a) {
+  const r = { tipo: a.tipo, id, mime: a.mime };
+  if (a.tipo === "audio" && Number.isFinite(a.dur)) r.dur = Math.max(0, Math.min(120, Math.round(a.dur * 10) / 10));
+  return r;
+}
+/** Cómo se llama un adjunto en la lista de conversaciones. */
+export const rotuloDeAdjunto = (tipo) => (tipo === "audio" ? "🎤 Nota de voz" : "📷 Foto");
+/** Para <img src> o <audio src>. */
+export const urlDe = (mime, datos) => `data:${mime};base64,${datos}`;
 /** El resumen de la conversación después de este mensaje. `alumno` = {id, nombre, docente}; `previo` = el resumen de antes (o null).
  *  Quien escribe deja leído hasta ahora SU lado: el alumno el suyo, el equipo el del equipo. */
-export function cuerpoChat(alumno, yo, texto, ahora, previo) {
+export function cuerpoChat(alumno, yo, texto, ahora, previo, adj) {
   const p = previo || {}, delAlumno = yo.id === alumno.id;
+  const resumen = adj ? (resumenDe(texto) ? `${rotuloDeAdjunto(adj.tipo)} · ${resumenDe(texto)}`.slice(0, 120) : rotuloDeAdjunto(adj.tipo)) : resumenDe(texto);
   return {
     alumno: alumno.id, nombre: nombreDe(alumno.nombre) || "—", docente: String(alumno.docente || ""),
-    ultimo: resumenDe(texto), ultimoDe: yo.id, ultimoEn: ahora,
+    ultimo: resumen, ultimoDe: yo.id, ultimoEn: ahora,
     leidoAlumno: delAlumno ? ahora : (p.leidoAlumno || 0),
     leidoEquipo: delAlumno ? (p.leidoEquipo || 0) : ahora,
   };

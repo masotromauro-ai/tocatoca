@@ -38,11 +38,11 @@ export function useHilo(msg, alumno, previa = false) {
     if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
     api.marcarLeido(chat).catch(() => {});
   }, [api, msg, chat, previa, mensajes]);
-  const enviar = useCallback(async (texto) => {
+  const enviar = useCallback(async (texto, adjunto) => {
     if (previa || !api || !alumno) return false;
     setError("");
-    try { await api.enviar(alumno, texto, chat || null); return true; }
-    catch (e) { setError(ERROR[e && e.code] || "No se pudo mandar. Revisá la conexión y probá de nuevo."); return false; }
+    try { await api.enviar(alumno, texto, chat || null, adjunto); return true; }
+    catch (e) { setError(ERROR[e && e.code] || (e && e.code === "adjunto" ? e.message : "No se pudo mandar. Revisá la conexión y probá de nuevo.")); return false; }
   }, [api, alumno, chat, previa]);
   return { mensajes, chat, error, enviar };
 }

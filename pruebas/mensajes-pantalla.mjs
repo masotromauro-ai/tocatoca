@@ -31,7 +31,7 @@ export const auth = {}; export const db = {};
 export const A = { onAuthStateChanged: (_a, cb) => { setTimeout(() => cb(usuario), 0); return () => {}; }, signOut: async () => {} };
 let n = 0;
 export const F = {
-  doc: (a, ...p) => (a && a.col ? { ruta: a.col + "/auto" + Date.now() + (++n) } : { ruta: p.join("/") }),
+  doc: (a, ...p) => (a && a.col ? { ruta: a.col + "/auto" + Date.now() + (++n), id: "auto" + Date.now() + n } : { ruta: p.join("/"), id: p[p.length - 1] }),
   collection: (_d, ...p) => ({ col: p.join("/") }),
   orderBy: (c, d) => ({ orden: [c, d] }), limit: (k) => ({ limite: k }), where: (c, o, v) => ({ donde: [c, o, v] }),
   query: (c, ...cs) => ({ col: c.col, cs }),
@@ -70,11 +70,11 @@ console.log("• compilando…");
 try { execFileSync(path.join(raiz, "node_modules", ".bin", "vite"), ["build", "--outDir", salida, "--logLevel", "error"], { cwd: raiz, stdio: "inherit" }); }
 catch (e) { console.log("✖ vite build falló."); process.exit(1); }
 const server = await server0(salida), origen = `http://127.0.0.1:${server.address().port}`, chromium = await cargarPlaywright();
-const nav = await chromium.launch();
+const nav = await chromium.launch({ args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] });
 const errores = [];
 // Un contexto por persona (cada una con su Firebase de mentira); la base compartida se copia a mano de una a otra con `pasar`.
 async function entrar(quien, base) {
-  const ctx = await nav.newContext({ viewport: { width: 420, height: 800 } });
+  const ctx = await nav.newContext({ viewport: { width: 420, height: 800 }, permissions: ["microphone"] });
   await ctx.route("**/*", (ruta) => {
     const u = new URL(ruta.request().url());
     if (u.origin !== origen) return ruta.abort();
@@ -107,8 +107,33 @@ const base1 = await A.pag.evaluate(() => window.__BASE);
 ok(base1["chats/S"] && base1["chats/S"].docente === "P" && base1["chats/S"].ultimoDe === "S", "en la base queda el resumen con su profesor");
 ok(Object.keys(base1).filter((k) => k.startsWith("chats/S/mensajes/")).length === 1, "y un mensaje");
 
+// ── la foto: se achica en el aparato y se manda sin texto ──
+const png = Buffer.from(await A.pag.evaluate(() => { const c = document.createElement("canvas"); c.width = 1600; c.height = 1200; const g = c.getContext("2d"); g.fillStyle = "#c33"; g.fillRect(0, 0, 1600, 1200); g.fillStyle = "#fff"; for (let i = 0; i < 40; i++) g.fillRect(i * 40, (i * 29) % 1200, 30, 30); return c.toDataURL("image/png").split(",")[1]; }), "base64");
+await A.pag.setInputFiles("[data-hilo-archivo]", { name: "foto.png", mimeType: "image/png", buffer: png });
+await A.pag.waitForSelector('[data-hilo-pendiente="imagen"]', { timeout: 8000 });
+ok(await A.pag.isEnabled("[data-hilo-enviar]"), "con la foto lista, «Enviar» se prende aunque no haya texto");
+await A.pag.click("[data-hilo-enviar]");
+await A.pag.waitForSelector('[data-adjunto-bajar="imagen"], [data-adjunto="imagen"]', { timeout: 5000 });
+const baseF = await A.pag.evaluate(() => window.__BASE);
+const claveAdj = Object.keys(baseF).find((k) => k.startsWith("chats/S/adjuntos/"));
+ok(!!claveAdj && baseF[claveAdj].mime === "image/jpeg" && baseF[claveAdj].datos.length > 100 && baseF[claveAdj].datos.length <= 300000, "queda la foto achicada (JPEG, " + (claveAdj ? baseF[claveAdj].datos.length : 0) + " caracteres de base64)");
+ok(baseF["chats/S"].ultimo.includes("Foto"), "y el resumen dice que es una foto");
+
+// ── la nota de voz: graba, se ve antes de mandarla, y viaja como audio ──
+await A.pag.click("[data-hilo-grabar]");
+await A.pag.waitForSelector("[data-hilo-grabando]", { timeout: 5000 });
+await A.pag.waitForTimeout(2200);
+await A.pag.click("[data-hilo-parar]");
+await A.pag.waitForSelector('[data-hilo-pendiente="audio"]', { timeout: 8000 });
+await A.pag.click("[data-hilo-enviar]");
+await A.pag.waitForSelector('[data-adjunto-bajar="audio"], [data-adjunto="audio"]', { timeout: 5000 });
+const baseN = await A.pag.evaluate(() => window.__BASE);
+const nota = Object.values(baseN).find((v) => v && v.tipo === "audio");
+ok(!!nota && /^audio\//.test(nota.mime) && nota.datos.length > 100 && nota.datos.length <= 300000, "queda la nota de voz (" + (nota ? nota.mime + ", " + nota.datos.length + " caracteres" : "no está") + ")");
+ok(Object.values(baseN).some((v) => v && v.adj && v.adj.tipo === "audio" && v.adj.dur > 1), "el mensaje lleva su duración");
+
 // ── el profesor ──
-const P = await entrar({ uid: "P", rol: "docente", nombre: "Mariano" }, base1);
+const P = await entrar({ uid: "P", rol: "docente", nombre: "Mariano" }, baseN);
 await P.pag.waitForSelector(".nav-item", { timeout: 15000 });
 await P.pag.evaluate(() => [...document.querySelectorAll(".nav-item")].find((x) => /Mensajes/.test(x.innerText || "")).click());
 await P.pag.waitForSelector('[data-conversacion="S"]', { timeout: 8000 });
@@ -119,6 +144,11 @@ ok(/micrófono/.test(await P.pag.innerText('[data-mensaje="otro"]')) && /Ana/.te
 await P.pag.fill("[data-hilo-texto]", "Probá con el umbral más bajo");
 await P.pag.keyboard.press("Control+Enter");
 await P.pag.waitForSelector('[data-mensaje="mio"]', { timeout: 5000 });
+await P.pag.waitForSelector('[data-adjunto-bajar="imagen"]', { timeout: 5000 });
+ok(!(await P.pag.$('[data-adjunto="imagen"]')), "la foto NO se baja sola: espera el toque");
+await P.pag.click('[data-adjunto-bajar="imagen"]');
+await P.pag.waitForSelector('img[data-adjunto="imagen"]', { timeout: 5000 });
+ok(await P.pag.evaluate(() => { const i = document.querySelector('img[data-adjunto="imagen"]'); return i.complete && i.naturalWidth > 0; }), "al tocarla se ve la foto");
 const base2 = await P.pag.evaluate(() => window.__BASE);
 ok(base2["chats/S"].ultimoDe === "P" && base2["chats/S"].leidoEquipo >= base2["chats/S"].ultimoEn - 5, "al contestar, su lado queda leído (Ctrl+Enter manda)");
 

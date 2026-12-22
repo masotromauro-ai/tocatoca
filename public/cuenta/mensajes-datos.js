@@ -1,13 +1,16 @@
 /* ═══════════════════════════════════════════════════════════
-   cuenta/mensajes-datos.js — el acceso a la base del chat (lo que se escribe y se escucha). Sello: mensajes-datos-1 (22-dic-2026, reglas v20).
+   cuenta/mensajes-datos.js — el acceso a la base del chat (lo que se escribe y se escucha). Sello: mensajes-datos-2 (chat-2, 22-dic-2026: adjuntos, reglas v21; antes mensajes-datos-1, reglas v20).
    No importa el SDK: recibe `fb` (cuenta/firebase.js: { F, db }) y `yo` ({id, rol, nombre}). Así lo prueba pruebas/mensajes.mjs con una base de mentira.
 
    CUPO (Spark, 50.000 lecturas y 20.000 escrituras por día): un mensaje son 2 escrituras (el mensaje y el resumen) y ~3 lecturas de reglas; al abrir una conversación se
    leen los últimos MAX_MENSAJES (50) y después sólo lo nuevo, una lectura por mensaje para cada lado que lo está mirando. Para 10 personas con 40 mensajes por día cada una:
    ~800 escrituras y ~3.000 lecturas por día. La lista del profesor es una sola consulta (hasta 100 conversaciones) y la de personas (para empezar una nueva) se lee una vez al abrir.
+   ADJUNTOS (v21): una foto o nota de voz son 3 escrituras (el adjunto, el mensaje y el resumen, en un lote) y se BAJAN sólo al tocarlos (1 lectura cada vez; quedan en memoria
+   mientras la pantalla está abierta). Pesan hasta ~225 KB (la foto, achicada en el aparato a ~100 KB): con 10 personas y unos 10 adjuntos por día son ~8 MB diarios del
+   gigabyte gratuito de la base (unos 4 meses); el administrador puede borrar los viejos (las reglas se lo permiten).
    ═══════════════════════════════════════════════════════════ */
-import { cuerpoMensaje, cuerpoChat, cuerpoLeido, limpiarTexto, ordenarChats, ordenarMensajes, MAX_MENSAJES } from "./mensajes.js";
-export const VERSION = "mensajes-datos-1";
+import { cuerpoMensaje, cuerpoChat, cuerpoLeido, limpiarTexto, ordenarChats, ordenarMensajes, problemaDeAdjunto, cuerpoAdjunto, refAdjunto, MAX_MENSAJES } from "./mensajes.js";
+export const VERSION = "mensajes-datos-2";
 
 export function crearApi(fb, yo, ahora = () => Date.now()) {
   const { F, db } = fb;
@@ -31,14 +34,27 @@ export function crearApi(fb, yo, ahora = () => Date.now()) {
     /** Las personas (el administrador y el profesor listan `usuarios`): para empezar una conversación nueva. */
     async personas() { return lista(await F.getDocs(F.collection(db, "usuarios"))); },
     /** Manda un mensaje de texto a la conversación de `alumno` ({id, nombre, docente}); `previo` = su resumen actual. Mensaje y resumen van en un solo lote. */
-    async enviar(alumno, texto, previo) {
+    async enviar(alumno, texto, previo, adjunto) {
       const t = limpiarTexto(texto);
-      if (!t) throw Object.assign(new Error("El mensaje está vacío."), { code: "vacio" });
+      if (!t && !adjunto) throw Object.assign(new Error("El mensaje está vacío."), { code: "vacio" });
+      if (adjunto) { const pr = problemaDeAdjunto(adjunto); if (pr) throw Object.assign(new Error(pr), { code: "adjunto" }); }
       const n = ahora(), lote = F.writeBatch(db);
-      lote.set(F.doc(F.collection(db, "chats", alumno.id, "mensajes")), cuerpoMensaje(yo, t, n));
-      lote.set(refChat(alumno.id), cuerpoChat(alumno, yo, t, n, previo));
+      let ref = null;
+      if (adjunto) {
+        const rA = F.doc(F.collection(db, "chats", alumno.id, "adjuntos"));
+        lote.set(rA, cuerpoAdjunto(yo, adjunto, n));
+        ref = refAdjunto(rA.id, adjunto);
+      }
+      lote.set(F.doc(F.collection(db, "chats", alumno.id, "mensajes")), cuerpoMensaje(yo, t, n, ref));
+      lote.set(refChat(alumno.id), cuerpoChat(alumno, yo, t, n, previo, ref));
       await lote.commit();
       return n;
+    },
+    /** El contenido de un adjunto ({mime, datos}); una lectura. */
+    async adjunto(alumnoId, id) {
+      const d = await F.getDoc(F.doc(db, "chats", alumnoId, "adjuntos", id));
+      if (!d.exists()) throw Object.assign(new Error("Ya no está."), { code: "no-esta" });
+      const x = d.data(); return { tipo: x.tipo, mime: x.mime, datos: x.datos };
     },
     /** Deja leído (de este lado) lo que hay; no escribe si no hay nada nuevo. */
     async marcarLeido(chat) {

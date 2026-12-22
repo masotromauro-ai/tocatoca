@@ -33,7 +33,8 @@ function baseFalsa(inicial = {}) {
   const avisar = () => escuchas.forEach((e) => e());
   const F = {
     collection: (db, ...p) => ({ col: p.join("/") }),
-    doc: (a, ...p) => (a && a.col ? { ruta: a.col + "/auto" + (++n) } : { ruta: p.join("/") }),
+    doc: (a, ...p) => (a && a.col ? { ruta: a.col + "/auto" + (++n), id: "auto" + n } : { ruta: p.join("/"), id: p[p.length - 1] }),
+    getDoc: async (r) => ({ exists: () => r.ruta in datos, data: () => datos[r.ruta] }),
     orderBy: (c, d) => ({ orden: [c, d] }), limit: (k) => ({ limite: k }), where: (c, o, v) => ({ donde: [c, o, v] }),
     query: (c, ...cs) => ({ col: c.col, cs }),
     getDocs: async (q) => ({ docs: Object.entries(datos).filter(([k]) => k.startsWith(q.col + "/") && !k.slice(q.col.length + 1).includes("/")).map(([k, v]) => ({ id: k.split("/").pop(), data: () => v })) }),
@@ -80,10 +81,35 @@ const alu = { id: "S", rol: "alumno", nombre: "Ana" }, prof = { id: "P", rol: "d
   ok(igual(deProf.map((x) => x.id), ["S"]), "el profesor, sólo las de su alumno (la consulta lleva el where de las reglas)");
 }
 
+// ── adjuntos (v21) ──
+const foto = { tipo: "imagen", mime: "image/jpeg", datos: "QUJD" }, nota = { tipo: "audio", mime: "audio/webm", datos: "QUJD", dur: 12.34 };
+ok(M.problemaDeAdjunto(foto) === "" && M.problemaDeAdjunto(nota) === "", "una foto y una nota de voz sirven");
+ok(M.problemaDeAdjunto({ ...foto, datos: "" }) && M.problemaDeAdjunto({ ...foto, datos: "x".repeat(M.MAX_ADJUNTO + 1) }) && M.problemaDeAdjunto({ ...foto, mime: "audio/webm" }) && M.problemaDeAdjunto({ tipo: "video", mime: "video/mp4", datos: "x" }) && M.problemaDeAdjunto(null), "vacío, muy pesado, de otro tipo o inventado: no sirve");
+ok(M.MAX_ADJUNTO === 300000 && /size\(\) <= 300000/.test(fs.readFileSync(new URL("../firestore.rules", import.meta.url), "utf8")), "el tope del adjunto de las reglas es el de mensajes.js");
+ok(igual(M.refAdjunto("k", nota), { tipo: "audio", id: "k", mime: "audio/webm", dur: 12.3 }) && igual(M.refAdjunto("k", foto), { tipo: "imagen", id: "k", mime: "image/jpeg" }), "el mensaje apunta a su adjunto (la duración, sólo en la nota)");
+ok(M.cuerpoChat(alumno, yoA, "", 5, null, M.refAdjunto("k", foto)).ultimo === "📷 Foto" && M.cuerpoChat(alumno, yoA, "mirá", 5, null, M.refAdjunto("k", nota)).ultimo === "🎤 Nota de voz · mirá", "la lista dice «📷 Foto» o «🎤 Nota de voz», con el texto si hay");
+ok(M.urlDe("image/jpeg", "QUJD") === "data:image/jpeg;base64,QUJD", "la dirección para mostrarlo");
+{
+  const b = baseFalsa(); let t = 2000; const sa = crearApi(b, alu, () => (t += 10)), sp = crearApi(b, prof, () => (t += 10));
+  let vistos = []; sp.escuchar("S", (l) => { vistos = l; });
+  await sa.enviar(alumno, "", null, foto);
+  ok(b.lotes.at(-1) === 3, "foto, mensaje y resumen viajan en UN lote (3 escrituras)");
+  const adjs = Object.keys(b.datos).filter((k) => k.startsWith("chats/S/adjuntos/"));
+  ok(adjs.length === 1 && b.datos[adjs[0]].de === "S" && b.datos[adjs[0]].datos === "QUJD" && igual(Object.keys(b.datos[adjs[0]]).sort(), ["datos", "de", "en", "mime", "tipo"]), "queda el adjunto con la forma de las reglas");
+  ok(vistos.length === 1 && vistos[0].adj && vistos[0].adj.id === adjs[0].split("/").pop() && vistos[0].texto === "", "el mensaje (sin texto) apunta a él");
+  ok(b.datos["chats/S"].ultimo === "📷 Foto", "y el resumen dice «📷 Foto»");
+  const bajado = await sp.adjunto("S", vistos[0].adj.id);
+  ok(bajado.mime === "image/jpeg" && bajado.datos === "QUJD", "el profesor lo baja al tocarlo");
+  let fallo = null; try { await sp.adjunto("S", "no-existe"); } catch (e) { fallo = e; }
+  ok(fallo && fallo.code === "no-esta", "uno que ya no está, lo dice");
+  fallo = null; try { await sa.enviar(alumno, "hola", null, { ...foto, datos: "x".repeat(M.MAX_ADJUNTO + 1) }); } catch (e) { fallo = e; }
+  ok(fallo && fallo.code === "adjunto" && b.lotes.length === 1, "un adjunto muy pesado no se manda ni escribe nada");
+}
+
 // ── las reglas v20 ──
 const reglas = fs.readFileSync(new URL("../firestore.rules", import.meta.url), "utf8");
 ok(/match \/chats\/\{uid\} \{/.test(reglas) && /match \/chats\/\{uid\}\/mensajes\/\{id\} \{/.test(reglas), "las reglas traen chats y chats/mensajes");
-ok(/hasOnly\(\["de", "deNombre", "texto", "en"\]\)/.test(reglas), "las reglas aceptan un mensaje con sólo de, deNombre, texto y en");
+ok(/hasOnly\(\["de", "deNombre", "texto", "en", "adj"\]\)/.test(reglas), "las reglas aceptan un mensaje con de, deNombre, texto y en (y adj, si trae un adjunto)");
 const clavesChat = reglas.match(/d\.keys\(\)\.hasOnly\(\[([^\]]*)\]\)\s*\n\s*&& d\.alumno/);
 ok(clavesChat && igual(clavesChat[1].replace(/[" ]/g, "").split(",").sort(), Object.keys(c1).sort()), "las claves del resumen que arma mensajes.js son las que exigen las reglas");
 ok(/texto\.size\(\) <= 1000/.test(reglas) && M.MAX_TEXTO === 1000, "el tope de texto de las reglas es el de mensajes.js");

@@ -1,6 +1,6 @@
 // chat-1 (22-dic-2026, Mauro: «un espacio de comunicación dentro de la APK que permite al usuario mandar mensaje… al administrador o profesor y tener un chat»; reglas v20):
 // la pestaña «Mensajes». El ALUMNO ve una sola conversación, la suya con su profesor y los administradores. El PROFESOR ve las de SUS alumnos y el ADMINISTRADOR las de todos,
-// con lo no leído marcado, y puede empezar una nueva. Sólo texto por ahora. La cuenta es public/cuenta/mensajes.js; la base, mensajes-datos.js (window.__MSG, de Puerta.jsx).
+// con lo no leído marcado, y puede empezar una nueva. Texto, fotos (📷, achicadas en el aparato) y notas de voz (🎤, hasta 45 s). La cuenta es public/cuenta/mensajes.js; la base, mensajes-datos.js (window.__MSG, de Puerta.jsx).
 import { useEffect, useMemo, useState } from "react";
 import { UI_FONT } from "../../shared/ui/tema.js";
 import { Hilo } from "./Hilo.jsx";
