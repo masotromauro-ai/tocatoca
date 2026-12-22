@@ -35,7 +35,7 @@ Un alumno **sin nivel** (las cuentas de antes del 10-dic) cuenta como **Principi
 
 ## 3. Los profesores
 
-El administrador decide **qué puede dar cada profesor**, en **Administración → Profesores**:
+El administrador decide **qué puede dar cada profesor**, en **Personas → Profesores**:
 
 - **Sin límite** (lo normal al empezar): el profesor usa todo y puede darle cualquier herramienta a sus alumnos.
 - **Con límite**: se eligen las herramientas que ese profesor usa y puede dar. Las que no están, tampoco las ve él.
@@ -52,12 +52,12 @@ Nada de esto guarda nada: es para mirar y arreglar.
 
 | Botón | Dónde | Lo usa |
 |---|---|---|
-| «Ver el sitio como alumno / como profesor» | arriba de Administración y en la franja dorada | administrador |
+| «Ver el sitio como alumno / como profesor» | al final de Administración | administrador |
 | Principiante · Intermedio · Avanzado | en la franja de aviso, mientras se mira como alumno | administrador |
 | «👁 Ver el sitio como un alumno ‹nivel›» | Administración → Niveles (después de guardar) | administrador |
-| «👁 Ver el sitio como un alumno: Principiante · Intermedio · Avanzado» | arriba de Mis alumnos | profesor y administrador |
+| «👁 Ver el sitio como un alumno: Principiante · Intermedio · Avanzado» | al final de Mis alumnos | profesor |
 | «👁 Ver como este alumno» y «Ver cómo quedaría» | la ficha de un alumno | su profesor y el administrador |
-| «👁 Ver como este profesor» | Administración → Profesores | administrador |
+| «👁 Ver como este profesor» | Personas → Profesores | administrador |
 
 «Salir de esta vista» vuelve adonde estaba.
 
@@ -67,7 +67,7 @@ Nada de esto guarda nada: es para mirar y arreglar.
 2. La persona entra, pone nombre, mail, contraseña y **elige su nivel**, y confirma el mail (puede caer en Spam).
 3. Aparece en «Esperando aprobación» con el nivel que eligió. El administrador la aprueba y ya puede entrar.
 4. Desde ese momento lo que practica se guarda solo (minutos, notas, ejercicios) y se ve en **Estadísticas**.
-5. Si se le asigna un profesor (Profesores), él la ve en **Mis alumnos**.
+5. Si se le asigna un profesor (Personas → el alumno, arriba de todo), él la ve en **Mis alumnos**.
 
 ## 6. La pantalla de práctica de Canciones
 

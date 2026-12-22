@@ -22,7 +22,7 @@ export function EstadisticasTab({ alcance = "mios" }) {
     <div className="stagger" style={{ fontFamily: F }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10, flexWrap: "wrap", margin: "4px 0 14px" }}>
         <div>
-          <h2 style={{ fontFamily: "'Libre Baskerville',serif", fontSize: 20, fontWeight: 700, color: "#f2d77a", margin: 0 }}>{alcance === "todos" ? "Estadísticas" : "Avance de tus alumnos"}</h2>
+          <h2 style={{ fontFamily: "'Inter',system-ui,sans-serif", fontSize: 24, fontWeight: 750, letterSpacing: "-0.02em", color: "#f0f0f2", margin: 0 }}>{alcance === "todos" ? "Estadísticas" : "Avance de tus alumnos"}</h2>
           <p style={{ fontSize: 12.5, color: "#8a8a90", margin: "4px 0 0", lineHeight: 1.5 }}>Lo que practicaron en los últimos 30 días, sacado de lo que cada uno guarda por día. {alcance === "todos" ? "" : "Sólo ves a tus alumnos."}</p>
         </div>
         <button onClick={a.actualizar} style={boton(false)}>↻ Actualizar</button>

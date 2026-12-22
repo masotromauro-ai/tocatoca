@@ -63,7 +63,7 @@ export function DisponibilidadAcorde({ tones, leftBtns, rightBtns, bellows, voz 
   const chip=(n,i)=>(
     <div key={i} style={{display:"flex",flexDirection:"column",alignItems:"center",gap:3,minWidth:58,padding:"6px 6px 5px",borderRadius:10,background:"#0e0e10",border:`1px solid ${COLORES.voicing}55`}}>
       <NotaDot note={n.esc} size={30}/>
-      <span style={{fontFamily:"'Libre Baskerville',serif",fontWeight:700,fontSize:13,color:"#ececec"}}>{n.nombre}{n.oct}</span>
+      <span style={{fontFamily:"'Inter',system-ui,sans-serif",fontWeight:700,fontSize:13,color:"#ececec"}}>{n.nombre}{n.oct}</span>
       <span style={{fontSize:10,color:"#a0a0a6"}}>{n.rol}</span>
       <span style={{fontSize:9,fontFamily:"monospace",color:"#6a6a70"}}>tecla {n.b}</span>
     </div>
@@ -158,7 +158,7 @@ export function FormaSugerida({ tones, leftBtns, rightBtns, bellows, voz }){
         {res.notas.map((n,i)=>(<Fragment key={i}>
           {ambas && (i===0||n.mano!==res.notas[i-1].mano) && <span style={{fontSize:9.5,letterSpacing:"0.1em",color:"#8a8a8a",textTransform:"uppercase"}}>{n.mano==="izq"?"Izq":"Der"}</span>}
           <span style={{display:"inline-flex",alignItems:"center",gap:4,padding:"1px 8px 1px 5px",borderRadius:8,background:"#0e0e10",border:`1px solid ${COLORES.voicing}55`,
-            fontFamily:"'Libre Baskerville',serif",fontWeight:700,fontSize:12,color:"#ececec"}}>
+            fontFamily:"'Inter',system-ui,sans-serif",fontWeight:700,fontSize:12,color:"#ececec"}}>
             <i style={{width:9,height:9,borderRadius:"50%",background:colorNota(n.pc),display:"inline-block"}}/>{n.nombre}{n.oct}
           </span></Fragment>))}
         {res.opcional&&res.opcional.length>0 && <span style={{fontSize:11,color:"#8a8a8f"}} title="Se puede sumar, pero no hace falta">opcional: {res.opcional.join(", ")}</span>}

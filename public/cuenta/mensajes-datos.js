@@ -11,13 +11,12 @@
    ═══════════════════════════════════════════════════════════ */
 import { problemaDeSoporte, cuerpoSoporte, cuerpoFotoSoporte } from "./soporte.js";
 import { cuerpoMensaje, cuerpoChat, cuerpoLeido, limpiarTexto, ordenarChats, ordenarMensajes, problemaDeAdjunto, cuerpoAdjunto, refAdjunto, MAX_MENSAJES } from "./mensajes.js";
-export const VERSION = "mensajes-datos-3";   // 3: soporte (chat de programación, reglas v22)
+export const VERSION = "mensajes-datos-4";   // 3: soporte (chat de programación, reglas v22)
 
 export function crearApi(fb, yo, ahora = () => Date.now()) {
   const { F, db } = fb;
   const refChat = (uid) => F.doc(db, "chats", uid);
   const lista = (s) => s.docs.map((d) => ({ id: d.id, ...d.data() }));
-  const esAlumno = yo.rol === "alumno";
   return {
     yo,
     /** Los últimos mensajes de la conversación de ese alumno, cada vez que cambian: ok(lista del más viejo al más nuevo). Devuelve cómo dejar de escuchar. */
@@ -72,7 +71,7 @@ export function crearApi(fb, yo, ahora = () => Date.now()) {
     },
     /** Deja leído (de este lado) lo que hay; no escribe si no hay nada nuevo. */
     async marcarLeido(chat) {
-      const b = cuerpoLeido(chat, esAlumno, ahora());
+      const b = cuerpoLeido(chat, (chat.alumno || chat.id) === yo.id, ahora());   // el dueño de la conversación: el alumno, o el profesor en la suya con la administración
       if (!b) return false;
       await F.setDoc(refChat(chat.alumno || chat.id), b);
       return true;

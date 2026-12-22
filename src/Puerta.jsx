@@ -1,4 +1,4 @@
-// Puerta-9 (11-dic-2026): sin la escuela —se sacó 🎓 Mi clase y la clase en curso que se le mandaba—. Puerta-8 (10-dic-2026): niveles (el paquete de cada nivel se suma a lo propio del alumno) y el límite del profesor. Puerta-7 (8-dic-2026, sacado el 11-dic): la clase en curso para la escuela. Puerta-6 (8-dic-2026): deja `window.__PROG` (el avance del acordeón en la cuenta). Puerta-5 (7-dic-2026): carga también las habilitaciones (etapa 3: window.__HAB / window.__EXTRAS), las estadísticas (etapa 4: window.__EST) y el contenido editable (etapa 5: window.__CONT).
+// Puerta-10 (22-dic-2026): la cuenta y el idioma, en un solo botón para todos. Puerta-9 (11-dic-2026): sin la escuela —se sacó 🎓 Mi clase y la clase en curso que se le mandaba—. Puerta-8 (10-dic-2026): niveles (el paquete de cada nivel se suma a lo propio del alumno) y el límite del profesor. Puerta-7 (8-dic-2026, sacado el 11-dic): la clase en curso para la escuela. Puerta-6 (8-dic-2026): deja `window.__PROG` (el avance del acordeón en la cuenta). Puerta-5 (7-dic-2026): carga también las habilitaciones (etapa 3: window.__HAB / window.__EXTRAS), las estadísticas (etapa 4: window.__EST) y el contenido editable (etapa 5: window.__CONT).
 // src/Puerta.jsx — la entrada a la app con la cuenta de BandoMaps (8-nov-2026).
 // Cableado: lo que se decide está en public/cuenta/puerta.js (pruebas/puerta.mjs).
 // El SDK de Firebase se pide a public/cuenta/firebase.js, el ÚNICO contacto con
@@ -6,6 +6,7 @@
 // así la app y las páginas de public/ comparten una sola configuración y una
 // sola sesión.
 import { useEffect, useRef, useState } from "react";
+import { Idioma } from "./shared/ui/Idioma.jsx";
 
 const cargar = (ruta) => import(/* @vite-ignore */ ruta);
 const G = { bg: "#0a0a0b", card: "#131315", line: "#2a2a2e", tx: "#ececec", mu: "#8a8a90", mal: "#e08a84", ok: "#2dd4bf" };
@@ -114,7 +115,7 @@ export default function Puerta({ children }) {
   // chat-1 (22-dic-2026, reglas v20): el chat de un alumno con su profesor y los administradores. `window.__MSG` = { M (las cuentas), api (la base), alumno (si quien mira es alumno) }.
   useEffect(() => {
     if (!uid || !m || !m.msg || !est.ficha || est.ficha.activo !== true) return undefined;
-    const f = est.ficha, yo = { id: uid, rol: f.rol, nombre: f.nombre || "" };
+    const f = est.ficha, yo = { id: uid, rol: f.rol, nombre: f.nombre || "", docente: f.docente || "" };
     window.__MSG = { M: m.msg.M, S: m.msg.S, api: m.msg.D.crearApi(m.fb, yo), alumno: f.rol === "alumno" ? { id: uid, nombre: f.nombre || "", docente: f.docente || "" } : null };
     window.dispatchEvent(new Event("bm-msg"));
     return () => { delete window.__MSG; window.dispatchEvent(new Event("bm-msg")); };
@@ -201,6 +202,7 @@ export default function Puerta({ children }) {
         <button type="button" onClick={olvide} style={{ background: "none", border: "none", color: G.mu, fontSize: 13, textDecoration: "underline", cursor: "pointer", padding: "12px 0 0", fontFamily: ui }}>Olvidé la contraseña</button>
         {msg.t && <Nota color={msg.ok ? G.ok : G.mal}>{msg.t}</Nota>}
         <Nota>¿Primera vez? <Enlace href="/registro.html">Registrate con el mail de tu invitación</Enlace>. Sin invitación no se puede entrar: pedísela a tu profesor.</Nota>
+        <div style={{ marginTop: 18 }}><Idioma /></div>
       </form>
     </Caja>
   );
@@ -246,27 +248,22 @@ export default function Puerta({ children }) {
               </div>{msg.t && <Nota color={G.mal}>{msg.t}</Nota>}</>}
         </div>
       )}
-      {per.alumno ? (
-        // Puerta-9 (11-dic-2026, Mauro: «estética actual y minimalista»): el alumno tiene su cuenta en un botón redondo arriba a la derecha (antes, dos
-        // botones flotando abajo que tapaban el pie en el teléfono). Las pantallas de práctica lo tapan: ahí no molesta.
-        <div data-cuenta-alumno style={{ position: "fixed", right: 12, top: "calc(7px + env(safe-area-inset-top,0px))", zIndex: 60, fontFamily: ui }}>
-          <button type="button" aria-expanded={cuenta} aria-label={"Tu cuenta: " + (est.ficha.nombre || est.ficha.mail)} onClick={() => setCuenta((c) => !c)}
-            style={{ width: 34, height: 34, borderRadius: "50%", border: `1px solid ${G.line}`, background: cuenta ? "#ececec" : "#131315", color: cuenta ? "#0b0b0c" : "#ececec", fontFamily: ui, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>
-            {String(est.ficha.nombre || est.ficha.mail || "?").trim().charAt(0).toUpperCase()}</button>
-          {cuenta && (
-            <div role="dialog" aria-label="Tu cuenta" style={{ position: "absolute", right: 0, top: 42, width: 250, background: "#131315", border: `1px solid ${G.line}`, borderRadius: 14, padding: 14, boxShadow: "0 12px 32px rgba(0,0,0,.6)", fontSize: 13, color: "#ececec" }}>
-              <b style={{ display: "block", fontSize: 14 }}>{est.ficha.nombre || est.ficha.mail}</b>
-              <p style={{ margin: "6px 0 12px", color: G.mu, fontSize: 12, lineHeight: 1.45 }}>👁 Se guarda cuánto practicás y tus aciertos, para que tu profesor acompañe tu avance.</p>
-              <button type="button" onClick={salir} style={{ ...btn(false), width: "100%", padding: "9px 12px", fontSize: 13 }}>Salir</button>
-            </div>
-          )}
-        </div>
-      ) : (
-      <div style={{ position: "fixed", right: 10, bottom: "calc(10px + env(safe-area-inset-bottom,0px))", zIndex: 60, display: "flex", gap: 6, fontFamily: ui }}>
-        {per.usuarios && <a href="/usuarios.html" style={{ ...btn(false), padding: "7px 12px", fontSize: 12, background: "#131315", textDecoration: "none", boxShadow: "0 4px 16px rgba(0,0,0,.6)" }}>👥 Usuarios</a>}
-        <button type="button" onClick={salir} style={{ ...btn(false), padding: "7px 12px", fontSize: 12, background: "#131315", boxShadow: "0 4px 16px rgba(0,0,0,.6)" }}>Salir ({est.ficha.nombre || est.ficha.mail})</button>
+      {/* Puerta-10 (22-dic-2026, interfaz-1): la cuenta es UN botón redondo arriba a la derecha para todos (antes el equipo tenía dos botones flotando sobre el contenido):
+          el idioma, las cuentas (quien las maneja) y Salir. Las pantallas de práctica lo tapan: ahí no molesta. */}
+      <div data-cuenta-alumno style={{ position: "fixed", right: 12, top: "calc(8px + env(safe-area-inset-top,0px))", zIndex: 60, fontFamily: ui }}>
+        <button type="button" data-no-traducir aria-expanded={cuenta} aria-label={"Tu cuenta: " + (est.ficha.nombre || est.ficha.mail)} onClick={() => setCuenta((c) => !c)}
+          style={{ width: 36, height: 36, borderRadius: "50%", border: `1px solid ${G.line}`, background: cuenta ? "#ececec" : "#1b1b1e", color: cuenta ? "#0b0b0c" : "#ececec", fontFamily: ui, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>
+          {String(est.ficha.nombre || est.ficha.mail || "?").trim().charAt(0).toUpperCase()}</button>
+        {cuenta && (
+          <div role="dialog" aria-label="Tu cuenta" style={{ position: "absolute", right: 0, top: 44, width: 262, background: "#131315", border: `1px solid ${G.line}`, borderRadius: 16, padding: 16, boxShadow: "0 12px 32px rgba(0,0,0,.6)", fontSize: 13, color: "#ececec", display: "grid", gap: 12 }}>
+            <div><b data-no-traducir style={{ display: "block", fontSize: 15 }}>{est.ficha.nombre || est.ficha.mail}</b><span style={{ color: G.mu }}>{{ admin: "Administrador", docente: "Profesor" }[per.rol] || "Alumno"}</span></div>
+            <Idioma />
+            {per.alumno && <p style={{ margin: 0, color: G.mu, fontSize: 12.5, lineHeight: 1.45 }}>Se guarda cuánto practicás y tus aciertos, para que tu profesor acompañe tu avance.</p>}
+            {per.usuarios && <a href="/usuarios.html" style={{ ...btn(false), padding: "10px 12px", fontSize: 13.5, textDecoration: "none", textAlign: "center" }}>Cuentas e invitaciones</a>}
+            <button type="button" onClick={salir} style={{ ...btn(false), padding: "10px 12px", fontSize: 13.5 }}>Salir</button>
+          </div>
+        )}
       </div>
-      )}
     </>
   );
 }

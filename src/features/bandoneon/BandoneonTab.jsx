@@ -233,8 +233,8 @@ function BandoneonTabInner() {
                 {heardNotas.length===0
                   ? <span style={{fontSize:12,color:"#6a6a70"}}>Escuchando… tocá una nota sostenida.</span>
                   : <div style={{display:"flex",flexWrap:"wrap",gap:6,alignItems:"center"}}>
-                      {heardNotas.map(n=>{ const col=nc(CHROMATIC[n.pc]); return (<span key={n.m} style={{padding:"2px 9px",borderRadius:999,background:col,color:txtSobre(col),fontFamily:"'Libre Baskerville',serif",fontWeight:700,fontSize:13}}>{n.txt}</span>); })}
-                      {heardAcorde && <b style={{marginLeft:6,fontFamily:"'Libre Baskerville',serif",fontSize:16,color:"#ececec"}}>{heardAcorde}</b>}
+                      {heardNotas.map(n=>{ const col=nc(CHROMATIC[n.pc]); return (<span key={n.m} style={{padding:"2px 9px",borderRadius:999,background:col,color:txtSobre(col),fontFamily:"'Inter',system-ui,sans-serif",fontWeight:700,fontSize:13}}>{n.txt}</span>); })}
+                      {heardAcorde && <b style={{marginLeft:6,fontFamily:"'Inter',system-ui,sans-serif",fontSize:16,color:"#ececec"}}>{heardAcorde}</b>}
                     </div>}
               </div>)}
             {errorAudio&&<p style={{margin:"8px 0 0",fontSize:11,color:"#d98f88"}}>⚠ {errorAudio}</p>}

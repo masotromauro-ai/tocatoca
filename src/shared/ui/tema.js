@@ -1,5 +1,10 @@
 // Estilos compartidos de la interfaz (tipografía y botones). Sólo datos de estilo.
 
+// ─── Los tonos de la app (interfaz-1, 22-dic-2026): un solo juego para las tres vistas. El teal es la acción; el amarillo pide atención; lo demás, grises.
+export const TONO = { fondo: "#0b0b0c", carta: "#141416", linea: "#26262a", texto: "#f0f0f2", suave: "#9c9ca3", tenue: "#74747c", acento: "#2dd4bf", aviso: "#f2d77a", mal: "#e08a84" };
+/** El color de cada papel, para distinguir de un vistazo a un alumno, un profesor y un administrador. */
+export const COLOR_ROL = { alumno: "#2dd4bf", docente: "#a78bfa", admin: "#f2d77a" };
+
 // ─── SISTEMA DE DISEÑO: botones tipo "pill" compartidos ──────────────────────
 export const UI_FONT = "'Inter',system-ui,-apple-system,'Segoe UI',sans-serif";
 

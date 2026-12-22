@@ -1,61 +1,51 @@
-// InicioAlumno-3 (11-dic-2026, Mauro: «la aplicación para alumnos es la versión más simplificada, buscando una estética actual y minimalista, y
-// priorizando la velocidad y la funcionalidad»): el saludo con su nombre y su nivel, dos tarjetas grandes y, abajo, lo de consulta. Sin adornos de más.
-// · InicioAlumno-2 (6-dic-2026: «Más herramientas», lo que se le habilitó). No decide nada: recibe `irA` de App.jsx; qué pestañas hay lo dice shared/roles.js.
-import { UI_FONT } from "../../shared/ui/tema.js";
+// InicioAlumno-4 (22-dic-2026, interfaz-1, Mauro: «más agradable, intuitiva y minimalista… un alumno que pueda, tocando pocos botones, comenzar a practicar directamente,
+// y si quiere extenderse a la comprensión de los fundamentos… que sea a partir de un botón»): UN botón grande que ya arranca el ejercicio donde se había dejado, Canciones,
+// y «Explorar» para todo lo demás. Los accesos chicos (mensajes, tareas, calibrar) van en una línea. Es el mismo inicio para las tres vistas.
+// No decide nada: recibe `irA` y `practicar` de App.jsx; qué pestañas hay lo dice shared/roles.js.
+import { UI_FONT, TONO } from "../../shared/ui/tema.js";
+import { CLAVES } from "../../shared/claves.js";
+import { PESTANAS } from "../../shared/catalogo.js";
 
-const TARJETAS = {
-  guiada: { titulo: "Práctica guiada", texto: "Los botones se iluminan y los seguís de a uno.", color: "#a78bfa" },
-  cancion: { titulo: "Canciones", texto: "Las notas caen en barras hasta el botón que hay que tocar.", color: "#2dd4bf" },
-  calibrar: { titulo: "Calibrar mi bandoneón", texto: "Antes de usar el micrófono: tecla por tecla, para que la pantalla sepa qué suena cada una.", color: "#4dd0e1" },
-};
-const ENLACES = { mensajes: "💬 Mensajes", tareas: "Mis tareas", colors: "Colores", circle: "Quintas" };
-const rotulo = { fontSize: 11, letterSpacing: ".14em", textTransform: "uppercase", color: "#6a6a70", margin: "28px 0 10px" };
+/** Con qué ejercicio seguiría (lo último que se abrió en este aparato), o "" la primera vez. */
+function ultimoEjercicio() {
+  try { return String((JSON.parse(localStorage.getItem(CLAVES.guiada) || "{}")).ultimoTitulo || ""); } catch (e) { return ""; }
+}
 
-export function InicioAlumno({ irA, principales, consulta, extras = [], nombre = "", nivel = "", sinLeer = false }) {
+export function InicioAlumno({ irA, practicar, accesos, nombre = "", nivel = "", sinLeer = false }) {
+  const ultimo = ultimoEjercicio();
   return (
-    <div className="stagger" style={{ fontFamily: UI_FONT, maxWidth: 560, margin: "0 auto" }}>
-      <p data-saludo style={{ margin: "8px 0 2px", fontSize: 13.5, color: "#8a8a90" }}>
-        {nombre ? "Hola, " + nombre : "Hola"}{nivel && <span data-nivel-inicio style={{ marginLeft: 8, fontSize: 11.5, padding: "2px 9px", borderRadius: 999, border: "1px solid #2f2f35", color: "#b8b8be" }}>{nivel}</span>}
+    <div data-inicio className="stagger" style={{ fontFamily: UI_FONT, maxWidth: 520, margin: "0 auto", paddingTop: "min(5vh,40px)" }}>
+      <p data-saludo style={{ margin: "0 0 20px", fontSize: 15, color: TONO.suave }}>
+        <span>{nombre ? "Hola, " + nombre : "Hola"}</span>{nivel && <span data-nivel-inicio style={{ marginLeft: 8, fontSize: 12, color: TONO.tenue }}>{nivel}</span>}
       </p>
-      <h2 style={{ fontFamily: UI_FONT, fontSize: 24, fontWeight: 700, letterSpacing: "-0.01em", color: "#f2f2f4", margin: "0 0 18px" }}>¿Qué practicamos hoy?</h2>
-      <div style={{ display: "grid", gap: 12 }}>
-        {principales.map((id) => {
-          const t = TARJETAS[id]; if (!t) return null;
-          return (
-            <button key={id} onClick={() => irA(id)} className="inicio-tarjeta"
-              style={{ position: "relative", textAlign: "left", background: "#131315", border: "1px solid #232327", borderRadius: 20, padding: "22px 22px 22px 26px", color: "#ececec", cursor: "pointer", minHeight: 112, overflow: "hidden" }}>
-              <span aria-hidden style={{ position: "absolute", left: 0, top: 18, bottom: 18, width: 4, borderRadius: 4, background: t.color }} />
-              <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
-                <span style={{ fontSize: 20, fontWeight: 700 }}>{t.titulo}</span>
-                <span aria-hidden style={{ fontSize: 20, color: t.color }}>→</span>
-              </span>
-              <span style={{ display: "block", fontSize: 13.5, color: "#9a9aa0", lineHeight: 1.45, marginTop: 6 }}>{t.texto}</span>
-            </button>
-          );
-        })}
-      </div>
-      {extras.length > 0 && (
-        <>
-          <p style={rotulo}>Más herramientas</p>
-          <div style={{ display: "grid", gap: 8, gridTemplateColumns: "repeat(auto-fill,minmax(150px,1fr))" }}>
-            {extras.map((c) => (
-              <button key={c.id} onClick={() => irA(c.id)} className="inicio-extra"
-                style={{ textAlign: "left", background: "transparent", border: "1px solid #232327", borderRadius: 14, padding: "12px 14px", color: "#ececec", cursor: "pointer" }}>
-                <span style={{ display: "block", fontSize: 14, fontWeight: 650 }}>{c.icono} {c.etiqueta}</span>
-                <span style={{ display: "block", fontSize: 11.5, color: "#8a8a90", lineHeight: 1.4, marginTop: 3 }}>{c.texto}</span>
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 28 }}>
-        {consulta.filter((id) => ENLACES[id]).map((id) => (
-          <button key={id} onClick={() => irA(id)}
-            style={{ fontFamily: UI_FONT, fontSize: 13, fontWeight: 600, padding: "9px 16px", borderRadius: 999, background: "#131315", border: "1px solid #232327", color: "#c4c4ca", cursor: "pointer" }}>
-            {ENLACES[id]}{id === "mensajes" && sinLeer && <span data-mensajes-sin-leer aria-label="mensajes sin leer" style={{ marginLeft: 6, color: "#2dd4bf" }}>●</span>}
+      <button className="inicio-tarjeta" data-practicar onClick={practicar}
+        style={{ display: "flex", alignItems: "center", gap: 18, width: "100%", textAlign: "left", background: TONO.acento, border: 0, borderRadius: 24, padding: "30px 24px", color: "#04211c", cursor: "pointer", fontFamily: UI_FONT }}>
+        <span aria-hidden style={{ width: 58, height: 58, borderRadius: "50%", background: "#04211c", color: TONO.acento, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, paddingLeft: 4, flexShrink: 0 }}>▶</span>
+        <span style={{ minWidth: 0 }}>
+          <span style={{ display: "block", fontSize: 25, fontWeight: 750, letterSpacing: "-0.02em" }}>Practicar</span>
+          <span data-seguis style={{ display: "block", fontSize: 14, lineHeight: 1.4, marginTop: 3, opacity: .82 }}>{ultimo ? <><span>Seguís con</span> <span>{ultimo}</span></> : "Tocá el botón que se ilumina."}</span>
+        </span>
+      </button>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 12 }}>
+        {[["cancion", "Las notas caen sobre el teclado."], ["explorar", "Entender la música, a tu ritmo."]].map(([id, texto]) => (
+          <button key={id} className={id === "explorar" ? "inicio-explorar" : "inicio-tarjeta"} data-ir={id} onClick={() => irA(id)}
+            style={{ textAlign: "left", background: TONO.carta, border: `1px solid ${TONO.linea}`, borderRadius: 20, padding: "20px 18px", color: TONO.texto, cursor: "pointer", fontFamily: UI_FONT, minHeight: 128, display: "flex", flexDirection: "column" }}>
+            <span aria-hidden style={{ fontSize: 22, color: id === "explorar" ? "#a78bfa" : TONO.acento }}>{PESTANAS[id].icon}</span>
+            <span style={{ fontSize: 17, fontWeight: 700, marginTop: "auto" }}>{PESTANAS[id].label}</span>
+            <span style={{ fontSize: 13, color: TONO.suave, lineHeight: 1.4, marginTop: 3 }}>{texto}</span>
           </button>
         ))}
       </div>
+      {accesos.length > 0 && (
+        <div data-accesos style={{ display: "flex", justifyContent: "center", gap: "4px 6px", flexWrap: "wrap", marginTop: 26 }}>
+          {accesos.map((id) => (
+            <button key={id} data-ir={id} onClick={() => irA(id)}
+              style={{ fontFamily: UI_FONT, fontSize: 13.5, fontWeight: 550, padding: "10px 12px", minHeight: 42, borderRadius: 10, background: "transparent", border: 0, color: "#b4b4bb", cursor: "pointer" }}>
+              {PESTANAS[id].label}{id === "mensajes" && sinLeer && <span data-mensajes-sin-leer role="img" aria-label="mensajes sin leer" style={{ marginLeft: 6, color: TONO.acento }}>●</span>}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -9,7 +9,7 @@ import { CANCIONES } from "../../shared/bandoneon/canciones.js";
 const F = "'DM Sans',system-ui,sans-serif";
 const tarjeta = { background: "#131315", border: "1px solid #2a2a2e", borderRadius: 14, padding: "12px 14px", marginBottom: 8 };
 const boton = (claro) => ({ fontFamily: F, fontSize: 13, fontWeight: 600, minHeight: 40, padding: "0 12px", borderRadius: 9, cursor: "pointer", border: "1px solid #2a2a2e", background: claro ? "#ececec" : "#121214", color: claro ? "#101012" : "#d6d6da" });
-const Sec = ({ children }) => <p style={{ fontSize: 10.5, letterSpacing: ".16em", textTransform: "uppercase", color: "#6a6a70", margin: "22px 0 8px", fontFamily: F }}>{children}</p>;
+const Sec = ({ children }) => <p style={{ fontSize: 14, fontWeight: 700, color: "#cfcfd4", margin: "22px 0 8px", fontFamily: F }}>{children}</p>;
 
 export function ContenidoTab() {
   const bd = useCanciones();
@@ -69,7 +69,7 @@ export function ContenidoTab() {
     <div style={{ fontFamily: F }} className="contenido-admin">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10, flexWrap: "wrap", margin: "4px 0 6px" }}>
         <div>
-          <h2 style={{ fontFamily: "'Libre Baskerville',serif", fontSize: 20, fontWeight: 700, color: "#f2d77a", margin: 0 }}>Contenido</h2>
+          <h2 style={{ fontFamily: "'Inter',system-ui,sans-serif", fontSize: 24, fontWeight: 750, letterSpacing: "-0.02em", color: "#f0f0f2", margin: 0 }}>Contenido</h2>
           <p style={{ fontSize: 12.5, color: "#8a8a90", margin: "4px 0 0", lineHeight: 1.5 }}>Las canciones (privadas por defecto: las ve quien las carga y el administrador, más las personas con quienes las compartas) y los dedos de la Práctica guiada.</p>
         </div>
         <button style={boton(true)} onClick={() => setEditor({ previa: null })}>＋ Nueva canción</button>

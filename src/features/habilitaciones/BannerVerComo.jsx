@@ -8,8 +8,8 @@ export function BannerVerComo({ verComo, salir, cambiarNivel }) {
   const N = niveles();
   const profesor = verComo.vista === "profesor";
   return (
-    <div role="status" className="banner-ver-como" style={{ background: "#241a05", borderBottom: "1px solid #6b5a1f", padding: "7px 12px", display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", fontFamily: UI_FONT, fontSize: 12.5, color: "#f2d77a", position: "sticky", top: 0, zIndex: 40 }}>
-      <span>👁 Estás viendo la app como <b>{verComo.nombre}</b>{verComo.perfil ? ` (${verComo.perfil})` : ""}.{profesor ? " Vista previa: nada se guarda." : verComo.generico ? "" : " «Mis tareas» muestra las tuyas."}</span>
+    <div role="status" className="banner-ver-como" style={{ background: "#241a05", borderBottom: "1px solid #6b5a1f", padding: "9px 60px 9px 14px", display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", fontFamily: UI_FONT, fontSize: 12.5, color: "#f2d77a", position: "sticky", top: 0, zIndex: 40 }}>
+      <span>Estás viendo la app como <b {...(verComo.generico || verComo.nombre === "un profesor" ? {} : { "data-nombre": "" })}>{verComo.nombre}</b>{verComo.perfil ? ` (${verComo.perfil})` : ""}.{profesor ? " Vista previa: nada se guarda." : verComo.generico ? "" : " «Mis tareas» muestra las tuyas."}</span>
       {verComo.generico && N && (
         <span role="group" aria-label="Nivel" style={{ display: "flex", gap: 5 }}>
           {N.NIVELES.map((n) => (

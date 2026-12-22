@@ -16,3 +16,5 @@ Reglas: un archivo, un tema, hasta 300 líneas; la lógica pura no usa React, `w
 Historia: salió de `src/App.jsx` en la fase 1 (14-nov-2026), moviendo sin reescribir. Plan: `ARQUITECTURA.md`.
 
 `medicion.js` (`@motor`): **INTOCABLE.** `medir()` y `medirLote()` avisan a `src/Puerta.jsx` qué se practicó; sacarlas no da error, sólo deja de medirse. `claves.js`: el único lugar donde se escriben las claves `bandomaps_…`. `propuestas.js` (propuestas-1, 8-dic-2026): qué conviene proponerle a un alumno, para su profesor («Mis alumnos» → Propuestas). (`clase.js`, la clase que iba a la escuela de los chicos, se sacó el 11-dic-2026.) `roles.js` también lleva `EN_DESARROLLO` (pestanas-1).
+
+**Interfaz-1 (22-dic-2026).** `catalogo.js`: nombre, ícono y grupo de cada pestaña (una sola lista para el menú y Explorar). `roles.js`: qué ve cada vista, sus salas y por dónde entra. `ui/tema.js`: letra, colores y color de cada rol; una pantalla nueva los toma de ahí. `ui/Idioma.jsx`: el selector Español | English.

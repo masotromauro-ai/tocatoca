@@ -26,7 +26,7 @@ export function ColoresTab(){
   return(
     <div>
       <div className="mb-4">
-        <h2 className="text-xl font-bold mb-1" style={{fontFamily:"'Libre Baskerville',serif"}}>Colores</h2>
+        <h2 className="text-xl font-bold mb-1" style={{fontFamily:"'Inter',system-ui,sans-serif"}}>Colores</h2>
         <p className="text-xs text-gray-500">Una escala, tres maneras de verla. Elegí tonalidad y escala; tocá cualquier color para escucharlo.</p>
       </div>
       <div style={{...card,marginBottom:12}}>
@@ -41,7 +41,7 @@ export function ColoresTab(){
           <div className="flex gap-1.5">{FORMAS.map(([v,l])=>(<button key={v} style={uiPill(forma===v,{padding:"6px 14px"})} onClick={()=>setForma(v)}>{l}</button>))}</div>
           <button style={uiPlay(false,{padding:"6px 14px"})} onClick={()=>tocarNombres([...escritas,escritas[0]])}>▶ Tocar escala</button>
         </div>
-        <p style={{fontFamily:"'Libre Baskerville',serif",fontWeight:700,fontSize:15,margin:"6px 0 2px"}}>{nombreLat(root)} {esc.nombre}</p>
+        <p style={{fontFamily:"'Inter',system-ui,sans-serif",fontWeight:700,fontSize:15,margin:"6px 0 2px"}}>{nombreLat(root)} {esc.nombre}</p>
         <p style={{fontSize:11.5,color:"#8a8a90",margin:"0 0 10px"}}>{escritas.map(nombreLat).join(" · ")} — {DESC[forma]}</p>
         <div style={{maxWidth:forma==="lineal"?"100%":(forma==="espiral"?400:360),margin:"0 auto"}}>
           {forma==="lineal" && <VistaLineal root={root} esc={esc} romano={romano}/>}
@@ -57,7 +57,7 @@ export function ColoresTab(){
           {[...Array(12).keys()].map(pc=>(
             <button key={pc} onClick={()=>playBand(CHROMATIC[pc],4)} style={{background:"none",border:"none",padding:0,cursor:"pointer",display:"flex",flexDirection:"column",alignItems:"center",gap:4}}>
               <span style={{width:34,height:34,borderRadius:"50%",background:nc(CHROMATIC[pc]),border:"2px solid rgba(255,255,255,.3)",display:"block"}}/>
-              <span style={{fontSize:10.5,color:"#cfcfd4",fontFamily:"'Libre Baskerville',serif",fontWeight:700}}>{NOMBRES_PC[pc].replace(" / ","/")}</span>
+              <span style={{fontSize:10.5,color:"#cfcfd4",fontFamily:"'Inter',system-ui,sans-serif",fontWeight:700}}>{NOMBRES_PC[pc].replace(" / ","/")}</span>
             </button>
           ))}
         </div>

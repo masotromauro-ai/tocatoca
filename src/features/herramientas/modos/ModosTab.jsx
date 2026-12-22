@@ -23,7 +23,7 @@ export function ModosTab(){
   return(
     <div className="space-y-4">
       <div>
-        <h2 className="text-xl font-bold mb-1" style={{fontFamily:"'Libre Baskerville',serif"}}>Modos</h2>
+        <h2 className="text-xl font-bold mb-1" style={{fontFamily:"'Inter',system-ui,sans-serif"}}>Modos</h2>
         <p className="text-xs text-gray-500">Los 7 modos, sus tensiones y su uso en tango y jazz. Elegí la tónica para transportarlos a cualquier tonalidad.</p>
       </div>
       <div style={{background:"#121214",border:"1px solid #26262a",borderRadius:12,padding:"12px 14px"}}>
@@ -48,7 +48,7 @@ export function ModosTab(){
               <div className="flex items-center gap-3 flex-wrap">
                 <span style={{fontFamily:"monospace",fontWeight:800,fontSize:13,padding:"4px 9px",borderRadius:8,background:"#1a1a1a",color:"#e6e6e6",border:"1px solid #2a2a2e"}}>{DN[i]}</span>
                 <div style={{flex:"1 1 200px"}}>
-                  <p style={{fontFamily:"'Libre Baskerville',serif",fontWeight:700,fontSize:16,margin:0}}>{nombreLat(modeRoot)} {md.name}</p>
+                  <p style={{fontFamily:"'Inter',system-ui,sans-serif",fontWeight:700,fontSize:16,margin:0}}>{nombreLat(modeRoot)} {md.name}</p>
                   <p style={{fontSize:11.5,color:"#8a8a90",margin:"2px 0 0"}}>{md.q} — {vista==="rel"?`grado ${DN[i]} de la escala mayor de ${nombreLat(root)}`:`desde ${nombreLat(root)}`}</p>
                 </div>
                 <button style={uiPlay(false,{padding:"5px 12px",fontSize:11})} onClick={()=>tocarNombres([...notas,notas[0]])}>▶ Escuchar</button>
@@ -99,7 +99,7 @@ export function DondeVive({chord}){
       <div key={(x.menor?"m":"M")+x.tonica+x.grado} style={{display:"flex",gap:10,alignItems:"flex-start",padding:"7px 0",borderTop:"1px solid #1c1c1f"}}>
         <span style={{fontFamily:"monospace",fontWeight:800,fontSize:12,minWidth:46,textAlign:"center",padding:"3px 6px",borderRadius:7,background:"#1a1a1a",border:"1px solid #2a2a2e",color:"#ececec"}}>{x.rom}</span>
         <div style={{flex:1,minWidth:0}}>
-          <div style={{fontSize:13,color:"#ececec"}}>de <b style={{fontFamily:"'Libre Baskerville',serif"}}>{nombreLat(x.tonica)} {famTxt}</b>
+          <div style={{fontSize:13,color:"#ececec"}}>de <b style={{fontFamily:"'Inter',system-ui,sans-serif"}}>{nombreLat(x.tonica)} {famTxt}</b>
             {x.menor&&x.fams.length>1&&x.fams.includes("menor")&&<span style={{fontSize:10.5,color:"#7c7c82"}}> · también en la armónica/melódica</span>}</div>
           <div style={{fontSize:11,color:"#9a9aa2"}}>{x.nombre} · {x.notas.map(nombreLat).join(" · ")}</div>
           {x.contraste&&<div style={{fontSize:10.5,color:"#7c7c82",fontStyle:"italic"}}>En {nombreLat(x.contraste.tonica)} {x.contraste.menor?"menor":"mayor"} ese grado es {x.contraste.acorde}.</div>}
@@ -137,7 +137,7 @@ export function VistaLineal({root,esc,romano}){
           <g key={j} onClick={()=>playBand(CHROMATIC[pc],4+Math.floor(a/12))} style={{cursor:"pointer",opacity:on?1:0.17,transition:"opacity .2s"}}>
             {on && <text x={x+28} y={22} textAnchor="middle" style={{fontFamily:UI_FONT,fontWeight:800,fontSize:13,fill:"#cfcfd4"}}>{romano?aRomano(g):g}</text>}
             <rect x={x} y={top} width={56} height={H} rx={11} fill={col} stroke={on?"rgba(255,255,255,.5)":"rgba(255,255,255,.1)"} strokeWidth="1.5"/>
-            <text x={x+28} y={top+H/2+1} textAnchor="middle" dominantBaseline="middle" style={{fontFamily:"'Libre Baskerville',serif",fontWeight:700,fontSize:17,fill:txtSobre(col),pointerEvents:"none"}}>{(on?(nom[pc]||CROM_SIMPLE[CHROMATIC[pc]]):CROM_SIMPLE[CHROMATIC[pc]]).split(" ")[0]}</text>
+            <text x={x+28} y={top+H/2+1} textAnchor="middle" dominantBaseline="middle" style={{fontFamily:"'Inter',system-ui,sans-serif",fontWeight:700,fontSize:17,fill:txtSobre(col),pointerEvents:"none"}}>{(on?(nom[pc]||CROM_SIMPLE[CHROMATIC[pc]]):CROM_SIMPLE[CHROMATIC[pc]]).split(" ")[0]}</text>
           </g>
         );
       })}
@@ -167,14 +167,14 @@ export function VistaCircular({root,esc,romano}){
         return(
           <g key={pc} onClick={()=>playBand(CHROMATIC[pc],4)} style={{cursor:"pointer",opacity:on?1:0.17,transition:"opacity .2s"}}>
             <path d={cqSector(C,C,R0,R1,a-14.3,a+14.3)} fill={col} stroke={on?"rgba(255,255,255,.5)":"rgba(255,255,255,.1)"} strokeWidth="1.3"/>
-            <text x={tx} y={ty} textAnchor="middle" dominantBaseline="middle" style={{fontFamily:"'Libre Baskerville',serif",fontWeight:700,fontSize:16,fill:txtSobre(col),pointerEvents:"none"}}>{(nom[pc]||CROM_SIMPLE[CHROMATIC[pc]]).split(" ")[0]}</text>
+            <text x={tx} y={ty} textAnchor="middle" dominantBaseline="middle" style={{fontFamily:"'Inter',system-ui,sans-serif",fontWeight:700,fontSize:16,fill:txtSobre(col),pointerEvents:"none"}}>{(nom[pc]||CROM_SIMPLE[CHROMATIC[pc]]).split(" ")[0]}</text>
           </g>
         );
       })}
       <path d={poli} fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.55)" strokeWidth="1.5" strokeLinejoin="round"/>
       {pcs.map((pc,i)=>{ const [x,y]=puntos[i]; return(<g key={i} style={{pointerEvents:"none"}}><circle cx={x} cy={y} r={10} fill={nc(CHROMATIC[pc])} stroke="#fff" strokeWidth="1.3"/>
         <text x={x} y={y+0.5} textAnchor="middle" dominantBaseline="middle" style={{fontFamily:UI_FONT,fontWeight:800,fontSize:8.5,fill:txtSobre(nc(CHROMATIC[pc]))}}>{romano?aRomano(GRADO_LABEL[esc.ivs[i]]):GRADO_LABEL[esc.ivs[i]]}</text></g>); })}
-      <text x={C} y={C-4} textAnchor="middle" style={{fontFamily:"'Libre Baskerville',serif",fontWeight:700,fontSize:22,fill:"#ececec"}}>{nombreLat(root)}</text>
+      <text x={C} y={C-4} textAnchor="middle" style={{fontFamily:"'Inter',system-ui,sans-serif",fontWeight:700,fontSize:22,fill:"#ececec"}}>{nombreLat(root)}</text>
       <text x={C} y={C+16} textAnchor="middle" style={{fontFamily:UI_FONT,fontSize:10.5,fill:"#8a8a90"}}>{esc.corto.toLowerCase()}</text>
     </svg>
   );
@@ -196,7 +196,7 @@ export function VistaEspiral({root,esc}){
           <g key={n} onClick={()=>playBand(CHROMATIC[pc],oct)} style={{cursor:"pointer"}}>
             {on ? (<>
               <circle cx={x} cy={y} r={esRaiz?16:14} fill={col} stroke={esRaiz?"#fff":"rgba(255,255,255,.45)"} strokeWidth={esRaiz?2.4:1.3}/>
-              <text x={x} y={y+0.5} textAnchor="middle" dominantBaseline="middle" style={{fontFamily:"'Libre Baskerville',serif",fontWeight:700,fontSize:11,fill:txtSobre(col),pointerEvents:"none"}}>{(nom[pc]||CROM_SIMPLE[CHROMATIC[pc]]).split(" ")[0]}</text>
+              <text x={x} y={y+0.5} textAnchor="middle" dominantBaseline="middle" style={{fontFamily:"'Inter',system-ui,sans-serif",fontWeight:700,fontSize:11,fill:txtSobre(col),pointerEvents:"none"}}>{(nom[pc]||CROM_SIMPLE[CHROMATIC[pc]]).split(" ")[0]}</text>
               {esRaiz && <text x={x} y={y+27} textAnchor="middle" style={{fontFamily:"monospace",fontSize:10,fill:"#8a8a90",pointerEvents:"none"}}>{oct}</text>}
             </>) : (<circle cx={x} cy={y} r={5} fill={col} opacity=".3"/>)}
           </g>

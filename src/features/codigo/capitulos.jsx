@@ -226,7 +226,7 @@ export const CAPITULOS = [
       {PIEDRAS.map(p=>(
         <div key={p.n} className="flex items-center gap-3 px-4 py-2.5">
           <div className="w-8 h-8 rounded-full border-2 flex-shrink-0" style={{background:nc(p.n),borderColor:nc(p.n)}}/>
-          <span className="font-bold w-16" style={{color:nc(p.n),fontFamily:"'Libre Baskerville',serif"}}>{CROM_DOBLE[p.n]}</span>
+          <span className="font-bold w-16" style={{color:nc(p.n),fontFamily:"'Inter',system-ui,sans-serif"}}>{CROM_DOBLE[p.n]}</span>
           <span className="font-mono text-xs text-gray-600 w-20">{nc(p.n)}</span>
           <span className="italic text-gray-500 text-sm">{p.piedra}</span>
         </div>

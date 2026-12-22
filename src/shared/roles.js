@@ -1,4 +1,4 @@
-// roles-9 (11-dic-2026: sin 🎓 Mi clase —la escuela se sacó de BandoMaps—) · roles-8 (10-dic-2026: el LÍMITE del profesor, niveles-1: el administrador le da más o menos herramientas; sin límite, todas) · roles-7 (8-dic-2026: 🎓 Mi clase —`escuela`— se habilita como una herramienta más) · roles-6 (7-dic-2026: el Acordeón se habilita como una herramienta más) · roles-5 (7-dic-2026: el Entrenador modo por modo, etapa 7; roles-4: Estadísticas, etapa 4; roles-3, 6-dic: las herramientas habilitadas, etapa 3; roles-2: las salas; roles-1: la vista del alumno) — las tres vistas de BandoMaps y qué pantallas le tocan a cada una. Lógica pura, sin React ni navegador
+// roles-10 (22-dic-2026, interfaz-1): el inicio es UNO para todos (Practicar · Canciones · Explorar), las salas del equipo son Alumnos/Personas, Mensajes, Practicar y Administración, y se entra por los alumnos · roles-9 (11-dic-2026: sin 🎓 Mi clase —la escuela se sacó de BandoMaps—) · roles-8 (10-dic-2026: el LÍMITE del profesor, niveles-1: el administrador le da más o menos herramientas; sin límite, todas) · roles-7 (8-dic-2026: 🎓 Mi clase —`escuela`— se habilita como una herramienta más) · roles-6 (7-dic-2026: el Acordeón se habilita como una herramienta más) · roles-5 (7-dic-2026: el Entrenador modo por modo, etapa 7; roles-4: Estadísticas, etapa 4; roles-3, 6-dic: las herramientas habilitadas, etapa 3; roles-2: las salas; roles-1: la vista del alumno) — las tres vistas de BandoMaps y qué pantallas le tocan a cada una. Lógica pura, sin React ni navegador
 // (banco: pruebas/alumno.mjs). El rol sale de la ficha (`usuarios/{uid}.rol`: admin | docente | alumno) y lo pone Puerta.jsx en window.__ROL.
 //
 //   alumno          practica: ve lo que se le habilita. Hoy (lanzamiento básico) = Práctica guiada y Canciones, más Mis tareas y
@@ -17,8 +17,9 @@ export function vistaDe(rol) {
 }
 
 // Lanzamiento básico (Mariano, 6-dic-2026: C7, C15, C21): dos botones grandes y poco más.
-export const INICIO_ALUMNO = ["guiada", "cancion", "calibrar"];     // las tarjetas de la pantalla de inicio (calib-6: «Calibrar mi bandoneón», para usar el micrófono)
-export const CONSULTA_ALUMNO = ["mensajes", "tareas", "colors", "circle"];   // chat-1: «Mensajes» con su profesor, primero // enlaces chicos: Mis tareas, Colores y Quintas
+export const INICIO_ALUMNO = ["guiada", "cancion"];     // lo grande del inicio (interfaz-1: con un toque se está practicando)
+export const ACCESOS_ALUMNO = ["mensajes", "tareas", "calibrar"];   // los accesos chicos del inicio (calib-6: la calibración sigue a mano desde el inicio)
+export const CONSULTA_ALUMNO = [...ACCESOS_ALUMNO, "colors", "circle"];   // lo que un alumno abre siempre; Colores y Quintas viven en «Explorar»
 
 // Etapa 3: las pestañas que se pueden HABILITAR a un alumno (el mismo catálogo que public/cuenta/habilitaciones.js y las reglas; el banco los compara).
 // Aunque un documento dijera otra cosa, un alumno nunca abre algo que no esté acá.
@@ -27,7 +28,7 @@ export const HABILITABLES = ["teoria", "codigo", "bandoneon", "entrenador", "cho
 /** pestanas-1 (11-dic-2026, Mauro: «los ejercicios que ha estado desarrollando Mariano y que aparecen para los administradores siguen en etapas de
  *  desarrollo»): todo lo que se habilita, más Ejecución, está EN DESARROLLO. El profesor y el administrador lo ven marcado (●) en el menú; el
  *  alumno no lo ve salvo que se lo den. */
-export const EN_DESARROLLO = [...HABILITABLES, "ejecucion", "afinador", "mensajes"];   // afinacion-2: «Afinar lengüetas» (sólo profesor y administrador: no está entre las habilitables)
+export const EN_DESARROLLO = [...HABILITABLES, "ejecucion", "afinador"];   // afinacion-2: «Afinar lengüetas» (sólo profesor y administrador: no está entre las habilitables)
 export const MODOS_ENTRENADOR = ["forma", "lineas", "notas", "colores", "escalas", "acordes"];
 /** El grupo (uno de los seis) al que pertenece un modo de adentro del Entrenador: camino→escalas, arpegio/voz/construir/armonizar→acordes. */
 export function grupoDeModo(modo) {
@@ -51,15 +52,19 @@ export const SOLO_ADMIN = ["admin", "avanzado", "habilitaciones", "profesores", 
 // Las tres «salas» de quien enseña o administra. La franja de arriba las ofrece según la vista.
 //   practicar: la app de siempre (menú lateral) · alumnos: el Organizador (clases, tareas, avance) · admin: la Administración.
 export const SALAS = {
+  alumnos: { etiqueta: "Mis alumnos", icono: "☰", etiquetaAdmin: "Personas" },   // el administrador ve ahí a los alumnos y a los profesores
+  mensajes: { etiqueta: "Mensajes", icono: "✉" },
   practicar: { etiqueta: "Practicar", icono: "◉" },
-  alumnos: { etiqueta: "Mis alumnos", icono: "☰" },
   admin: { etiqueta: "Administración", icono: "★" },
 };
-export const SALAS_DE = { alumno: [], profesor: ["practicar", "alumnos"], admin: ["practicar", "alumnos", "admin"] };
+export const SALAS_DE = { alumno: [], profesor: ["alumnos", "mensajes", "practicar"], admin: ["alumnos", "mensajes", "practicar", "admin"] };
 // La pestaña donde cae cada sala al tocarla (practicar vuelve a donde estaba, lo decide App.jsx).
-export const TAB_DE_SALA = { alumnos: "alumnos", admin: "admin" };
+export const TAB_DE_SALA = { alumnos: "alumnos", mensajes: "mensajes", admin: "admin" };
+/** Por dónde entra cada vista: el alumno a practicar; el equipo, a sus alumnos. */
+export const ENTRADA = { alumno: "inicio", profesor: "alumnos", admin: "alumnos" };
 /** En qué sala está esa pestaña. */
 export function salaDe(tab) {
+  if (tab === "mensajes") return "mensajes";
   if (tab === "organizador" || tab === "alumnos") return "alumnos";   // «Mis alumnos» (etapa 3) trae adentro el Organizador
   if (SOLO_ADMIN.includes(tab)) return "admin";
   return "practicar";
@@ -80,15 +85,13 @@ export function puedeVerTab(vista, tab, { desdeTarea = false, extras = [], limit
     return !HABILITABLES.includes(tab) || limite.includes(tab);
   }
   if (vista !== "alumno") return true;
-  if (tab === "inicio") return true;
+  if (tab === "inicio" || tab === "explorar") return true;
   if (tab === "entrenador") return !!desdeTarea || extras.includes("entrenador") || extras.some((x) => x.startsWith("entrenador:"));   // etapa 7: alcanza con un modo habilitado
   if (INICIO_ALUMNO.includes(tab) || CONSULTA_ALUMNO.includes(tab)) return true;
   return HABILITABLES.includes(tab) && extras.includes(tab);   // etapa 3: lo que el administrador le habilitó (ids de pestaña; sin pedido aprobado, nada)
 }
 
-/** La pestaña que de verdad se muestra: la pedida si le toca, y si no, el inicio (el alumno) o El Código (profesor y administrador: no tienen «inicio»). */
+/** La pestaña que de verdad se muestra: la pedida si le toca, y si no, el inicio (el mismo para las tres vistas). */
 export function tabSegura(vista, tab, opciones) {
-  if (puedeVerTab(vista, tab, opciones) && !(tab === "inicio" && vista !== "alumno")) return tab;
-  if (vista === "alumno") return "inicio";
-  return puedeVerTab(vista, "codigo", opciones) ? "codigo" : "cancion";   // un profesor con límite que no tiene El Código cae en Canciones
+  return puedeVerTab(vista, tab, opciones) ? tab : "inicio";
 }

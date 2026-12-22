@@ -4,13 +4,13 @@ Etapa 3 de `PROPUESTA-ALUMNO-ADMIN.md` (6-dic-2026). **Lo avanzado de un alumno 
 
 | Archivo | Qué es |
 |---|---|
-| `MisAlumnosTab.jsx` | la sala «Mis alumnos»: lista de quién tiene qué (el profesor ve sólo a los suyos, el administrador a todos) y, al lado, el **Avance** (las estadísticas de sus alumnos, que llegan por la propiedad `avance`: `features/estadisticas/`) y las clases y tareas del Organizador (propiedad `organizador`) |
-| `PropuestasAlumnos.jsx` | (8-dic-2026, Mauro: «la visualización de propuestas de ejercicios para los alumnos que dependen de él») el segmento **Propuestas**, con el que abre «Mis alumnos»: una tarjeta por alumno con qué proponerle (el «para hoy» del Acordeón, su canción, el bandoneón, las notas y los ejercicios que le cuestan, si dejó de practicar). La cuenta es `shared/propuestas.js` (pura, banco `pruebas/propuestas.mjs`); lee sus días y su avance por `window.__EST`, sin reglas nuevas. Un administrador que también es profesor de alguien ve primero **Los míos** (con «Todos» al lado) |
+| `MisAlumnosTab.jsx` | la entrada del equipo (interfaz-1): «Mis alumnos» o, para el administrador, «Personas». Una tarjeta por alumno (cuándo practicó, cuánto, qué mirar, si escribió, si hay un pedido); el administrador los ve agrupados por profesor. Solapas: Alumnos, Profesores (sólo administrador), Clases y tareas |
+| `PersonaAlumno.jsx` | todo lo de UN alumno: **Cómo viene** (qué proponerle, de `shared/propuestas.js`, y su avance), **Conversación** y **Herramientas** (`FichaAlumno`). El administrador le elige el profesor acá. El hilo y el avance llegan por propiedades desde `App.jsx` |
 | `FichaAlumno.jsx` | la ficha de uno: perfil (Básico · Con teoría · Completo) e interruptores por herramienta; «Guardar» (administrador) o «Proponer al administrador» (profesor); «Ver como este alumno» |
 | `HabilitacionesTab.jsx` | Administración → Habilitaciones: pedidos pendientes (aprobar, rechazar con nota, aprobar todos) y lo vigente por profesor con su historial |
-| `ProfesoresTab.jsx` | Administración → Profesores: **qué puede dar cada profesor** (su límite, niveles-1) y «👁 Ver como este profesor»; y el profesor de cada alumno |
+| `ProfesoresTab.jsx` | Personas → Profesores: cada profesor con sus alumnos, su conversación con la administración, **qué puede dar** (su límite, niveles-1) y «Ver como este profesor» |
 | `NivelesTab.jsx` | (niveles-1, 10-dic) Administración → **Niveles**: el paquete de cada nivel (herramientas y series de la Práctica guiada), «Volver al paquete de base» y «👁 Ver el sitio como un alumno ‹nivel›» |
-| `BotonesVerComo.jsx` | los dos botones del administrador «Ver el sitio como alumno / como profesor» (grandes en Administración, chicos en su franja) |
+| `BotonesVerComo.jsx` | los dos botones del administrador «Ver el sitio como alumno / como profesor» (en Administración, una sola vez) |
 | `BannerVerComo.jsx` | la franja «Estás viendo la app como …» (sólo vista previa, no cambia nada; con un alumno cualquiera deja elegir el NIVEL: Principiante · Intermedio · Avanzado) |
 | `habUi.jsx` | piezas visuales comunes (también `Interruptor` y `listaHerramientas`, desde habUi-2) |
 

@@ -134,8 +134,8 @@ ok(Object.values(baseN).some((v) => v && v.adj && v.adj.tipo === "audio" && v.ad
 
 // ── el profesor ──
 const P = await entrar({ uid: "P", rol: "docente", nombre: "Mariano" }, baseN);
-await P.pag.waitForSelector(".nav-item", { timeout: 15000 });
-await P.pag.evaluate(() => [...document.querySelectorAll(".nav-item")].find((x) => /Mensajes/.test(x.innerText || "")).click());
+await P.pag.waitForSelector('[data-sala-nav="mensajes"]', { timeout: 15000 });
+await P.pag.click('[data-sala-nav="mensajes"]');
 await P.pag.waitForSelector('[data-conversacion="S"]', { timeout: 8000 });
 ok(!!(await P.pag.$("[data-sin-leer]")), "el profesor ve la conversación con lo no leído marcado");
 await P.pag.click('[data-conversacion="S"]');
@@ -163,8 +163,8 @@ ok(!(await A2.pag.$("[data-mensajes-sin-leer]")), "al leerla, el punto se apaga"
 
 // ── el profesor le deja un reclamo con foto al chat de programación ──
 await P.pag.reload({ waitUntil: "load" });
-await P.pag.waitForSelector(".nav-item", { timeout: 15000 });
-await P.pag.evaluate(() => [...document.querySelectorAll(".nav-item")].find((x) => /Mensajes/.test(x.innerText || "")).click());
+await P.pag.waitForSelector('[data-sala-nav="mensajes"]', { timeout: 15000 });
+await P.pag.click('[data-sala-nav="mensajes"]');
 await P.pag.waitForSelector("[data-nota-programacion]", { timeout: 8000 });
 ok(/Programación/.test(await P.pag.innerText("[data-nota-programacion]")) && /panel/.test(await P.pag.innerText("[data-nota-programacion]")), "en las conversaciones, una nota corta explica adónde van los reclamos y pedidos");
 await P.pag.click('[data-sala="soporte"]');

@@ -28,14 +28,14 @@ export function PanelMarcadas({marcadas,marcar,onRemove,onClear}){
                 <button key={m.id} onClick={()=>onRemove(m.id)} title="Sacar esta nota"
                   style={{display:"inline-flex",alignItems:"center",gap:6,padding:"4px 8px 4px 5px",borderRadius:999,cursor:"pointer",background:"#0e0e10",border:"1px solid #2c2c30",color:"#ececec",fontFamily:UI_FONT}}>
                   <span style={{width:24,height:24,borderRadius:"50%",background:col,color:txtSobre(col),display:"inline-flex",alignItems:"center",justifyContent:"center",fontSize:10,fontWeight:800,fontFamily:"monospace"}}>{m.orden}</span>
-                  <span style={{fontFamily:"'Libre Baskerville',serif",fontWeight:700,fontSize:13}}>{nombre(m)}{m.oct}</span>
+                  <span style={{fontFamily:"'Inter',system-ui,sans-serif",fontWeight:700,fontSize:13}}>{nombre(m)}{m.oct}</span>
                   <span style={{fontSize:9.5,color:"#7c7c82"}}>{m.mano}</span>
                   <span style={{fontSize:12,color:"#8a8a90"}}>✕</span>
                 </button>);})}
             </div>
             <p style={{fontFamily:UI_FONT,fontSize:13,color:"#ececec",margin:"0 0 10px"}}>
               <span style={{...uiLabel,marginRight:8}}>Acorde</span>
-              <b style={{fontFamily:"'Libre Baskerville',serif",fontSize:16}}>{acorde||"—"}</b>
+              <b style={{fontFamily:"'Inter',system-ui,sans-serif",fontSize:16}}>{acorde||"—"}</b>
             </p>
           </>}
       <div style={{display:"flex",flexWrap:"wrap",gap:6}}>

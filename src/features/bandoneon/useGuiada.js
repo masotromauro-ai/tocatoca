@@ -8,7 +8,7 @@ import { contexto, estadoInicial, luces, tocar } from "../../shared/bandoneon/gu
 import { catalogo, seriesDeTareas } from "../../shared/bandoneon/guiada-series.js";
 import { conDigitacion } from "../../shared/canciones/texto.js";
 
-const PREFS0 = { mano: "R", fuelle: "abre", dir: "sube", forma: "real", nombres: false, auto: false, serie: "esc-mayor", silicona: false, una: false };
+const PREFS0 = { mano: "R", fuelle: "abre", dir: "sube", forma: "real", nombres: false, auto: false, serie: "esc-mayor", silicona: false, una: false, ultimoEj: "", ultimoTitulo: "" };
 const SIN_LUZ = { pide: [], hechas: [] };
 
 function leerPrefs() {
@@ -16,7 +16,7 @@ function leerPrefs() {
     const a = JSON.parse(localStorage.getItem(CLAVES.guiada) || "{}");
     return { mano: a.mano === "L" ? "L" : "R", fuelle: a.fuelle === "cierra" ? "cierra" : "abre", dir: ["sube", "baja", "ida"].includes(a.dir) ? a.dir : "sube",
       forma: a.forma === "piano" ? "piano" : "real", nombres: a.nombres === true, auto: a.auto === true, silicona: a.silicona === true, una: a.una === true,
-      serie: typeof a.serie === "string" ? a.serie : PREFS0.serie };
+      serie: typeof a.serie === "string" ? a.serie : PREFS0.serie, ultimoEj: typeof a.ultimoEj === "string" ? a.ultimoEj : "", ultimoTitulo: typeof a.ultimoTitulo === "string" ? a.ultimoTitulo : "" };
   } catch (e) { return { ...PREFS0 }; }
 }
 
@@ -36,7 +36,9 @@ export function leerEjecucion() {
 
 // `pedido`: {serie, ejId, fuelle?, nonce, tareaId?} cuando una tarea de «Mis tareas» abre ESE ejercicio (etapa 6 de PROPUESTA-ALUMNO-ADMIN.md).
 // `seriesNivel` (niveles-1, 10-dic-2026): las series que el nivel del alumno ofrece (null = todas); las de las tareas del profesor pasan siempre.
-export function useGuiada(pedido = null, seriesNivel = null) {
+// `arrancar` (interfaz-1, 22-dic-2026): «Practicar» del inicio la abre ya andando, en el ejercicio donde se había dejado (`prefs.ultimoEj`). Mientras la persona no toque nada,
+// sigue valiendo aunque la lista se rearme (las tareas y las digitaciones llegan después).
+export function useGuiada(pedido = null, seriesNivel = null, arrancar = false) {
   const [prefs, setPrefs] = useState(leerPrefs);
   const setPref = useCallback((k, v) => setPrefs((p) => ({ ...p, [k]: v })), []);
   const datos = useMemo(() => loadBtns(), []);
@@ -74,9 +76,18 @@ export function useGuiada(pedido = null, seriesNivel = null) {
   const viva = useRef({}); viva.current = { ej, st, fase, iEj, n: lista.length };   // lo último, para los toques seguidos antes de que se redibuje
   const tm = useRef(null);
 
-  useEffect(() => { try { localStorage.setItem(CLAVES.guiada, JSON.stringify(prefs)); } catch (e) {} }, [prefs]);
+  // Con cada cambio queda guardado también en qué ejercicio va: el inicio dice «Seguís con…» y «Practicar» vuelve ahí. Lo de una tarea no cuenta.
+  const enTarea = !!pedido || serie.grupo === "profesor";
+  useEffect(() => {
+    const u = ej && !enTarea ? { ultimoEj: ej.id, ultimoTitulo: ej.titulo } : { ultimoEj: prefs.ultimoEj, ultimoTitulo: prefs.ultimoTitulo };
+    try { localStorage.setItem(CLAVES.guiada, JSON.stringify({ ...prefs, ...u })); } catch (e) {}
+  }, [prefs, ej && ej.id, enTarea]);   // eslint-disable-line react-hooks/exhaustive-deps
   const reiniciar = useCallback((arranca) => { const s = estadoInicial(); viva.current.st = s; viva.current.fase = arranca ? "va" : "listo"; setSt(s); setFase(arranca ? "va" : "listo"); setSeg(0); setPrevia([]); setMalId(null); }, []);
-  useEffect(() => { setIEj(0); reiniciar(false); }, [listaBase, reiniciar]);   // otra serie, otra mano u otro fuelle: se vuelve al primero
+  const solo = useRef({ ej: pedido ? "" : prefs.ultimoEj || "", va: !!arrancar && !pedido });
+  useEffect(() => {
+    const k = solo.current.ej ? listaBase.findIndex((e) => e.id === solo.current.ej) : -1;
+    setIEj(Math.max(0, k)); reiniciar(solo.current.va && listaBase.length > 0);
+  }, [listaBase, reiniciar]);   // otra serie, otra mano u otro fuelle: se vuelve al primero
 
   // Una tarea pidió ESTE ejercicio: se elige su serie (y su fuelle) y, cuando la lista ya es la de esa serie, se va a ese ejercicio
   const pendiente = useRef(null);
@@ -95,12 +106,12 @@ export function useGuiada(pedido = null, seriesNivel = null) {
   useEffect(() => () => clearTimeout(tm.current), []);
 
   const empezar = useCallback(() => reiniciar(true), [reiniciar]);
-  const pausar = useCallback(() => { if (viva.current.fase === "va") { viva.current.fase = "pausa"; setFase("pausa"); } }, []);
+  const pausar = useCallback(() => { solo.current.va = false; if (viva.current.fase === "va") { viva.current.fase = "pausa"; setFase("pausa"); } }, []);
   const seguir = useCallback(() => { if (viva.current.fase === "pausa") { viva.current.fase = "va"; setFase("va"); } }, []);
-  const irA = useCallback((k, arranca) => { const n = viva.current.n; if (k < 0 || k >= n) return; setIEj(k); reiniciar(!!arranca); }, [reiniciar]);
+  const irA = useCallback((k, arranca) => { solo.current = { ej: "", va: false }; const n = viva.current.n; if (k < 0 || k >= n) return; setIEj(k); reiniciar(!!arranca); }, [reiniciar]);
   const siguiente = useCallback(() => irA(viva.current.iEj + 1, viva.current.fase === "va" || viva.current.fase === "fin"), [irA]);
   const anterior = useCallback(() => irA(viva.current.iEj - 1, viva.current.fase === "va" || viva.current.fase === "fin"), [irA]);
-  const elegirSerie = useCallback((id) => { setPref("serie", id); setMenu(false); }, [setPref]);
+  const elegirSerie = useCallback((id) => { solo.current = { ej: "", va: false }; setPref("serie", id); setMenu(false); }, [setPref]);
 
   // Si la persona se va de la pantalla o la app pierde el foco, queda en pausa
   useEffect(() => {
@@ -120,6 +131,7 @@ export function useGuiada(pedido = null, seriesNivel = null) {
   const toque = useCallback((id) => {
     const { ej: e, st: s, fase: f } = viva.current;
     if (f !== "va" || !e) return null;
+    solo.current.va = false;
     const paso = e.pasos[s.paso], r = tocar(e, s, id);
     viva.current.st = r.st; setSt(r.st);
     if (r.res === "mal") { setMalId(id); clearTimeout(tm.current); tm.current = setTimeout(() => setMalId(null), 650); }

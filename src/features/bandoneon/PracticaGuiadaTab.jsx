@@ -23,8 +23,8 @@ const esquinaDe = (x, y, w, h) => { const r = Math.max(56, Math.min(w, h) * 0.16
 const MARGEN_U = 4, EXTRA_MM = 2, RESTA_MM = 1;   // los mismos botones que en Ejecución: algo más grandes para el dedo, sin que se toquen
 
 // `pedido` + `onVolverTareas` + `onTerminada`: cuando una tarea de «Mis tareas» abre este ejercicio (etapa 6): al terminarlo se marca hecha y se ofrece volver.
-export function PracticaGuiadaTab({ onSalir, pedido = null, onVolverTareas = null, onTerminada = null, seriesNivel = null }) {
-  const g = useGuiada(pedido, seriesNivel);
+export function PracticaGuiadaTab({ onSalir, pedido = null, onVolverTareas = null, onTerminada = null, seriesNivel = null, arrancar = 0 }) {
+  const g = useGuiada(pedido, seriesNivel, !!arrancar);
   const { ej, fase, prefs, setPref, luz, st, lista, iEj, previa, malId, seg, series, serie, menu, setMenu, tareas } = g;
   const [opciones, setOpciones] = useState(false), [dedos, setDedos] = useState(false);
   const esAdmin = !!g.apiCont && g.apiCont.yo.rol === "admin";
@@ -232,7 +232,7 @@ export function PracticaGuiadaTab({ onSalir, pedido = null, onVolverTareas = nul
         {fase === "listo" && !vacio && !limpia && <p style={{ position: "absolute", left: 0, right: 0, bottom: 10, textAlign: "center", margin: 0, fontSize: 15, color: "#b8b8be", pointerEvents: "none" }}>Tocá <b>▶ Empezar</b>: se ilumina el primer botón y esperamos a que lo toques.</p>}
         {fase === "pausa" && <p style={{ position: "absolute", left: 0, right: 0, top: 10, textAlign: "center", margin: 0, fontSize: 16, fontWeight: 700, color: "#ffd400", pointerEvents: "none" }}>⏸ En pausa</p>}
         {fase === "va" && ej && luz.pide.length > 0 && !limpia && <p style={{ position: "absolute", left: 0, right: 0, bottom: 8, textAlign: "center", margin: 0, fontSize: 14, color: "#c8c8cc", pointerEvents: "none" }}>
-          {luz.pide.length > 1 ? "Tocá los botones iluminados, en el orden que quieras" : "Tocá el botón iluminado"} · mano {ej.mano === "LR" ? "izquierda y derecha" : nombreMano[ej.mano]}
+          {(luz.pide.length > 1 ? "Tocá los botones iluminados, en el orden que quieras" : "Tocá el botón iluminado") + " · mano " + (ej.mano === "LR" ? "izquierda y derecha" : nombreMano[ej.mano])}
         </p>}
         {fase === "fin" && ej && <Resumen ej={ej} st={st} seg={seg} hayOtro={iEj < lista.length - 1} onOtro={g.siguiente} onRepetir={g.empezar} onVolver={tareaFin && onVolverTareas ? onVolverTareas : null} estilo={estilo} />}
       </div>

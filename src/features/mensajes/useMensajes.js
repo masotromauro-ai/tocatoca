@@ -18,6 +18,21 @@ export function useSinLeer(activo) {
   return n;
 }
 
+/** Las conversaciones del equipo (administrador y profesor), en vivo: `lista` (la más reciente primero, cada una con `sin`: sin leer), `propio` (la del profesor con la
+ *  administración: chats/{su uid}, que las reglas v20 ya le dan) y cuántas hay sin leer. UNA escucha para toda la app: la usan la navegación, «Mensajes» y cada persona. */
+export function useChats(activo) {
+  const msg = useMsg(), [v, setV] = useState({ lista: null, propio: null, error: "" });
+  const vale = !!(activo && msg && msg.api.yo.rol !== "alumno"), id = vale ? msg.api.yo.id : "";
+  useEffect(() => {
+    if (!vale) { setV({ lista: activo ? null : [], propio: null, error: "" }); return undefined; }
+    const con = (c) => c && { ...c, sin: msg.M.sinLeer(c, id, c.alumno === id) };
+    const d1 = msg.api.escucharLista((l) => setV((x) => ({ ...x, lista: l.map(con) })), () => setV((x) => ({ ...x, lista: [], error: "No se pudieron leer las conversaciones." })));
+    const d2 = msg.api.yo.rol === "docente" ? msg.api.escucharChat(id, (c) => setV((x) => ({ ...x, propio: con(c) })), () => {}) : null;
+    return () => { d1(); if (d2) d2(); };
+  }, [vale, activo, msg, id]);
+  return { ...v, sinLeer: (v.lista || []).filter((c) => c.sin).length + (v.propio && v.propio.sin ? 1 : 0) };
+}
+
 const ERROR = { "permission-denied": "No tenés permiso para escribir acá. Avisale al administrador.", vacio: "Escribí algo para mandar." };
 
 /** Una conversación: sus mensajes (los últimos 50, en vivo), su resumen, y cómo mandar uno. `previa` (la vista previa del administrador): no escucha ni manda nada. */
@@ -34,10 +49,10 @@ export function useHilo(msg, alumno, previa = false) {
   }, [api, id, previa]);
   // lo que se ve queda leído de este lado (sólo con la pantalla a la vista)
   useEffect(() => {
-    if (!api || previa || !chat || !msg.M.sinLeer(chat, api.yo.id, api.yo.rol === "alumno")) return;
+    if (!api || previa || !chat || !msg.M.sinLeer(chat, api.yo.id, id === api.yo.id)) return;
     if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
     api.marcarLeido(chat).catch(() => {});
-  }, [api, msg, chat, previa, mensajes]);
+  }, [api, msg, chat, previa, mensajes, id]);
   const enviar = useCallback(async (texto, adjunto) => {
     if (previa || !api || !alumno) return false;
     setError("");

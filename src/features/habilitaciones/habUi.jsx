@@ -1,5 +1,5 @@
 // habUi-2 (10-dic-2026: el interruptor y la lista de herramientas, para Niveles y Profesores) · habUi-1 (6-dic-2026) — piezas visuales compartidas por las pantallas de habilitaciones (estilo de la app; nada de lógica).
-import { UI_FONT } from "../../shared/ui/tema.js";
+import { UI_FONT, TONO, COLOR_ROL } from "../../shared/ui/tema.js";
 export const F = UI_FONT;
 export const tarjeta = { background: "#131315", border: "1px solid #2a2a2e", borderRadius: 14, padding: "14px 14px", color: "#ececec", fontFamily: UI_FONT };
 export const boton = (tipo) => ({ fontFamily: UI_FONT, fontSize: 12.5, fontWeight: 700, padding: "8px 14px", borderRadius: 10, cursor: "pointer",
@@ -8,7 +8,7 @@ export const boton = (tipo) => ({ fontFamily: UI_FONT, fontSize: 12.5, fontWeigh
 export const nombreDe = (p) => (p && (p.nombre || (p.mail || "").split("@")[0])) || "—";
 export const Titulo = ({ children, sub }) => (
   <div style={{ margin: "4px 0 14px" }}>
-    <h2 style={{ fontFamily: "'Libre Baskerville',serif", fontSize: 20, fontWeight: 700, color: "#f2d77a", margin: 0 }}>{children}</h2>
+    <h2 style={{ fontFamily: "'Inter',system-ui,sans-serif", fontSize: 24, fontWeight: 750, letterSpacing: "-0.02em", color: TONO.texto, margin: 0 }}>{children}</h2>
     {sub && <p style={{ fontFamily: UI_FONT, fontSize: 12.5, color: "#8a8a90", margin: "4px 0 0", lineHeight: 1.5 }}>{sub}</p>}
   </div>
 );
@@ -39,3 +39,21 @@ export function Interruptor({ on, onClick, titulo, texto, sangria, etiqueta, cla
 }
 /** Las herramientas con los seis modos del Entrenador debajo. */
 export const listaHerramientas = (H) => H.CATALOGO.flatMap((c) => c.id === "entrenador" ? [c, ...H.MODOS_ENTRENADOR.map((m) => ({ id: H.idModo(m.id), etiqueta: m.etiqueta, texto: m.texto, modo: true }))] : [c]);
+
+/** La inicial de una persona, con el color de su papel (alumno, profesor, administrador): se distinguen de un vistazo. */
+export function Cara({ nombre, rol = "alumno", grande = false }) {
+  const c = COLOR_ROL[rol] || COLOR_ROL.alumno, t = grande ? 52 : 40;
+  return <span aria-hidden="true" data-no-traducir style={{ width: t, height: t, borderRadius: rol === "alumno" ? "50%" : 13, background: c + "22", color: c, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: UI_FONT, fontSize: grande ? 21 : 16, fontWeight: 700, flexShrink: 0 }}>{String(nombre || "?").trim().charAt(0).toUpperCase()}</span>;
+}
+/** Solapas: opciones = [[id, rótulo, hay algo nuevo]]. */
+export function Segmentos({ valor, elegir, opciones }) {
+  return (
+    <div style={{ display: "flex", gap: 4, marginBottom: 16, borderBottom: `1px solid ${TONO.linea}`, overflowX: "auto" }}>
+      {opciones.map(([id, rot, nuevo]) => (
+        <button key={id} data-solapa={id} aria-pressed={valor === id} onClick={() => elegir(id)}
+          style={{ fontFamily: UI_FONT, fontSize: 14, fontWeight: 650, padding: "10px 12px", minHeight: 42, background: "transparent", border: 0, borderBottom: `2px solid ${valor === id ? TONO.acento : "transparent"}`, color: valor === id ? TONO.texto : TONO.suave, cursor: "pointer", whiteSpace: "nowrap" }}>
+          {rot}{nuevo ? <span role="img" aria-label="hay algo nuevo" style={{ display: "inline-block", width: 7, height: 7, borderRadius: "50%", background: TONO.aviso, marginLeft: 7, verticalAlign: "middle" }} /> : null}</button>
+      ))}
+    </div>
+  );
+}

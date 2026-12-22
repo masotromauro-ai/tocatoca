@@ -10,14 +10,14 @@ export function TeoriaTab({irA}){
   return (
     <div>
       <div style={{marginBottom:12}}>
-        <h2 style={{margin:0,fontFamily:"'Libre Baskerville',serif",fontSize:22,fontWeight:700,color:"#ececec"}}>📚 Teoría básica</h2>
+        <h2 style={{margin:0,fontFamily:"'Inter',system-ui,sans-serif",fontSize:22,fontWeight:700,color:"#ececec"}}>📚 Teoría básica</h2>
         <p style={{margin:"4px 0 0",fontSize:12,color:"#8a8a90"}}>Nociones generales, para llegar a las escalas y los acordes. Tu profesor las amplía.</p>
       </div>
       <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:14}}>
         {LEC.map(([t],i)=>(<button key={t} style={uiPill(lec===i,{padding:"6px 12px",fontSize:12})} onClick={()=>setLec(i)}>{i+1} · {t}</button>))}
       </div>
       <div key={lec}>
-        <h3 style={{margin:"0 0 10px",fontFamily:"'Libre Baskerville',serif",fontSize:19,color:"#ececec"}}>{lec+1}. {LEC[lec][0]}</h3>
+        <h3 style={{margin:"0 0 10px",fontFamily:"'Inter',system-ui,sans-serif",fontSize:19,color:"#ececec"}}>{lec+1}. {LEC[lec][0]}</h3>
         {LEC[lec][1]}
       </div>
       <div style={{display:"flex",justifyContent:"space-between",marginTop:10}}>

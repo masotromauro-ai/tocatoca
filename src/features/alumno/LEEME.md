@@ -1,7 +1,9 @@
-# features/alumno — la pantalla de inicio del alumno
+# features/alumno — el inicio y Explorar (interfaz-1, 22-dic-2026)
 
-`InicioAlumno.jsx`: dos tarjetas grandes (Práctica guiada y Canciones) y tres enlaces chicos (Mis tareas, Colores, Quintas). Es todo lo que ve un alumno en el lanzamiento básico (Mariano, 6-dic-2026: C7, C15, C21). No decide qué hay: lo dice `shared/roles.js` (`INICIO_ALUMNO`, `CONSULTA_ALUMNO`, `puedeVerTab`), y `App.jsx` esconde el menú y las demás pestañas cuando la vista es de alumno.
+`InicioAlumno.jsx`: el inicio, uno para todos los roles. Un botón grande, **Practicar**, que abre la Práctica guiada ya andando donde se había dejado (`practicar` → `arrancar` de `useGuiada`); al lado Canciones y Explorar; abajo los accesos chicos (Mensajes, Mis tareas, Calibrar).
 
-Profesor y administrador no pasan por acá: ven la app completa, igual que antes. Desde la etapa 3, bajo «Más herramientas» aparecen las que el administrador le habilitó a ese alumno (`habilitaciones/{uid}`; el profesor las propone y el administrador aprueba: `features/habilitaciones/LEEME.md`).
+`Explorar.jsx`: todo lo demás que esa persona puede abrir, por grupos (entender la música, acordes, mi instrumento). Al alumno le dice además qué herramientas no tiene todavía y le deja pedirlas por mensaje.
+
+No deciden qué hay: lo dicen `shared/roles.js` (`INICIO_ALUMNO`, `ACCESOS_ALUMNO`, `CONSULTA_ALUMNO`, `puedeVerTab`) y `shared/catalogo.js` (nombre, ícono y grupo de cada pestaña).
 
 Cómo se prueba: `node pruebas/alumno.mjs`.

@@ -9,8 +9,8 @@ export function AvanceAlumno({ fila, volver }) {
   const sinNada = !r.ult;
   return (
     <div style={{ fontFamily: F }} className="avance-alumno">
-      <button onClick={volver} style={{ ...boton(false), marginBottom: 12 }}>‹ Volver a la lista</button>
-      <h3 style={{ margin: 0, fontSize: 18, color: "#ececec" }}>{nombre}</h3>
+      {volver && <><button onClick={volver} style={{ ...boton(false), marginBottom: 12 }}>‹ Volver a la lista</button>
+      <h3 style={{ margin: 0, fontSize: 18, color: "#ececec" }}>{nombre}</h3></>}
       <p style={{ margin: "3px 0 14px", fontSize: 12.5, color: "#8a8a90" }}>Última vez: {E.hace(r.sinEntrar)}{r.racha > 1 ? ` · racha de ${r.racha} días` : ""}</p>
       {sinNada ? <p style={{ fontSize: 13, color: "#9a9aa0" }}>Todavía no hay práctica en los últimos 56 días.</p> : (
         <>

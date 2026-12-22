@@ -26,7 +26,10 @@ export const AdministracionTab = diferida(() => import("./features/administracio
 export const AvanzadoTab = diferida(() => import("./features/administracion/AvanzadoTab.jsx"), "AvanzadoTab");
 export const MisAlumnosTab = diferida(() => import("./features/habilitaciones/MisAlumnosTab.jsx"), "MisAlumnosTab");
 export const HabilitacionesTab = diferida(() => import("./features/habilitaciones/HabilitacionesTab.jsx"), "HabilitacionesTab");
-export const ProfesoresTab = diferida(() => import("./features/habilitaciones/ProfesoresTab.jsx"), "ProfesoresTab");
 export const NivelesTab = diferida(() => import("./features/habilitaciones/NivelesTab.jsx"), "NivelesTab");
 export const EstadisticasTab = diferida(() => import("./features/estadisticas/EstadisticasTab.jsx"), "EstadisticasTab");
 export const ContenidoTab = diferida(() => import("./features/contenido/ContenidoTab.jsx"), "ContenidoTab");
+
+// interfaz-1 (22-dic-2026): dos piezas que se muestran ADENTRO de la página de cada persona (la conversación y el avance). App.jsx se las pasa: un feature no importa de otro.
+export const Hilo = diferida(() => import("./features/mensajes/Hilo.jsx"), "Hilo");
+export const AvanceAlumno = diferida(() => import("./features/estadisticas/AvanceAlumno.jsx"), "AvanceAlumno");

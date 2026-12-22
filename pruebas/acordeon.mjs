@@ -81,7 +81,7 @@ t("el Acordeón se habilita igual en roles.js, en habilitaciones.js y en las reg
   assert.ok(HABILITABLES.includes("acordeon") && IDS.includes("acordeon"));
   assert.match(fs.readFileSync("firestore.rules", "utf8"), /hasOnly\(\[[^\]]*"acordeon"/);
   const app = fs.readFileSync("src/App.jsx", "utf8");
-  assert.match(app, /id:"acordeon"/); assert.match(app, /tab==="acordeon"&&<AcordeonTab/);
+  assert.match(fs.readFileSync("src/shared/catalogo.js", "utf8"), /acordeon: *\{/); assert.match(app, /tab==="acordeon"&&<AcordeonTab/);
   for (const f of ["src/features/acordeon/AcordeonTab.jsx", "src/features/acordeon/Instrumento.jsx", "src/features/acordeon/Seguimiento.jsx", "src/features/acordeon/useAvanceAcordeon.js", "src/features/estadisticas/AcordeonAlumno.jsx", "src/shared/acordeon/acordeon.js"])
     assert.ok(fs.readFileSync(f, "utf8").split("\n").length <= 400, f + " pasa de 400 líneas");
 });

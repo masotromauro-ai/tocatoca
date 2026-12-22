@@ -15,7 +15,7 @@ export function TeoL1(){
   const melodia=()=>{ parar(); const n=[0,2,4,7,4,2,0]; n.forEach((pc,i)=>tras(i*430,()=>{ playTone(CHROMATIC[pc],4,0.5); setVivo({que:"melodia",i}); })); tras(n.length*430,()=>setVivo(null)); };
   const armonia=()=>{ parar(); [[0,4,7],[5,9,0],[7,11,2]].forEach((ch,k)=>tras(k*1200,()=>{ setVivo({que:"armonia",i:k}); teoAscender(ch,4).forEach((x,j)=>tras(0,()=>playTone(CHROMATIC[x.pc],x.oct,1.0))); })); tras(3600,()=>setVivo(null)); };
   const on=(q,i)=>vivo&&vivo.que===q&&vivo.i===i;
-  const Card=({t,txt,f,children})=>(<div style={{...teoBox,flex:"1 1 190px",marginBottom:0}}><p style={{margin:"0 0 4px",fontFamily:"'Libre Baskerville',serif",fontWeight:700,fontSize:18,color:"#ececec"}}>{t}</p><p style={{...teoP,fontSize:15,margin:"0 0 10px"}}>{txt}</p>{children}<div style={{marginTop:10}}><button style={uiPlay(false,{padding:"5px 14px"})} onClick={f}>▶ Escuchar</button></div></div>);
+  const Card=({t,txt,f,children})=>(<div style={{...teoBox,flex:"1 1 190px",marginBottom:0}}><p style={{margin:"0 0 4px",fontFamily:"'Inter',system-ui,sans-serif",fontWeight:700,fontSize:18,color:"#ececec"}}>{t}</p><p style={{...teoP,fontSize:15,margin:"0 0 10px"}}>{txt}</p>{children}<div style={{marginTop:10}}><button style={uiPlay(false,{padding:"5px 14px"})} onClick={f}>▶ Escuchar</button></div></div>);
   return (<div>
     <p style={teoP}>La música es el arte de combinar sonidos y silencios en el tiempo. Se apoya en tres elementos:</p>
     <div style={{display:"flex",gap:10,flexWrap:"wrap"}}>
@@ -40,7 +40,7 @@ export function TeoL2(){
       {FIG.map(([id,nom,p,txt])=>(
         <div key={id} style={{display:"flex",alignItems:"center",gap:12,padding:"7px 0",borderTop:id==="redonda"?"none":"1px solid #1c1c1f",flexWrap:"wrap"}}>
           <FigSvg id={id}/>
-          <div style={{width:130}}><b style={{color:"#ececec",fontFamily:"'Libre Baskerville',serif"}}>{nom}</b><div style={{fontSize:12,color:"#8a8a90"}}>dura {txt}</div></div>
+          <div style={{width:130}}><b style={{color:"#ececec",fontFamily:"'Inter',system-ui,sans-serif"}}>{nom}</b><div style={{fontSize:12,color:"#8a8a90"}}>dura {txt}</div></div>
           <div style={{flex:"1 1 120px",height:14,background:"#1b1b20",borderRadius:7,overflow:"hidden"}}><div style={{width:`${p/4*100}%`,height:"100%",background:sono===id?"#2dd4bf":"#5a5a64",borderRadius:7,transition:"background .15s"}}/></div>
           <button style={uiPlay(false,{padding:"4px 12px",fontSize:11.5})} onClick={()=>tocar(id,p)}>▶ Un compás</button>
         </div>))}
@@ -108,7 +108,7 @@ export function TeoL5({irA}){
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(250px,1fr))",gap:10,marginBottom:12}}>
       {tipos.map(([suf,nom,regla])=>{ const ch=parseChord(raiz+suf); if(!ch) return null; const pcs=ch.notes.map(noteIdx); return (
         <div key={suf||"M"} style={{...teoBox,marginBottom:0}}>
-          <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",gap:6}}><b style={{fontFamily:"'Libre Baskerville',serif",color:"#ececec",fontSize:16}}>{nombreLat(raiz)} {({"":"mayor",m:"menor",maj7:"△7","7":"7"})[suf]}</b></div>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",gap:6}}><b style={{fontFamily:"'Inter',system-ui,sans-serif",color:"#ececec",fontSize:16}}>{nombreLat(raiz)} {({"":"mayor",m:"menor",maj7:"△7","7":"7"})[suf]}</b></div>
           <div style={{fontSize:11.5,color:"#8a8a90",margin:"2px 0 10px"}}>{nom} · {regla}</div>
           <div style={{display:"flex",flexDirection:"column-reverse",gap:6}}>
             {ch.notes.map((n,i)=>(<div key={i} style={{display:"flex",alignItems:"center",gap:10}}><TeoNota pc={pcs[i]} txt={nombreLat(n)} size={34}/><span style={{fontSize:12,color:"#9a9aa2"}}>{ROLES[i]}</span></div>))}
@@ -119,7 +119,7 @@ export function TeoL5({irA}){
     <p style={teoP}>Si apilás terceras sobre <b style={{color:"#ececec"}}>cada grado de una escala</b>, obtenés un acorde por grado. En {nombreLat(raiz)} mayor son:</p>
     <div style={{...teoBox,display:"flex",gap:8,flexWrap:"wrap"}}>
       {dia.map(d=>(<button key={d.i} onClick={()=>tocarPcs(d.pcs.slice(0,3),false)} style={{minWidth:78,padding:"6px 8px 7px",borderRadius:10,cursor:"pointer",textAlign:"center",background:"#0e0e10",border:"1px solid #2c2c30",borderTop:`4px solid ${WCOL_TEO[d.pc]}`,color:"#ececec"}}>
-        <div style={{fontSize:10,fontFamily:"monospace",color:"#9a9aa2",fontWeight:700}}>{romTri(d.i,d.tq)}</div><div style={{fontSize:12.5,fontWeight:700,fontFamily:"'Libre Baskerville',serif"}}>{nombreAcordeEs(d.raiz,d.tq)}</div></button>))}
+        <div style={{fontSize:10,fontFamily:"monospace",color:"#9a9aa2",fontWeight:700}}>{romTri(d.i,d.tq)}</div><div style={{fontSize:12.5,fontWeight:700,fontFamily:"'Inter',system-ui,sans-serif"}}>{nombreAcordeEs(d.raiz,d.tq)}</div></button>))}
     </div>
     <p style={{...teoP,fontSize:15}}>Tocá cada uno para escucharlo. Mayúscula = acorde mayor, minúscula = menor, ° = disminuido. Para verlos en el teclado, andá a <b style={{color:"#ececec"}}>Entrenador → Acordes → Armonizar</b>.</p>
   </div>);
@@ -134,7 +134,7 @@ export function TeoL6({irA}){
       <button style={uiPill(false,{padding:"9px 18px"})} onClick={()=>irA("entrenador")}>◎ Entrenador: escalas y acordes</button>
     </div>
     <div style={teoBox}><p style={{...uiLabel,margin:"0 0 8px"}}>Glosario</p>
-      {GL.map(([t,d],i)=>(<div key={t} style={{display:"flex",gap:12,padding:"6px 0",borderTop:i?"1px solid #1c1c1f":"none",flexWrap:"wrap"}}><b style={{minWidth:96,color:"#ececec",fontFamily:"'Libre Baskerville',serif"}}>{t}</b><span style={{flex:"1 1 220px",color:"#b4b4bc",fontSize:14}}>{d}</span></div>))}
+      {GL.map(([t,d],i)=>(<div key={t} style={{display:"flex",gap:12,padding:"6px 0",borderTop:i?"1px solid #1c1c1f":"none",flexWrap:"wrap"}}><b style={{minWidth:96,color:"#ececec",fontFamily:"'Inter',system-ui,sans-serif"}}>{t}</b><span style={{flex:"1 1 220px",color:"#b4b4bc",fontSize:14}}>{d}</span></div>))}
     </div>
   </div>);
 }

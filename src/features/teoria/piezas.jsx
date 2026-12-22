@@ -22,11 +22,11 @@ export function useTeoSeq(){
 
 export const teoBox={background:"#121214",border:"1px solid #26262a",borderRadius:14,padding:"14px 16px",marginBottom:12};
 
-export const teoP={fontFamily:"'Crimson Text',Georgia,serif",fontSize:17,lineHeight:1.55,color:"#cfcfd4",margin:"0 0 10px"};
+export const teoP={fontFamily:"'Inter',system-ui,sans-serif",fontSize:17,lineHeight:1.55,color:"#cfcfd4",margin:"0 0 10px"};
 
 export function TeoNota({pc,txt,sub,size=40}){ const c=WCOL_TEO[pc]; return (
   <div style={{display:"inline-flex",flexDirection:"column",alignItems:"center",gap:3}}>
-    <div style={{width:size,height:size,borderRadius:"50%",background:c,border:"2px solid rgba(255,255,255,.3)",display:"flex",alignItems:"center",justifyContent:"center",color:txtSobre(c),fontFamily:"'Libre Baskerville',serif",fontWeight:700,fontSize:size*0.34}}>{txt}</div>
+    <div style={{width:size,height:size,borderRadius:"50%",background:c,border:"2px solid rgba(255,255,255,.3)",display:"flex",alignItems:"center",justifyContent:"center",color:txtSobre(c),fontFamily:"'Inter',system-ui,sans-serif",fontWeight:700,fontSize:size*0.34}}>{txt}</div>
     {sub!==undefined&&<span style={{fontSize:10,color:"#8a8a90",fontFamily:"monospace"}}>{sub}</span>}
   </div>); }
 

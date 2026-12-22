@@ -90,7 +90,7 @@ export function usePanelesAcordes({ acoInvOk, acoVistas, acorde, armAcordes, arm
           <div>
             <SelectoresAcorde a={acorde}/>
             <div style={{display:"flex",gap:6,flexWrap:"wrap",alignItems:"center"}}>
-              <span style={{fontSize:13,fontFamily:"'Libre Baskerville',serif",fontWeight:700,color:"#e6e6e6"}}>{acorde.name}</span>
+              <span style={{fontSize:13,fontFamily:"'Inter',system-ui,sans-serif",fontWeight:700,color:"#e6e6e6"}}>{acorde.name}</span>
               {acorde.tones.map(t=>(
                 <span key={t.pc} style={{display:"inline-flex",flexDirection:"column",alignItems:"center",lineHeight:1.05}}>
                   <span style={{minWidth:28,padding:"2px 5px",borderRadius:6,background:nc(t.pc),color:txtSobre(nc(t.pc)),fontFamily:"serif",fontWeight:900,fontSize:11,textAlign:"center",border:"1px solid rgba(255,255,255,.25)"}}>{t.nombre}</span>
@@ -123,7 +123,7 @@ export function usePanelesAcordes({ acoInvOk, acoVistas, acorde, armAcordes, arm
           : misAcordes.map(c=>(
               <div key={c.id} style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",padding:"6px 0",borderTop:"1px solid #1c1c1f"}}>
                 <div style={{flex:"1 1 220px",minWidth:0}}>
-                  <div style={{fontSize:13,fontWeight:700,color:"#ececec",fontFamily:"'Libre Baskerville',serif"}}>{c.nombre} <span style={{fontFamily:UI_FONT,fontSize:10,fontWeight:600,color:"#7c7c82"}}>· {c.bellows==="abre"?"abre":"cierra"}</span></div>
+                  <div style={{fontSize:13,fontWeight:700,color:"#ececec",fontFamily:"'Inter',system-ui,sans-serif"}}>{c.nombre} <span style={{fontFamily:UI_FONT,fontSize:10,fontWeight:600,color:"#7c7c82"}}>· {c.bellows==="abre"?"abre":"cierra"}</span></div>
                   <div style={{fontSize:11,color:"#9a9aa2"}}>{cardItems(c).sort((a,b)=>a.midi-b.midi).map(it=>((c.nm&&c.nm[it.pc])||nombreLat(RAIZ_NOM[it.pc]))+it.oct).join(" · ")}</div>
                   {c.nota ? <div style={{fontSize:11,color:"#c9a25a",fontStyle:"italic"}}>{c.nota}</div> : null}
                 </div>
@@ -153,11 +153,11 @@ export function usePanelesAcordes({ acoInvOk, acoVistas, acorde, armAcordes, arm
           <button key={a.i} onClick={()=>{setArmGrado(a.i);setVozSel(null);}} style={{minWidth:86,padding:"5px 10px 6px",borderRadius:10,cursor:"pointer",textAlign:"center",
             background:on?"#26262b":"#0e0e10",border:`1px solid ${on?"#cfcfd4":"#2c2c30"}`,borderTop:`4px solid ${col}`,color:"#ececec"}}>
             <div style={{fontSize:10,fontFamily:"monospace",color:"#9a9aa2",fontWeight:700}}>{a.num}</div>
-            <div style={{fontSize:12.5,fontWeight:700,fontFamily:"'Libre Baskerville',serif"}}>{a.nombre}</div>
+            <div style={{fontSize:12.5,fontWeight:700,fontFamily:"'Inter',system-ui,sans-serif"}}>{a.nombre}</div>
           </button>); })}
       </div>
       <div style={{display:"flex",flexWrap:"wrap",gap:6,alignItems:"center"}}>
-        <span style={{fontSize:12,color:"#cfcfd4",marginRight:4}}><b style={{fontFamily:"'Libre Baskerville',serif"}}>{armSel.nombre}</b> · {armSel.notas.map(nombreLat).join(" · ")}</span>
+        <span style={{fontSize:12,color:"#cfcfd4",marginRight:4}}><b style={{fontFamily:"'Inter',system-ui,sans-serif"}}>{armSel.nombre}</b> · {armSel.notas.map(nombreLat).join(" · ")}</span>
         <button style={uiPlay(false,{padding:"5px 14px"})} onClick={()=>armTocar(false)}>▶ Escuchar acorde</button>
         <button style={uiPlay(false,{padding:"5px 14px"})} onClick={()=>armTocar(true)}>▶ Arpegio</button>
         <button style={uiPlay(false,{padding:"5px 14px"})} onClick={armRecorrer}>▶ Recorrer los siete</button>
@@ -178,7 +178,7 @@ export function usePanelesAcordes({ acoInvOk, acoVistas, acorde, armAcordes, arm
           {!FORMULAS[armSel.q] ? <div style={{fontSize:11.5,color:"#8a8a90"}}>Este tipo de acorde todavía no tiene tabla por tonalidades.</div> :
             matrizFilas.map(r=>(
               <div key={r.pc} style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",padding:"5px 0",borderTop:"1px solid #1c1c1f"}}>
-                <b style={{minWidth:92,fontSize:12.5,fontFamily:"'Libre Baskerville',serif",color:"#ececec"}}>{r.nombre}</b>
+                <b style={{minWidth:92,fontSize:12.5,fontFamily:"'Inter',system-ui,sans-serif",color:"#ececec"}}>{r.nombre}</b>
                 <span style={{flex:"1 1 200px",fontSize:11,color:"#9a9aa2"}}>{r.v.vacio?"sin forma posible en este teclado":r.v.notas.map(n=>n.nombre+n.oct+(n.hand==="L"?"":"ᴰ")).join(" · ")+(r.v.fuelle!==bellows?"  ("+(r.v.fuelle==="abre"?"abriendo":"cerrando")+")":"")}</span>
                 {!r.v.vacio&&<>
                   <button style={uiPlay(false,{padding:"2px 10px",fontSize:11})} onClick={()=>tocarVoicing(r.v,false)}>▶</button>

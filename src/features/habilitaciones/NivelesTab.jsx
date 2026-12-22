@@ -8,7 +8,7 @@ import { catalogo } from "../../shared/bandoneon/guiada-series.js";
 import { F, tarjeta, boton, Titulo, Aviso, Chip, Interruptor, listaHerramientas } from "./habUi.jsx";
 
 const SERIES = catalogo().filter((s) => s.grupo !== "profesor");
-const pequeno = { margin: "0 0 6px", fontSize: 10.5, letterSpacing: ".14em", textTransform: "uppercase", color: "#6a6a70" };
+const pequeno = { margin: "0 0 6px", fontSize: 14, fontWeight: 700, color: "#cfcfd4" };
 
 export function NivelesTab({ verComoNivel }) {
   const hab = window.__HAB, H = hab && hab.H, N = niveles();

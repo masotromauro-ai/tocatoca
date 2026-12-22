@@ -28,7 +28,7 @@ export function MisTareasTab({onPracticar,onGuiada,onCancion}){
   return(
     <div>
       <div className="mb-4">
-        <h2 className="text-xl font-bold mb-1" style={{fontFamily:"'Libre Baskerville',serif"}}>Mis tareas</h2>
+        <h2 className="text-xl font-bold mb-1" style={{fontFamily:"'Inter',system-ui,sans-serif"}}>Mis tareas</h2>
         <p className="text-xs text-gray-500">{u ? `Tareas de ${u}. ` : ""}Tocá "Practicar" para abrir justo ese ejercicio, ya preparado, con sus notas, octavas y dedos. Al terminarlo se marca hecho.</p>
       </div>
       {!datos && !err && <p style={{fontSize:13,color:"#8a8a8a"}}>Cargando…</p>}
@@ -36,7 +36,7 @@ export function MisTareasTab({onPracticar,onGuiada,onCancion}){
       {datos && clases.length===0 && <div style={card}><p style={{fontSize:13,margin:0,color:"#a0a0a6"}}>Todavía no tenés tareas asignadas.</p>{u && <p style={{fontSize:11.5,margin:"8px 0 0",color:"#6a6a6a"}}>Entraste como <b>{u}</b>. Si esperabas tareas, pasale este nombre a tu profesor.</p>}</div>}
       {clases.map(c=>(
         <div key={c.id} style={card}>
-          <div style={{fontFamily:"'Libre Baskerville',serif",fontWeight:700,fontSize:16}}>{c.nombre}</div>
+          <div style={{fontFamily:"'Inter',system-ui,sans-serif",fontWeight:700,fontSize:16}}>{c.nombre}</div>
           {c.titulo && <div style={{fontSize:13,color:"#a0a0a6",margin:"2px 0 8px"}}>{c.titulo}</div>}
           {c.ejercicios.map((e,k)=>(
             <div key={e.id} style={{padding:"8px 0",borderTop:"1px solid #1c1c1f"}}>

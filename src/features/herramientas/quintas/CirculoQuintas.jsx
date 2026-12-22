@@ -152,7 +152,7 @@ export function CirculoQuintas(){
           fill={ch?col:"#141416"} fillOpacity={ch?0.88:1} stroke={esTonica?"#ffffff":ch?"#ffffffaa":UI.line} strokeWidth={esTonica?3:ch?1.5:1}/>
         <g style={rotStyle(x,y)}>
           <text x={x} y={ch?y-2:y+(ring==="maj"?-1:4)} textAnchor="middle" dominantBaseline="middle"
-            style={{fontFamily:"'Libre Baskerville',serif",fontWeight:700,fontSize:fs,fill:ch?txtSobre(col):"#9a9aa0"}}>{nombre(p)}</text>
+            style={{fontFamily:"'Inter',system-ui,sans-serif",fontWeight:700,fontSize:fs,fill:ch?txtSobre(col):"#9a9aa0"}}>{nombre(p)}</text>
           {ch ? (
             <text x={x} y={y+(ring==="maj"?17:14)} textAnchor="middle" dominantBaseline="middle"
               style={{fontFamily:UI_FONT,fontWeight:800,fontSize:ring==="dim"?10:12,fill:txtSobre(col),opacity:.95}}>{ch.roman}</text>
@@ -169,7 +169,7 @@ export function CirculoQuintas(){
   return(
     <div>
       <div className="mb-4">
-        <h2 className="text-xl font-bold mb-1" style={{fontFamily:"'Libre Baskerville',serif"}}>Círculo de Quintas</h2>
+        <h2 className="text-xl font-bold mb-1" style={{fontFamily:"'Inter',system-ui,sans-serif"}}>Círculo de Quintas</h2>
         <p className="text-xs text-gray-500">Girá la rueda arrastrándola, tocá una tonalidad o usá las flechas. Elegí la escala y el círculo se reordena solo.</p>
       </div>
 
@@ -208,7 +208,7 @@ export function CirculoQuintas(){
           </g>
           {/* centro fijo */}
           <circle cx={CX} cy={CY} r={84} fill="#0e0e10" stroke="#2a2a2e" strokeWidth="1.5"/>
-          <text x={CX} y={CY-16} textAnchor="middle" dominantBaseline="middle" style={{fontFamily:"'Libre Baskerville',serif",fontWeight:700,fontSize:38,fill:"#ececec"}}>{lbl(tonic)}</text>
+          <text x={CX} y={CY-16} textAnchor="middle" dominantBaseline="middle" style={{fontFamily:"'Inter',system-ui,sans-serif",fontWeight:700,fontSize:38,fill:"#ececec"}}>{lbl(tonic)}</text>
           <text x={CX} y={CY+18} textAnchor="middle" dominantBaseline="middle" style={{fontFamily:UI_FONT,fontWeight:600,fontSize:13,fill:"#b4b4ba"}}>{esc.nombre}</text>
           <text x={CX} y={CY+38} textAnchor="middle" dominantBaseline="middle" style={{fontFamily:UI_FONT,fontSize:11,fill:"#707076"}}>{nAcc===0?"sin alteraciones":`${nAcc}${sharps?"♯":"♭"}`}</text>
         </svg>
@@ -236,7 +236,7 @@ export function CirculoQuintas(){
               <button key={i} onClick={()=>playTone(n,4,0.6)}
                 style={{display:"flex",flexDirection:"column",alignItems:"center",gap:2,minWidth:50,padding:"8px 8px 6px",borderRadius:11,cursor:"pointer",
                   background:col,color:txtSobre(col),border:`2px solid ${on?"#fff":"rgba(255,255,255,.2)"}`,transform:on?"translateY(-4px)":"none"}}>
-                <span style={{fontFamily:"'Libre Baskerville',serif",fontWeight:700,fontSize:15}}>{lbl(n)}</span>
+                <span style={{fontFamily:"'Inter',system-ui,sans-serif",fontWeight:700,fontSize:15}}>{lbl(n)}</span>
                 <span style={{fontFamily:UI_FONT,fontSize:10,fontWeight:700,opacity:.8}}>{GRADO_LABEL[esc.ivs[i]]}</span>
               </button>
             );
@@ -265,10 +265,10 @@ export function CirculoQuintas(){
                         <span style={{display:"inline-block",width:9,height:9,borderRadius:3,background:col,marginRight:8}}/>{c.roman}
                       </td>
                       <td style={{padding:"4px 8px"}}>
-                        <button onClick={()=>cqPlay(c.root,tIvs)} style={{...pill(false),padding:"4px 11px",fontFamily:"'Libre Baskerville',serif",fontSize:13}}>{lblChord(c.root,c.ts)}</button>
+                        <button onClick={()=>cqPlay(c.root,tIvs)} style={{...pill(false),padding:"4px 11px",fontFamily:"'Inter',system-ui,sans-serif",fontSize:13}}>{lblChord(c.root,c.ts)}</button>
                       </td>
                       <td style={{padding:"4px 8px"}}>
-                        <button onClick={()=>cqPlay(c.root,sIvs)} style={{...pill(false),padding:"4px 11px",fontFamily:"'Libre Baskerville',serif",fontSize:13}}>{lblChord(c.root,c.sev)}</button>
+                        <button onClick={()=>cqPlay(c.root,sIvs)} style={{...pill(false),padding:"4px 11px",fontFamily:"'Inter',system-ui,sans-serif",fontSize:13}}>{lblChord(c.root,c.sev)}</button>
                       </td>
                     </tr>
                   );
@@ -286,7 +286,7 @@ export function CirculoQuintas(){
           {rels.map((r,i)=>(
             <button key={i} onClick={r.go} style={{textAlign:"left",padding:"9px 12px",borderRadius:10,cursor:"pointer",background:"rgba(255,255,255,.02)",border:"1px solid #2a2a2e",color:"#ececec"}}>
               <span style={{display:"block",fontFamily:UI_FONT,fontSize:10,letterSpacing:"0.12em",textTransform:"uppercase",color:UI.mute,marginBottom:3}}>{r.t}</span>
-              <span style={{fontFamily:"'Libre Baskerville',serif",fontSize:14,fontWeight:700}}>{r.n}</span>
+              <span style={{fontFamily:"'Inter',system-ui,sans-serif",fontSize:14,fontWeight:700}}>{r.n}</span>
             </button>
           ))}
         </div>
@@ -301,14 +301,14 @@ export function CirculoQuintas(){
           </div>
           <div className="flex flex-wrap gap-2 mb-4">
             {cad.map((c,i)=>(
-              <span key={i} style={{padding:"6px 12px",borderRadius:9,background:"rgba(255,255,255,.03)",border:"1px solid #2a2a2e",fontFamily:"'Libre Baskerville',serif",fontSize:14,fontWeight:700,color:"#ececec"}}>{c.nombre}</span>
+              <span key={i} style={{padding:"6px 12px",borderRadius:9,background:"rgba(255,255,255,.03)",border:"1px solid #2a2a2e",fontFamily:"'Inter',system-ui,sans-serif",fontSize:14,fontWeight:700,color:"#ececec"}}>{c.nombre}</span>
             ))}
           </div>
           <p style={{...uiLabel,marginBottom:8}}>Dominantes secundarias</p>
           <div className="flex flex-wrap gap-2">
             {sec.map((c,i)=>(
               <button key={i} onClick={()=>cqPlay(c.root,c.ivs)} style={{...pill(false),display:"flex",flexDirection:"column",alignItems:"center",gap:2,padding:"6px 12px"}}>
-                <span style={{fontFamily:"'Libre Baskerville',serif",fontSize:14,fontWeight:700,color:"#ececec"}}>{c.nombre}</span>
+                <span style={{fontFamily:"'Inter',system-ui,sans-serif",fontSize:14,fontWeight:700,color:"#ececec"}}>{c.nombre}</span>
                 <span style={{fontSize:9.5,letterSpacing:"0.08em",color:UI.mute}}>{c.label}</span>
               </button>
             ))}

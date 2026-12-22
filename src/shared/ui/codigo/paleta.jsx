@@ -108,7 +108,7 @@ export function PaletaRueda({compacta=false}){
   return(
     <div className="rounded-2xl mb-5" style={{background:"radial-gradient(120% 90% at 50% 0%,#17171a 0%,#0e0e10 60%)",border:`1px solid ${UI.line}`,padding:compacta?"14px 10px":"20px 14px"}}>
       <div style={{textAlign:"center",marginBottom:4}}>
-        <p style={{fontFamily:"'Libre Baskerville',serif",fontSize:compacta?15:19,fontWeight:700,letterSpacing:"0.04em",color:UI.text,margin:0}}>{juego?(jm==="nota"?"Asigná el color a la nota":"Asigná la nota al color"):"La paleta de los doce colores"}</p>
+        <p style={{fontFamily:"'Inter',system-ui,sans-serif",fontSize:compacta?15:19,fontWeight:700,letterSpacing:"0.04em",color:UI.text,margin:0}}>{juego?(jm==="nota"?"Asigná el color a la nota":"Asigná la nota al color"):"La paleta de los doce colores"}</p>
         {juego ? (
           <div style={{display:"flex",flexWrap:"wrap",gap:8,justifyContent:"center",alignItems:"center",marginTop:8}}>
             {!juego.fin && (<div style={{display:"flex",background:"#0e0e10",border:"1px solid #2f2f35",borderRadius:8,padding:2,gap:2}}>
@@ -135,7 +135,7 @@ export function PaletaRueda({compacta=false}){
                 <path d={cqSector(C,C,R0,R1,a-14.4,a+14.4)} fill={jm==="color"&&!(rev&&pc===juego.obj)?"#26262b":col}
                   stroke={rev&&pc===juego.obj?"#ffffff":rev&&!rev.bien&&pc===rev.pc?"#e5645b":on?"rgba(255,255,255,.55)":"rgba(255,255,255,.12)"} strokeWidth={rev&&(pc===juego.obj||pc===rev.pc)?4.5:selx?2.6:1.2}/>
                 {jm!=="nota" && !(jm==="color"&&!on) && (()=>{ const t=jm==="color"?((crom&&nivel>=2&&!NAT.includes(pc))?(nivel===2?NOM_S[pc]:nivel===3?NOM_B[pc]:NOM_S[pc]+"/"+NOM_B[pc]):nombreJ(pc,false)):(nombreDe[pc]||CROM_SIMPLE[CHROMATIC[pc]]).split(" ")[0];
-                  return <text x={tx} y={on&&!jm?ty-7:ty+1} textAnchor="middle" dominantBaseline="middle" style={{fontFamily:"'Libre Baskerville',serif",fontWeight:700,fontSize:t.length>5?12.5:compacta?17:19,fill:jm==="color"&&!(rev&&pc===juego.obj)?"#ececec":txtSobre(col),pointerEvents:"none"}}>{t}</text>; })()}
+                  return <text x={tx} y={on&&!jm?ty-7:ty+1} textAnchor="middle" dominantBaseline="middle" style={{fontFamily:"'Inter',system-ui,sans-serif",fontWeight:700,fontSize:t.length>5?12.5:compacta?17:19,fill:jm==="color"&&!(rev&&pc===juego.obj)?"#ececec":txtSobre(col),pointerEvents:"none"}}>{t}</text>; })()}
                 {on && !jm && <text x={gx} y={gy} textAnchor="middle" dominantBaseline="middle" style={{fontFamily:UI_FONT,fontWeight:800,fontSize:11.5,fill:txtSobre(col),opacity:.85,pointerEvents:"none"}}>{fmtG(gradoDe[pc])}</text>}
               </g>
             );
@@ -143,12 +143,12 @@ export function PaletaRueda({compacta=false}){
           <circle cx={C} cy={C} r={R0-8} fill="#0b0b0c" stroke={UI.line} strokeWidth="1.5"/>
           {juego ? (juego.fin ? (<>
               <circle cx={C} cy={C} r={R0-22} fill="none" stroke={juego.ok>=8?"#6b9c7c":"#3a3a3e"} strokeWidth="3"/>
-              <text x={C} y={C-14} textAnchor="middle" dominantBaseline="middle" style={{fontFamily:"'Libre Baskerville',serif",fontWeight:700,fontSize:60,fill:UI.text}}>{juego.ok}<tspan style={{fontSize:28,fill:"#6a6a70"}}>/10</tspan></text>
+              <text x={C} y={C-14} textAnchor="middle" dominantBaseline="middle" style={{fontFamily:"'Inter',system-ui,sans-serif",fontWeight:700,fontSize:60,fill:UI.text}}>{juego.ok}<tspan style={{fontSize:28,fill:"#6a6a70"}}>/10</tspan></text>
               <text x={C} y={C+30} textAnchor="middle" dominantBaseline="middle" style={{fontFamily:UI_FONT,fontWeight:700,fontSize:14,fill:"#cfcfd4"}}>{juego.ok===10?"¡Perfecto!":juego.ok>=8?"Muy bien":juego.ok>=5?"Vas bien":"Seguí practicando"}</text>
               <text x={C} y={C+52} textAnchor="middle" dominantBaseline="middle" style={{fontFamily:UI_FONT,fontWeight:600,fontSize:11.5,fill:"#8a8a90"}}>{juego.sube?`Subís al nivel ${juego.nivel+1}`:(crom?"Repetí el nivel · ":"")+`racha máxima ${juego.mejor}`}</text>
             </>) : jm==="nota" ? (<>
               <circle cx={C} cy={C} r={R0-22} fill="none" stroke={rev?(rev.bien?"#6b9c7c":"#c0615a"):"#3a3a3e"} strokeWidth="3" style={{transition:"stroke .2s"}}/>
-              <text x={C} y={C+2} textAnchor="middle" dominantBaseline="middle" style={{fontFamily:"'Libre Baskerville',serif",fontWeight:700,fontSize:juego.obj!==null&&nombreJ(juego.obj,juego.alt).length>4?36:52,fill:UI.text}}>{juego.obj!==null?nombreJ(juego.obj,juego.alt):""}</text>
+              <text x={C} y={C+2} textAnchor="middle" dominantBaseline="middle" style={{fontFamily:"'Inter',system-ui,sans-serif",fontWeight:700,fontSize:juego.obj!==null&&nombreJ(juego.obj,juego.alt).length>4?36:52,fill:UI.text}}>{juego.obj!==null?nombreJ(juego.obj,juego.alt):""}</text>
             </>) : (<>
               <circle cx={C} cy={C} r={R0-26} fill={juego.obj!==null?nc(CHROMATIC[juego.obj]):"#0b0b0c"} stroke={rev?(rev.bien?"#6b9c7c":"#c0615a"):"rgba(255,255,255,.35)"} strokeWidth="4" style={{transition:"stroke .2s"}}/>
             </>)) : sel===null ? (
@@ -159,11 +159,11 @@ export function PaletaRueda({compacta=false}){
               {[...Array(12)].map((_,i)=>(<path key={i} d={cqSector(C,C,86,95,i*30-13,i*30+13)} fill={nc(CHROMATIC[i])}/>))}
               <circle className="pr-disc" cx={C} cy={C} r="77" fill="url(#prG)" stroke="#3b3b43" strokeWidth="1.2"/>
               <path className="pr-play" d={`M${C-10},${C-36} L${C+21},${C-18} L${C-10},${C+0} Z`} fill="#ececec" style={{pointerEvents:"none"}}/>
-              <text className="pr-txt" x={C} y={C+33} textAnchor="middle" dominantBaseline="middle" style={{fontFamily:"'Libre Baskerville',serif",fontWeight:700,fontSize:19,letterSpacing:"0.06em",fill:"#ececec",pointerEvents:"none"}}>Practicar</text>
+              <text className="pr-txt" x={C} y={C+33} textAnchor="middle" dominantBaseline="middle" style={{fontFamily:"'Inter',system-ui,sans-serif",fontWeight:700,fontSize:19,letterSpacing:"0.06em",fill:"#ececec",pointerEvents:"none"}}>Practicar</text>
             </g>
           ) : null}
           {!juego && sel!==null && <circle cx={C} cy={C} r={R0-22} fill="none" stroke={nc(CHROMATIC[centroPc])} strokeWidth="3" style={{transition:"stroke .25s"}}/>}
-          {!juego && sel!==null && <text x={C} y={C-12} textAnchor="middle" dominantBaseline="middle" style={{fontFamily:"'Libre Baskerville',serif",fontWeight:700,fontSize:centroNombre.length>4?32:42,fill:UI.text}}>{centroNombre}</text>}
+          {!juego && sel!==null && <text x={C} y={C-12} textAnchor="middle" dominantBaseline="middle" style={{fontFamily:"'Inter',system-ui,sans-serif",fontWeight:700,fontSize:centroNombre.length>4?32:42,fill:UI.text}}>{centroNombre}</text>}
           {!juego && sel!==null && <text x={C} y={C+26} textAnchor="middle" dominantBaseline="middle" style={{fontFamily:UI_FONT,fontWeight:600,fontSize:13,fill:"#b4b4ba"}}>{centroSub}</text>}
         </svg>
       </div>
@@ -179,7 +179,7 @@ export function PaletaRueda({compacta=false}){
         </div>
         <div className="flex items-center justify-between flex-wrap gap-3">
           <p style={{fontSize:12,fontFamily:"monospace",color:UI.mute,margin:0,flex:"1 1 220px"}}>
-            <b style={{color:UI.text,fontFamily:"'Libre Baskerville',serif",fontSize:14}}>{nombreLat(root)} {esc.nombre}</b><br/>{escritas.map(nombreLat).join(" · ")}
+            <b style={{color:UI.text,fontFamily:"'Inter',system-ui,sans-serif",fontSize:14}}>{nombreLat(root)} {esc.nombre}</b><br/>{escritas.map(nombreLat).join(" · ")}
           </p>
           <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
             {!juego && sel!==null && <button onClick={()=>jugar("nota")} style={uiPlay(false,{padding:"8px 16px"})}>▶ Practicar</button>}

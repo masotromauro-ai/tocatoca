@@ -10,7 +10,7 @@ export function BibliotecaTab({ bibGenero, setBibGenero, setProgInput, setProgre
   return (
     <div className="space-y-4 stagger">
                 <div>
-                  <h2 className="text-xl font-bold mb-1" style={{fontFamily:"'Libre Baskerville',serif"}}>
+                  <h2 className="text-xl font-bold mb-1" style={{fontFamily:"'Inter',system-ui,sans-serif"}}>
                     <span style={{color:"#e6e6e6"}}>📚</span>
                     <span className="ml-2">Biblioteca de Progresiones</span>
                   </h2>

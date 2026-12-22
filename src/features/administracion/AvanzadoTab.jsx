@@ -15,7 +15,7 @@ const ITEMS = [
 export function AvanzadoTab({ irA }) {
   return (
     <div className="stagger" style={{ fontFamily: UI_FONT }}>
-      <h2 style={{ fontFamily: "'Libre Baskerville',serif", fontSize: 20, fontWeight: 700, color: "#f2d77a", margin: "4px 0 4px" }}>Avanzado</h2>
+      <h2 style={{ fontFamily: "'Inter',system-ui,sans-serif", fontSize: 24, fontWeight: 750, letterSpacing: "-0.02em", color: "#f0f0f2", margin: "4px 0 4px" }}>Avanzado</h2>
       <p style={{ fontSize: 12.5, color: "#8a8a90", margin: "0 0 14px" }}>Lo técnico, sólo para el administrador. Los alumnos no lo ven.</p>
       <div style={{ display: "grid", gap: 0, border: "1px solid #2a2a2e", borderRadius: 14, overflow: "hidden" }}>
         {ITEMS.map((it, i) => (

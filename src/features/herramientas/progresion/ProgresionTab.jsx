@@ -59,7 +59,7 @@ export function ProgresionTab({ analyzeProg, progInput, progression, setProgInpu
                         <div key={i} className="rounded-2xl border border-gray-700 overflow-hidden" style={{background:"#121212"}}>
                           <div className="px-4 pt-4 pb-3 border-b border-gray-800">
                             <div className="flex items-baseline gap-3 mb-3 flex-wrap">
-                              <span className="text-2xl font-bold" style={{fontFamily:"'Libre Baskerville',serif"}}>{ch.raw}</span>
+                              <span className="text-2xl font-bold" style={{fontFamily:"'Inter',system-ui,sans-serif"}}>{ch.raw}</span>
                               <button onClick={()=>playChord(ch.notes)} className="text-sm text-gray-600 hover:text-[#d4d4d4]">▶</button>
                               <span className="text-xs px-2.5 py-1 rounded-full border"
                                 style={{background:"#232323",borderColor:"#e6e6e6",color:"#e6e6e6"}}>

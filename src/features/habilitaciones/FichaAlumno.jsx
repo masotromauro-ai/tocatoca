@@ -6,7 +6,7 @@ import { motivo, niveles } from "../../shared/useHabilitaciones.js";
 import { AjusteAlumno } from "./AjusteAlumno.jsx";
 import { F, tarjeta, boton, nombreDe, Chip, Aviso, Herramientas } from "./habUi.jsx";
 
-export function FichaAlumno({ alumno, doc, profesor, volver, verComo, recargar, previa = false }) {
+export function FichaAlumno({ alumno, doc, verComo, recargar, previa = false }) {
   const { api, H } = window.__HAB;
   const como = previa ? "propone" : H.comoActua(api.yo, alumno);   // «directo» | «propone» | null (en la vista previa de profesor se ve como propone, pero no se guarda)
   const N = niveles(), cfg = window.__NIVELES_CFG || null, nivel = alumno.nivel || "";
@@ -35,11 +35,8 @@ export function FichaAlumno({ alumno, doc, profesor, volver, verComo, recargar, 
 
   return (
     <div style={{ fontFamily: F }}>
-      <button onClick={volver} style={{ ...boton(), marginBottom: 12 }}>‹ Volver a la lista</button>
       <div style={tarjeta}>
-        <h3 style={{ margin: 0, fontSize: 17 }}>{nombreDe(alumno)}</h3>
-        <p style={{ margin: "3px 0 10px", fontSize: 12, color: "#8a8a90" }}>{profesor ? "Profesor: " + nombreDe(profesor) : "Todavía sin profesor"}</p>
-        <p style={{ margin: "0 0 6px", fontSize: 10.5, letterSpacing: ".14em", textTransform: "uppercase", color: "#6a6a70" }}>Lo que ve hoy</p>
+        <p style={{ margin: "0 0 6px", fontSize: 14, fontWeight: 700, color: "#cfcfd4" }}>Lo que ve hoy</p>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}><Chip color="#2dd4bf">Práctica guiada</Chip><Chip color="#2dd4bf">Canciones</Chip>
           {paquete.length > 0 && <span title="Por su nivel" style={{ display: "contents" }}><Herramientas ids={paquete.filter((x) => !H.estaOn(vig, x))} H={H} /></span>}<Herramientas ids={vig} H={H} /></div>
         {N && (

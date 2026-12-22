@@ -15,7 +15,8 @@ export function nombreEjercicio(id, modelo = MODELO_INICIAL) {
   const s = String(id || "");
   if (s === "acordeon-cancion") return "Acordeón · canciones";
   if (s.startsWith("acordeon-")) { const e = ejerciciosPara(modelo).find((x) => x.id === s.slice(9)); if (e) return "Acordeón · " + e.titulo; }
-  return s.replace(/-/g, " ");
+  const n = s.replace(/-/g, " ");
+  return /^(escalas|arpegios|acordes) (mayor|menor)$/.test(n) ? n + "es" : n;
 }
 
 /** Las propuestas para UN alumno: [{ id, icono, texto, detalle, importante }], de lo más urgente a lo de siempre.

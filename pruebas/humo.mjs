@@ -85,6 +85,7 @@ pag.on("pageerror", (e) => problemas.push("error de la página: " + e.message));
 pag.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|net::ERR_FAILED/.test(m.text())) problemas.push("consola: " + m.text()); });
 
 await pag.goto(origen, { waitUntil: "load" });
+await pag.click('[data-sala-nav="practicar"]', { timeout: 15000 }).catch(() => {});   // interfaz-1: el equipo entra por sus alumnos; el menú de pestañas vive en «Practicar»
 await pag.waitForSelector(".nav-item", { timeout: 15000 }).catch(() => { problemas.push("no apareció el menú de pestañas: la Puerta no dejó entrar o la app no dibujó"); });
 const cuantos = (await pag.$$(".nav-item")).length;
 const fotos = {};

@@ -17,7 +17,7 @@ export function ElCodigoTab({irA,completo=false}={}){
   return(
     <div className="stagger">
       <div className="mb-4">
-        <h2 className="text-xl font-bold mb-1" style={{fontFamily:"'Libre Baskerville',serif"}}>
+        <h2 className="text-xl font-bold mb-1" style={{fontFamily:"'Inter',system-ui,sans-serif"}}>
           {completo?"📖 Manual completo — El Código":"📖 El Código"}
         </h2>
         <p className="text-xs text-gray-500">{completo?"Versión completa del manual: solo la ves vos desde el Organizador.":"Cómo llegamos a la distribución de los doce colores y el temperamento cromático."}</p>
@@ -54,7 +54,7 @@ export function ElCodigoTab({irA,completo=false}={}){
 
       <div className="rounded-2xl p-5 border border-gray-700" style={{background:"#121212"}}>
         <p className="text-xs text-gray-500 uppercase tracking-widest mb-1">{cap.parte}</p>
-        <h3 className="text-lg font-bold mb-4" style={{fontFamily:"'Libre Baskerville',serif",color:"#e6e6e6"}}>{cap.titulo}</h3>
+        <h3 className="text-lg font-bold mb-4" style={{fontFamily:"'Inter',system-ui,sans-serif",color:"#e6e6e6"}}>{cap.titulo}</h3>
         {cap.body}
       </div>
 
@@ -78,7 +78,7 @@ export function ElCodigoTab({irA,completo=false}={}){
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:10}}>
             {[["bandoneon","♬","Bandoneón","El teclado coloreado, con su octava y tus acordes."],["entrenador","◎","Entrenador","Pintá teclas, armá acordes y practicá escalas."],[window.__ALUMNO?"tareas":"organizador",window.__ALUMNO?"✎":"▦",window.__ALUMNO?"Mis tareas":"Organizador",window.__ALUMNO?"Los ejercicios que te dejó tu profesor.":"Armá clases y asignalas a tus alumnos."]].map(([id,ic,t,d])=>(
               <button key={id} onClick={()=>irA(id)} style={{textAlign:"left",padding:"12px 14px",borderRadius:12,cursor:"pointer",background:"rgba(255,255,255,.02)",border:"1px solid #2e2e32",color:"#ececec"}}>
-                <div style={{fontFamily:"'Libre Baskerville',serif",fontWeight:700,fontSize:15}}>{ic} {t} →</div>
+                <div style={{fontFamily:"'Inter',system-ui,sans-serif",fontWeight:700,fontSize:15}}>{ic} {t} →</div>
                 <div style={{fontFamily:UI_FONT,fontSize:12,color:"#8a8a90",marginTop:3}}>{d}</div>
               </button>
             ))}

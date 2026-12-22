@@ -79,7 +79,7 @@ export function ArmadorAcordes({ a, collapsible=true, children }){
           {/* Resultado */}
           <div style={{borderTop:`1px solid ${UI.line}`,paddingTop:10}}>
             <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
-              <p style={{fontSize:14,fontFamily:"'Libre Baskerville',serif",fontWeight:700,color:UI.text}}>{a.name}</p>
+              <p style={{fontSize:14,fontFamily:"'Inter',system-ui,sans-serif",fontWeight:700,color:UI.text}}>{a.name}</p>
               <button onClick={()=>tocarAcordeBand(a)} style={uiPlay(false,{padding:"7px 14px"})}>▶ Tocar acorde</button>
             </div>
             <div className="flex gap-1.5 mb-2 items-center">
@@ -120,7 +120,7 @@ export function ArmadorCompacto({ a, pegado=null, children }){
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div style={{display:"flex",alignItems:"baseline",gap:10,minWidth:0}}>
           <p style={lab}>🎼 Armar acorde</p>
-          <p style={{margin:0,fontSize:a.open?16:12,fontFamily:"'Libre Baskerville',serif",fontWeight:700,color:UI.text}}>{a.name}</p>
+          <p style={{margin:0,fontSize:a.open?16:12,fontFamily:"'Inter',system-ui,sans-serif",fontWeight:700,color:UI.text}}>{a.name}</p>
         </div>
         <div className="flex items-center gap-1.5 flex-wrap">
           {a.open && <button onClick={()=>tocarAcordeBand(a)} style={uiPlay(false,{padding:"5px 12px"})}>▶ Tocar acorde</button>}

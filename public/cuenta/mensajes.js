@@ -92,3 +92,8 @@ export function alumnosDe(yo, personas) {
   return (personas || []).filter((p) => p.rol === "alumno" && p.activo === true && (yo.rol === "admin" || (yo.rol === "docente" && p.docente === yo.id)))
     .map((p) => ({ id: p.id, nombre: p.nombre || "", docente: p.docente || "" }));
 }
+/** Los profesores a los que el administrador le puede escribir (interfaz-1): la conversación vive en chats/{uid del profesor}, con las mismas reglas que la de un alumno. */
+export function profesoresDe(yo, personas) {
+  if (yo.rol !== "admin") return [];
+  return (personas || []).filter((p) => p.rol === "docente" && p.activo === true).map((p) => ({ id: p.id, nombre: p.nombre || "", docente: p.docente || "", equipo: true }));
+}

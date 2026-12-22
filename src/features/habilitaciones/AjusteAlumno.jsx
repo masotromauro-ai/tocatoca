@@ -26,7 +26,7 @@ export function AjusteAlumno({ alumno, doc, nivel, cfg, previa = false, recargar
     catch (e) { setMsg({ t: motivo(e), mal: true }); } finally { setOcupado(false); }
   };
   const volver = () => { setVe(inicial()); setQuitadas(paquete.filter((x) => aj.sacar.includes(x))); setMsg({ t: "", mal: false }); };
-  const pequeno = { margin: "12px 0 4px", fontSize: 10.5, letterSpacing: ".14em", textTransform: "uppercase", color: "#6a6a70" };
+  const pequeno = { margin: "12px 0 4px", fontSize: 14, fontWeight: 700, color: "#cfcfd4" };
 
   return (
     <div data-ajuste-alumno="" style={{ ...tarjeta, marginTop: 12 }}>

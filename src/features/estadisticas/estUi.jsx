@@ -15,7 +15,7 @@ export function Dato({ valor, rotulo, nota, color }) {
     </div>
   );
 }
-export const Seccion = ({ children }) => <p style={{ margin: "20px 0 8px", fontSize: 10.5, letterSpacing: ".16em", textTransform: "uppercase", color: "#6a6a70", fontFamily: UI_FONT }}>{children}</p>;
+export const Seccion = ({ children }) => <p style={{ margin: "20px 0 8px", fontSize: 14, fontWeight: 700, color: "#cfcfd4", fontFamily: UI_FONT }}>{children}</p>;
 
 /** Barras horizontales: filas = [{ id, etiqueta, valor }]; `unidad` va después del número. */
 export function Barras({ filas, unidad = " min", vacio = "Todavía no hay nada." }) {

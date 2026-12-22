@@ -4,6 +4,10 @@
 
 Aplicación web musical interactiva construida en React + Vite + Tailwind CSS.
 
+## En castellano y en inglés
+
+El idioma se elige en la cuenta (arriba a la derecha) o al entrar; también con `?lang=en` en la dirección. Cómo se traduce: `public/idioma/idioma.js`.
+
 ## Funcionalidades
 
 - **Acorde** — Analiza cualquier acorde, muestra sus notas con color tonal, funciones armónicas y escala sugerida

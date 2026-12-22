@@ -12,9 +12,9 @@ export function AvisoInicial({n,manual,onClose,onNunca}){
       <div style={{width:"100%",maxWidth:580,maxHeight:"88vh",display:"flex",flexDirection:"column",background:"#121214",border:"1px solid #2f2f35",borderRadius:16,boxShadow:"0 20px 60px rgba(0,0,0,.6)",overflow:"hidden"}}>
         <div style={{padding:"18px 22px 12px",borderBottom:"1px solid #232326"}}>
           <p style={{margin:0,fontFamily:UI_FONT,fontSize:10,fontWeight:800,letterSpacing:"0.28em",color:"#f2c14e"}}>IMPORTANTE</p>
-          <h2 style={{margin:"6px 0 0",fontFamily:"'Libre Baskerville',serif",fontSize:21,fontWeight:700,color:"#ececec"}}>Antes de empezar</h2>
+          <h2 style={{margin:"6px 0 0",fontFamily:"'Inter',system-ui,sans-serif",fontSize:21,fontWeight:700,color:"#ececec"}}>Antes de empezar</h2>
         </div>
-        <div style={{padding:"16px 22px",overflowY:"auto",fontFamily:"'Crimson Text',Georgia,serif",fontSize:16,lineHeight:1.6,color:"#cfcfd4"}}>
+        <div style={{padding:"16px 22px",overflowY:"auto",fontFamily:"'Inter',system-ui,sans-serif",fontSize:16,lineHeight:1.6,color:"#cfcfd4"}}>
           <p style={{margin:"0 0 14px",padding:"10px 14px",borderLeft:"3px solid #f2c14e",background:"#1b1810",color:"#f3e3b5",fontFamily:UI_FONT,fontSize:13.5,lineHeight:1.5}}>BandoMaps entrena la mecánica del instrumento. La música, el fraseo y el aire los guía tu profesor.</p>
           <p style={{margin:"0 0 12px"}}>Bienvenido a BandoMaps, una plataforma concebida de manera integral para acompañar y sistematizar la práctica del bandoneón desde su dimensión puramente técnica y estructural.</p>
           <p style={{margin:"0 0 12px"}}>El propósito fundamental de esta herramienta es ofrecer un método de ejercitación enfocado en la asimilación mecánica, la memoria topográfica de los teclados y la intuición gráfica del instrumento. A través de este entorno, el estudiante podrá abordar de manera clara y progresiva el mapa del bandoneón, la soltura de ambas manos, la digitación y la coordinación motriz.</p>

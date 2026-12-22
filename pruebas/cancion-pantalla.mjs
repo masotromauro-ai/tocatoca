@@ -93,7 +93,7 @@ async function abrir(nav, errores) {
   pag.on("pageerror", (e) => errores.push("error de la página: " + e.message));
   pag.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|net::ERR_FAILED/.test(m.text())) errores.push("consola: " + m.text()); });
   await pag.goto(origen, { waitUntil: "load" });
-  await pag.waitForSelector(".nav-item", { timeout: 15000 });
+  await pag.click('[data-sala-nav="practicar"]', { timeout: 15000 }); await pag.waitForSelector(".nav-item", { state: "attached", timeout: 15000 });
   await pag.evaluate(() => { const el = [...document.querySelectorAll(".nav-item")].find((x) => /Canciones/.test(x.innerText || "")); el && el.click(); });
   await pag.waitForSelector("[data-cancion]", { timeout: 10000 }).catch(async (e) => { console.log("ERR:", errores, "TXT:", (await pag.evaluate(() => document.body.innerText)).slice(0, 400), await pag.evaluate(() => [...document.querySelectorAll(".nav-item")].map((x) => x.innerText).join("|"))); throw e; });
   return { ctx, pag };

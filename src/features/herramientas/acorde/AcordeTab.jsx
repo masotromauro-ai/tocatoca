@@ -46,7 +46,7 @@ export function AcordeTab({ analyzeChord, chord, chordInput, elegirAcorde, fns, 
                   <div className="rounded-2xl p-5 border border-gray-700" style={{background:"#121212"}}>
                     <p className="text-xs text-gray-500 uppercase tracking-widest mb-2">Acorde</p>
                     <div className="flex items-baseline gap-3 mb-4 flex-wrap">
-                      <h2 className="text-3xl font-bold" style={{fontFamily:"'Libre Baskerville',serif"}}>
+                      <h2 className="text-3xl font-bold" style={{fontFamily:"'Inter',system-ui,sans-serif"}}>
                         {chord.root}<span className="text-gray-400">{chord.formula.symbol}</span>
                       </h2>
                       <span className="text-lg text-gray-400 italic">{chord.formula.label}</span>

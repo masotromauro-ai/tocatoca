@@ -74,7 +74,7 @@ export const MixFigure=({titulo, notes, rootWeight=0.8, nota})=>{
 // ─── Pequeños helpers de presentación reutilizados en todos los capítulos ────
 export const CapP=({children})=>(<p className="text-sm text-gray-300 leading-relaxed mb-3">{children}</p>);
 
-export const CapH3=({children})=>(<h3 className="text-base font-bold text-[#d4d4d4] mt-5 mb-2" style={{fontFamily:"'Libre Baskerville',serif"}}>{children}</h3>);
+export const CapH3=({children})=>(<h3 className="text-base font-bold text-[#d4d4d4] mt-5 mb-2" style={{fontFamily:"'Inter',system-ui,sans-serif"}}>{children}</h3>);
 
 export const CapNota=({children})=>(
   <div className="rounded-lg p-3 border border-[#333333] my-3" style={{background:"#0a0a0a"}}>
@@ -131,7 +131,7 @@ export const TarjetasMuestra=()=>(
     {[["C","Do"],["C#","Do♯ / Re♭"],["D","Re"]].map(([n,t])=>(
       <div key={n} onClick={()=>playTone(n,4,0.6)} style={{width:92,borderRadius:10,overflow:"hidden",border:"1px solid #2f2f35",background:"#0e0e10",cursor:"pointer"}}>
         <div style={{height:46,background:nc(n)}}/>
-        <div style={{padding:"5px 6px",textAlign:"center",fontFamily:"'Libre Baskerville',serif",fontSize:12,fontWeight:700,color:"#ececec"}}>{t}</div>
+        <div style={{padding:"5px 6px",textAlign:"center",fontFamily:"'Inter',system-ui,sans-serif",fontSize:12,fontWeight:700,color:"#ececec"}}>{t}</div>
       </div>))}
   </div>
 );

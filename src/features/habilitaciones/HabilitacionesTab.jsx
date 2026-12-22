@@ -34,7 +34,7 @@ export function HabilitacionesTab() {
       <Titulo sub="Lo que proponen los profesores no vale hasta que lo aprobás. Mientras tanto el alumno ve lo de antes.">Habilitaciones</Titulo>
       {msg.t && <Aviso mal={msg.mal}>{msg.t}</Aviso>}
 
-      <p style={{ margin: "0 0 8px", fontSize: 10.5, letterSpacing: ".16em", textTransform: "uppercase", color: "#6a6a70" }}>Pedidos pendientes · {pendientes.length}</p>
+      <p style={{ margin: "0 0 8px", fontSize: 14, fontWeight: 700, color: "#cfcfd4" }}>Pedidos pendientes · {pendientes.length}</p>
       {!pendientes.length ? <Aviso>No hay pedidos esperando.</Aviso> : (
         <div style={{ display: "grid", gap: 10 }}>
           {pendientes.length > 1 && <button disabled={ocupado} onClick={aprobarTodos} style={{ ...boton("ok"), justifySelf: "start" }}>Aprobar los {pendientes.length}</button>}
@@ -60,7 +60,7 @@ export function HabilitacionesTab() {
         </div>
       )}
 
-      <p style={{ margin: "24px 0 8px", fontSize: 10.5, letterSpacing: ".16em", textTransform: "uppercase", color: "#6a6a70" }}>Lo vigente, por profesor</p>
+      <p style={{ margin: "24px 0 8px", fontSize: 14, fontWeight: 700, color: "#cfcfd4" }}>Lo vigente, por profesor</p>
       {!alumnos.length ? <Aviso>Todavía no hay alumnos activos.</Aviso> : profesores.map((pid) => (
         <div key={pid || "sin"} style={{ ...tarjeta, marginBottom: 10 }}>
           <b style={{ fontSize: 14 }}>{pid ? quien(pid) : "Sin profesor asignado"}</b>

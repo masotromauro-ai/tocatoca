@@ -56,9 +56,9 @@ export function Hilo({ msg, alumno, previa = false, aviso = "" }) {
           const mio = m.de === yoId;
           return (
             <div key={m.id} data-mensaje={mio ? "mio" : "otro"} style={{ alignSelf: mio ? "flex-end" : "flex-start", maxWidth: "82%", padding: "8px 12px", borderRadius: 14, background: mio ? "#1d3a36" : "#18181b", border: "1px solid " + (mio ? "#27564f" : "#26262b"), color: "#ececec" }}>
-              {!mio && <div style={{ fontSize: 11.5, fontWeight: 700, color: "#9fe0b0", marginBottom: 2 }}>{m.deNombre}</div>}
+              {!mio && <div data-nombre style={{ fontSize: 11.5, fontWeight: 700, color: "#9fe0b0", marginBottom: 2 }}>{m.deNombre}</div>}
               {m.adj && <Adjunto msg={msg} alumnoId={alumno.id} adj={m.adj} previa={previa} />}
-              {m.texto && <div style={{ fontSize: 15, lineHeight: 1.45, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{m.texto}</div>}
+              {m.texto && <div data-no-traducir style={{ fontSize: 15, lineHeight: 1.45, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{m.texto}</div>}
               <div style={{ fontSize: 10.5, color: "#7c7c82", marginTop: 3, textAlign: "right" }}>{M.horaDe(m.en, hoy)}</div>
             </div>
           );

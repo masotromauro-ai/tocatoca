@@ -36,7 +36,7 @@ export function EntrenaColores(){
 
       {modo!=="orden" && !Q && (
         <div style={{...card,textAlign:"center"}}>
-          <p style={{fontFamily:"'Libre Baskerville',serif",fontSize:17,fontWeight:700,margin:"0 0 6px"}}>{modo==="nota"?"¿De qué color es esta nota?":"¿Qué nota es este color?"}</p>
+          <p style={{fontFamily:"'Inter',system-ui,sans-serif",fontSize:17,fontWeight:700,margin:"0 0 6px"}}>{modo==="nota"?"¿De qué color es esta nota?":"¿Qué nota es este color?"}</p>
           <p style={{fontSize:12.5,color:"#8a8a90",margin:"0 0 14px"}}>10 preguntas. Se corrige sola y suena cada nota.</p>
           <button style={uiPill(true,{padding:"9px 22px"})} onClick={nueva}>Empezar</button>
         </div>
@@ -44,7 +44,7 @@ export function EntrenaColores(){
       {modo!=="orden" && Q && Q.i>=Q.lista.length && (
         <div style={{...card,textAlign:"center"}}>
           <p style={uiLabel}>Resultado</p>
-          <div style={{fontFamily:"'Libre Baskerville',serif",fontSize:54,fontWeight:700,margin:"4px 0"}}>{Q.ok}<span style={{fontSize:26,color:"#6a6a70"}}>/{Q.lista.length}</span></div>
+          <div style={{fontFamily:"'Inter',system-ui,sans-serif",fontSize:54,fontWeight:700,margin:"4px 0"}}>{Q.ok}<span style={{fontSize:26,color:"#6a6a70"}}>/{Q.lista.length}</span></div>
           <p style={{fontSize:13,color:"#a0a0a6",margin:"0 0 14px"}}>{Q.ok===Q.lista.length?"Perfecto: ya sabés la paleta.":Q.ok>=8?"Muy bien, casi.":"Seguí con la rueda de arriba y volvé a intentar."}</p>
           <button style={uiPill(true,{padding:"9px 22px"})} onClick={nueva}>Repetir</button>
         </div>
@@ -53,7 +53,7 @@ export function EntrenaColores(){
         <div style={card}>
           <p style={{...uiLabel,textAlign:"center",marginBottom:10}}>Pregunta {Q.i+1} de {Q.lista.length} · aciertos {Q.ok}</p>
           {modo==="nota" ? (
-            <div style={{fontFamily:"'Libre Baskerville',serif",fontSize:46,fontWeight:700,textAlign:"center",marginBottom:14}}>{NOMBRES_PC[pc]}</div>
+            <div style={{fontFamily:"'Inter',system-ui,sans-serif",fontSize:46,fontWeight:700,textAlign:"center",marginBottom:14}}>{NOMBRES_PC[pc]}</div>
           ) : (
             <div style={{width:96,height:96,borderRadius:"50%",background:nc(CHROMATIC[pc]),border:"3px solid rgba(255,255,255,.4)",margin:"0 auto 16px",boxShadow:`0 0 28px ${nc(CHROMATIC[pc])}88`}}/>
           )}
@@ -73,7 +73,7 @@ export function EntrenaColores(){
 
       {modo==="orden" && !ord && (
         <div style={{...card,textAlign:"center"}}>
-          <p style={{fontFamily:"'Libre Baskerville',serif",fontSize:17,fontWeight:700,margin:"0 0 6px"}}>Ordená los doce colores</p>
+          <p style={{fontFamily:"'Inter',system-ui,sans-serif",fontSize:17,fontWeight:700,margin:"0 0 6px"}}>Ordená los doce colores</p>
           <p style={{fontSize:12.5,color:"#8a8a90",margin:"0 0 14px"}}>Tocalos en orden cromático, empezando por Do y subiendo de a semitono hasta Si. Si te trabás, pedí una pista.</p>
           <button style={uiPill(true,{padding:"9px 22px"})} onClick={nuevaOrden}>Empezar</button>
         </div>
