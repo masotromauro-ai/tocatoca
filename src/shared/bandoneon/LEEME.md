@@ -29,6 +29,6 @@ Bandoneón **bisonoro**: cada botón da una nota al abrir y otra al cerrar; 33 b
 
 Cómo se prueba: `node pruebas/humo.mjs`.
 
-`acorde.js`: `calcAcorde`, de las piezas elegidas en el armador a las notas con su escritura correcta.
+`acorde.js`: `calcAcorde`, de las piezas elegidas en el armador a las notas con su escritura correcta. `sugerirVoicing`: la forma recomendada; a la izquierda, con séptima, como en la partitura del profesor (voicing-2: 64 acordes en `pruebas/voicing-sugerido.mjs`; el ø7 va con quinta ♭ y séptima, sin la tercera).
 
 `armador.jsx` y `disposicion.jsx`: el armador de acordes (`ArmadorAcordes`, `useAcorde`, `armarVoicing`) y dónde cae cada acorde en cada mano (`DisponibilidadAcorde`, `useDisposicion`, `calcAnchos`). Los usan la pestaña Acorde y la pestaña Bandoneón. `calcAnchos(wrapWidth, L, R, ambas, lado, isMobile, opts)`: con `opts = {llenar:true, alto:px}` y los teclados apilados, cada uno usa todo el ancho que entre y todo el alto de pantalla que haya (nunca queda más chico que sin `opts`); la usa la pestaña Bandoneón (3-dic-2026: antes la ampliación vivía en una copia suelta y no llegaba a la app).

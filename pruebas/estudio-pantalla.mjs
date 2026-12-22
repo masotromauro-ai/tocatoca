@@ -56,8 +56,9 @@ try {
   ok((await ahora(p)) === "ii · Rem", "tocar un acorde lleva a esa posición: " + await ahora(p));
   let r = await rotulos(p); ok(r.R.length === 8 && r.L.length === 3, "la derecha muestra la escala (8) y la izquierda el acorde (3): " + r.R.length + "/" + r.L.length);
   if (foto) await p.screenshot({ path: foto + "/estudio-compu.png" });
-  await p.locator("[data-estudio-cambiar]").click(); await p.waitForTimeout(150);
-  r = await rotulos(p); ok(r.L.length === 8 && r.R.length === 3, "al cambiar de mano, la escala pasa a la izquierda y el acorde a la derecha");
+  await p.locator("[data-estudio-cambiar]").click();
+  for (let i = 0; i < 30; i++) { await p.waitForTimeout(100); r = await rotulos(p); if (r.L.length === 8 && r.R.length === 3) break; }   // hasta 3 s: con 150 ms fijos fallaba a veces
+  ok(r.L.length === 8 && r.R.length === 3, "al cambiar de mano, la escala pasa a la izquierda y el acorde a la derecha");
   await elegir(p, "Acordes", "7"); await p.waitForTimeout(150); ok((await rotulos(p)).R.length === 4, "con séptima, la derecha toca cuatro notas");
   await elegir(p, "Escala", "pentam"); await p.waitForTimeout(150); ok(await p.locator("[data-estudio-acordes] button").count() === 6 && (await rotulos(p)).L.length === 6 && (await rotulos(p)).R.length === 0, "pentatónica menor: seis notas y ningún acorde");
   ok(await p.locator("[data-estudio]").getByText("Con séptima").count() === 0, "con la pentatónica no se ofrecen acordes"); await p.locator("[data-estudio-acordes] button").nth(1).click(); await p.waitForTimeout(150); ok(/^b?♭?3 · /.test(await ahora(p)), "dice el grado y la nota: " + await ahora(p));

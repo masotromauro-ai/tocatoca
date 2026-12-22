@@ -21,7 +21,7 @@ export function armar() {
       .forEach((p, g) => { acordes[[root, h, s, f, g].join("-")] = [p.romano, p.nombre, p.acorde.map((n) => n.id).join(" ")]; });
   }
   return `// GENERADO por herramientas/acordes-datos.mjs: no se edita a mano. «acordes»: tonalidad-mano-tipo-fuelle-grado → [romano, nombre, botones que propone la app].
-export const VERSION = "acordes-datos-1";
+export const VERSION = "acordes-datos-2";
 export const TAM = ${BTN_SIZE};
 export const COLORES = ${JSON.stringify(CHROMATIC.map((n) => nc(n)))};
 export const RAICES = ${JSON.stringify(RAICES_MAYOR.map((r) => [r, nombreLat(r)]))};

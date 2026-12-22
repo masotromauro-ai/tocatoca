@@ -36,8 +36,10 @@ export function calcAcorde(ac,romano){
 // Una sola forma recomendada, según qué quiera tocar la persona: mano izquierda, mano derecha o las dos, cerrada o abierta.
 // Lógica pura (sin pantalla). Las reglas salen de la partitura «Práctica Armónica 1» y de las que ya había definido el profesor:
 //  · Izquierda, cerrada (marcato): el bajo es la fundamental más grave del teclado; arriba, las voces que definen el acorde
-//    (séptima y tercera) juntas, dentro de una zona fija: de Sol2 a Fa3 con el teclado actual. Con séptima no va la quinta (La m7 =
+//    (séptima y tercera) juntas, dentro de una zona fija: de Sol2 a Fa♯3 con el teclado actual. Con séptima no va la quinta (La m7 =
 //    La1 Sol2 Do3); se puede sumar después, como relleno, en otra forma. Una tríada lleva quinta y tercera (Do = Do1 + Sol2 + Mi3).
+//    Un semidisminuido (ø7) lleva la quinta ♭ y la séptima, SIN la tercera (Si ø7 = Si1 La2 Fa3): así está en las ocho tonalidades de la partitura
+//    (voicing-2, 22-dic-2026: antes llevaba la tercera); la tercera se suma en otra forma. El °7 no está en la partitura: sigue con séptima y tercera.
 //    El bajo puede ser la fundamental más grave o la de la octava siguiente (La1 o La2). Las extensiones (9, 11, 13) van mejor a la derecha.
 //  · Las dos manos, cerrada: bajo en la izquierda y, en la derecha, tercera y séptima juntas (zona Do3 a Do4). La quinta ♭ de un ø7 es opcional.
 //  · Las dos manos, abierta: bajo y quinta en la izquierda; tercera y séptima en la derecha, en la misma zona que la cerrada.
@@ -60,10 +62,12 @@ export function analizarAcorde(tones){
   const menor7=menor3&&!!sept&&sept.raw==="b7"&&!!quin&&quin.raw==="5";
   const hemi=menor3&&alt&&!!sept;                                     // ø7 y °7: la quinta ♭ ya está dicha en el símbolo
   const mantiene=!!quin&&(!color||(menor7&&REGLAS_VOICING.quintaEnMenor7)||(alt&&!hemi));
-  return {raiz,terc,quin,sept,ext,color,mantiene,opcional:(hemi&&quin)?quin:null};
+  const semi=hemi&&sept.raw==="b7"&&quin.raw==="b5";                  // sólo el ø7
+  return {raiz,terc,quin,sept,ext,color,mantiene,semi,opcional:(hemi&&quin)?quin:null};
 }
 // Voces de arriba, de la más grave a la más aguda, para la izquierda sola
-const ordenIzq=(a,conQuinta=false)=>{ const q=(a.mantiene||conQuinta)&&a.quin?[a.quin]:[];
+const ordenIzq=(a,conQuinta=false)=>{ if(a.semi) return conQuinta?[a.sept,a.terc,a.quin]:[a.sept,a.quin];
+  const q=(a.mantiene||conQuinta)&&a.quin?[a.quin]:[];
   return (a.sept?[a.sept,a.terc,...q]:a.color?[a.terc,...q]:[a.quin,a.terc]).filter(Boolean); };
 // Voces guía para la derecha: tercera y séptima (y extensiones); una tríada lleva tercera y quinta
 const ordenGuia=(a)=>(a.sept?[a.sept,a.terc,...a.ext]:a.color?[a.terc,...a.ext]:[a.terc,a.quin]).filter(Boolean);
@@ -86,7 +90,7 @@ function variantes(orden,items,suelo,tope,usarZona=true){
 }
 
 const TEXTO={
-  izq:"Mano izquierda (marcato): abajo la fundamental más grave y arriba las notas que definen el acorde, juntas. Con 7ª mayor o dominante no lleva quinta.",
+  izq:"Mano izquierda (marcato): abajo la fundamental más grave y arriba las notas que definen el acorde, juntas. Con séptima no lleva quinta; el semidisminuido (ø7) lleva la quinta ♭ en lugar de la tercera.",
   der:"Mano derecha: todas las notas del acorde, de abajo hacia arriba desde el Do3.",
   ambasC:"Las dos manos: la izquierda toca el bajo y la derecha la tercera y la séptima, juntas.",
   ambasA:"Las dos manos, abierto: la izquierda toca el bajo y la quinta; la derecha, la tercera y la séptima, en la misma zona (Do3 a Do4).",
@@ -105,7 +109,7 @@ export function sugerirVoicing(items,tones,{mano="izq",forma="cerrada",inv=0}={}
   const abierta=mano==="ambas"&&forma==="abierta";
   const mk=(it,t,rol,m)=>({pc:it.pc,oct:it.oct,midi:it.midi,b:it.b.id,esc:t.esc,nombre:t.nombre,lab:t.lab,rol,mano:m});
   const nf=(t)=>`${t.nombre} (${t.lab})`;
-  const opcional=mano==="der"?[]:[...(a.opcional?[`${a.opcional.nombre} (${a.opcional.lab})`]:[]),...(mano==="izq"?a.ext.map(t=>`${t.nombre} (${t.lab}): va mejor en la derecha`):[])];
+  const opcional=mano==="der"?[]:[...(mano==="izq"&&a.semi?[`${a.terc.nombre} (${a.terc.lab})`]:a.opcional?[`${a.opcional.nombre} (${a.opcional.lab})`]:[]),...(mano==="izq"?a.ext.map(t=>`${t.nombre} (${t.lab}): va mejor en la derecha`):[])];
   // el bajo: la fundamental más grave, o la de la octava siguiente
   const bajosPosibles=()=>{ const l=teclas(IZQ,a.raiz); if(!l.length) return []; const sig=l.find(i=>i.midi>=l[0].midi+12); return sig?[l[0],sig]:[l[0]]; };
   const unir=(partes)=>partes.filter(Boolean).join(" · ");
@@ -116,14 +120,15 @@ export function sugerirVoicing(items,tones,{mano="izq",forma="cerrada",inv=0}={}
   if(mano==="izq"){
     const base=baseDe(IZQ), bs=bajosPosibles(), orden=ordenIzq(a);
     const hacer=(ord,z,dz,extra)=>(bs.length?bs:[null]).forEach((b,bi)=>{
-      variantes(ord,IZQ,base+18+12*z,base+30+12*z).forEach((v,vi)=>{
+      variantes(ord,IZQ,base+19+12*z,base+30+12*z).forEach((v,vi)=>{
         cands.push({notas:[...(b?[mk(b,a.raiz,"Bajo","izq")]:[]),...nota(v,"izq")],faltan:[...(b?[]:[`${a.raiz.nombre} (bajo)`]),...v.falta.map(nf)],desc:unir([dz,extra,bi?"bajo una octava arriba":"",vi?"otra inversión":""])});
       });
     });
     [[0,""],[1,"más aguda"],[2,"todavía más aguda"]].forEach(([z,dz])=>{
       hacer(orden,z,dz,"");
       // relleno: la quinta, que la regla deja afuera, se suma en otra forma (las más cercanas primero)
-      if(z===0&&a.quin&&!orden.includes(a.quin)) hacer(ordenIzq(a,true),0,"","con la quinta");
+      if(z===0&&a.semi) hacer(ordenIzq(a,true),0,"","con la tercera");
+      else if(z===0&&a.quin&&!orden.includes(a.quin)) hacer(ordenIzq(a,true),0,"","con la quinta");
     });
   } else if(mano==="der"){
     const base=baseDe(DER); texto=TEXTO.der;

@@ -35,15 +35,31 @@ igual(midis(sug("D", "m7", { mano: "izq" })), [26, 48, 53], "Re m7");
 igual(midis(sug("G", "dom7", { mano: "izq" })), [31, 47, 53], "Sol 7");
 igual(midis(sug("C", "maj7", { mano: "izq" })), [24, 47, 52], "Do △7");
 igual(midis(sug("F", "maj7", { mano: "izq" })), [29, 45, 52], "Fa △7");
-igual(midis(sug("B", "hdim", { mano: "izq" })), [35, 45, 50], "Si ø7");
+igual(midis(sug("B", "hdim", { mano: "izq" })), [35, 45, 53], "Si ø7: séptima y quinta ♭, sin la tercera");
 igual(midis(sug("E", "dom7", { mano: "izq" })), [28, 44, 50], "Mi 7");
 igual(midis(sug("A", "m7", { mano: "izq" })), [33, 43, 48], "La m7");
 igual(midis(sug("A", "dom7", { mano: "izq" })), [33, 43, 49], "La 7");
+// Las voces de arriba, en las ocho tonalidades de la partitura (voicing-2): iv7 VII7 III△7 VI△7 iiø7 V7 i7 V7/iv de cada una. El bajo va en cualquiera de sus dos octavas.
+const GRADOS = [[5, "m7"], [10, "dom7"], [3, "maj7"], [8, "maj7"], [2, "hdim"], [7, "dom7"], [0, "m7"], [0, "dom7"]];
+const HOJA = {
+  A: "48 53,47 53,47 52,45 52,45 53,44 50,43 48,43 49", D: "46 53,46 52,45 52,45 50,46 50,43 49,48 53,48 54",
+  G: "46 51,45 51,45 50,43 50,43 51,48 54,46 53,47 53", C: "44 51,44 50,43 50,43 48,44 48,47 53,46 51,46 52",
+  F: "44 49,43 49,43 48,48 53,49 53,46 52,44 51,45 51", "A#": "49 54,48 54,48 53,46 53,46 54,45 51,44 49,44 50",
+  "D#": "47 54,47 53,46 53,46 51,47 51,44 50,49 54,43 49", "G#": "47 52,46 52,46 51,44 51,44 52,43 49,47 54,48 54",
+};
+let hoja = 0;
+for (const [ton, fila] of Object.entries(HOJA)) fila.split(",").forEach((v, i) => {
+  const raiz = CROM[(CROM.indexOf(ton) + GRADOS[i][0]) % 12];
+  igual(midis(sug(raiz, GRADOS[i][1], { mano: "izq" })).slice(1), v.split(" ").map(Number), `partitura, ${ton} menor: ${raiz} ${GRADOS[i][1]}`); hoja++;
+});
+if (hoja !== 64) falla("la partitura tiene 64 acordes");
+const con3 = [...Array(sug("B", "hdim", { mano: "izq" }).variantes).keys()].map((inv) => sug("B", "hdim", { mano: "izq", inv })).find((x) => x.desc.includes("con la tercera"));
+if (!con3 || !midis(con3).some((m) => m % 12 === 2)) falla("Si ø7 con la tercera, en otra forma");
 REGLAS_VOICING.quintaEnMenor7 = true;
 igual(midis(sug("D", "m7", { mano: "izq" })), [26, 45, 48, 53], "Re m7 con la quinta si se activa esa regla");
 REGLAS_VOICING.quintaEnMenor7 = false;
 const op = sug("B", "hdim", { mano: "izq" }).opcional;
-if (op.length !== 1 || !op[0].includes("b5")) falla("el Si ø7 ofrece la 5ª♭ como opcional: " + JSON.stringify(op));
+if (op.length !== 1 || !op[0].includes("b3")) falla("el Si ø7 ofrece la 3ª como opcional: " + JSON.stringify(op));
 
 // ── Las dos manos, cerrada: bajo a la izquierda; tercera y séptima a la derecha (Do3 a Do4)
 const ambas = (r, t) => { const x = sug(r, t, { mano: "ambas", forma: "cerrada" }); return [midis(x, "izq"), midis(x, "der")]; };
@@ -145,7 +161,7 @@ if (sinArmar.length) falla(`no se pudo armar abriendo: ${sinArmar.join(", ")}`);
 const C = teclado("cierra"); let ok = 0, tot = 0, noCierra = [];
 for (const r of CROM) for (const t of Object.keys(TIPOS)) for (const mano of ["izq", "der", "ambas"]) { tot++; const x = sug(r, t, { mano }, C); if (x.faltan.length) noCierra.push(`${r} ${t} ${mano}`); else ok++; }
 console.log(`cerrando: ${ok} de ${tot} combinaciones se arman completas${noCierra.length ? " (faltan: " + noCierra.slice(0, 6).join(", ") + (noCierra.length > 6 ? "…" : "") + ")" : ""}`);
-console.log(`zona de la izquierda con este teclado: ${nombreAltura(24 + 18)}–${nombreAltura(24 + 30)}`);
+console.log(`zona de la izquierda con este teclado: ${nombreAltura(24 + 19)}–${nombreAltura(24 + 30)}`);
 
 console.log(fallos ? `\n${fallos} problema(s)` : "\n✓ voicing sugerido en orden");
 process.exitCode = fallos ? 1 : 0;
