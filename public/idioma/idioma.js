@@ -7,12 +7,12 @@
 //   · No se traduce lo que escribe la gente: nombres, mensajes, canciones (dentro de [data-nombre], [data-no-traducir] o translate="no", y los campos de texto).
 //   · Las notas se dicen como se dicen en inglés: Do Re Mi → C D E.
 // Las funciones de arriba son puras (banco pruebas/idioma.mjs); las de abajo tocan la página.
-export const VERSION = "idioma-1";
+export const VERSION = "idioma-2";
 export const CLAVE = "bandomaps_idioma";
 export const IDIOMAS = [["es", "Español"], ["en", "English"]];
 
 const NOTA = { Do: "C", Re: "D", Mi: "E", Fa: "F", Sol: "G", La: "A", Si: "B" };
-const UNA = "(?:Do|Re|Mi|Fa|Sol|La|Si)(?:[♯♭#]|b(?![a-z]))?m?\\d?(?![a-záéíóúñ])";
+const UNA = "(?:Do|Re|Mi|Fa|Sol|La|Si)(?:[♯♭#]|b(?![a-z]))?m?(?:\\+?△7|ø7|[°+]7?|\\d)?(?![a-záéíóúñ])";
 const SEPARA = "[\\s,·–—\\-/+→()|]+", SOLO_NOTAS = new RegExp(`^${UNA}(?:${SEPARA}${UNA})*$`);
 const GRANDE = "(?:DO|RE|MI|FA|SOL|LA|SI)[♯♭#]?\\d?", SOLO_GRANDES = new RegExp(`^${GRANDE}(?:${SEPARA}${GRANDE})*$`);
 /** «Do♯4», «Sol», «Re – Fa# – La» → en letras. null si no son sólo notas. */

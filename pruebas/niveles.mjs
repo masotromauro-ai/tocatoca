@@ -22,7 +22,7 @@ t("simple-1: el ajuste de un alumno AGREGA ejercicios y QUITA lo que trae su niv
   const menos = vale(N.seriesDe("inicial", null, [], ["esc-mayor", "g:lineas"]));
   assert.ok(base.includes("esc-mayor") && !menos.includes("esc-mayor") && !menos.some((x) => x.startsWith("lin-")) && menos.includes("esc-crom"));
   const todasMenos = vale(N.seriesDe("avanzado", null, [], ["g:arpegios"]));
-  assert.ok(todasMenos.length === cat.length - cat.filter((s) => s.grupo === "arpegios").length, "quitarle algo a quien ve todo");
+  assert.ok(todasMenos.length === cat.filter((s) => !["arpegios", "estudio"].includes(s.grupo)).length, "quitarle algo a quien ve todo");
   assert.ok(N.serieVale(N.seriesDe("inicial", null, [], ["g:escalas"]), { id: "tarea-x", grupo: "tareas" }), "las tareas siempre pasan");
 });
 t("simple-1: de lo que tiene que ver a lo que se guarda (ida y vuelta), sin repetir lo que ya trae el nivel", () => {
@@ -67,8 +67,15 @@ t("las series: por id, por grupo («g:lineas») y las de las tareas siempre; lis
   for (const n of N.IDS_NIVEL) for (const e of N.PAQUETES_BASE[n].series) assert.ok(e.startsWith("g:") ? N.GRUPOS_GUIADA.some(([g]) => "g:" + g === e) : ids.has(e), "serie desconocida en el paquete de base: " + e);
   const ini = N.seriesDe("inicial", null), vale = cat.filter((s) => N.serieVale(ini, s)).map((s) => s.id);
   assert.ok(vale.includes("esc-mayor") && vale.some((x) => x.startsWith("lin-")) && vale.includes("tarea-x") && !vale.includes("acor-M"), vale.join());
-  assert.equal(cat.filter((s) => N.serieVale(N.seriesDe("avanzado", null), s)).length, cat.length);
+  assert.equal(cat.filter((s) => N.serieVale(N.seriesDe("avanzado", null), s)).length, cat.filter((s) => s.grupo !== "estudio").length);
   for (const [g] of N.GRUPOS_GUIADA) assert.ok(cat.some((s) => s.grupo === g), "grupo sin series: " + g);
+});
+t("niveles-4: «Escala y acordes» es optativo: no viene con «todas» ni en Avanzado; se prende por nivel o a un alumno, y el equipo (sin lista) lo ve", () => {
+  const e = catalogo().find((s) => s.grupo === "estudio"), v = (...a) => N.serieVale(N.seriesDe(...a), e);
+  for (const n of N.IDS_NIVEL) assert.equal(v(n, null), false, n);
+  assert.ok(v("avanzado", null, [e.id]) && v("avanzado", null, ["g:estudio"]) && v("avanzado", { avanzado: { extras: [], series: ["g:escalas", "g:estudio"] } }) && N.serieVale(null, e));
+  const cat = catalogo().filter((s) => s.grupo !== "profesor"), ve = cat.filter((s) => N.serieVale(N.seriesDe("avanzado", null), s)).map((s) => s.id);
+  assert.deepEqual(N.ajusteDeVisibles("avanzado", null, [...ve, e.id], cat), { series: [e.id], sacar: [] });
 });
 t("el documento config/niveles: sólo lo conocido, con quién y cuándo", () => {
   const d = N.docNiveles({ inicial: { extras: ["teoria", "x"], series: ["esc-mayor", "<script>"] } }, { id: "adm" }, 5);

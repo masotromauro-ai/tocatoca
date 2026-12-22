@@ -1,0 +1,102 @@
+// El motor de «Escala y acordes» (estudio-1, 22-dic-2026, Mariano): una mano la escala, la otra los acordes, las dos al mismo tiempo y con metrónomo.
+// No dibuja nada. Qué se toca en cada paso está en shared/bandoneon/estudio.js; acá están el reloj, el sonido y las preferencias (CLAVES.estudio).
+// El reloj es el del AUDIO: cada 40 ms se programa lo que suena en los próximos 200 ms, así el tempo es exacto y se puede cambiar mientras corre.
+
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import { CLAVES } from "../../shared/claves.js";
+import { CHROMATIC } from "../../shared/teoria/notas.js";
+import { contexto } from "../../shared/bandoneon/guiada.js";
+import { getCtx, playBandDur, playClick } from "../../shared/audio/audio.js";
+import { TIPOS_ESTUDIO, duraciones, encendidos, estudio, raizEn, siguienteRaiz, sostenido } from "../../shared/bandoneon/estudio.js";
+
+export const FIGS = [["4", "Redonda"], ["2", "Blanca"], ["1", "Negra"], ["0.5", "Corchea"], ["0.25", "Semicorchea"]];
+export const BPM_MIN = 30, BPM_MAX = 220;
+const PREFS0 = { tipo: "mayor", root: "C", mano: "R", dir: "sube", sept: false, forma: "nota", fig: "2", bpm: 80, metro: true, suena: "las2", fin: "sigue" };
+const uno = (v, l, d) => (l.includes(v) ? v : d);
+function leerPrefs() {
+  try {
+    const a = JSON.parse(localStorage.getItem(CLAVES.estudio) || "{}"), tipo = uno(a.tipo, TIPOS_ESTUDIO, "mayor");
+    return { tipo, root: raizEn(tipo, typeof a.root === "string" ? a.root : "C"), mano: uno(a.mano, ["L", "R"], "R"), dir: uno(a.dir, ["sube", "baja", "ida"], "sube"), sept: a.sept === true, forma: uno(a.forma, ["nota", "vuelta"], "nota"),
+      fig: uno(a.fig, FIGS.map((f) => f[0]), "2"), bpm: Number.isFinite(a.bpm) ? Math.max(BPM_MIN, Math.min(BPM_MAX, Math.round(a.bpm))) : 80, metro: a.metro !== false, suena: uno(a.suena, ["las2", "escala", "acordes"], "las2"), fin: uno(a.fin, ["sigue", "repite", "para"], "sigue") };
+  } catch (e) { return { ...PREFS0 }; }
+}
+const ESTRUCTURA = ["tipo", "root", "mano", "dir", "sept", "forma", "fig"];   // cambiar esto mientras corre lo para: es otro estudio
+
+export function useEstudio({ leftBtns, rightBtns, bellows, antes }) {
+  const [prefs, setPrefs] = useState(leerPrefs);
+  useEffect(() => { try { localStorage.setItem(CLAVES.estudio, JSON.stringify(prefs)); } catch (e) {} }, [prefs]);
+  const [abierto, setAbierto] = useState(false), [corre, setCorre] = useState(false), [pos, setPos] = useState(0), [cuenta, setCuenta] = useState(0);   // cuenta: 4, 3, 2, 1 antes de arrancar
+  const ctx = useMemo(() => (leftBtns.length ? contexto(leftBtns, rightBtns, bellows) : null), [leftBtns, rightBtns, bellows]);
+  const { tipo, root, mano, dir, sept, forma } = prefs;
+  const est = useMemo(() => (ctx ? estudio(ctx, { tipo, root, mano, dir, sept, forma }) : null), [ctx, tipo, root, mano, dir, sept, forma]);
+  const viva = useRef({}); viva.current = { prefs, ctx, est, fuelle: bellows };
+  const run = useRef(null);
+
+  const parar = useCallback(() => {
+    const r = run.current; run.current = null; setCorre(false); setCuenta(0);
+    if (!r) return;
+    clearInterval(r.reloj);
+    try { r.bus.gain.setTargetAtTime(0, getCtx().currentTime, 0.012); setTimeout(() => { try { r.bus.disconnect(); } catch (e) {} }, 250); } catch (e) {}
+  }, []);
+  useEffect(() => parar, [parar]);
+  useEffect(() => { parar(); setPos(0); }, [ctx, parar]);   // otro fuelle u otro teclado: son otros botones
+  useEffect(() => {   // con la pantalla apagada el navegador frena los relojes: mejor parar que sonar a los saltos
+    const f = () => { if (document.hidden) parar(); };
+    document.addEventListener("visibilitychange", f); return () => document.removeEventListener("visibilitychange", f);
+  }, [parar]);
+
+  const sonar = useCallback((notas, seg, at, bus) => notas.forEach((n) => playBandDur(CHROMATIC[n.midi % 12], Math.floor(n.midi / 12) - 1, Math.min(seg * 0.95, 12), at, bus,
+    { mano: n.mano === "L" ? "izq" : "der", fuelle: viva.current.fuelle, boton: n.id })), []);
+
+  const empezar = useCallback(() => {
+    parar(); const a = getCtx(), v0 = viva.current; if (!a || !v0.est) return;
+    if (a.state === "suspended") a.resume();
+    if (antes) antes();
+    const bus = a.createGain(); bus.gain.value = 0.8; bus.connect(a.destination);
+    const r = { bus, t: a.currentTime + 0.15, previo: 4, est: v0.est, dur: duraciones(v0.est, Number(v0.prefs.fig)), i: 0, bt: 0, cola: [], cerrada: false };
+    const programar = () => {
+      const p = viva.current.prefs, seg = 60 / p.bpm, at = (mas = 0) => Math.max(0, r.t + mas - a.currentTime);   // se mira el reloj en cada sonido: así no se corre ni unos milisegundos
+      if (r.previo) { playClick(at(), r.previo === 4, bus); const c = r.previo; r.cola.push({ t: r.t, f: () => setCuenta(c) }); r.previo--; r.t += seg; return; }
+      if (r.i >= r.est.pasos.length) {
+        if (p.fin === "para") { r.cerrada = true; r.cola.push({ t: r.t, f: () => { setPos(0); parar(); } }); return; }
+        let raiz = p.fin === "sigue" ? siguienteRaiz(r.est.tipo, r.est.root) : r.est.root;
+        const sig = estudio(viva.current.ctx, { tipo: r.est.tipo, root: raiz, mano: r.est.mano, dir: r.est.dir, sept: p.sept, forma: r.est.forma });
+        if (sig) r.est = sig; else raiz = r.est.root;
+        r.dur = duraciones(r.est, Number(p.fig)); r.i = 0; r.bt = 0;
+        r.cola.push({ t: r.t, f: () => setPrefs((q) => ({ ...q, root: raiz })) });
+      }
+      const i = r.i, paso = r.est.pasos[i], d = r.dur[i];
+      if (p.suena !== "acordes") sonar([paso.esc], d * seg, at(), bus);
+      if (p.suena !== "escala" && paso.ataca) sonar(paso.acorde, sostenido(r.est, r.dur, i) * seg, at(), bus);
+      if (p.metro) for (let j = Math.ceil(r.bt - 1e-6); j < r.bt + d - 1e-6; j++) playClick(at((j - r.bt) * seg), j % 4 === 0, bus);
+      r.cola.push({ t: r.t, f: () => { setCuenta(0); setPos(i); } });
+      r.i++; r.bt += d; r.t += d * seg;
+    };
+    const tic = () => {
+      if (run.current !== r) return;
+      while (!r.cerrada && r.t < a.currentTime + 0.2) programar();
+      while (r.cola.length && r.cola[0].t <= a.currentTime) r.cola.shift().f();
+    };
+    run.current = r; r.reloj = setInterval(tic, 40); setPos(0); setAbierto(true); setCorre(true); tic();
+  }, [antes, parar, sonar]);
+
+  // Cambiar algo: lo que cambia el estudio lo para; el tempo, el metrónomo, qué suena y qué pasa al terminar se cambian sobre la marcha
+  const poner = useCallback((k, v) => {
+    if (ESTRUCTURA.includes(k)) { parar(); setPos(0); setAbierto(true); }
+    setPrefs((p) => { const q = { ...p, [k]: v }; return k === "tipo" ? { ...q, root: raizEn(v, p.root) } : q; });
+  }, [parar]);
+  /** Ir a un paso y oírlo (sin tempo): para estudiar de a una posición. */
+  const ir = useCallback((i) => {
+    parar(); const e = viva.current.est, a = getCtx(); if (!e) return;
+    const k = Math.max(0, Math.min(e.pasos.length - 1, i)), s = viva.current.prefs.suena; setPos(k); setAbierto(true);
+    if (!a) return; if (a.state === "suspended") a.resume();
+    if (antes) antes();
+    const bus = a.createGain(); bus.gain.value = 0.8; bus.connect(a.destination);
+    if (s !== "acordes") sonar([e.pasos[k].esc], 1.4, 0, bus); if (s !== "escala") sonar(e.pasos[k].acorde, 1.4, 0, bus);
+    setTimeout(() => { try { bus.disconnect(); } catch (x) {} }, 2500);
+  }, [antes, parar, sonar]);
+  const cerrar = useCallback(() => { parar(); setPos(0); setAbierto(false); }, [parar]);
+
+  const luz = useMemo(() => (abierto && est ? encendidos(est, pos) : null), [abierto, est, pos]);
+  return { abierto, cerrar, corre, cuenta, empezar, est, ir, luz, parar, poner, pos: est ? Math.min(pos, est.pasos.length - 1) : 0, prefs };
+}

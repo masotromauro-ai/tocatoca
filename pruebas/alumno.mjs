@@ -641,7 +641,7 @@ const SEM_CONT = { "canciones/pend": cancionBD({ titulo: "De Ana" }), "canciones
   await pag.waitForSelector("[data-ajuste-alumno]");
   await pag.click('[data-ajuste-grupo="escalas"] .ajuste-grupo'); await pag.click(".guardar-ajuste"); await pag.waitForTimeout(500);
   const aj = await pag.evaluate(() => window.__BD["habilitaciones/a1"]);
-  ok(aj.sacar && aj.sacar.length === 7 && aj.sacar.includes("esc-mayor") && aj.sacar.includes("dos-menor") && aj.extras.includes("entrenador"), "simple-1: apagar un grupo de ejercicios se lo quita a ese alumno (y no toca sus herramientas): " + JSON.stringify(aj.sacar));
+  ok(aj.sacar && aj.sacar.length === 11 && aj.sacar.includes("esc-mayor") && aj.sacar.includes("dos-menor") && aj.extras.includes("entrenador"), "simple-1: apagar un grupo de ejercicios se lo quita a ese alumno (y no toca sus herramientas): " + JSON.stringify(aj.sacar));
   ok((await pag.evaluate(() => document.body.innerText)).includes("Listo: el alumno ya ve lo nuevo"), "y lo dice");
   ok(errores.length === 0, "sin errores en la consola (profesor sin límite): " + errores.join(" | ").slice(0, 200));
   await ctx.close();

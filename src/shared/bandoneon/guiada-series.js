@@ -10,8 +10,9 @@ import { ACORDE_INI } from "./acordes-base.js";
 import { calcAcorde, sugerirVoicing } from "./acorde.js";
 import { lineasDe, LIN_TIPOS } from "./lineas.js";
 import { PATRONES, RAICES_MAYOR, RAICES_MENOR, contexto, ejercicioEscala, ejercicioGrados, itemDe, nombreMano, nombreOct, nota } from "./guiada.js";
+import { ejercicioEstudio, raicesDe } from "./estudio.js";
 
-export const GRUPOS = [["escalas", "Escalas"], ["grados", "Grados"], ["arpegios", "Arpegios"], ["acordes", "Acordes"], ["lineas", "Líneas del teclado"], ["profesor", "Tareas del profesor"]];
+export const GRUPOS = [["escalas", "Escalas"], ["grados", "Grados"], ["arpegios", "Arpegios"], ["acordes", "Acordes"], ["estudio", "Escala y acordes"], ["lineas", "Líneas del teclado"], ["profesor", "Tareas del profesor"]];
 const escDef = (id) => ESC_ENT.find((e) => e.id === id) || ESC_ENT[0];
 
 // Las octavas que tiene una mano con el fuelle del contexto
@@ -78,10 +79,10 @@ function lineas(ctx, { tipo, mano }) {
 export function catalogo(seriesProfesor = []) {
   const S = [];
   const def = (id, grupo, titulo, desc, armar) => S.push({ id, grupo, titulo, desc, armar: (ctx, opc) => armar(ctx, opc).filter(Boolean) });
-  const roots = (tipo) => (tipo === "mayor" || tipo === "crom" ? RAICES_MAYOR : RAICES_MENOR);
-  [["mayor", "Escalas mayores"], ["menor", "Escalas menores naturales"], ["menorA", "Escalas menores armónicas"], ["menorM", "Escalas menores melódicas"], ["crom", "Escala cromática"]].forEach(([tipo, titulo]) =>
+  const roots = (tipo) => (tipo === "mayor" || tipo === "crom" || tipo === "pentaM" ? RAICES_MAYOR : RAICES_MENOR);
+  [["mayor", "Escalas mayores"], ["menor", "Escalas menores naturales"], ["menorA", "Escalas menores armónicas"], ["menorM", "Escalas menores melódicas"], ["pentaM", "Pentatónicas mayores"], ["pentam", "Pentatónicas menores"], ["crom", "Escala cromática"]].forEach(([tipo, titulo]) =>
     def("esc-" + tipo, "escalas", titulo, "Una octava, en todas las tonalidades que la mano alcanza.", (ctx, o) => roots(tipo).map((root) => ejercicioEscala(ctx, { tipo, root, mano: o.mano, dir: o.dir }))));
-  [["mayor", "Escalas mayores en dos octavas"], ["menor", "Escalas menores en dos octavas"]].forEach(([tipo, titulo]) =>
+  [["mayor", "Escalas mayores en dos octavas"], ["menor", "Escalas menores en dos octavas"], ["pentaM", "Pentatónicas mayores en dos octavas"], ["pentam", "Pentatónicas menores en dos octavas"]].forEach(([tipo, titulo]) =>
     def("dos-" + tipo, "escalas", titulo, "Dos octavas seguidas (el «camino» del Entrenador).", (ctx, o) => roots(tipo).map((root) => dosOctavas(ctx, { tipo, root, mano: o.mano }))));
   PATRONES.forEach((p) => def("gra-" + p.id, "grados", p.nombre, "Los grados de la escala en otro orden: primero las mayores y después las menores.", (ctx, o) =>
     [...RAICES_MAYOR.map((root) => ejercicioGrados(ctx, { tipo: "mayor", root, mano: o.mano, patron: p.id })), ...RAICES_MENOR.map((root) => ejercicioGrados(ctx, { tipo: "menor", root, mano: o.mano, patron: p.id }))]));
@@ -89,6 +90,9 @@ export function catalogo(seriesProfesor = []) {
     def(`arp-${base}-${sept}`, "arpegios", `Arpegios ${nombre}`, "Las notas del acorde de a una, subiendo una octava.", (ctx, o) => RAICES_MAYOR.map((root) => arpegio(ctx, { root, base, sept, mano: o.mano, nombre }))));
   def("acor-M", "acordes", "I – IV – V7 – I en mayor", "Acordes con las dos manos, todas las tonalidades.", (ctx) => RAICES_MAYOR.map((root) => progresion(ctx, { root, modo: "M" })));
   def("acor-m", "acordes", "i – iv – V7 – i en menor", "Acordes con las dos manos, todas las tonalidades.", (ctx) => RAICES_MENOR.map((root) => progresion(ctx, { root, modo: "m" })));
+  // estudio-1 (Mariano): la escala con la mano elegida y sus acordes con la otra. Es un estudio avanzado: a un alumno sólo se le ofrece si se lo habilitan (niveles.js, OPTATIVOS)
+  [["mayor", "Escalas mayores"], ["menor", "Escalas menores naturales"], ["menorA", "Escalas menores armónicas"], ["menorM", "Escalas menores melódicas"], ["pentaM", "Pentatónicas mayores"], ["pentam", "Pentatónicas menores"]].forEach(([tipo, titulo]) => [false, true].forEach((sept) =>
+    def(`est-${tipo}-${sept ? 7 : 3}`, "estudio", sept ? `${titulo} con acordes de séptima` : `${titulo} con tríadas`, "La escala con la mano elegida y, en cada nota, su acorde con la otra. Con «Mano que practica» se cambian.", (ctx, o) => raicesDe(tipo).map((root) => ejercicioEstudio(ctx, { tipo, root, mano: o.mano, dir: o.dir, sept })))));
   LIN_TIPOS.forEach(([tipo, titulo]) => def("lin-" + tipo, "lineas", titulo, "Ubicar los botones recorriendo el teclado línea por línea.", (ctx, o) => lineas(ctx, { tipo, mano: o.mano })));
   return [...S, ...seriesProfesor];
 }

@@ -19,7 +19,7 @@
    límite, puede todo. Dentro de su límite, el profesor habilita directo a sus alumnos; lo que pide fuera de él queda como pedido para el administrador.
    ═══════════════════════════════════════════════════════════ */
 import { limpiar, estaOn, alternar } from "./habilitaciones.js";
-export const VERSION = "niveles-3";   // niveles-3 (21-dic-2026): sin nivel = Principiante; el ajuste por alumno (agregar o quitar) ·   // niveles-2 (11-dic-2026): los paquetes de base no traen herramientas en desarrollo; sólo cambian los ejercicios
+export const VERSION = "niveles-4";   // niveles-4 (22-dic-2026): «Escala y acordes» es optativo · // niveles-3 (21-dic-2026): sin nivel = Principiante; el ajuste por alumno (agregar o quitar) ·   // niveles-2 (11-dic-2026): los paquetes de base no traen herramientas en desarrollo; sólo cambian los ejercicios
 
 export const NIVELES = [
   { id: "inicial", etiqueta: "Principiante", texto: "Recién empiezo o toco hace poco: quiero conocer el teclado y mis primeras canciones." },
@@ -33,9 +33,12 @@ export const nivelEfectivo = (n) => (nivelValido(n) ? n : "inicial");
 export const etiquetaNivel = (n) => (NIVELES.find((x) => x.id === n) || { etiqueta: "Sin nivel" }).etiqueta;
 
 /** Los grupos de la Práctica guiada (guiada-series.js). Una entrada `g:<grupo>` del paquete vale por todas las series de ese grupo. */
-export const GRUPOS_GUIADA = [["escalas", "Escalas"], ["grados", "Grados de la escala"], ["arpegios", "Arpegios"], ["acordes", "Acordes con las dos manos"], ["lineas", "Líneas del teclado"]];
+export const GRUPOS_GUIADA = [["escalas", "Escalas"], ["grados", "Grados de la escala"], ["arpegios", "Arpegios"], ["acordes", "Acordes con las dos manos"], ["estudio", "Escala y acordes (avanzado)"], ["lineas", "Líneas del teclado"]];
 
-/** El paquete de cada nivel si el administrador todavía no armó otro. `series: []` = todas.
+/** niveles-4 (22-dic-2026, pedido de Mariano): grupos que NINGÚN alumno recibe con «todas»: hay que prenderlos a propósito, por nivel o a un alumno. */
+export const OPTATIVOS = ["estudio"];
+
+/** El paquete de cada nivel si el administrador todavía no armó otro. `series: []` = todas (menos los OPTATIVOS).
  *  niveles-2 (11-dic-2026, Mauro: «la aplicación para alumnos es la versión más simplificada… los ejercicios que ha estado desarrollando Mariano… siguen
  *  en etapas de desarrollo»): ningún nivel trae de base una herramienta en desarrollo (todo el catálogo lo está: `EN_DESARROLLO` de roles.js); los
  *  niveles se distinguen por los EJERCICIOS de la Práctica guiada. Lo demás lo suma el administrador en Niveles o el profesor a cada alumno. */
@@ -74,18 +77,17 @@ export function sacarHerramientas(extras, sacar) {
   for (const id of Array.isArray(sacar) ? sacar : []) if (estaOn(r, id)) r = alternar(r, id);
   return r;
 }
-/** Las series de la Práctica guiada que se le ofrecen, como lista para `serieVale`: null = todas. `propias` = ejercicios que se le agregaron; `sacar` = lo que se le quitó.
- *  Una lista con «*» es «todas»; «-id» es una exclusión (gana siempre). */
+/** Las series de la Práctica guiada que se le ofrecen, como lista para `serieVale` (null = todas, el equipo). `propias` = ejercicios que se le agregaron; `sacar` = lo que se le quitó.
+ *  Una lista con «*» es «todas» menos los grupos OPTATIVOS; «-id» es una exclusión (gana siempre). */
 export function seriesDe(nivel, config, propias = [], sacar = []) {
   const base = paquetes(config)[nivelEfectivo(nivel)].series, add = limpiarAjuste(propias), ex = limpiarAjuste(sacar).map((x) => "-" + x);
-  if (!base.length && !ex.length) return null;
-  return [...new Set([...(base.length ? [...base, ...add] : ["*"]), ...ex])];
+  return [...new Set([...(base.length ? base : ["*"]), ...add, ...ex])];
 }
 /** ¿Esta serie ({id, grupo}) entra en la lista? Las series de las tareas del profesor entran siempre. */
 export function serieVale(lista, serie) {
   if (!lista || !serie || String(serie.id).startsWith("tarea-")) return true;
   if (lista.includes("-" + serie.id) || lista.includes("-g:" + serie.grupo)) return false;
-  return lista.includes("*") || lista.includes(serie.id) || lista.includes("g:" + serie.grupo);
+  return (lista.includes("*") && !OPTATIVOS.includes(serie.grupo)) || lista.includes(serie.id) || lista.includes("g:" + serie.grupo);
 }
 /** simple-1: de lo que el alumno tiene que VER (un conjunto de ids de series, de `todas`) a lo que hay que guardar: lo que se agrega y lo que se quita respecto de su nivel. */
 export function ajusteDeVisibles(nivel, config, visibles, todas) {

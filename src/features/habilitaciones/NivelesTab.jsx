@@ -85,7 +85,7 @@ export function NivelesTab({ verComoNivel }) {
         ))}
 
         <p style={{ ...pequeno, marginTop: 18 }}>Ejercicios de la Práctica guiada</p>
-        <Interruptor on={todas} clase="interruptor serie-todas" titulo="Todos los ejercicios" texto={todas ? "Se le ofrecen todas las series." : "Apagado: sólo las que elijas abajo."}
+        <Interruptor on={todas} clase="interruptor serie-todas" titulo="Todos los ejercicios" texto={todas ? "Se le ofrecen todas las series, menos «Escala y acordes» (avanzado): para sumarla a este nivel, apagá esto y elegí los grupos." : "Apagado: sólo las que elijas abajo."}
           onClick={() => poner({ series: todas ? N.GRUPOS_GUIADA.slice(0, 1).map(([g]) => "g:" + g) : [] })} />
         {!todas && N.GRUPOS_GUIADA.map(([g, nombre]) => {
           const del = SERIES.filter((s) => s.grupo === g), cuantas = del.filter(serieOn).length;

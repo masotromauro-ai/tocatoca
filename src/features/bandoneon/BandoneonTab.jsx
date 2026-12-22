@@ -21,6 +21,8 @@ import { txtSobre } from "../../shared/teoria/etiquetas.js";
 import { useRomanos } from "../../shared/almacen/romanos.js";
 import { useSonidoBandoneon, useEscuchaBandoneon, useMarcasBandoneon } from "./hooks.jsx";
 import { ProbarBotones } from "./ProbarBotones.jsx";
+import { useEstudio } from "./useEstudio.js";
+import { COLOR_ESTUDIO, EstudioPanel, EstudioTira } from "./EstudioPanel.jsx";
 import { getFuenteMuestras, setFuenteMuestras } from "../../shared/audio/audio.js";
 
 // Alto de la ventana (propio de esta pestaña: así no depende de que otro archivo exporte algo nuevo)
@@ -193,6 +195,11 @@ function BandoneonTabInner() {
   const chordIds = (acorde.open && vozVista!=="todas") ? Object.fromEntries(vozRes.notas.map(n=>[n.b,n.lab])) : null;
   const chordMap = acorde.open ? acorde.labelByPc : null;
   const canvasMaxWidth = wrapWidth; // cada teclado usa todo el ancho (apilados) para verse lo más grande posible
+  // estudio-1 (Mariano): la escala en una mano y sus acordes en la otra. Mientras está abierto, el teclado muestra eso y no el acorde armado.
+  const antesEstudio = useCallback(()=>{ stopAllNotes(); setPressedL([]); setPressedR([]); setView("ambas"); },[stopAllNotes]);
+  const estudio = useEstudio({ leftBtns, rightBtns, bellows, antes:antesEstudio });
+  useEffect(()=>{ if(estudio.corre){ const t=document.querySelector("[data-estudio-tira]"); if(t&&t.getBoundingClientRect().top<56) t.scrollIntoView({block:"start",behavior:"smooth"}); } },[estudio.corre]);   // al empezar, las teclas a la vista
+  const luzIds = estudio.luz ? estudio.luz.ids : chordIds, luzMarcas = estudio.luz ? estudio.luz.ahora : markIds, luzSuave = !estudio.luz && vozVista==="suave";
   const disp = useDisposicion();
   const vh = useAltoVentana();
   const an = calcAnchos(wrapWidth,leftBtns,rightBtns,view==="ambas",disp.lado,isMobile,{llenar:true,alto:vh-170});
@@ -297,7 +304,7 @@ function BandoneonTabInner() {
             <BandCanvas buttons={leftBtns} bellows={bellows}
               pressed={pressedL} heardIds={heardIdsL}
               onDown={downL} onUp={upL} mobile={isMobile}
-              maxWidth={an.aL} maxScale={4.4} chordMap={chordMap} chordIds={chordIds} chordSoft={vozVista==="suave"} markIds={markIds}
+              maxWidth={an.aL} maxScale={4.4} chordMap={chordMap} chordIds={luzIds} chordSoft={luzSuave} markIds={luzMarcas}
               octMap={bellows==="abre" ? OCT_L_OPEN : OCT_L_CLOSE}/>
           </div>
         )}
@@ -309,7 +316,7 @@ function BandoneonTabInner() {
             <BandCanvas buttons={rightBtns} bellows={bellows}
               pressed={pressedR} heardIds={heardIdsR}
               onDown={downR} onUp={upR} mobile={isMobile}
-              maxWidth={an.aR} maxScale={4.4} chordMap={chordMap} chordIds={chordIds} chordSoft={vozVista==="suave"} markIds={markIds}
+              maxWidth={an.aR} maxScale={4.4} chordMap={chordMap} chordIds={luzIds} chordSoft={luzSuave} markIds={luzMarcas}
               octMap={bellows==="abre" ? OCT_R_OPEN : OCT_R_CLOSE}/>
           </div>
         )}
@@ -337,15 +344,16 @@ function BandoneonTabInner() {
       <button onClick={()=>{stopAllNotes();setPressedL([]);setPressedR([]);}} title="Soltar todas las teclas"
         style={{...uiGhost,marginLeft:"auto"}}>✕ Soltar</button>
       <button data-probar-abrir="" aria-pressed={probar} onClick={()=>setProbar(p=>!p)} title="Probar botones: al apretar uno, ver cuál es y cómo suena" style={probar?{...uiGhost,background:"#ececec",color:"#101012"}:uiGhost}>🔍 Probar</button>
-      <button onClick={()=>{stopAllNotes();setIsListening(false);setEditMode(true);}} title="Editar teclado" style={uiGhost}>✏️ Editar</button>
+      <button onClick={()=>{stopAllNotes();estudio.cerrar();setIsListening(false);setEditMode(true);}} title="Editar teclado" style={uiGhost}>✏️ Editar</button>
       <button onClick={()=>setShowImport(true)} title="Importar CSV" style={uiGhost}>↑ CSV</button>
     </div>
   );
 
   return (
     <div style={{fontFamily:UI_FONT}}>
-      <PantallaBandoneon barra={barra} notas={probar?<><ProbarBotones bellows={bellows} leftBtns={leftBtns} rightBtns={rightBtns} pressedL={pressedL} pressedR={pressedR} getOct={getOct} onCerrar={()=>setProbar(false)}/>{bNotas}</>:bNotas} teclados={bTeclados} kbRef={canvasWrapRef} paneles={[
+      <PantallaBandoneon barra={barra} notas={probar?<><ProbarBotones bellows={bellows} leftBtns={leftBtns} rightBtns={rightBtns} pressedL={pressedL} pressedR={pressedR} getOct={getOct} onCerrar={()=>setProbar(false)}/>{bNotas}</>:estudio.abierto?<EstudioTira e={estudio}/>:bNotas} teclados={bTeclados} kbRef={canvasWrapRef} paneles={[
         {id:"acorde",titulo:"Armar acorde",color:COLORES.acorde,peso:1.6,nodo:<>{bArm}<div style={{marginTop:12}}>{bPM}</div></>},
+        {id:"estudio",titulo:"Escala y acordes",color:COLOR_ESTUDIO,peso:1.4,nodo:<EstudioPanel e={estudio}/>},
         {id:"escuchar",titulo:"Escuchar",color:COLORES.escuchar,nodo:bMic},
       ]}/>
 

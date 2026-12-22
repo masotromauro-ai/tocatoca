@@ -19,7 +19,7 @@ Si un alumno tiene algo por su nivel y algo por su profesor, ve las dos cosas. *
 
 Hay tres: **Principiante**, **Intermedio** y **Avanzado**. La persona elige el suyo **al registrarse** («¿Cómo tocás hoy?») y después lo pueden cambiar el administrador o su profesor, en la ficha del alumno.
 
-El paquete de cada nivel lo arma el administrador en **Administración → Niveles**: se elige el nivel arriba, se prenden o apagan las herramientas y se eligen los ejercicios de la Práctica guiada (todos, o por grupo —escalas, grados, arpegios, acordes, líneas del teclado— o de a uno). Se toca **«Guardar los niveles»** y vale para todos los alumnos de ese nivel al instante.
+El paquete de cada nivel lo arma el administrador en **Administración → Niveles**: se elige el nivel arriba, se prenden o apagan las herramientas y se eligen los ejercicios de la Práctica guiada (todos, o por grupo —escalas, grados, arpegios, acordes, líneas del teclado— o de a uno). Se toca **«Guardar los niveles»** y vale para todos los alumnos de ese nivel al instante. «Escala y acordes (avanzado)» no viene en ningún nivel, ni con «Todos los ejercicios»: se prende a propósito, a un nivel o a un alumno en su ficha.
 
 Mientras nadie arme otro, cada nivel trae un **paquete de base** (para empezar a probar):
 

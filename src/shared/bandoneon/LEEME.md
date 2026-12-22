@@ -18,6 +18,7 @@
 | `canciones.js` | las canciones de la pestaña Canciones, cada una con su crédito (la primera: La Cumparsita, borrador a corregir por el profesor) |
 | `guiada-series.js` | el catálogo de series de la Práctica guiada (`catalogo`: escalas, grados, arpegios, acordes, líneas) y las tareas del profesor (`seriesDeTareas`, desde `clases.json`) |
 | `lineas.js` | las líneas del teclado (`lineasDe`, `LIN_*`): las usan el Entrenador (`ayudas/formas.jsx` las reexporta) y la Práctica guiada |
+| `estudio.js` | **«Escala y acordes»** (estudio-1, 22-dic-2026, Mariano): los acordes de cada escala (`acordesDeEscala`), el estudio paso a paso con la escala en una mano y los acordes en la otra (`estudio`; formas «nota» y «vuelta»), cuánto dura cada paso (`duraciones`: el compás siempre cierra), qué se enciende (`encendidos`) y su versión para la Práctica guiada (`ejercicioEstudio`). Una pentatónica usa los acordes de la escala de siete notas de donde sale. Banco `pruebas/estudio.mjs` |
 | `camino.js` | caminos de notas, escalas y arpegios sobre el teclado, y armado de voces |
 
 Usa: `shared/teoria/notas.js`; `voicings.js` usa `tablas.js` y `marcato.js`; `marcato.js` no usa nada.

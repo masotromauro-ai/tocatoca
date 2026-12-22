@@ -11,6 +11,8 @@ export const ESC_ENT = [
   {id:"menorA", nombre:"Menor armónica", ivs:[0,2,3,5,7,8,11]},
   {id:"menorM", nombre:"Menor melódica", ivs:[0,2,3,5,7,9,11]},
   {id:"crom",   nombre:"Cromática",      ivs:[0,1,2,3,4,5,6,7,8,9,10,11]},
+  {id:"pentaM", nombre:"Pentatónica mayor", ivs:[0,2,4,7,9]},      // estudio-1 (Mariano); las siete notas van primero: hay quien usa slice(0,4)
+  {id:"pentam", nombre:"Pentatónica menor", ivs:[0,3,5,7,10]},
 ];
 
 // Camino de la escala sobre una mano: la nota siguiente es la más cercana por encima (o por debajo), a no más de 4 semitonos.
