@@ -3053,6 +3053,7 @@ export const EN = {
   "Una escala sobre cada acorde": "A full scale over each chord",
   "Escala con la mano {}, acordes con la {}": "Scale with the {} hand, chords with the {}",
   "Pentatónicas mayores": "Major pentatonics",
+  "La escala sola, sin acordes. Con ⇄ cambia de mano.": "Just the scale, no chords. Use ⇄ to switch hands.",
   "Pentatónicas menores": "Minor pentatonics",
   "Pentatónicas mayores en dos octavas": "Major pentatonics in two octaves",
   "Pentatónicas menores en dos octavas": "Minor pentatonics in two octaves",

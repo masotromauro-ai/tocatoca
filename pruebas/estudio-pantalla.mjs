@@ -59,7 +59,9 @@ try {
   await p.locator("[data-estudio-cambiar]").click(); await p.waitForTimeout(150);
   r = await rotulos(p); ok(r.L.length === 8 && r.R.length === 3, "al cambiar de mano, la escala pasa a la izquierda y el acorde a la derecha");
   await elegir(p, "Acordes", "7"); await p.waitForTimeout(150); ok((await rotulos(p)).R.length === 4, "con séptima, la derecha toca cuatro notas");
-  await elegir(p, "Escala", "pentam"); await p.waitForTimeout(150); ok(await p.locator("[data-estudio-acordes] button").count() === 6 && (await rotulos(p)).L.length === 6, "pentatónica menor: seis notas, seis acordes");
+  await elegir(p, "Escala", "pentam"); await p.waitForTimeout(150); ok(await p.locator("[data-estudio-acordes] button").count() === 6 && (await rotulos(p)).L.length === 6 && (await rotulos(p)).R.length === 0, "pentatónica menor: seis notas y ningún acorde");
+  ok(await p.locator("[data-estudio]").getByText("Con séptima").count() === 0, "con la pentatónica no se ofrecen acordes"); await p.locator("[data-estudio-acordes] button").nth(1).click(); await p.waitForTimeout(150); ok(/^b?♭?3 · /.test(await ahora(p)), "dice el grado y la nota: " + await ahora(p));
+  if (foto) await p.screenshot({ path: foto + "/estudio-pentatonica.png" });
   await elegir(p, "Escala", "mayor"); await elegir(p, "Tonalidad", "C");
   // ── Que se mueva a tiempo y pase de tonalidad ──
   await p.evaluate(() => { window.__P = []; const e = document.querySelector("[data-estudio-ahora]"); let u = ""; new MutationObserver(() => { if (e.textContent !== u) { u = e.textContent; window.__P.push([u, performance.now()]); } }).observe(e, { childList: true, characterData: true, subtree: true }); window.__SUENA.length = 0; });

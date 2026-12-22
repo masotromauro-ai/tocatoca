@@ -12,8 +12,8 @@ import { RAICES_MAYOR, RAICES_MENOR, ejercicioEscala, itemDe, nombreMano, nota }
 
 export const TIPOS_ESTUDIO = ["mayor", "menor", "menorA", "menorM", "pentaM", "pentam"];
 export const FORMAS = [["nota", "Un acorde en cada nota"], ["vuelta", "Una escala sobre cada acorde"]];
-// Una pentatónica no tiene acordes propios por terceras: usa los de la escala de siete notas de donde sale, en los grados que conserva
-const MADRE = { pentaM: "mayor", pentam: "menor" };
+/** Las pentatónicas van SÓLO como escala, sin acordes (Mariano, 22-dic-2026: «sólo como escala, no hace falta que las armonicemos»). */
+export const soloEscala = (tipo) => tipo === "pentaM" || tipo === "pentam";
 const ROM = ["I", "II", "III", "IV", "V", "VI", "VII"];
 const def = (id) => ESC_ENT.find((e) => e.id === id) || ESC_ENT[0];
 export const otraMano = (m) => (m === "L" ? "R" : "L");
@@ -27,9 +27,10 @@ export const raizEn = (tipo, root) => raicesDe(tipo).find((r) => noteIdx(r) === 
 
 /** Los acordes de la escala: uno por cada nota suya, armado por terceras con las notas de la escala. sept: con la séptima. */
 export function acordesDeEscala(tipo, root, sept = false) {
-  const m = def(MADRE[tipo] || tipo).ivs, nom = buildScale(root, m);
-  return def(tipo).ivs.map((iv) => {
-    const g = m.indexOf(iv), d = (k) => (m[(g + k) % 7] - m[g] + 12) % 12, t = d(2), q = d(4), s = d(6);
+  if (soloEscala(tipo)) return [];
+  const m = def(tipo).ivs, nom = buildScale(root, m);
+  return m.map((_, g) => {
+    const d = (k) => (m[(g + k) % 7] - m[g] + 12) % 12, t = d(2), q = d(4), s = d(6);
     const base = q === 6 ? "dim" : q === 8 ? "aug" : t === 3 ? "m" : "M";
     const s7 = !sept ? "none" : s === 9 ? "bb7" : s === 10 ? "b7" : "M7";
     const cola = !sept ? (base === "dim" ? "°" : base === "aug" ? "+" : "") : base === "dim" ? (s === 9 ? "°7" : "ø7") : (base === "aug" ? "+" : "") + (s === 11 ? "△7" : "7");
@@ -62,9 +63,14 @@ function modoDesde(ctx, mano, ivs, nom, k, dir, cerca) {
 
 /** Un estudio en una tonalidad. `mano` es la que toca la ESCALA; la otra toca los acordes.
  *  forma "nota": en cada nota de la escala, el acorde de ese grado. forma "vuelta": un acorde por vez, sostenido, y arriba la escala entera desde ese grado.
+ *  Una pentatónica no lleva acordes: cada paso es su nota (acorde vacío, romano = el grado).
  *  pasos: [{ esc: nota, acorde: [notas], ataca (el acorde se toca en este paso; si no, viene sostenido), romano, nombre }]. null si el teclado no lo tiene entero. */
 export function estudio(ctx, { tipo = "mayor", root = "C", mano = "R", dir = "sube", sept = false, forma = "nota" } = {}) {
   const om = otraMano(mano), n = def(tipo).ivs.length, pasos = [];
+  if (soloEscala(tipo)) {
+    const e = ejercicioEscala(ctx, { tipo, root, mano, dir });
+    return e && { id: ["est", tipo, root, mano, dir].join("-"), tipo, root, mano, dir, forma: "nota", fuelle: ctx.fuelle, pasos: e.pasos.map(({ notas: [esc] }) => ({ esc, acorde: [], romano: esc.rot, nombre: esc.sub, ataca: true })) };
+  }
   const armados = new Map();
   const acordeDe = (t, pc) => {
     const l = acordesDeEscala(t, root, sept), c = l.find((x) => noteIdx(x.ac.root) === pc), k = t + pc;

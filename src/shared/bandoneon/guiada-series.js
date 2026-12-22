@@ -91,7 +91,7 @@ export function catalogo(seriesProfesor = []) {
   def("acor-M", "acordes", "I – IV – V7 – I en mayor", "Acordes con las dos manos, todas las tonalidades.", (ctx) => RAICES_MAYOR.map((root) => progresion(ctx, { root, modo: "M" })));
   def("acor-m", "acordes", "i – iv – V7 – i en menor", "Acordes con las dos manos, todas las tonalidades.", (ctx) => RAICES_MENOR.map((root) => progresion(ctx, { root, modo: "m" })));
   // estudio-1 (Mariano): la escala con la mano elegida y sus acordes con la otra. Es un estudio avanzado: a un alumno sólo se le ofrece si se lo habilitan (niveles.js, OPTATIVOS)
-  [["mayor", "Escalas mayores"], ["menor", "Escalas menores naturales"], ["menorA", "Escalas menores armónicas"], ["menorM", "Escalas menores melódicas"], ["pentaM", "Pentatónicas mayores"], ["pentam", "Pentatónicas menores"]].forEach(([tipo, titulo]) => [false, true].forEach((sept) =>
+  [["mayor", "Escalas mayores"], ["menor", "Escalas menores naturales"], ["menorA", "Escalas menores armónicas"], ["menorM", "Escalas menores melódicas"]].forEach(([tipo, titulo]) => [false, true].forEach((sept) =>
     def(`est-${tipo}-${sept ? 7 : 3}`, "estudio", sept ? `${titulo} con acordes de séptima` : `${titulo} con tríadas`, "La escala con la mano elegida y, en cada nota, su acorde con la otra. Con «Mano que practica» se cambian.", (ctx, o) => raicesDe(tipo).map((root) => ejercicioEstudio(ctx, { tipo, root, mano: o.mano, dir: o.dir, sept })))));
   LIN_TIPOS.forEach(([tipo, titulo]) => def("lin-" + tipo, "lineas", titulo, "Ubicar los botones recorriendo el teclado línea por línea.", (ctx, o) => lineas(ctx, { tipo, mano: o.mano })));
   return [...S, ...seriesProfesor];

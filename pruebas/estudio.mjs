@@ -7,7 +7,7 @@ import { ESC_ENT } from "../src/shared/bandoneon/camino.js";
 import { noteIdx } from "../src/shared/teoria/notas.js";
 import { contexto, estadoInicial, itemDe, tocar } from "../src/shared/bandoneon/guiada.js";
 import { catalogo } from "../src/shared/bandoneon/guiada-series.js";
-import { TIPOS_ESTUDIO, acordesDeEscala, duraciones, ejercicioEstudio, encendidos, estudio, otraMano, raicesDe, raizEn, siguienteRaiz, sostenido } from "../src/shared/bandoneon/estudio.js";
+import { TIPOS_ESTUDIO, acordesDeEscala, duraciones, ejercicioEstudio, encendidos, estudio, otraMano, raicesDe, raizEn, siguienteRaiz, soloEscala, sostenido } from "../src/shared/bandoneon/estudio.js";
 
 let ok = 0, mal = 0;
 const t = (n, f) => { try { f(); ok++; console.log("  ✓ " + n); } catch (e) { mal++; console.log("  ✗ " + n + "\n      " + e.message); } };
@@ -25,21 +25,25 @@ t("los de las menores: natural, armónica (V7, III+, vii°7) y melódica (IV7, v
   assert.equal(romanos("menor"), "i ii° III iv v VI VII"); assert.equal(romanos("menorA"), "i ii° III+ iv V VI vii°"); assert.equal(romanos("menorM"), "i ii III+ IV V vi° vii°");
   assert.equal(nombres("menorA", "A", true), "Lam△7 Siø7 Do+△7 Rem7 Mi7 Fa△7 Sol♯°7"); assert.equal(romanos("menorM", true), "i△7 ii7 III+△7 IV7 V7 viø7 viiø7");
 });
-t("las pentatónicas: cinco notas, con los acordes de la escala de donde salen", () => {
+t("las pentatónicas: cinco notas, sólo la escala, sin acordes (Mariano, 22-dic)", () => {
   assert.deepEqual(ESC_ENT.find((e) => e.id === "pentaM").ivs, [0, 2, 4, 7, 9]); assert.deepEqual(ESC_ENT.find((e) => e.id === "pentam").ivs, [0, 3, 5, 7, 10]);
-  assert.equal(nombres("pentaM", "C"), "Do Rem Mim Sol Lam"); assert.equal(nombres("pentam", "A"), "Lam Do Rem Mim Sol");
+  for (const ctx of ctxs) for (const tipo of ["pentaM", "pentam"]) for (const root of raicesDe(tipo)) for (const mano of ["R", "L"]) for (const dir of ["sube", "baja", "ida"]) {
+    const e = estudio(ctx, { tipo, root, mano, dir, sept: true, forma: "vuelta" }); assert.ok(e, [tipo, root, mano, dir].join(" ")); assert.equal(e.pasos.length, dir === "ida" ? 11 : 6); assert.equal(e.forma, "nota");
+    for (const p of e.pasos) assert.ok(!p.acorde.length && p.ataca && p.esc.mano === mano && p.romano === p.esc.rot && p.nombre);
+  }
+  assert.deepEqual(estudio(abre, { tipo: "pentam", root: "A" }).pasos.map((p) => p.romano), ["1", "b3", "4", "5", "b7", "8"]); assert.equal(acordesDeEscala("pentaM", "C").length, 0);
 });
 t("todos los acordes tienen sólo notas de la escala", () => {
   for (const tipo of TIPOS_ESTUDIO) for (const root of raicesDe(tipo)) for (const s of [false, true]) {
-    const madre = ESC_ENT.find((e) => e.id === ({ pentaM: "mayor", pentam: "menor" }[tipo] || tipo)).ivs.map((i) => (i + noteIdx(root)) % 12);
+    const madre = ESC_ENT.find((e) => e.id === tipo).ivs.map((i) => (i + noteIdx(root)) % 12);
     for (const c of acordesDeEscala(tipo, root, s)) for (const iv of [...IVS[c.ac.base], ...SEP[c.ac.sept]]) assert.ok(madre.includes((noteIdx(c.ac.root) + iv) % 12), [tipo, root, c.nombre].join(" "));
   }
 });
 let cuantos = 0;
-const cada = (f) => { for (const ctx of ctxs) for (const tipo of TIPOS_ESTUDIO) for (const root of raicesDe(tipo)) for (const mano of ["R", "L"]) for (const dir of ["sube", "baja", "ida"]) for (const sept of [false, true]) for (const forma of ["nota", "vuelta"]) f(ctx, { tipo, root, mano, dir, sept, forma }); };
-t("las 12 tonalidades de las 6 escalas salen enteras: las dos manos, los dos fuelles, los tres sentidos, tríadas y séptimas, las dos formas", () => {
+const cada = (f) => { for (const ctx of ctxs) for (const tipo of TIPOS_ESTUDIO.filter((x) => !soloEscala(x))) for (const root of raicesDe(tipo)) for (const mano of ["R", "L"]) for (const dir of ["sube", "baja", "ida"]) for (const sept of [false, true]) for (const forma of ["nota", "vuelta"]) f(ctx, { tipo, root, mano, dir, sept, forma }); };
+t("las 12 tonalidades de las 4 escalas salen enteras: las dos manos, los dos fuelles, los tres sentidos, tríadas y séptimas, las dos formas", () => {
   cada((ctx, o) => { const e = estudio(ctx, o); assert.ok(e, "falta: " + ctx.fuelle + " " + JSON.stringify(o)); cuantos++; });
-  assert.equal(cuantos, 2 * 6 * 12 * 2 * 3 * 2 * 2);
+  assert.equal(cuantos, 2 * 4 * 12 * 2 * 3 * 2 * 2);
 });
 t("cada botón es de la mano que le toca y suena la nota que dice; la escala y el acorde nunca comparten mano", () => {
   cada((ctx, o) => { for (const p of estudio(ctx, o).pasos) {
@@ -75,8 +79,8 @@ t("las tonalidades siguen por quintas, dan toda la vuelta y el nombre se acomoda
   for (const tipo of TIPOS_ESTUDIO) { let r = raicesDe(tipo)[0]; const v = new Set(); for (let i = 0; i < 12; i++) { v.add(noteIdx(r)); r = siguienteRaiz(tipo, r); } assert.equal(v.size, 12); assert.equal(r, raicesDe(tipo)[0]); }
   assert.equal(raizEn("menor", "Db"), "C#"); assert.equal(raizEn("mayor", "C#"), "Db");
 });
-t("en la Práctica guiada: 12 series, con las 12 tonalidades, y cada paso espera la nota y su acorde juntos", () => {
-  const s = catalogo().filter((x) => x.grupo === "estudio"); assert.equal(s.length, 12);
+t("en la Práctica guiada: 8 series, con las 12 tonalidades, y cada paso espera la nota y su acorde juntos", () => {
+  const s = catalogo().filter((x) => x.grupo === "estudio"); assert.equal(s.length, 8); assert.ok(!s.some((x) => /pent/i.test(x.id)));
   for (const x of s) for (const mano of ["L", "R"]) assert.equal(x.armar(abre, { mano, dir: "sube" }).length, 12, x.id);
   const e = ejercicioEstudio(abre, { tipo: "mayor", root: "C", mano: "L", dir: "sube" }); let st = estadoInicial();
   assert.equal(e.mano, "LR"); const [a, ...resto] = e.pasos[0].notas; st = tocar(e, st, a.id).st; assert.equal(st.paso, 0); for (const n of resto) st = tocar(e, st, n.id).st; assert.equal(st.paso, 1);

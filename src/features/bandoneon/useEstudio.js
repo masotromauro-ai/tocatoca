@@ -7,7 +7,7 @@ import { CLAVES } from "../../shared/claves.js";
 import { CHROMATIC } from "../../shared/teoria/notas.js";
 import { contexto } from "../../shared/bandoneon/guiada.js";
 import { getCtx, playBandDur, playClick } from "../../shared/audio/audio.js";
-import { TIPOS_ESTUDIO, duraciones, encendidos, estudio, raizEn, siguienteRaiz, sostenido } from "../../shared/bandoneon/estudio.js";
+import { TIPOS_ESTUDIO, duraciones, encendidos, estudio, raizEn, siguienteRaiz, soloEscala, sostenido } from "../../shared/bandoneon/estudio.js";
 
 export const FIGS = [["4", "Redonda"], ["2", "Blanca"], ["1", "Negra"], ["0.5", "Corchea"], ["0.25", "Semicorchea"]];
 export const BPM_MIN = 30, BPM_MAX = 220;
@@ -66,7 +66,7 @@ export function useEstudio({ leftBtns, rightBtns, bellows, antes }) {
         r.cola.push({ t: r.t, f: () => setPrefs((q) => ({ ...q, root: raiz })) });
       }
       const i = r.i, paso = r.est.pasos[i], d = r.dur[i];
-      if (p.suena !== "acordes") sonar([paso.esc], d * seg, at(), bus);
+      if (p.suena !== "acordes" || !paso.acorde.length) sonar([paso.esc], d * seg, at(), bus);
       if (p.suena !== "escala" && paso.ataca) sonar(paso.acorde, sostenido(r.est, r.dur, i) * seg, at(), bus);
       if (p.metro) for (let j = Math.ceil(r.bt - 1e-6); j < r.bt + d - 1e-6; j++) playClick(at((j - r.bt) * seg), j % 4 === 0, bus);
       r.cola.push({ t: r.t, f: () => { setCuenta(0); setPos(i); } });
@@ -88,7 +88,7 @@ export function useEstudio({ leftBtns, rightBtns, bellows, antes }) {
   /** Ir a un paso y oírlo (sin tempo): para estudiar de a una posición. */
   const ir = useCallback((i) => {
     parar(); const e = viva.current.est, a = getCtx(); if (!e) return;
-    const k = Math.max(0, Math.min(e.pasos.length - 1, i)), s = viva.current.prefs.suena; setPos(k); setAbierto(true);
+    const k = Math.max(0, Math.min(e.pasos.length - 1, i)), s = soloEscala(e.tipo) ? "escala" : viva.current.prefs.suena; setPos(k); setAbierto(true);
     if (!a) return; if (a.state === "suspended") a.resume();
     if (antes) antes();
     const bus = a.createGain(); bus.gain.value = 0.8; bus.connect(a.destination);
