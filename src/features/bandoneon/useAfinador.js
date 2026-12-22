@@ -1,9 +1,9 @@
-// afinacion-2 (22-dic-2026): el micrófono para el afinador de lengüetas. A diferencia de la escucha de las canciones (cuadro de 16384 muestras, ~0,34 s, para saber QUÉ nota suena), acá hace falta separar
-// las dos lengüetas de la misma nota, que se llevan unos pocos hercios: se junta una ventana larga (VENTANA = 65536 muestras ≈ 1,4 s), se le saca el espectro con una ventana de Hann y se lo pasa a
-// shared/bandoneon/lenguetas.js. Se mira cada medio segundo; se promedian los últimos tres resultados de la misma nota para que el número no baile. Nada se graba ni sale del aparato.
-import { useEffect, useRef, useState } from "react";
+// afinacion-3 (22-dic-2026): el micrófono para el afinador de lengüetas. A diferencia de la escucha de las canciones (cuadro de 16384 muestras, ~0,34 s, para saber QUÉ nota suena), acá se mide la altura exacta de
+// cada lengüeta: se junta una ventana larga (VENTANA = 65536 muestras ≈ 1,4 s), se le saca el espectro con una ventana de Hann y se lo pasa a shared/bandoneon/lenguetas.js, que también decide qué se
+// muestra y cuándo está listo. Lo medido queda en pantalla al soltar la nota. Nada se graba ni sale del aparato.
+import { useCallback, useEffect, useRef, useState } from "react";
 import { fftEnLugar, micEstimar } from "../../shared/audio/mic.js";
-import { analizarLenguetas, VENTANA } from "../../shared/bandoneon/lenguetas.js";
+import { SIN_MEDIR, VENTANA, analizarLenguetas, notaDeAbajo, seguir, soltar } from "../../shared/bandoneon/lenguetas.js";
 import { leerRef } from "../../shared/audio/referencia.js";
 import { leerUmbral, pisoDe } from "../../shared/audio/escucha.js";
 
@@ -20,28 +20,35 @@ export function espectroLargo(anillo, pos) {
   return mag;
 }
 
-/** `activo`: si se escucha; `midiFijo`: la nota (midi) que se afina, o null = la que suene. → {estado: {nivel, midi, an, llena}|null, error}. */
-export function useAfinador({ activo, midiFijo }) {
+/** `activo`: si se escucha; `midiFijo`: la nota (midi) que se afina, o null = la que suene; `una`: suena una sola lengüeta.
+ *  → {estado: {listo, fase: "espera"|"juntando"|"midiendo"|"lista", lleno, muestra (queda aunque se suelte la nota)}|null, error, olvidar()}. */
+export function useAfinador({ activo, midiFijo, una }) {
   const [estado, setEstado] = useState(null), [error, setError] = useState("");
-  const fijo = useRef(midiFijo); fijo.current = midiFijo;
+  const pide = useRef({}); pide.current = { midiFijo, una };
+  const med = useRef(SIN_MEDIR);
+  const olvidar = useCallback(() => { med.current = SIN_MEDIR; setEstado((e) => (e ? { ...e, muestra: null } : e)); }, []);
+  useEffect(() => { olvidar(); }, [midiFijo, una, olvidar]);
   useEffect(() => {
-    if (!activo) { setEstado(null); return; }
-    setError(""); let vivo = true, ctx = null, stream = null, nodo = null, timer = 0; const anillo = new Float32Array(VENTANA); let pos = 0, lleno = 0; const ultimas = [];
-    const meter = (c) => { for (let i = 0; i < c.length; i++) { anillo[pos] = c[i]; pos = (pos + 1) % VENTANA; } lleno = Math.min(VENTANA, lleno + c.length); };
+    if (!activo) { setEstado((e) => (e && e.muestra ? { ...e, listo: false, fase: "espera" } : null)); return; }
+    setError(""); let vivo = true, ctx = null, stream = null, nodo = null, timer = 0; const anillo = new Float32Array(VENTANA); let pos = 0, lleno = 0, tope = 0, callado = 0, arranco = false;
+    const publicar = (fase) => setEstado({ listo: true, fase, lleno: lleno / VENTANA, muestra: med.current.muestra });
+    // Una nota por ventana: al arrancar una nota y al soltarla se vacía lo juntado, así no se mezclan dos notas (ni la misma abriendo y cerrando, que son otras lengüetas)
+    const meter = (c) => {
+      let s = 0; for (let i = 0; i < c.length; i++) s += c[i] * c[i];
+      const fuerza = Math.sqrt(s / c.length);
+      if (tope && fuerza > 4 * tope && fuerza > 0.0015) { lleno = 0; arranco = true; med.current = soltar(med.current); }
+      tope = Math.max(tope, fuerza); callado = fuerza < 0.25 * tope ? callado + c.length : 0;
+      if (callado > ctx.sampleRate * 0.13) { lleno = 0; tope = fuerza; callado = 0; arranco = false; med.current = soltar(med.current); }
+      for (let i = 0; i < c.length; i++) { anillo[pos] = c[i]; pos = (pos + 1) % VENTANA; } lleno = Math.min(VENTANA, lleno + c.length);
+    };
     const mirar = () => {
       if (!vivo || !ctx) return;
-      if (lleno < VENTANA) { setEstado({ nivel: 0, midi: null, an: null, llena: false, lleno: lleno / VENTANA }); return; }
-      const mag = espectroLargo(anillo, pos), sr = ctx.sampleRate, ref = leerRef(), bin = sr / VENTANA;
+      if (lleno < VENTANA) { publicar(arranco ? "juntando" : "espera"); return; }
+      const mag = espectroLargo(anillo, pos), sr = ctx.sampleRate, ref = leerRef(), bin = sr / VENTANA, { midiFijo: fijo, una: sola } = pide.current;
       let nivel = 0; for (let i = Math.floor(80 / bin); i < Math.min(mag.length, Math.floor(3000 / bin)); i++) if (mag[i] > nivel) nivel = mag[i];
-      if (nivel < pisoDe(leerUmbral())) { ultimas.length = 0; setEstado({ nivel, midi: null, an: null, llena: true }); return; }
-      const midi = fijo.current || (micEstimar(mag, sr, VENTANA, NOTAS, 1, 0, 0, ref)[0] ?? null);
-      const an = midi ? analizarLenguetas(mag, sr, VENTANA, midi, ref) : null;
-      if (an) { ultimas.push(an); if (ultimas.length > 3) ultimas.shift(); } else ultimas.length = 0;
-      // lo mismo de los últimos cuadros (misma nota y las dos lengüetas separadas): la mediana de cada una, para que no baile
-      const mismos = ultimas.filter((x) => x.midi === (an && an.midi) && x.resueltas === (an && an.resueltas));
-      let mostrar = an;
-      if (an && mismos.length >= 2) { const med = (k, g) => { const v = mismos.map((x) => x.lenguetas[k][g]).sort((a, b) => a - b); return v[v.length >> 1]; }; mostrar = { ...an, lenguetas: an.lenguetas.map((l, k) => ({ hz: med(k, "hz"), cents: med(k, "cents") })), batido: an.resueltas ? med(1, "hz") - med(0, "hz") : 0 }; }
-      setEstado({ nivel, midi, an: mostrar, llena: true });
+      const oida = nivel < pisoDe(leerUmbral()) ? null : fijo || (micEstimar(mag, sr, VENTANA, NOTAS, 1, 0, 0, ref)[0] ?? null), midi = oida && !fijo ? notaDeAbajo(mag, sr, VENTANA, oida, ref) : oida;
+      med.current = seguir(med.current, { nivel, an: midi ? analizarLenguetas(mag, sr, VENTANA, midi, ref, { una: sola }) : null });
+      publicar(!med.current.sonando ? "espera" : med.current.lecturas.length >= 2 && med.current.muestra.lista ? "lista" : "midiendo");
     };
     (async () => {
       try {
@@ -60,10 +67,10 @@ export function useAfinador({ activo, midiFijo }) {
         }
         if (!nodo) { nodo = ctx.createScriptProcessor(4096, 1, 1); nodo.onaudioprocess = (e) => { if (vivo) meter(e.inputBuffer.getChannelData(0)); }; }
         src.connect(nodo); nodo.connect(mudo); mudo.connect(ctx.destination);
-        timer = setInterval(() => { try { mirar(); } catch (e) { /* un hilo nunca tira */ } }, 500);
+        timer = setInterval(() => { try { mirar(); } catch (e) { /* un hilo nunca tira */ } }, 350);
       } catch (e) { if (vivo) setError("No se pudo usar el micrófono: " + ((e && e.message) || "no hay permiso")); }
     })();
     return () => { vivo = false; if (timer) clearInterval(timer); try { if (nodo) { if (nodo.port) nodo.port.onmessage = null; nodo.disconnect(); } } catch (e) {} if (stream) stream.getTracks().forEach((x) => x.stop()); if (ctx && ctx.state !== "closed") ctx.close().catch(() => {}); };
   }, [activo]);
-  return { estado, error };
+  return { estado, error, olvidar };
 }

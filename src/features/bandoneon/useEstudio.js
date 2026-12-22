@@ -11,13 +11,15 @@ import { TIPOS_ESTUDIO, duraciones, encendidos, estudio, raizEn, siguienteRaiz, 
 
 export const FIGS = [["4", "Redonda"], ["2", "Blanca"], ["1", "Negra"], ["0.5", "Corchea"], ["0.25", "Semicorchea"]];
 export const BPM_MIN = 30, BPM_MAX = 220;
-const PREFS0 = { tipo: "mayor", root: "C", mano: "R", dir: "sube", sept: false, forma: "nota", fig: "2", bpm: 80, metro: true, suena: "las2", fin: "sigue" };
+const PREFS0 = { tipo: "mayor", root: "C", mano: "R", dir: "sube", sept: false, forma: "nota", fig: "2", bpm: 80, metro: true, suena: "las2", fin: "para", v: 2 };
 const uno = (v, l, d) => (l.includes(v) ? v : d);
 function leerPrefs() {
   try {
     const a = JSON.parse(localStorage.getItem(CLAVES.estudio) || "{}"), tipo = uno(a.tipo, TIPOS_ESTUDIO, "mayor");
     return { tipo, root: raizEn(tipo, typeof a.root === "string" ? a.root : "C"), mano: uno(a.mano, ["L", "R"], "R"), dir: uno(a.dir, ["sube", "baja", "ida"], "sube"), sept: a.sept === true, forma: uno(a.forma, ["nota", "vuelta"], "nota"),
-      fig: uno(a.fig, FIGS.map((f) => f[0]), "2"), bpm: Number.isFinite(a.bpm) ? Math.max(BPM_MIN, Math.min(BPM_MAX, Math.round(a.bpm))) : 80, metro: a.metro !== false, suena: uno(a.suena, ["las2", "escala", "acordes"], "las2"), fin: uno(a.fin, ["sigue", "repite", "para"], "sigue") };
+      fig: uno(a.fig, FIGS.map((f) => f[0]), "2"), bpm: Number.isFinite(a.bpm) ? Math.max(BPM_MIN, Math.min(BPM_MAX, Math.round(a.bpm))) : 80, metro: a.metro !== false, suena: uno(a.suena, ["las2", "escala", "acordes"], "las2"), v: 2,
+      // estudio-3 (Mariano: «hago que haga la escala de Do y después salta… no para»): de entrada para al terminar. Lo guardado antes traía «sigue» sin que nadie lo eligiera: pasa a «para»
+      fin: a.v === 2 ? uno(a.fin, ["sigue", "repite", "para"], "para") : a.fin === "repite" ? "repite" : "para" };
   } catch (e) { return { ...PREFS0 }; }
 }
 const ESTRUCTURA = ["tipo", "root", "mano", "dir", "sept", "forma", "fig"];   // cambiar esto mientras corre lo para: es otro estudio

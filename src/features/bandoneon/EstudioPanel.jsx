@@ -13,17 +13,32 @@ import { BPM_MAX, BPM_MIN, FIGS } from "./useEstudio.js";
 export const COLOR_ESTUDIO = "#fb923c";
 const fila = { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(118px,1fr))", gap: 8, marginTop: 10 };
 
+const FINES = [["para", "Parar"], ["repite", "Repetir"], ["sigue", "Otra tonalidad"]];
+// estudio-3 (Mariano: «voy a ver si hay un botón que se lo puede parar»): qué hace al terminar la escala, a la vista y no en un menú
+function AlTerminar({ e }) {
+  return (
+    <div data-estudio-fin="" role="group" aria-label="Al terminar la escala" style={{ display: "flex", alignItems: "center", gap: 5, fontFamily: UI_FONT }}>
+      <span style={{ fontSize: 12, color: "#9a9aa0", whiteSpace: "nowrap" }}>Al terminar:</span>
+      {FINES.map(([v, t]) => { const on = e.prefs.fin === v; return <button key={v} data-fin={v} aria-pressed={on} onClick={() => e.poner("fin", v)}
+        style={{ ...uiGhost, fontSize: 12.5, fontWeight: 600, padding: "6px 10px", whiteSpace: "nowrap", color: on ? "#101012" : "#cfcfd4", background: on ? COLOR_ESTUDIO : "transparent", borderColor: on ? COLOR_ESTUDIO : "#2a2a2e" }}>{t}</button>; })}
+    </div>
+  );
+}
+
 // La tira de arriba del teclado mientras el estudio está abierto: en el teléfono el panel queda abajo y los mandos tienen que estar junto a las teclas
 export function EstudioTira({ e }) {
   const paso = e.est && e.est.pasos[e.pos], b = { ...uiGhost, fontSize: 16, padding: "7px 12px" };
   return (
-    <div data-estudio-tira="" style={{ display: "flex", alignItems: "center", gap: 4, minHeight: 40, marginBottom: 6, fontFamily: UI_FONT, scrollMarginTop: 60 }}>
+    <div data-estudio-tira="" style={{ marginBottom: 6, scrollMarginTop: 60 }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 4, minHeight: 40, marginBottom: 4, fontFamily: UI_FONT }}>
       <button onClick={e.corre ? e.parar : e.empezar} disabled={!e.est} style={uiPlay(e.corre, { padding: "8px 14px" })}>{e.corre ? "■ Parar" : "▶ Empezar"}</button>
       <button aria-label="Paso anterior" disabled={!e.est || e.pos === 0} onClick={() => e.ir(e.pos - 1)} style={b}>‹</button>
       <span style={{ flex: "1 1 0", minWidth: 0, textAlign: "center", fontSize: 18, fontWeight: 800, color: "#fff" }}>{e.cuenta ? e.cuenta : paso ? `${paso.romano} · ${paso.nombre}` : ""}</span>
       <button aria-label="Paso siguiente" disabled={!e.est || e.pos >= e.est.pasos.length - 1} onClick={() => e.ir(e.pos + 1)} style={b}>›</button>
       <button aria-label="Cambiar de mano la escala y los acordes" onClick={() => e.poner("mano", e.prefs.mano === "R" ? "L" : "R")} style={{ ...b, color: COLOR_ESTUDIO }}>⇄</button>
       <button aria-label="✕ Sacar del teclado" onClick={e.cerrar} style={b}>✕</button>
+    </div>
+    <AlTerminar e={e} />
     </div>
   );
 }
@@ -59,6 +74,7 @@ export function EstudioPanel({ e }) {
         <span data-estudio-ahora="" aria-live="off" style={{ fontSize: 15, fontWeight: 800, color: "#fff" }}>{e.cuenta ? e.cuenta : e.abierto && paso ? `${paso.romano} · ${paso.nombre}` : ""}</span>
         {e.abierto && <button onClick={e.cerrar} style={{ ...uiGhost, marginLeft: "auto" }}>✕ Sacar del teclado</button>}
       </div>
+      {!e.abierto && <div style={{ marginTop: 10 }}><AlTerminar e={e} /></div>}
       <label style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 10 }}>
         <span style={{ fontSize: 12.5, fontWeight: 700, color: "#ececec", minWidth: 62 }}>♩ = {p.bpm}</span>
         <input aria-label="Tempo" type="range" min={BPM_MIN} max={BPM_MAX} step="1" value={p.bpm} onChange={(x) => poner("bpm", Number(x.target.value))} style={{ flex: 1, minWidth: 0, accentColor: COLOR_ESTUDIO }} />
@@ -73,7 +89,6 @@ export function EstudioPanel({ e }) {
       </div> : <p style={{ fontSize: 12, color: "#c9a25a", margin: "10px 0 0" }}>Con este fuelle el teclado no tiene completo este estudio: probá con el otro.</p>}
 
       <div style={fila}>
-        <div style={{ gridColumn: "span 2" }}><Desplegable etiqueta="Al terminar" valor={p.fin} opciones={[["sigue", "Seguir con la próxima tonalidad"], ["repite", "Repetir"], ["para", "Parar"]]} onChange={(v) => poner("fin", v)} /></div>
         {!sola && <Desplegable etiqueta="Suena" valor={p.suena} opciones={[["las2", "Las dos manos"], ["escala", "Sólo la escala"], ["acordes", "Sólo los acordes"]]} onChange={(v) => poner("suena", v)} />}
         <Desplegable etiqueta="Metrónomo" valor={p.metro ? "si" : "no"} opciones={[["si", "Prendido"], ["no", "Apagado"]]} onChange={(v) => poner("metro", v === "si")} />
       </div>

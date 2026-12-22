@@ -16,5 +16,7 @@ export const CLAVES = {
   cancion: "bandomaps_cancion",          // los ajustes de Canciones (canción, modo, velocidad, retraso medido, nombres, silicona)
   escucha: "bandomaps_escucha",           // calib-4: cuánto se escucha del ambiente en este aparato ({umbral 0–100}); lo mira crearEscucha cada vez que abre el micrófono
   afinacion: "bandomaps_afinacion",     // afinacion-1: lo que suena de verdad cada tecla del bandoneón de esta persona (calibración por micrófono) y cómo seguir ({reg, modo})
+  lenguetas: "bandomaps_lenguetas",     // afinacion-3: la hoja de «Afinar lengüetas» (lo anotado en este aparato)
+  lenguetasVer: "bandomaps_lenguetas_ver", // afinacion-3: cómo se ve el afinador ({numeros, tol, mano, fuelle, leido})
   acordeon: "bandomaps_acordeon",       // acordeon-1: el modelo del acordeón, nombres, modo y qué ejercicios hizo (el avance del teléfono)
 };

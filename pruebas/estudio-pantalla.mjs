@@ -41,6 +41,7 @@ async function abrir(vp, qs = "") {
 }
 async function irBandoneon(p, txt) { await p.waitForTimeout(500); await p.evaluate((t) => { const b = [...document.querySelectorAll(".nav-item, button")].find((x) => (x.textContent || "").trim().replace(/^[^A-Za-zÁ-ú]+/, "").startsWith(t)); if (b) b.click(); }, txt); await p.locator('[data-btn="R01"]').waitFor(); }
 const elegir = (p, et, v) => p.locator("[data-estudio] label", { has: p.locator("span", { hasText: new RegExp("^" + et + "$") }) }).locator("select").selectOption(v);
+const fin = (p, v) => p.locator(`[data-fin="${v}"]`).first().click();
 // Las teclas con rótulo (la escala y el acorde) de cada mano
 const rotulos = (p) => p.evaluate(() => { const r = { L: [], R: [] }; for (const b of document.querySelectorAll("[data-btn]")) if (Number(getComputedStyle(b).opacity) > 0.9) r[b.dataset.btn[0]].push(b.dataset.btn); return r; });
 const ahora = (p) => p.locator("[data-estudio-ahora]").innerText();
@@ -50,7 +51,7 @@ try {
   const { c, p } = await abrir({ width: 1200, height: 900 }); await irBandoneon(p, "Bandoneón");
   ok(await p.locator("[data-estudio]").count() === 1, "la pestaña Bandoneón tiene el panel «Escala y acordes»");
   ok((await rotulos(p)).L.length === 33, "sin usarlo, el teclado queda como siempre");
-  await elegir(p, "Cada nota", "1"); await elegir(p, "Al terminar", "sigue");
+  await elegir(p, "Cada nota", "1"); ok(await p.locator('[data-estudio-fin] [data-fin="para"]').getAttribute("aria-pressed") === "true", "de entrada, al terminar la escala para (estudio-3)"); await fin(p, "sigue");
   await p.locator('input[aria-label="Tempo"]').fill("200");
   await p.locator("[data-estudio-acordes] button").nth(1).click(); await p.waitForTimeout(150);
   ok((await ahora(p)) === "ii · Rem", "tocar un acorde lleva a esa posición: " + await ahora(p));
@@ -79,7 +80,7 @@ try {
   ok(await p.evaluate(() => window.__SUENA.length) === n0, "al parar no se programa nada más");
   await p.locator("[data-estudio-tocar]").click(); await p.waitForTimeout(500); await p.locator('button[aria-label="Cierra"]').click(); await p.waitForTimeout(150);
   ok((await p.locator("[data-estudio-tocar]").innerText()).includes("Empezar"), "cambiar el fuelle lo para");
-  await elegir(p, "Al terminar", "para"); await elegir(p, "Cada nota", "0.25"); await p.locator("[data-estudio-tocar]").click(); await p.waitForTimeout(2600);
+  await fin(p, "para"); await elegir(p, "Cada nota", "0.25"); await p.locator("[data-estudio-tocar]").click(); await p.waitForTimeout(2600);
   ok((await p.locator("[data-estudio-tocar]").innerText()).includes("Empezar"), "con «Parar» termina solo");
   await p.locator("[data-estudio] button", { hasText: "Sacar del teclado" }).click(); await p.waitForTimeout(400); ok((await rotulos(p)).L.length === 33 && !(await p.locator("[data-estudio-tira]").count()), "«Sacar del teclado» lo deja como antes");
   await elegir(p, "Cómo", "vuelta"); await p.waitForTimeout(100); ok(await p.locator("[data-estudio-acordes] button").count() === 8, "una escala sobre cada acorde: ocho acordes");
