@@ -16,6 +16,8 @@ import { useCanciones } from "../../shared/canciones/useCanciones.js";
 import { FUELLE_MAXIMO, proximoCambio } from "../../shared/bandoneon/cancion.js";
 import { CartelFuelle, EditorFuelle, ESTILO_FUELLE } from "./FuellePiezas.jsx";
 import { SeccionEscucha, nombreMidi } from "./PanelAfinacion.jsx";
+import { ReferenciaLa } from "./ReferenciaLa.jsx";
+import { generalDe } from "../../shared/bandoneon/afinacion.js";
 import { MedirMicrofono } from "./MedirMicrofono.jsx";
 import { useEscuchaCancion } from "./useEscuchaCancion.js";
 import { EditorCancion } from "../../shared/canciones/EditorCancion.jsx";
@@ -199,6 +201,7 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
           </div>
         )}
         <CartelFuelle fuelle={fuelle} aviso={aviso} arriba={pantalla.w < 640 ? 62 : 8} costado={pantalla.w < 640 ? 8 : 118} grande={pantalla.w > 700} />
+        {prefs.escucha && <ReferenciaLa general={generalDe(g.afin.reg)} />}
         {prefs.escucha && <p data-escucha-estado="" style={{ position: "absolute", left: 10, bottom: 24, margin: 0, zIndex: 6, fontSize: 13, color: esc.error ? "#ff8a80" : "#9fe0b0", background: "#000a", borderRadius: 8, padding: "2px 8px", pointerEvents: "none" }}>
           {esc.error || (esc.lista ? `🎤 ${esc.oyendo.length ? esc.oyendo.map((o) => nombreMidi(o.midi)).join(" · ") : "escuchando…"}` : "🎤 abriendo el micrófono…")}</p>}
         {fase === "va" && vista.bt < 0 && <p data-cuenta style={{ position: "absolute", left: 0, right: 0, top: "30%", textAlign: "center", margin: 0, fontSize: 40, fontWeight: 800, color: "#ffd400", pointerEvents: "none" }}>{Math.ceil(-vista.bt)}</p>}

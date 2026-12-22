@@ -17,7 +17,7 @@ const { prep } = preparar(cum, L, R);
 t("un registro del aparato se limpia: sólo teclas con forma de tecla y números creíbles", () => {
   const r = limpiarRegistro({ "R5|abre": { midi: 60, cents: 12.34 }, "R5|cierra": { midi: 60, cents: 900 }, "X1|abre": { midi: 60, cents: 0 }, "R6|abre": { midi: 5, cents: 0 }, "R7|abre": "hola", "L2|cierra": { midi: 50 } });
   assert.deepEqual(Object.keys(r).sort(), ["L2|cierra", "R5|abre", "R5|cierra"]);
-  assert.equal(r["R5|abre"].cents, 12.3); assert.equal(r["R5|cierra"].cents, 60, "tope"); assert.equal(r["L2|cierra"].cents, 0);
+  assert.equal(r["R5|abre"].cents, 12.3); assert.equal(r["R5|cierra"].cents, 100, "tope"); assert.equal(r["L2|cierra"].cents, 0);
   assert.deepEqual(limpiarRegistro(null), {}); assert.deepEqual(limpiarRegistro("x"), {});
 });
 

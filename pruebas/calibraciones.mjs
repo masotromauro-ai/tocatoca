@@ -19,7 +19,7 @@ t("el cuerpo lleva sólo números de afinación y se limpia", () => {
   const b = cuerpoCalibracion({ reg: { "R5|abre": { midi: 60, cents: 31.27 }, "R5|cierra": { midi: 62, cents: 900 }, "X1|abre": { midi: 60, cents: 0 }, "R6|abre": { midi: 5, cents: 0 }, "L2|cierra": { midi: 50 } }, modo: "ajustar", audio: "AAAA", nombre: "Ana" }, "calibrar", "ipad", 7);
   assert.deepEqual(Object.keys(b).sort(), ["aparato", "en", "flojas", "modo", "n", "origen", "reg"]);
   assert.deepEqual(Object.keys(b.reg).sort(), ["L2|cierra", "R5|abre", "R5|cierra"]);
-  assert.equal(b.reg["R5|abre"].cents, 31.3); assert.equal(b.reg["R5|cierra"].cents, 60); assert.equal(b.reg["L2|cierra"].cents, 0);
+  assert.equal(b.reg["R5|abre"].cents, 31.3); assert.equal(b.reg["R5|cierra"].cents, 100); assert.equal(b.reg["L2|cierra"].cents, 0);
   assert.equal(b.n, 3); assert.equal(b.flojas, 2); assert.equal(b.en, 7);
 });
 t("un modo o un origen raros caen en lo seguro", () => {

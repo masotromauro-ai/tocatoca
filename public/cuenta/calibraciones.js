@@ -20,7 +20,7 @@ export function cuerpoCalibracion(afin, origen, aparato, ahora) {
   const reg = {};
   for (const [k, v] of Object.entries((afin && afin.reg) || {}).slice(0, MAX_TECLAS)) {
     if (!/^[LR]\d+\|(abre|cierra)$/.test(k) || !v || !Number.isInteger(v.midi) || v.midi < 24 || v.midi > 108) continue;
-    reg[k] = { midi: v.midi, cents: Number.isFinite(v.cents) ? Math.round(Math.max(-60, Math.min(60, v.cents)) * 10) / 10 : 0 };
+    reg[k] = { midi: v.midi, cents: Number.isFinite(v.cents) ? Math.round(Math.max(-100, Math.min(100, v.cents)) * 10) / 10 : 0 };
   }
   const modo = afin && afin.modo === "ajustar" ? "ajustar" : "ignorar";
   const org = ORIGENES.includes(origen) ? origen : "calibrar";

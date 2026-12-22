@@ -6,7 +6,8 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { UI_FONT } from "../../shared/ui/tema.js";
 import { loadBtns } from "../../shared/bandoneon/almacen.js";
 import { contexto } from "../../shared/bandoneon/guiada.js";
-import { claveTecla, limpiarRegistro, objetivosTodos, resumen, ajustarContexto, teclasQueSuenan, UMBRAL_CENTS } from "../../shared/bandoneon/afinacion.js";
+import { claveTecla, limpiarRegistro, objetivosTodos, resumen, ajustarContexto, teclasQueSuenan, generalDe, UMBRAL_CENTS } from "../../shared/bandoneon/afinacion.js";
+import { ReferenciaLa } from "./ReferenciaLa.jsx";
 import { geometria, conMedidas } from "./ejecucionGeometria.js";
 import { TeclaGuiada, ESTILO_GUIADA } from "./GuiadaPiezas.jsx";
 import { PanelCalibracion, ModoAfinacion, VentanaTecla, nombreMidi } from "./PanelAfinacion.jsx";
@@ -86,6 +87,7 @@ export function CalibrarTab({ onSalir }) {
         {!obj && ["abre", "cierra"].map((f) => <button key={f} data-fuelle-vista={f} onClick={() => setFuelleVista(f)} aria-pressed={fuelleShow === f} style={{ ...(fuelleShow === f ? claro : boton), minHeight: 40 }}>{f === "abre" ? "⟵ Abriendo" : "Cerrando ⟶"}</button>)}
       </div>
       <div ref={escenaRef} data-escena style={{ flex: 1, minHeight: 0, display: "flex", overflow: "hidden", touchAction: "none", position: "relative" }}>
+        <ReferenciaLa general={generalDe(reg)} />
         <div style={{ margin: "auto", padding: 12 }}>
           <div style={{ width: Math.ceil(Gm.W * k), height: Math.ceil(Gm.H * k), flexShrink: 0 }}>
             <div style={{ position: "relative", width: Gm.W, height: Gm.H, transform: `scale(${k})`, transformOrigin: "top left", background: "linear-gradient(145deg,#1d1d1d,#101010)", borderRadius: 16, boxShadow: "0 14px 22px -10px rgba(0,0,0,.95)", touchAction: "none" }}>

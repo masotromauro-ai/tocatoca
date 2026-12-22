@@ -227,6 +227,22 @@ const lanzar = (archivo) => chromium.launch({ args: ["--use-fake-device-for-medi
   ok(!!(await pag.$("[data-medir-empezar]")), "Cancelar vuelve al principio");
   await pag.click('[data-medir-micro] button:has-text("Cerrar")'); await pag.waitForTimeout(150);
   ok(!(await pag.$("[data-medir-micro]")), "y Cerrar la saca");
+  // afinacion-2: el La de referencia, un texto flotante en el costado y un cuadro para elegirlo
+  const textoLa = () => pag.evaluate(() => (document.querySelector("[data-referencia-texto]") || {}).innerText || "");
+  ok(/La 440 Hz/.test(await textoLa()), "afinacion-2: la pantalla dice «La 440 Hz» en un texto flotante");
+  ok(await pag.evaluate(() => { const e = document.querySelector("[data-referencia]"); const c = getComputedStyle(document.querySelector("[data-referencia-texto]")); return !!e && c.backgroundColor === "rgba(0, 0, 0, 0)" && getComputedStyle(e).position === "absolute"; }), "sin fondo y sin ocupar lugar (flota en el costado)");
+  await pag.click("[data-referencia-texto]"); await pag.waitForTimeout(150);
+  ok(!!(await pag.$("[data-referencia-cuadro]")) && (await pag.$$("[data-referencia-hz]")).length === 5, "al tocarlo se abre el cuadro con las afinaciones comunes");
+  await pag.click('[data-referencia-hz="446"]'); await pag.waitForTimeout(150);
+  ok(/La 446 Hz/.test(await textoLa()), "elegir 446 cambia el texto al instante");
+  const guardada = await pag.evaluate(() => JSON.parse(localStorage.getItem("bandomaps_escucha") || "{}"));
+  ok(guardada.ref === 446 && Number.isFinite(guardada.umbral), "queda en el aparato sin pisar el umbral");
+  await pag.fill("[data-referencia-campo]", "443,5"); await pag.keyboard.press("Enter"); await pag.waitForTimeout(150);
+  ok(/La 443,5 Hz/.test(await textoLa()), "también se puede escribir otra (443,5)");
+  await pag.click("[data-referencia-440]"); await pag.waitForTimeout(150);
+  ok(/La 440 Hz/.test(await textoLa()) && !(await pag.$("[data-referencia-440]")), "«Volver a 440»");
+  await pag.click("[data-referencia-cerrar]"); await pag.waitForTimeout(100);
+  ok(!(await pag.$("[data-referencia-cuadro]")), "«Listo» cierra el cuadro");
   ok(!errores.length, "sin errores (escucha): " + errores.join(" | "));
   await ctx.close(); await nav.close();
 }

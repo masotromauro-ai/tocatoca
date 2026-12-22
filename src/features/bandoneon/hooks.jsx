@@ -5,6 +5,7 @@ import { LAT, nombreLat } from "../../shared/teoria/notas.js";
 import { getCtx, desbloquearAudio, playBandDur, buscarMuestra, muestraVale, muestraPorAltura, desfaseTimbre, fuenteMuestra, precargarMuestras } from "../../shared/audio/audio.js";
 import { RAIZ_NOM, analizarAcorde } from "../../shared/teoria/cifrado.js";
 import { micEstimar, fuenteWorklet } from "../../shared/audio/mic.js";
+import { leerRef } from "../../shared/audio/referencia.js";
 
 export function useSonidoBandoneon({ bellows }) {
   const activeAudioRef = useRef({}); // { [btnId]: {gainMain, oscs[]} }
@@ -80,7 +81,7 @@ export function useEscuchaBandoneon({ LAT, bellows, getOct, heardMidis, isListen
   const micRef=useRef({}); micRef.current={modo:micModo,cands:micCandsH,shift:micOct};
   // Fase 7: el worklet de la escucha recibe las notas candidatas cada vez que cambian.
   const nodoRef=useRef(null);
-  useEffect(()=>{ if(nodoRef.current) nodoRef.current.port.postMessage({cands:[...micCandsH],maxN:micModo==="nota"?1:5}); },[micCandsH,micModo]);
+  useEffect(()=>{ if(nodoRef.current) nodoRef.current.port.postMessage({cands:[...micCandsH],maxN:micModo==="nota"?1:5,ref:leerRef()}); },[micCandsH,micModo]);
   useEffect(()=>{
     if(!isListening){ setHeardMidis([]); return; }
     let audioCtx=null, stream=null, rafId=null, alive=true, ultimo=0, nodo=null; const hist=[];
@@ -114,7 +115,7 @@ export function useEscuchaBandoneon({ LAT, bellows, getOct, heardMidis, isListen
             const mudo=audioCtx.createGain(); mudo.gain.value=0;
             src.connect(nodo); nodo.connect(mudo); mudo.connect(audioCtx.destination);   // conectado para que corra; no suena
             nodo.port.onmessage=(e)=>recibir(Array.isArray(e.data)?e.data:[]);
-            const {modo,cands}=micRef.current; nodo.port.postMessage({cands:[...cands],maxN:modo==="nota"?1:5});
+            const {modo,cands}=micRef.current; nodo.port.postMessage({cands:[...cands],maxN:modo==="nota"?1:5,ref:leerRef()});
             nodoRef.current=nodo;
             return;
           }catch(e){ nodo=null; console.warn("Sin AudioWorklet, la escucha va por el camino de antes:",e); }
@@ -130,7 +131,7 @@ export function useEscuchaBandoneon({ LAT, bellows, getOct, heardMidis, isListen
           analyser.getFloatFrequencyData(db);
           for(let i=0;i<db.length;i++) mag[i]=Math.pow(10,db[i]/20);
           const {modo,cands}=micRef.current;
-          recibir(micEstimar(mag,audioCtx.sampleRate,N,cands,modo==="nota"?1:5));
+          recibir(micEstimar(mag,audioCtx.sampleRate,N,cands,modo==="nota"?1:5,0,0,leerRef()));
         }
         rafId=requestAnimationFrame(tick);
       }catch(err){

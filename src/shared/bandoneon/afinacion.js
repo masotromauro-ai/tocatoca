@@ -17,7 +17,7 @@ export function limpiarRegistro(r) {
   if (!r || typeof r !== "object") return o;
   for (const [k, v] of Object.entries(r).slice(0, 400)) {
     if (!/^[LR]\d+\|(abre|cierra)$/.test(k) || !v || !Number.isInteger(v.midi) || v.midi < 24 || v.midi > 108) continue;
-    o[k] = { midi: v.midi, cents: Number.isFinite(v.cents) ? r1(limita(v.cents, -60, 60)) : 0 };
+    o[k] = { midi: v.midi, cents: Number.isFinite(v.cents) ? r1(limita(v.cents, -100, 100)) : 0 };
   }
   return o;
 }
@@ -53,6 +53,14 @@ export function resumen(registro, objetivos) {
   const otras = hechas.filter((o) => reg[o.clave].midi !== o.midi), mismas = hechas.filter((o) => reg[o.clave].midi === o.midi);
   const flojas = mismas.filter((o) => Math.abs(reg[o.clave].cents - general) > UMBRAL_CENTS);
   return { total: objetivos.length, registradas: hechas.length, general: r1(general), otras, flojas, afinado: !otras.length && !flojas.length && Math.abs(general) <= UMBRAL_CENTS };
+}
+
+/** afinacion-2: la afinación general de lo registrado, en centésimas CONTRA 440 (la mediana de las teclas que suenan su nota), o null si hay menos de `minimo`. Con `refDeCents` (referencia.js) da el La del bandoneón. */
+export function generalDe(registro, minimo = 3) {
+  const cs = Object.values(registro || {}).filter((v) => v && Number.isFinite(v.cents)).map((v) => v.cents).sort((a, b) => a - b);
+  if (cs.length < minimo) return null;
+  const m = cs.length % 2 ? cs[(cs.length - 1) / 2] : (cs[cs.length / 2 - 1] + cs[cs.length / 2]) / 2;
+  return Math.round(m * 10) / 10;
 }
 
 /** Las notas (midi) que la escucha acepta como «tocó esta tecla»: la de la partitura y, si la tecla está registrada, la que se oyó cuando se la calibró. */

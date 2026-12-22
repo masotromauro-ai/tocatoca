@@ -27,7 +27,7 @@ export const HABILITABLES = ["teoria", "codigo", "bandoneon", "entrenador", "cho
 /** pestanas-1 (11-dic-2026, Mauro: «los ejercicios que ha estado desarrollando Mariano y que aparecen para los administradores siguen en etapas de
  *  desarrollo»): todo lo que se habilita, más Ejecución, está EN DESARROLLO. El profesor y el administrador lo ven marcado (●) en el menú; el
  *  alumno no lo ve salvo que se lo den. */
-export const EN_DESARROLLO = [...HABILITABLES, "ejecucion"];
+export const EN_DESARROLLO = [...HABILITABLES, "ejecucion", "afinador"];   // afinacion-2: «Afinar lengüetas» (sólo profesor y administrador: no está entre las habilitables)
 export const MODOS_ENTRENADOR = ["forma", "lineas", "notas", "colores", "escalas", "acordes"];
 /** El grupo (uno de los seis) al que pertenece un modo de adentro del Entrenador: camino→escalas, arpegio/voz/construir/armonizar→acordes. */
 export function grupoDeModo(modo) {
