@@ -9,8 +9,9 @@
    mientras la pantalla está abierta). Pesan hasta ~225 KB (la foto, achicada en el aparato a ~100 KB): con 10 personas y unos 10 adjuntos por día son ~8 MB diarios del
    gigabyte gratuito de la base (unos 4 meses); el administrador puede borrar los viejos (las reglas se lo permiten).
    ═══════════════════════════════════════════════════════════ */
+import { problemaDeSoporte, cuerpoSoporte, cuerpoFotoSoporte, ordenarSoporte, MAX_RECIENTES } from "./soporte.js";
 import { cuerpoMensaje, cuerpoChat, cuerpoLeido, limpiarTexto, ordenarChats, ordenarMensajes, problemaDeAdjunto, cuerpoAdjunto, refAdjunto, MAX_MENSAJES } from "./mensajes.js";
-export const VERSION = "mensajes-datos-2";
+export const VERSION = "mensajes-datos-3";   // 3: soporte (chat de programación, reglas v22)
 
 export function crearApi(fb, yo, ahora = () => Date.now()) {
   const { F, db } = fb;
@@ -49,6 +50,27 @@ export function crearApi(fb, yo, ahora = () => Date.now()) {
       lote.set(refChat(alumno.id), cuerpoChat(alumno, yo, t, n, previo, ref));
       await lote.commit();
       return n;
+    },
+    /** Soporte (v22): lo que el administrador y los profesores le dejan al chat de programación. Una consulta, un pedido o un reclamo, con una foto si ayuda.
+     *  Cupo: 1 escritura por aviso (2 con foto); la lista es UNA consulta de hasta MAX_RECIENTES; la foto se baja sólo al tocarla. */
+    soporte: {
+      async enviar(tipo, texto, foto) {
+        const pr = problemaDeSoporte(tipo, texto, foto);
+        if (pr) throw Object.assign(new Error(pr), { code: "soporte" });
+        const n = ahora(), lote = F.writeBatch(db), ref = F.doc(F.collection(db, "soporte"));
+        lote.set(ref, cuerpoSoporte(yo, tipo, texto, n, !!foto));
+        if (foto) lote.set(F.doc(db, "soporte", ref.id, "fotos", "f"), cuerpoFotoSoporte(yo, foto, n));
+        await lote.commit();
+        return ref.id;
+      },
+      /** Lo que dejé yo (la consulta lleva where de==yo: así lo exigen las reglas), con su estado y su respuesta. */
+      escuchar: (ok, mal) => F.onSnapshot(F.query(F.collection(db, "soporte"), F.where("de", "==", yo.id), F.limit(MAX_RECIENTES)),
+        (s) => ok(ordenarSoporte(lista(s))), (e) => mal && mal(e)),
+      async foto(id) {
+        const d = await F.getDoc(F.doc(db, "soporte", id, "fotos", "f"));
+        if (!d.exists()) throw Object.assign(new Error("Ya no está."), { code: "no-esta" });
+        const x = d.data(); return { mime: x.mime, datos: x.datos };
+      },
     },
     /** El contenido de un adjunto ({mime, datos}); una lectura. */
     async adjunto(alumnoId, id) {

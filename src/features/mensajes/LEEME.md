@@ -11,3 +11,5 @@
 **Cupo de adjuntos:** 3 escrituras por mensaje con adjunto y 1 lectura al tocarlo; ~8 MB diarios con 10 personas y ~10 adjuntos por día (el gigabyte gratuito alcanza unos 4 meses; el administrador puede borrar).
 
 **Cupo (Spark: 50.000 lecturas y 20.000 escrituras por día).** Un mensaje: 2 escrituras y ~3 lecturas de reglas; cada lado que mira, 1 lectura por mensaje nuevo; al abrir un hilo, hasta 50. Para 10 personas con 40 mensajes cada una por día: ~800 escrituras y ~3.000 lecturas.
+
+**Programación (soporte-1, reglas v22).** Para el administrador y los profesores, «🛠 Programación» (`Soporte.jsx`): consulta, pedido o «no funciona», con foto opcional; lo que dejó cada uno aparece con su estado y la respuesta. El agente lo lista en el panel (trabajo `125-bandomaps-soporte`). Cuenta en `public/cuenta/soporte.js`; banco `pruebas/mensajes.mjs`. El alumno no la ve.

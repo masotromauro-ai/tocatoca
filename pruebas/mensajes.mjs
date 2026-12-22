@@ -1,5 +1,6 @@
 // pruebas/mensajes.mjs — el chat (public/cuenta/mensajes.js y mensajes-datos.js, reglas v20) contra una base de mentira en memoria. Sin npm ni navegador: node pruebas/mensajes.mjs
 import * as M from "../public/cuenta/mensajes.js";
+import * as S from "../public/cuenta/soporte.js";
 import { crearApi } from "../public/cuenta/mensajes-datos.js";
 import fs from "fs";
 let pasadas = 0, fallidas = 0;
@@ -106,6 +107,26 @@ ok(M.urlDe("image/jpeg", "QUJD") === "data:image/jpeg;base64,QUJD", "la direcci�
   ok(fallo && fallo.code === "adjunto" && b.lotes.length === 1, "un adjunto muy pesado no se manda ni escribe nada");
 }
 
+// ── soporte (v22): lo que se le deja al chat de programación ──
+ok(S.problemaDeSoporte("reclamo", "no abre", null) === "" && S.problemaDeSoporte("otro", "x", null) && S.problemaDeSoporte("pedido", "   ", null), "se sirve un tipo conocido con texto; un tipo inventado o el texto vacío, no");
+ok(S.problemaDeSoporte("consulta", "x", { mime: "image/jpeg", datos: "QUJD" }) === "" && S.problemaDeSoporte("consulta", "x", { mime: "audio/webm", datos: "QUJD" }) && S.problemaDeSoporte("consulta", "x", { mime: "image/jpeg", datos: "x".repeat(S.MAX_FOTO + 1) }), "la foto: imagen y liviana");
+ok(igual(S.cuerpoSoporte({ id: "A", nombre: "Mauro" }, "pedido", " hola ", 5, true), { de: "A", deNombre: "Mauro", tipo: "pedido", texto: "hola", en: 5, estado: "nuevo", foto: true }) && !("foto" in S.cuerpoSoporte({ id: "A" }, "pedido", "x", 1, false)), "el aviso nace «nuevo», con foto sólo si hay");
+ok(igual(S.ordenarSoporte([{ en: 1 }, { en: 3 }]).map((x) => x.en), [3, 1]) && S.rotuloDeTipo("reclamo").icono === "⚠️" && S.ESTADOS.hecho === "Hecho", "lo más nuevo primero; los rótulos");
+{
+  const b = baseFalsa(); let t = 3000; const api = crearApi(b, adm, () => (t += 10));
+  let vistos = []; api.soporte.escuchar((l) => { vistos = l; });
+  const id = await api.soporte.enviar("reclamo", "El micrófono no oye", { mime: "image/jpeg", datos: "QUJD" });
+  ok(b.lotes.at(-1) === 2 && b.datos["soporte/" + id] && b.datos["soporte/" + id].foto === true && b.datos["soporte/" + id + "/fotos/f"].datos === "QUJD", "aviso y foto viajan en UN lote (2 escrituras)");
+  ok(vistos.length === 1 && vistos[0].estado === "nuevo" && vistos[0].de === "A", "y aparece en lo que dejó");
+  ok((await api.soporte.foto(id)).mime === "image/jpeg", "la foto se baja al tocarla");
+  const sinFoto = await api.soporte.enviar("consulta", "¿Cómo invito a alguien?", null);
+  ok(b.lotes.at(-1) === 1 && !("foto" in b.datos["soporte/" + sinFoto]), "sin foto, una sola escritura");
+  let fallo = null; try { await api.soporte.enviar("consulta", "   ", null); } catch (e) { fallo = e; }
+  ok(fallo && fallo.code === "soporte", "vacío no se manda");
+}
+ok(/match \/soporte\/\{id\} \{/.test(reglas0()) && /size\(\) <= 2000/.test(reglas0()) && S.MAX_TEXTO_SOPORTE === 2000 && /size\(\) <= 300000/.test(reglas0()), "las reglas v22 traen soporte con los mismos topes");
+function reglas0() { return fs.readFileSync(new URL("../firestore.rules", import.meta.url), "utf8"); }
+
 // ── las reglas v20 ──
 const reglas = fs.readFileSync(new URL("../firestore.rules", import.meta.url), "utf8");
 ok(/match \/chats\/\{uid\} \{/.test(reglas) && /match \/chats\/\{uid\}\/mensajes\/\{id\} \{/.test(reglas), "las reglas traen chats y chats/mensajes");
@@ -113,7 +134,7 @@ ok(/hasOnly\(\["de", "deNombre", "texto", "en", "adj"\]\)/.test(reglas), "las re
 const clavesChat = reglas.match(/d\.keys\(\)\.hasOnly\(\[([^\]]*)\]\)\s*\n\s*&& d\.alumno/);
 ok(clavesChat && igual(clavesChat[1].replace(/[" ]/g, "").split(",").sort(), Object.keys(c1).sort()), "las claves del resumen que arma mensajes.js son las que exigen las reglas");
 ok(/texto\.size\(\) <= 1000/.test(reglas) && M.MAX_TEXTO === 1000, "el tope de texto de las reglas es el de mensajes.js");
-const ini = reglas.indexOf("function chatDe"), bloque = reglas.slice(ini, reglas.indexOf("match /historico", ini));
+const ini = reglas.indexOf("function chatDe"), bloque = reglas.slice(ini, reglas.indexOf("// v22 — Soporte", ini));
 ok(!/esAgente/.test(bloque), "el agente NO participa del chat (son conversaciones privadas)");
 console.log(`${pasadas} pasadas, ${fallidas} fallidas`);
 process.exit(fallidas ? 1 : 0);

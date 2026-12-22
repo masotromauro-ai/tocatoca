@@ -45,7 +45,7 @@ export default function Puerta({ children }) {
       try { [fb, pu, me] = await Promise.all([cargar("/cuenta/firebase.js"), cargar("/cuenta/puerta.js"), cargar("/cuenta/medir.js")]); } catch (e) { fb = null; }
       // Las habilitaciones (etapa 3) van aparte: si no bajan, la app anda igual (el alumno ve lo básico).
       try { const [H, D, E, C, N] = await Promise.all([cargar("/cuenta/habilitaciones.js"), cargar("/cuenta/habilitaciones-datos.js"), cargar("/cuenta/estadisticas.js"), cargar("/cuenta/contenido-datos.js"), cargar("/cuenta/niveles.js")]); hab = { H, D, E, C, N }; } catch (e) { hab = null; }
-      try { const [M, D] = await Promise.all([cargar("/cuenta/mensajes.js"), cargar("/cuenta/mensajes-datos.js")]); msg = { M, D }; } catch (e) { msg = null; }   // chat-1: aparte; si no baja, la app anda igual
+      try { const [M, D, S] = await Promise.all([cargar("/cuenta/mensajes.js"), cargar("/cuenta/mensajes-datos.js"), cargar("/cuenta/soporte.js")]); msg = { M, D, S }; } catch (e) { msg = null; }   // chat-1: aparte; si no baja, la app anda igual
       try { cal = await cargar("/cuenta/calibraciones.js"); } catch (e) { cal = null; }   // calibracion-nube-1: aparte, si no baja la app anda igual
       const ok = !!fb && (await fb.cargarFirebase());
       if (!vivo) return;
@@ -115,7 +115,7 @@ export default function Puerta({ children }) {
   useEffect(() => {
     if (!uid || !m || !m.msg || !est.ficha || est.ficha.activo !== true) return undefined;
     const f = est.ficha, yo = { id: uid, rol: f.rol, nombre: f.nombre || "" };
-    window.__MSG = { M: m.msg.M, api: m.msg.D.crearApi(m.fb, yo), alumno: f.rol === "alumno" ? { id: uid, nombre: f.nombre || "", docente: f.docente || "" } : null };
+    window.__MSG = { M: m.msg.M, S: m.msg.S, api: m.msg.D.crearApi(m.fb, yo), alumno: f.rol === "alumno" ? { id: uid, nombre: f.nombre || "", docente: f.docente || "" } : null };
     window.dispatchEvent(new Event("bm-msg"));
     return () => { delete window.__MSG; window.dispatchEvent(new Event("bm-msg")); };
   }, [uid, m, est.ficha && est.ficha.rol, est.ficha && est.ficha.nombre, est.ficha && est.ficha.docente, est.ficha && est.ficha.activo]);   // eslint-disable-line react-hooks/exhaustive-deps
