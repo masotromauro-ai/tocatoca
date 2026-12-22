@@ -42,7 +42,7 @@ export function validar(c) {
 //  2. Cambiar de dirección es más fácil en una pausa (más larga, mejor) y, si no la hay, EN EL PRIMER TIEMPO del compás (el cambio de fuelle se oye como un
 //     acento: se cae en el tiempo fuerte); a contratiempo, en medio de una frase, es lo más caro.
 // Los tres números son una estimación para tango a tempo de estudio: el profesor los ajusta aquí (y el banco los compara).
-export const FUELLE_COMODO = 6, FUELLE_MAXIMO = 10;   // segundos seguidos en una misma dirección
+export const FUELLE_COMODO = 3, FUELLE_MAXIMO = 5;   // segundos seguidos en una misma dirección (fuelle-3, 22-dic-2026, Mauro: «están muy distanciados… por lo menos tendrían que reducirse a la mitad»: antes 6 y 10)
 const costoCambio = (gap, enTiempoFuerte) => (gap >= 1 ? 1 : gap >= 0.5 ? 3 : enTiempoFuerte ? 3 : 8);
 const penaCorrida = (seg) => Math.max(0, seg - FUELLE_COMODO) * 0.8 + Math.max(0, seg - FUELLE_MAXIMO) * 40;
 
@@ -69,7 +69,7 @@ export function preparar(c, leftBtns, rightBtns, opciones = {}) {
   const porTiempo = 60 / c.tempo, porCompas = Array.isArray(c.compas) && c.compas[0] > 0 && c.compas[1] > 0 ? (c.compas[0] * 4) / c.compas[1] : 0;
   const fuerte = (t) => porCompas > 0 && Math.abs(t / porCompas - Math.round(t / porCompas)) * porCompas < 1e-6;
   // Estado: (candidato, cuánto lleva el fuelle en la misma dirección, en cuartos de tiempo). Es un camino mínimo por capas.
-  let capa = new Map(cand[0].map((_, j) => [j + "|0", { costo: 0, ant: null }]));
+  let capa = new Map(cand[0].map((_, j) => [j + "|" + Math.min(Math.round(c.notas[0].d * 4), 4 * 40), { costo: 0, ant: null }]));   // la corrida cuenta desde que empieza hasta que TERMINA la nota actual (fuelle-3: antes no sumaba la última nota y una corrida salía más larga de lo que decía)
   const capas = [capa];
   for (let i = 1; i < cand.length; i++) {
     const paso = c.notas[i].t - c.notas[i - 1].t, gap = paso - c.notas[i - 1].d, nueva = new Map();
@@ -77,8 +77,8 @@ export function preparar(c, leftBtns, rightBtns, opciones = {}) {
       for (const [clave, est] of capa) {
         const [j, r] = clave.split("|").map(Number), prev = cand[i - 1][j];
         let costo = est.costo + dist(prev.it.b, cur.it.b), run;
-        if (prev.f !== cur.f) { costo += costoCambio(gap, fuerte(c.notas[i].t)); run = 0; }
-        else { run = r + Math.round(paso * 4); costo += penaCorrida(run / 4 * porTiempo) - penaCorrida(r / 4 * porTiempo); }
+        if (prev.f !== cur.f) { costo += costoCambio(gap, fuerte(c.notas[i].t)); run = Math.round(c.notas[i].d * 4); }
+        else { run = r + Math.round((paso + c.notas[i].d - c.notas[i - 1].d) * 4); costo += penaCorrida(run / 4 * porTiempo) - penaCorrida(r / 4 * porTiempo); }
         const nk = k + "|" + Math.min(run, 4 * 40);
         const viejo = nueva.get(nk);
         if (!viejo || costo < viejo.costo) nueva.set(nk, { costo, ant: clave });

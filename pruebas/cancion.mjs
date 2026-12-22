@@ -191,6 +191,11 @@ t("ninguna corrida de fuelle pasa del máximo, ni en una canción larga sin paus
   }
   assert.ok(FUELLE_COMODO < FUELLE_MAXIMO);
 });
+t("fuelle-3: el máximo es de 5 s y la corrida cuenta hasta que TERMINA la última nota (escala lenta, sin pausas)", () => {
+  assert.equal(FUELLE_MAXIMO, 5); assert.equal(FUELLE_COMODO, 3);
+  const r = preparar(escalaLarga(64, 40), L, R).prep;
+  assert.ok(r.corridaMax <= FUELLE_MAXIMO, r.corridaMax + " s seguidos");
+});
 t("sin pausas, el fuelle cambia en el primer tiempo del compás (no a contratiempo)", () => {
   const r = preparar(escalaLarga(48, 70), L, R).prep, n = r.notas;
   const cambios = n.map((x, i) => (i && x.fuelle !== n[i - 1].fuelle ? x.t : -1)).filter((x) => x >= 0);
