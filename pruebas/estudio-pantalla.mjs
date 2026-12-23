@@ -47,6 +47,14 @@ const rotulos = (p) => p.evaluate(() => { const r = { L: [], R: [] }; for (const
 const ahora = (p) => p.locator("[data-estudio-ahora]").innerText();
 
 try {
+  // ── Los botones con su nombre (mandos-2: «fueron muy ocultos y no los encontró») ──
+  for (const w of [360, 390, 680, 820, 1280]) {
+    const { c, p } = await abrir({ width: w, height: 844 }); await p.locator('[data-accesos] [data-ir="afinador"]').waitFor(); if (w === 390) ok(true, "«Afinar lengüetas» está en el inicio del equipo");
+    await p.locator('[data-ir="cancion"]').click(); await p.locator("[data-cartel-fuelle]").waitFor(); await p.waitForTimeout(900);
+    const d = await p.evaluate(() => { const q = (s) => document.querySelector(s).getBoundingClientRect(), a = [q('[data-esquina="izq"]'), q('[data-esquina="der"]'), q("[data-cartel-fuelle] span"), q("[data-cartel-fuelle]")];
+      const pisa = (x, y) => x.left < y.right && y.left < x.right && x.top < y.bottom && y.top < x.bottom; return { t: document.querySelector('[data-esquina="izq"]').innerText + document.querySelector('[data-esquina="der"]').innerText, mal: pisa(a[0], a[1]) || [2, 3].some((i) => pisa(a[0], a[i]) || pisa(a[1], a[i])) || a[1].right > innerWidth || a[0].left < 0 || a[2].right > a[3].right }; });
+    ok(/Canción/.test(d.t) && /Modo/.test(d.t) && !d.mal, `Canciones a ${w} px: ⚙ Canción y ⏱ Modo con su nombre, sin taparse con el cartel del fuelle`); await c.close();
+  }
   // ── Compu: los paneles a la vista ──
   const { c, p } = await abrir({ width: 1200, height: 900 }); await irBandoneon(p, "Bandoneón");
   ok(await p.locator("[data-estudio]").count() === 1, "la pestaña Bandoneón tiene el panel «Escala y acordes»");

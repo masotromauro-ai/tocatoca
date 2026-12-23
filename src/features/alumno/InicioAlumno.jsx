@@ -37,10 +37,10 @@ export function InicioAlumno({ irA, practicar, accesos, nombre = "", nivel = "",
         ))}
       </div>
       {accesos.length > 0 && (
-        <div data-accesos style={{ display: "flex", justifyContent: "center", gap: "4px 6px", flexWrap: "wrap", marginTop: 26 }}>
+        <div data-accesos style={{ display: "flex", justifyContent: "center", gap: 8, flexWrap: "wrap", marginTop: 26 }}>
           {accesos.map((id) => (
             <button key={id} data-ir={id} onClick={() => irA(id)}
-              style={{ fontFamily: UI_FONT, fontSize: 13.5, fontWeight: 550, padding: "10px 12px", minHeight: 42, borderRadius: 10, background: "transparent", border: 0, color: "#b4b4bb", cursor: "pointer" }}>
+              style={{ fontFamily: UI_FONT, fontSize: 13.5, fontWeight: 550, padding: "10px 12px", minHeight: 42, borderRadius: 12, background: "transparent", border: `1px solid ${TONO.linea}`, color: "#d0d0d6", cursor: "pointer" }}>
               {PESTANAS[id].label}{id === "mensajes" && sinLeer && <span data-mensajes-sin-leer role="img" aria-label="mensajes sin leer" style={{ marginLeft: 6, color: TONO.acento }}>●</span>}
             </button>
           ))}

@@ -45,7 +45,7 @@ import { Diferida } from "./shared/ui/Diferida.jsx";
 import { BotonesVerComo } from "./features/habilitaciones/BotonesVerComo.jsx";
 import { useExtras, useLimite, useNivel, niveles, herramientasDelInicio } from "./shared/useHabilitaciones.js";
 import { useSinLeer, useChats, useMsg } from "./features/mensajes/useMensajes.js";
-import { vistaDe, tabSegura, salaDe, SALAS, SALAS_DE, TAB_DE_SALA, FRANJA, ENTRADA, ACCESOS_ALUMNO, HABILITABLES, modosDelEntrenador, puedeVerTab, EN_DESARROLLO, ICONO } from "./shared/roles.js";
+import { vistaDe, tabSegura, salaDe, SALAS, SALAS_DE, TAB_DE_SALA, FRANJA, ENTRADA, ACCESOS_ALUMNO, ACCESOS_EQUIPO, HABILITABLES, modosDelEntrenador, puedeVerTab, EN_DESARROLLO, ICONO } from "./shared/roles.js";
 
 export default function BandoMapsApp(){
   // Aviso inicial (solo en la versión de alumnos): se cuenta cada ingreso; desde el cuarto se puede ocultar
@@ -173,13 +173,13 @@ export default function BandoMapsApp(){
       <header className="px-4 md:px-6 flex items-center gap-3 flex-shrink-0"
         style={{borderBottom:"1px solid #1c1c1f",background:"#0b0b0c",position:"sticky",top:verComo?undefined:0,zIndex:30,minHeight:52,paddingRight:58,fontFamily:UI_FONT}}>
         {!esAlumno&&enPractica&&<button onClick={()=>setNavOpen(o=>!o)} aria-label="Menú" aria-expanded={navOpen}
-          className={`${anchas?"":"md:hidden"} flex flex-col gap-1 p-2.5 rounded-lg flex-shrink-0`} style={{background:"transparent",border:"1px solid #2a2a2e"}}>
-          {[0,1,2].map(i=><span key={i} className="block w-4 h-px" style={{background:"#a0a0a6"}}/>)}
+          className={`${anchas?"":"md:hidden"} rounded-lg flex-shrink-0`} style={{background:"transparent",border:"1px solid #2a2a2e",color:"#cfcfd4",fontFamily:UI_FONT,fontSize:14,fontWeight:600,padding:"8px 11px",cursor:"pointer",whiteSpace:"nowrap"}}>
+          ☰ <span>Menú</span>
         </button>}
         {enPractica&&tab!=="inicio"&&<button onClick={alInicio} aria-label={desdeExplorar&&tab!=="explorar"?"Volver a Explorar":"Volver al inicio"}
-          style={{background:"transparent",border:0,padding:"9px 8px 9px 0",color:"#cfcfd4",fontFamily:UI_FONT,fontSize:14,fontWeight:600,cursor:"pointer"}}>‹ {desdeExplorar&&tab!=="explorar"?"Explorar":"Inicio"}</button>}
+          style={{background:"transparent",border:0,padding:"9px 8px 9px 0",color:"#cfcfd4",fontFamily:UI_FONT,fontSize:14,fontWeight:600,cursor:"pointer",whiteSpace:"nowrap"}}>‹ {desdeExplorar&&tab!=="explorar"?"Explorar":"Inicio"}</button>}
         <img src={ICONO[vista]} data-icono={vista} alt="" width="30" height="30" className={enPractica&&tab!=="inicio"?"hidden md:block":""} style={{flexShrink:0}}/>
-        <h1 className={enPractica&&tab!=="inicio"?"hidden md:block":""} style={{fontSize:16,fontWeight:700,letterSpacing:"0.16em",textTransform:"uppercase",color:"#ececec",margin:0}}>BandoMaps</h1>
+        <h1 className={enPractica&&tab!=="inicio"?"hidden lg:block":""} style={{fontSize:16,fontWeight:700,letterSpacing:"0.16em",textTransform:"uppercase",color:"#ececec",margin:0}}>BandoMaps</h1>
         {enPractica&&tab!=="inicio"&&<span data-titulo-tab style={{fontSize:14,fontWeight:600,color:"#d6d6da",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{(PESTANAS[tab]||{}).label||""}</span>}
         <div style={{marginLeft:"auto"}}><Franja franja={FRANJA[vista]} vista={vista} salas={SALAS_DE[vista]} defs={SALAS} sala={salaDe(tab)} irASala={irASala} avisos={{mensajes:chats.sinLeer>0}}/></div>
       </header>
@@ -213,7 +213,7 @@ export default function BandoMapsApp(){
 
             <Diferida key={tab}>
             {/* ══ INICIO DEL ALUMNO (lanzamiento básico) ══ */}
-            {tab==="inicio"&&<InicioAlumno irA={(id)=>abrirDesde(id,false)} practicar={practicarYa} sinLeer={sinLeerMsg} accesos={esAlumno?ACCESOS_ALUMNO:["calibrar"]} nombre={verComo?"":(window.__USUARIO||"")} nivel={verComo?(verComo.nivel?verComo.perfil:""):(miNivel&&niveles()&&niveles().nivelValido(miNivel.id)?niveles().etiquetaNivel(miNivel.id):"")}/>}
+            {tab==="inicio"&&<InicioAlumno irA={(id)=>abrirDesde(id,false)} practicar={practicarYa} sinLeer={sinLeerMsg} accesos={esAlumno?ACCESOS_ALUMNO:ACCESOS_EQUIPO} nombre={verComo?"":(window.__USUARIO||"")} nivel={verComo?(verComo.nivel?verComo.perfil:""):(miNivel&&niveles()&&niveles().nivelValido(miNivel.id)?niveles().etiquetaNivel(miNivel.id):"")}/>}
             {tab==="explorar"&&<Explorar grupos={gruposPara(id=>ve(id)&&id!=="guiada"&&id!=="cancion")} irA={(id)=>abrirDesde(id,true)} textos={esAlumno?Object.fromEntries(herramientasDelInicio(extras).map(h=>[h.id,h.texto])):{}} enDesarrollo={esAlumno?[]:EN_DESARROLLO}
               faltan={esAlumno?GRUPOS.flatMap(g=>g.tabs).filter(id=>HABILITABLES.includes(id)&&!ve(id)):[]} escribir={esAlumno?()=>setTab("mensajes"):null}/>}
 

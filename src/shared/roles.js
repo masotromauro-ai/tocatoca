@@ -21,6 +21,7 @@ export function vistaDe(rol) {
 // Lanzamiento básico (Mariano, 6-dic-2026: C7, C15, C21): dos botones grandes y poco más.
 export const INICIO_ALUMNO = ["guiada", "cancion"];     // lo grande del inicio (interfaz-1: con un toque se está practicando)
 export const ACCESOS_ALUMNO = ["mensajes", "tareas", "calibrar"];   // los accesos chicos del inicio (calib-6: la calibración sigue a mano desde el inicio)
+export const ACCESOS_EQUIPO = ["calibrar", "afinador"];   // los del profesor y el administrador (Mauro, 22-dic: «fueron muy ocultos y no los encontró»)
 export const CONSULTA_ALUMNO = [...ACCESOS_ALUMNO, "colors", "circle"];   // lo que un alumno abre siempre; Colores y Quintas viven en «Explorar»
 
 // Etapa 3: las pestañas que se pueden HABILITAR a un alumno (el mismo catálogo que public/cuenta/habilitaciones.js y las reglas; el banco los compara).

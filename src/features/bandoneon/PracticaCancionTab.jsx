@@ -22,7 +22,7 @@ import { MedirMicrofono } from "./MedirMicrofono.jsx";
 import { useEscuchaCancion } from "./useEscuchaCancion.js";
 import { EditorCancion } from "../../shared/canciones/EditorCancion.jsx";
 import { ESTILO_TOQUE, useToqueLimpio } from "../../shared/ui/toqueLimpio.js";
-import { Esquinas, Hoja, Seccion, FuelleGrande, PlayGrande, ESTILO_MANDOS } from "./CancionMandos.jsx";
+import { lugarCartel, Esquinas, Hoja, Seccion, FuelleGrande, PlayGrande, ESTILO_MANDOS } from "./CancionMandos.jsx";
 import { AyudaTablet } from "../../shared/ui/AyudaTablet.jsx";
 import { ofrecerCompleta } from "../../shared/ui/aparato.js";
 
@@ -200,7 +200,7 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
             ))}
           </div>
         )}
-        <CartelFuelle fuelle={fuelle} aviso={aviso} arriba={pantalla.w < 640 ? 62 : 8} costado={pantalla.w < 640 ? 8 : 118} grande={pantalla.w > 700} />
+        <CartelFuelle fuelle={fuelle} aviso={aviso} {...lugarCartel(pantalla.w, fase === "va" && !hoja)} />
         {prefs.escucha && <ReferenciaLa general={generalDe(g.afin.reg)} />}
         {prefs.escucha && <p data-escucha-estado="" style={{ position: "absolute", left: 10, bottom: 24, margin: 0, zIndex: 6, fontSize: 13, color: esc.error ? "#ff8a80" : "#9fe0b0", background: "#000a", borderRadius: 8, padding: "2px 8px", pointerEvents: "none" }}>
           {esc.error || (esc.lista ? `🎤 ${esc.oyendo.length ? esc.oyendo.map((o) => nombreMidi(o.midi)).join(" · ") : "escuchando…"}` : "🎤 abriendo el micrófono…")}</p>}

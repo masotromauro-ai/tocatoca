@@ -27,7 +27,7 @@ function AlTerminar({ e }) {
 
 // La tira de arriba del teclado mientras el estudio está abierto: en el teléfono el panel queda abajo y los mandos tienen que estar junto a las teclas
 export function EstudioTira({ e }) {
-  const paso = e.est && e.est.pasos[e.pos], b = { ...uiGhost, fontSize: 16, padding: "7px 12px" };
+  const paso = e.est && e.est.pasos[e.pos], b = { ...uiGhost, fontSize: 16, padding: "7px 12px" }, t = { ...uiGhost, fontSize: 12.5, fontWeight: 600, padding: "6px 10px", whiteSpace: "nowrap" };
   return (
     <div data-estudio-tira="" style={{ marginBottom: 6, scrollMarginTop: 60 }}>
     <div style={{ display: "flex", alignItems: "center", gap: 4, minHeight: 40, marginBottom: 4, fontFamily: UI_FONT }}>
@@ -35,10 +35,14 @@ export function EstudioTira({ e }) {
       <button aria-label="Paso anterior" disabled={!e.est || e.pos === 0} onClick={() => e.ir(e.pos - 1)} style={b}>‹</button>
       <span style={{ flex: "1 1 0", minWidth: 0, textAlign: "center", fontSize: 18, fontWeight: 800, color: "#fff" }}>{e.cuenta ? e.cuenta : paso ? `${paso.romano} · ${paso.nombre}` : ""}</span>
       <button aria-label="Paso siguiente" disabled={!e.est || e.pos >= e.est.pasos.length - 1} onClick={() => e.ir(e.pos + 1)} style={b}>›</button>
-      <button aria-label="Cambiar de mano la escala y los acordes" onClick={() => e.poner("mano", e.prefs.mano === "R" ? "L" : "R")} style={{ ...b, color: COLOR_ESTUDIO }}>⇄</button>
-      <button aria-label="✕ Sacar del teclado" onClick={e.cerrar} style={b}>✕</button>
     </div>
-    <AlTerminar e={e} />
+    <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+      <AlTerminar e={e} />
+      <span style={{ display: "flex", gap: 6, marginLeft: "auto" }}>
+        <button onClick={() => e.poner("mano", e.prefs.mano === "R" ? "L" : "R")} title="Cambiar de mano la escala y los acordes" style={{ ...t, color: COLOR_ESTUDIO }}>⇄ Cambiar de mano</button>
+        <button onClick={e.cerrar} style={t}>✕ Sacar del teclado</button>
+      </span>
+    </div>
     </div>
   );
 }

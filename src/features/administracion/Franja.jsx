@@ -4,7 +4,7 @@ import { UI_FONT } from "../../shared/ui/tema.js";
 
 export const ESTILO_FRANJA = `
   .franja-rol{display:flex;gap:4px;font-family:${UI_FONT}}
-  .franja-rol button{display:flex;align-items:center;justify-content:center;gap:7px;border:0;background:transparent;color:#9a9aa0;font:600 13.5px ${UI_FONT};padding:9px 14px;border-radius:10px;cursor:pointer;position:relative}
+  .franja-rol button{display:flex;align-items:center;justify-content:center;gap:7px;border:0;background:transparent;color:#9a9aa0;font:600 13.5px ${UI_FONT};padding:9px 14px;border-radius:10px;cursor:pointer;position:relative;white-space:nowrap}
   .franja-rol button[aria-current]{background:#1c1c20;color:#f2f2f4}
   .franja-rol .icono{font-size:15px;line-height:1}
   @media(max-width:767px){

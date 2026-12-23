@@ -16,6 +16,15 @@ export const ESTILO_MANDOS = `
 const redondo = { fontFamily: UI_FONT, width: 46, height: 46, borderRadius: 23, border: "1px solid #ffffff2e", background: "rgba(16,16,18,.72)", color: "#ececec",
   fontSize: 20, lineHeight: "44px", textAlign: "center", padding: 0, cursor: "pointer", boxShadow: "0 6px 16px rgba(0,0,0,.45)" };
 
+// mandos-2 (22-dic-2026, Mauro: «quizás los botones que están ocultos fueron muy ocultos y no los encontró»): quieta la canción, ⚙ y ⏱ dicen su nombre; sonando, vuelven a ser el dibujo solo
+const conNombre = { width: "auto", padding: "0 16px", fontSize: 15, fontWeight: 650, whiteSpace: "nowrap" };
+
+/** Dónde va el cartel del fuelle sin tapar las esquinas: con la canción quieta los botones llevan nombre y ocupan más. */
+export function lugarCartel(ancho, sonando) {
+  if (ancho < (sonando ? 640 : 720)) return { arriba: 62, costado: 8, grande: sonando && ancho > 700 };
+  return { arriba: 8, costado: sonando ? 118 : 200, grande: ancho > (sonando ? 700 : 960) };
+}
+
 /** Las dos esquinas de arriba. Izquierda: ← volver y ⚙ configuración. Derecha: ▶/⏸ y ⏱ tiempo y reproducción. Mientras suena la canción se ven tenues. */
 export function Esquinas({ tenue, fase, onAtras, onConfig, onTiempo, onPlay, hoja }) {
   const t = tenue ? "1" : "0";
@@ -23,12 +32,12 @@ export function Esquinas({ tenue, fase, onAtras, onConfig, onTiempo, onPlay, hoj
   return (<>
     <div data-esquina="izq" data-tenue={t} style={{ position: "absolute", top: "max(10px, env(safe-area-inset-top))", left: "max(10px, env(safe-area-inset-left))", zIndex: 9, display: "flex", gap: 10 }}>
       <button type="button" onClick={onAtras} style={redondo} aria-label="Salir de las canciones" title="Volver">←</button>
-      <button type="button" data-abre-hoja="config" onClick={onConfig} aria-expanded={hoja === "config"} style={{ ...redondo, ...(hoja === "config" ? { background: "#ececec", color: "#101012" } : {}) }}
-        aria-label="Configuración: canción, parte, fuelle y escucha" title="Canción, parte, fuelle, escucha">⚙</button>
+      <button type="button" data-abre-hoja="config" onClick={onConfig} aria-expanded={hoja === "config"} style={{ ...redondo, ...(tenue ? {} : conNombre), ...(hoja === "config" ? { background: "#ececec", color: "#101012" } : {}) }}
+        aria-label="Configuración: canción, parte, fuelle y escucha" title="Canción, parte, fuelle, escucha">⚙{!tenue && <> <span>Canción</span></>}</button>
     </div>
     <div data-esquina="der" data-tenue={t} style={{ position: "absolute", top: "max(10px, env(safe-area-inset-top))", right: "max(10px, env(safe-area-inset-right))", zIndex: 9, display: "flex", gap: 10 }}>
-      <button type="button" data-abre-hoja="tiempo" onClick={onTiempo} aria-expanded={hoja === "tiempo"} style={{ ...redondo, ...(hoja === "tiempo" ? { background: "#ececec", color: "#101012" } : {}) }}
-        aria-label="Tiempo y reproducción: modo, velocidad, grabación" title="Modo, velocidad, grabación">⏱</button>
+      <button type="button" data-abre-hoja="tiempo" onClick={onTiempo} aria-expanded={hoja === "tiempo"} style={{ ...redondo, ...(tenue ? {} : conNombre), ...(hoja === "tiempo" ? { background: "#ececec", color: "#101012" } : {}) }}
+        aria-label="Tiempo y reproducción: modo, velocidad, grabación" title="Modo, velocidad, grabación">⏱{!tenue && <> <span>Modo</span></>}</button>
       <button type="button" data-play={fase} onClick={onPlay} style={{ ...redondo, background: fase === "va" ? "rgba(16,16,18,.72)" : "#ececec", color: fase === "va" ? "#ececec" : "#101012" }} aria-label={play[1]} title={play[1]}>{play[0]}</button>
     </div>
   </>);
@@ -93,7 +102,7 @@ export function PlayGrande({ fase, onPlay, modoTexto }) {
       <button type="button" data-play-grande={fase} onClick={onPlay} style={{ pointerEvents: "auto", fontFamily: UI_FONT, fontSize: 22, fontWeight: 800, padding: "16px 34px", borderRadius: 999,
         border: 0, background: "#ececec", color: "#101012", cursor: "pointer", boxShadow: "0 14px 34px rgba(0,0,0,.6)" }}>{fase === "pausa" ? "▶ Seguir" : "▶ Empezar"}</button>
       <p style={{ margin: 0, textAlign: "center", fontFamily: UI_FONT, fontSize: 13, color: "#c8c8cc", background: "rgba(10,10,11,.7)", borderRadius: 10, padding: "6px 12px", lineHeight: 1.45 }}>
-        {modoTexto}<br /><span style={{ color: "#8a8a90" }}>⚙ arriba a la izquierda: canción, parte y fuelle · ⏱ a la derecha: modo y velocidad</span></p>
+        {modoTexto}<br /><span style={{ color: "#8a8a90" }}>⚙ Canción: elegirla, sus partes, el fuelle y el micrófono · ⏱ Modo: velocidad y grabación</span></p>
     </div>
   );
 }
