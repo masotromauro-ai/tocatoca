@@ -1,15 +1,14 @@
-# features/clases — el Organizador y Mis tareas
+# features/clases — Clases y tareas, y Mis tareas
 
 | Archivo | Qué es |
 |---|---|
-| `OrganizadorTab.jsx` | la pestaña del docente: clases, alumnos y ejercicios |
-| `MisTareasTab.jsx` | la pestaña del alumno: lo que tiene para hacer y lo que ya hizo |
-| `org.jsx` | guardado del Organizador y rótulos de los ejercicios |
+| `OrganizadorTab.jsx` | «Clases y tareas», la pantalla del equipo: una tarjeta por clase con su nombre, para quién es y sus ejercicios; se guarda sola |
+| `FormEjercicio.jsx` | el formulario de un ejercicio (escala, acorde, canción o consigna escrita) |
+| `MisTareasTab.jsx` | «Mis tareas», la pantalla del alumno; `abrirEjercicio` lo comparte con «Probar» |
+| `org.jsx` | opciones del formulario, el camino de una escala, los rótulos y las clases viejas del aparato |
 
-Las claves de guardado salen de `shared/claves.js`. **Intocable:** que `medir()` / `medirLote()` (en `shared/medicion.js`) sigan llamándose desde cada ejercicio. Si algo de acá cambia lo que se ve, la prueba de humo lo marca.
+**La base** (23-dic-2026): `clases/{id}` y `progreso/{uid}.hechas`, por `public/cuenta/clases-datos.js` (`window.__CLA`, que arma `Puerta.jsx`) y `shared/tareas/useClases.js`. Reemplazó a `clases.json`, que se bajaba y se subía a mano. En «Ver como» no se escribe nada.
 
-Cómo se prueba: `node pruebas/humo.mjs`.
+**Abrir ESE ejercicio**: la serie de una clase es `tarea-<claseId>` y cada ejercicio `tarea-<claseId>-<n>` (la posición en la clase); `App.jsx` lo convierte en un pedido con `nonce` para `useGuiada` / `useCancion`, y al terminar se marca hecho.
 
-**Etapa 6 (7-dic-2026):** «Practicar» de «Mis tareas» (`MisTareasTab.jsx`) abre el ejercicio exacto: `onPracticarGuiada({serie, ejId, fuelle, tareaId})` / `onPracticarCancion({cancion, modo, tareaId})`, que `App.jsx` convierte en un pedido con `nonce` para `useGuiada` / `useCancion`. La serie de una tarea es `tarea-<claseId>` y cada ejercicio `tarea-<claseId>-<n>`; al terminar se marca hecha (`marcarHecha`).
-
-**restos-1 (14-dic-2026):** se sacó el panel «Ingresos de los alumnos» (`PanelIngresos.jsx`) y `registrar()`, que avisaban a una planilla por Apps Script con la sesión vieja (`window.__TOKEN`, que desde Firebase ya no existe): no hacían nada. Lo que practica cada alumno se ve en Mis alumnos → Avance. Las tareas siguen viajando en `clases.json` hasta que pasen a la base (`clases/`).
+Cómo se prueba: `node pruebas/clases.mjs` (la lógica), `node pruebas/alumno.mjs` (las dos pantallas) y `pruebas/reglas.mjs` (las consultas contra las reglas).

@@ -179,10 +179,10 @@ t("cada grupo del menú tiene series, y cada serie tiene título y explicación"
   assert.equal(new Set(cat.map((s) => s.id)).size, cat.length, "ids de serie repetidos");
 });
 
-// restos-1 (14-dic-2026): src/clases.json salió del repo; queda acá una copia de sus clases, sin los nombres de las asignaciones.
-t("tareas del profesor (clases.json): una serie por clase, con el camino exacto y los dedos que dejó", () => {
+// Dos clases reales de ejemplo, sin nombres de personas.
+t("tareas del profesor: una serie por clase, con el camino exacto y los dedos que dejó", () => {
   const json = JSON.parse(fs.readFileSync(new URL("./clases-ejemplo.json", import.meta.url), "utf8"));
-  const todas = seriesDeTareas(json, "", false);
+  const todas = seriesDeTareas(json.clases);
   assert.equal(todas.length, json.clases.length);
   const c1 = todas.find((s) => s.id === "tarea-" + json.clases[0].id).armar(abre);
   assert.equal(c1.length, json.clases[0].ejercicios.length);
@@ -200,17 +200,13 @@ t("el título de un arpegio va en singular: «Arpegio mayor de Do», no «mayore
   assert.match(de("arp-M-b7"), /^Arpegio de séptima dominante de /);
 });
 
-t("tareas: un alumno ve sólo las clases asignadas a su nombre (sin importar mayúsculas), y quien no está asignado no ve ninguna", () => {
-  const json = { clases: [{ id: "a", nombre: "A", ejercicios: [] }, { id: "b", nombre: "B", ejercicios: [] }], asignaciones: { "Ana ": ["b"] } };
-  assert.deepEqual(seriesDeTareas(json, "ana", true).map((s) => s.id), ["tarea-b"]);
-  assert.deepEqual(seriesDeTareas(json, "otra", true), []);
-  assert.equal(seriesDeTareas(json, "", false).length, 2);
-  assert.deepEqual(seriesDeTareas(null, "x", true), []); assert.deepEqual(seriesDeTareas({}, "x", false), []);
+t("tareas: sin clases (o mientras cargan) no hay series; qué clases ve cada uno lo decide la base (pruebas/clases.mjs)", () => {
+  for (const x of [undefined, null, [], {}]) assert.deepEqual(seriesDeTareas(x), []);
 });
 
 t("una tarea con un botón que el teclado no tiene no se inventa: se arma con la escala o se saltea", () => {
   const json = { clases: [{ id: "z", nombre: "Z", ejercicios: [{ tipo: "escala", root: "C", escala: "mayor", mano: "der", dir: "sube", fuelle: "abre", ruta: [{ g: "1", n: "Do3", b: "R99" }], dedos: ["2"] }] }] };
-  const e = seriesDeTareas(json, "", false)[0].armar(abre);
+  const e = seriesDeTareas(json.clases)[0].armar(abre);
   assert.equal(e.length, 1); assert.equal(e[0].pasos.length, 8, "cae a la escala armada con la lógica del sitio");
   assert.equal(e[0].pasos[0].notas[0].dedo, "2");
 });

@@ -27,7 +27,7 @@ import { usePanelesAcordes, usePiezasEntrenador } from "./piezas.jsx";
 import { grupoDeModo } from "../../shared/roles.js";
 
 export function EntrenadorTab({preset,modos=null}={}){   // `modos`: null = los seis; si no, los grupos habilitados (etapa 7)
-  const { acoInvOk, acoUltimo, acorde, allButtons, an, bellows, cam, camBpm, camBus, camDef, camFig, camLey, camLong, camMapa, camMetro, camOctL, camOctR, camParar, camSent, camSuena, camTimers, checked, chordProps, closePicker, copied, correctOf, disp, dispo, erase, esCam, escDir, escMano, escModo, escRoot, escStart, escTimers, escTipo, escUltimo, faltanTones, formaGrid, formaPts, formaTol, guesses, info, isMobile, kbW, keyOf, lateral, leftBtns, modo, nTonosArp, notaGuess, notaPicker, openPicker, pedirOct, pickColor, picker, prog, reveal, rg, rightBtns, romano, selBad, selected, setAcoInv, setBellows, setCamBpm, setCamElige, setCamFig, setCamLey, setCamLong, setCamMetro, setCamOctL, setCamOctR, setCamSent, setCamSuena, setChecked, setChordSel, setCopied, setEscDir, setEscMano, setEscModo, setEscRoot, setEscStart, setEscTipo, setFormaGrid, setFormaPts, setFormaTol, setGuesses, setInfo, setModo, setNotaGuess, setNotaPicker, setPedirOct, setProg, setReveal, setRomano, setView, setVoz, setVozMsg, setVozTxt, toggleSel, view, vis, voz, vozMsg, vozNotas, vozTxt, wrapRef } = useEntrenador({ preset });
+  const { acoInvOk, acoUltimo, acorde, allButtons, an, bellows, cam, camBpm, camBus, camDef, camFig, camLey, camLong, camMapa, camMetro, camOctL, camOctR, camParar, camSent, camSuena, camTimers, checked, chordProps, closePicker, correctOf, disp, dispo, erase, esCam, escDir, escMano, escModo, escRoot, escStart, escTimers, escTipo, escUltimo, faltanTones, formaGrid, formaPts, formaTol, guesses, info, isMobile, kbW, keyOf, lateral, leftBtns, modo, nTonosArp, notaGuess, notaPicker, openPicker, pedirOct, pickColor, picker, prog, reveal, rg, rightBtns, romano, selBad, selected, setAcoInv, setBellows, setCamBpm, setCamElige, setCamFig, setCamLey, setCamLong, setCamMetro, setCamOctL, setCamOctR, setCamSent, setCamSuena, setChecked, setChordSel, setEscDir, setEscMano, setEscModo, setEscRoot, setEscStart, setEscTipo, setFormaGrid, setFormaPts, setFormaTol, setGuesses, setInfo, setModo, setNotaGuess, setNotaPicker, setPedirOct, setProg, setReveal, setRomano, setView, setVoz, setVozMsg, setVozTxt, toggleSel, view, vis, voz, vozMsg, vozNotas, vozTxt, wrapRef } = useEntrenador({ preset });
   const { escBtns, escDef, escDeletreo, escIdxById, escIvs, escNombres, escPcSet, escR, etiqueta, itemDe, tocarItem } = useEscalasEntrenador({ bellows, escDir, escMano, escRoot, escStart, escTipo, leftBtns, modo, rightBtns });
   // Construir un acorde directamente sobre el teclado
   const { armAcordes, armCuat, armPatron, armRecorrer, armSel, armStateOf, armTap, armTocar, armTonica, armVoicings, armVoz, cardAbrir, cardGuardar, cardItems, cardTocar, conAn, conCopiar, conGuardar, conIds, conItems, conMsg, conNota, conPrimera, conQuitar, conRaiz, conStateOf, conTap, conTocar, conTxt, conVoicings, escTipo7, flechasModo, formasUI, guardarVoicing, matrizFilas, misAcordes, setArmCuat, setArmGrado, setArmMatriz, setArmPatron, setConNota, setConRaiz, setConSel, setConTxt, setConVer, setFlechasModo, setMisAcordes, setVozSel, tocarVoicing, tonicasArm, verVoicing, vozSel } = useAcordesEntrenador({ bellows, escRoot, escTipo, itemDe, leftBtns, rightBtns, setBellows, setModo, tocarItem });
@@ -70,42 +70,6 @@ export function EntrenadorTab({preset,modos=null}={}){   // `modos`: null = los 
       return n;
     });
     setChecked(false);
-  };
-
-  const buildCSV = ()=>{
-    const rows=["boton,mano,fuelle,nota,color_correcto,color_elegido,resultado"];
-    allButtons.forEach(b=>{
-      const g = guesses[keyOf(b.id)];
-      if(!g) return;
-      const noteLat = bellows==="abre" ? b.abre : b.cierra;
-      const correct = correctOf(b);
-      rows.push(`${b.id},${b.id.startsWith("L")?"izquierda":"derecha"},${bellows},${noteLat},${correct},${g},${g===correct?"correcto":"incorrecto"}`);
-    });
-    return rows.join("\n");
-  };
-
-  const descargarCSV = ()=>{
-    const blob = new Blob([buildCSV()], {type:"text/csv"});
-    const url  = URL.createObjectURL(blob);
-    const a    = document.createElement("a");
-    a.href = url;
-    a.download = `ejercicio_bandoneon_${bellows}_${new Date().toISOString().slice(0,10)}.csv`;
-    document.body.appendChild(a); a.click();
-    document.body.removeChild(a); URL.revokeObjectURL(url);
-  };
-
-  const copiarResumen = ()=>{
-    const texto = `🎵 Ejercicio bandoneón — fuelle ${bellows==="abre"?"ABRIENDO":"CERRANDO"}\n`+
-      `Pintados: ${painted.length}/${allButtons.length} · Correctos: ${correctos.length}/${painted.length||0}\n\n`+
-      painted.map(b=>{
-        const g = guesses[keyOf(b.id)];
-        const correct = correctOf(b);
-        const noteLat = bellows==="abre" ? b.abre : b.cierra;
-        return `${b.id} (${noteLat}): ${g===correct ? "✅" : "❌ correcto="+correct}`;
-      }).join("\n");
-    if(navigator.clipboard?.writeText){
-      navigator.clipboard.writeText(texto).then(()=>{ setCopied(true); setTimeout(()=>setCopied(false),2000); });
-    }
   };
 
   const pill=(active,v="orange")=>uiPill(active);
@@ -315,22 +279,6 @@ export function EntrenadorTab({preset,modos=null}={}){   // `modos`: null = los 
         </div>
         {lateral && <aside style={asideS}>{lateralDer}</aside>}
       </div>
-
-      {/* Enviar para revisión */}
-      {modo==="colores" && <div style={{marginTop:14,padding:"10px 14px",background:"#121212",border:"1px solid #2a2a2a",borderRadius:10}}>
-        <p style={{fontSize:10,color:"#8a8a8a",marginBottom:8,fontWeight:700}}>📤 MANDAR PARA REVISIÓN</p>
-        <p style={{fontSize:10,color:"#555",marginBottom:10,lineHeight:1.5}}>
-          La app todavía no tiene un servidor donde juntar esto automáticamente. Por ahora: descargá el CSV o copiá el resumen y mandámelo por WhatsApp o mail.
-        </p>
-        <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
-          <button onClick={descargarCSV} disabled={!painted.length} style={{padding:"7px 14px",borderRadius:9,border:"1px solid #e6e6e644",background:"transparent",color:"#e6e6e6",fontWeight:700,fontSize:11,cursor:"pointer",opacity:painted.length?1:0.4}}>
-            ↓ Descargar CSV
-          </button>
-          <button onClick={copiarResumen} disabled={!painted.length} style={{padding:"7px 14px",borderRadius:9,border:"1px solid #e6e6e6",background:"#1a1a1a",color:"#e6e6e6",fontWeight:700,fontSize:11,cursor:"pointer",opacity:painted.length?1:0.4}}>
-            {copied?"✓ Copiado":"⧉ Copiar resumen"}
-          </button>
-        </div>
-      </div>}
 
       {modo==="escalas" && info && (()=>{
         const it=itemDe(info.btn), ri=escIdxById[info.btn.id], col=nc(CHROMATIC[it.pc]);

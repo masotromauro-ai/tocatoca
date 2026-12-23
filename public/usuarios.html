@@ -93,9 +93,6 @@
       <input id="iMail" type="email" autocapitalize="none" autocorrect="off">
       <label for="iRol">Rol</label>
       <select id="iRol"></select>
-      <label for="iUsuario">Usuario de la planilla vieja (opcional)</label>
-      <input id="iUsuario" autocapitalize="none" autocorrect="off" placeholder="ej.: maria">
-      <p class="nota">Si ya era alumno, poné el usuario con el que entraba: así se le enlaza su historia.</p>
       <button id="bInvitar" class="ancho" type="submit">Invitar</button>
       <p class="nota">La invitación no manda ningún mail sola: después tocá «Copiar mensaje» y mandáselo vos (WhatsApp o mail).</p>
     </form>
@@ -103,11 +100,11 @@
     <!-- Invitar varios -->
     <form id="fVarios" class="card">
       <h2>Invitar varios</h2>
-      <p class="nota" style="margin-top:0">Una persona por renglón: el mail, y si ya era alumno, una coma y su usuario de la planilla vieja. Se puede pegar una columna copiada de la planilla.</p>
+      <p class="nota" style="margin-top:0">Un mail por renglón. Se puede pegar una columna de una lista.</p>
       <label for="vRol">Rol de todos</label>
       <select id="vRol"></select>
       <label for="vLista">Lista</label>
-      <textarea id="vLista" rows="6" autocapitalize="none" autocorrect="off" placeholder="maria@gmail.com, maria&#10;juan@hotmail.com" style="width:100%;padding:10px 12px;margin-top:4px;border-radius:10px;border:1px solid var(--line);background:#0e0e10;color:var(--tx);font-size:14px;font-family:inherit"></textarea>
+      <textarea id="vLista" rows="6" autocapitalize="none" autocorrect="off" placeholder="maria@gmail.com&#10;juan@hotmail.com" style="width:100%;padding:10px 12px;margin-top:4px;border-radius:10px;border:1px solid var(--line);background:#0e0e10;color:var(--tx);font-size:14px;font-family:inherit"></textarea>
       <button id="bVarios" class="ancho" type="submit">Invitar a todos</button>
       <div id="vMal" class="nota"></div>
     </form>
@@ -193,7 +190,7 @@ function pintar() {
   $("nPend").textContent = pend.length;
   $("lPend").innerHTML = pend.length ? pend.map((i) => `
     <div class="persona">
-      <div class="mail" style="color:var(--tx)">${esc(i.id)}<span class="chip">${esc(NOMBRE_ROL[i.rol] || i.rol)}</span>${i.usuario ? `<span class="chip">usuario viejo: ${esc(i.usuario)}</span>` : ""}</div>
+      <div class="mail" style="color:var(--tx)">${esc(i.id)}<span class="chip">${esc(NOMBRE_ROL[i.rol] || i.rol)}</span></div>
       <div class="controles">
         <button class="sec" data-copiar="${esc(i.id)}" type="button">Copiar mensaje</button>
         <button class="peligro" data-quitar="${esc(i.id)}" type="button">Quitar</button>
@@ -210,7 +207,7 @@ function pintar() {
         ${u.id === yo.id ? `<span class="chip yo">vos</span>` : ""}
         ${u.activo === true ? "" : `<span class="chip baja">${u.rechazado ? "rechazado" : "suspendido"}</span>`}
         ${u.probador ? `<span class="chip">probador</span>` : ""}</div>
-      <div class="mail">${esc(u.mail)}${u.usuario ? ` · usuario viejo: ${esc(u.usuario)}` : ""}</div>
+      <div class="mail">${esc(u.mail)}</div>
       <div class="controles">
         <select data-rol="${esc(u.id)}" ${edita ? "" : "disabled"}>
           ${ROLES.map((r) => `<option value="${r}"${u.rol === r ? " selected" : ""}>${NOMBRE_ROL[r]}</option>`).join("")}
@@ -275,12 +272,12 @@ $("lPend").addEventListener("click", (e) => {
   }
 });
 $("fInvitar").onsubmit = (e) => { e.preventDefault(); conEspera(async () => {
-  const datos = { mail: $("iMail").value, rol: $("iRol").value, usuario: $("iUsuario").value };
+  const datos = { mail: $("iMail").value, rol: $("iRol").value };
   const falta = validarInvitacion(datos, yo, usuarios, invitaciones);
   if (falta) return decir(falta, "mal");
   const m = limpiarMail(datos.mail);
   await F.setDoc(F.doc(db, "invitaciones", m), invitacionNueva(datos, yo));
-  $("iMail").value = ""; $("iUsuario").value = "";
+  $("iMail").value = "";
   await cargar();
   decir(`Invitación creada para ${m}. Tocá «Copiar mensaje» en la lista y mandáselo.`, "ok");
 }); };

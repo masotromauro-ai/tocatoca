@@ -237,7 +237,7 @@ export const CAPITULOS = [
 )},
 ];
 
-// Capítulos que ven los alumnos: solo lo técnico del temperamento cromático. El manual completo (CAPITULOS) queda en el Organizador.
+// Capítulos que ven los alumnos: solo lo técnico del temperamento cromático. El manual completo (CAPITULOS) está plegado al pie de la pestaña y sólo lo ve el equipo.
 export const CAPITULOS_TEC = [
 { parte:"El método", id:"cap0", titulo:"El código de color", body: (
   <>

@@ -1,7 +1,7 @@
 // MisAlumnosTab-4 (22-dic-2026, interfaz-1, Mauro: «una visualización clara de cada uno de los alumnos que tiene a cargo, y el administrador lo mismo con los alumnos y los
 // profesores, pudiendo diferenciarlo»): la entrada del equipo. Una tarjeta por persona con lo que hay que saber de un vistazo (cuándo practicó, cuánto, qué mirar, si escribió, si hay
 // un pedido) y UNA página por persona con todo lo suyo (PersonaAlumno.jsx). El administrador tiene además «Profesores» (ProfesoresTab.jsx); sus alumnos van agrupados por profesor.
-// El profesor ve sólo a SUS alumnos (`usuarios/{uid}.docente`). El Organizador, la conversación y el avance llegan de App.jsx: un feature no importa de otro.
+// El profesor ve sólo a SUS alumnos (`usuarios/{uid}.docente`). «Clases y tareas», la conversación y el avance llegan de App.jsx: un feature no importa de otro.
 import { useState } from "react";
 import { useGente, niveles } from "../../shared/useHabilitaciones.js";
 import { useAvanceDe } from "../../shared/useAvance.js";
@@ -60,9 +60,9 @@ export function MisAlumnosTab({ organizador, verComo, verComoNivel, verComoProfe
       <Titulo sub={previa ? "Vista previa de lo que ve un profesor (acá aparecen todos los alumnos). Nada se guarda." : ""}>{tituloAdmin ? "Personas" : "Mis alumnos"}</Titulo>
       <Segmentos valor={sec} elegir={(id) => { setSec(id); setAbierto(null); }} opciones={[["alumnos", "Alumnos"], ...(tituloAdmin ? [["profesores", "Profesores"]] : []), ["clases", "Clases y tareas"]]} />
 
-      {sec === "clases" ? organizador
-        : g.cargando ? <Aviso>Cargando…</Aviso>
+      {g.cargando ? <Aviso>Cargando…</Aviso>
         : g.error ? <Aviso mal>{g.error}</Aviso>
+        : sec === "clases" ? organizador(admin ? activos : mios)
         : sec === "profesores" ? <ProfesoresTab g={g} filas={av.filas} chats={chats} hilo={hilo} verComoProfesor={verComoProfesor} abrirAlumno={(id) => { setSec("alumnos"); setAbierto(id); }} />
         : !alumnos.length ? <Aviso>{admin ? "Todavía no hay alumnos activos." : "Todavía no tenés alumnos asignados: te los asigna el administrador."}</Aviso>
         : (<>

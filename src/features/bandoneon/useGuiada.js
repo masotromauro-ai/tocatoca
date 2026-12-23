@@ -1,6 +1,7 @@
 // El estado de la Práctica guiada: qué serie y qué ejercicio, en qué paso va, inicio, pausa, avance, tiempo y las preferencias.
 // No dibuja nada. La lógica de los ejercicios (qué botones, qué cuenta como acierto) está en shared/bandoneon/guiada*.js.
 
+import { useClases } from "../../shared/tareas/useClases.js";
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { loadBtns } from "../../shared/bandoneon/almacen.js";
 import { CLAVES } from "../../shared/claves.js";
@@ -38,24 +39,19 @@ export function leerEjecucion() {
 // `seriesNivel` (niveles-1, 10-dic-2026): las series que el nivel del alumno ofrece (null = todas); las de las tareas del profesor pasan siempre.
 // `arrancar` (interfaz-1, 22-dic-2026): «Practicar» del inicio la abre ya andando, en el ejercicio donde se había dejado (`prefs.ultimoEj`). Mientras la persona no toque nada,
 // sigue valiendo aunque la lista se rearme (las tareas y las digitaciones llegan después).
-export function useGuiada(pedido = null, seriesNivel = null, arrancar = false) {
+export function useGuiada(pedido = null, seriesNivel = null, arrancar = false, tareasDe = undefined) {
   const [prefs, setPrefs] = useState(leerPrefs);
   const setPref = useCallback((k, v) => setPrefs((p) => ({ ...p, [k]: v })), []);
   const datos = useMemo(() => loadBtns(), []);
   const ctx = useMemo(() => contexto(datos.left, datos.right, prefs.fuelle), [datos, prefs.fuelle]);
 
-  // Las tareas del profesor vienen de clases.json (las mismas que ve «Mis tareas»); si no hay, esa serie no aparece
-  const [json, setJson] = useState(undefined);
-  useEffect(() => {
-    let vivo = true;
-    fetch("clases.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (vivo) setJson(j && Array.isArray(j.clases) ? j : null); }).catch(() => { if (vivo) setJson(null); });
-    return () => { vivo = false; };
-  }, []);
+  // Las tareas del profesor vienen de la base (las mismas que ve «Mis tareas»); si no hay, esa serie no aparece. `tareasDe`: de quién, en «Ver como».
+  const { clases } = useClases(tareasDe);
   const series = useMemo(() => {
-    const todas = catalogo(seriesDeTareas(json, window.__USUARIO || "", !!window.__ALUMNO)), N = window.__HAB && window.__HAB.N;
+    const todas = catalogo(seriesDeTareas(clases)), N = window.__HAB && window.__HAB.N;
     const s = seriesNivel && N ? todas.filter((x) => x.grupo === "profesor" || N.serieVale(seriesNivel, x)) : todas;
     return s.length ? s : todas;
-  }, [json, seriesNivel && seriesNivel.join()]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [clases, seriesNivel && seriesNivel.join()]);   // eslint-disable-line react-hooks/exhaustive-deps
   const serie = series.find((s) => s.id === prefs.serie) || series[0];
   const listaBase = useMemo(() => serie.armar(ctx, { mano: prefs.mano, dir: prefs.dir }), [serie, ctx, prefs.mano, prefs.dir]);
   // Las digitaciones que cargó el administrador (contenido/digitaciones, etapa 5): un dedo por paso, por id de ejercicio. Una sola lectura al abrir.
@@ -141,6 +137,6 @@ export function useGuiada(pedido = null, seriesNivel = null, arrancar = false) {
   }, []);
 
   const luz = fase === "va" && ej ? luces(ej, st) : SIN_LUZ;
-  const tareas = json === undefined ? "cargando" : series.some((s) => s.grupo === "profesor") ? "ok" : "sin";
+  const tareas = clases === undefined ? "cargando" : series.some((s) => s.grupo === "profesor") ? "ok" : "sin";
   return { anterior, ctx, datos, dig, recargarDig, apiCont, ej, elegirSerie, empezar, fase, iEj, irA, lista, luz, malId, menu, pausar, prefs, previa, seguir, seg, serie, series, setMenu, setPref, siguiente, st, tareas, toque };
 }

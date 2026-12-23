@@ -5,11 +5,10 @@ export const CLAVES = {
   estiloCifrado: "bandomaps_estilo_cifrado",
   nombresAcordes: "bandomaps_nombres_acordes",
   romanos: "bandomaps_romanos",
-  org: "bandomaps_org",
+  org: "bandomaps_org",                 // las clases de antes de la base (23-dic-2026): sólo se leen, para ofrecer traerlas una vez
   recargada: "bandomaps_recargada",     // espera-1 (en sessionStorage): la versión por la que ya se recargó, para no hacerlo dos veces
   lado: "bandomaps_lado",
   invertir: "bandomaps_invertir",
-  hechas: "bandomaps_hechas_",          // más el usuario: bandomaps_hechas_<usuario>
   misAcordes: "bandomaps_mis_acordes",  // las tarjetas de acordes guardadas en el Entrenador (fase 6)
   ejecucion: "bandomaps_ejecucion",     // los ajustes de la pestaña Ejecución (forma, mano, medida calibrada)
   guiada: "bandomaps_guiada",           // los ajustes de la Práctica guiada (mano, fuelle, sentido, forma, serie)

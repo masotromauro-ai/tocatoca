@@ -46,7 +46,7 @@ export function permisos(ficha) {
   };
 }
 
-/** El nombre con que la app vieja (clases.json, Mis tareas) reconoce al alumno:
+/** El nombre con que la app vieja guardaba en el aparato lo del alumno:
     el usuario de la planilla si lo trae la ficha; si no, su nombre. */
 export const usuarioDe = (ficha) => String((ficha && (ficha.usuario || ficha.nombre || (ficha.mail || "").split("@")[0])) || "").trim();
 

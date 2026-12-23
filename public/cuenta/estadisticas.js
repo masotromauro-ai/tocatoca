@@ -20,7 +20,7 @@ export const NOTAS = ["Do", "Do♯", "Re", "Re♯", "Mi", "Fa", "Fa♯", "Sol", 
 /** Cómo se llama cada herramienta (la clave es el id de su pestaña, o «practica»). */
 export const HERRAMIENTAS = {
   codigo: "El Código", teoria: "Teoría", bandoneon: "Bandoneón", ejecucion: "Ejecución", guiada: "Práctica guiada", cancion: "Canciones",
-  entrenador: "Entrenador", tareas: "Mis tareas", organizador: "Organizador", chord: "Acorde", prog: "Progresión", biblioteca: "Biblioteca",
+  entrenador: "Entrenador", tareas: "Mis tareas", clases: "Clases y tareas", organizador: "Clases y tareas", chord: "Acorde", prog: "Progresión", biblioteca: "Biblioteca",
   circle: "Quintas", colors: "Colores", modos: "Modos", practica: "Práctica", acordeon: "Acordeón",
 };
 export const nombreHerramienta = (id) => HERRAMIENTAS[id] || id;

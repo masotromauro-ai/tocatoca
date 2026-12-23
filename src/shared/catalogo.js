@@ -22,7 +22,7 @@ export const PESTANAS = {
   biblioteca: { label: "Biblioteca", icon: "▤", texto: "Progresiones de tango y de jazz." },
   calibrar: { label: "Calibrar mi bandoneón", icon: "🎛", texto: "Para que el micrófono reconozca tu instrumento." },
   afinador: { label: "Afinar lengüetas", icon: "🎯", texto: "Escucha las dos lengüetas y dice cuál corregir." },
-  alumnos: { label: "Mis alumnos", icon: "☰" }, organizador: { label: "Clases y tareas", icon: "▦" },
+  alumnos: { label: "Mis alumnos", icon: "☰" }, clases: { label: "Clases y tareas", icon: "▦" },
   admin: { label: "Administración", icon: "★" }, avanzado: { label: "Avanzado", icon: "⚙" }, habilitaciones: { label: "Habilitaciones", icon: "✔" },
   profesores: { label: "Profesores", icon: "🎓" }, niveles: { label: "Niveles", icon: "🪜" }, estadisticas: { label: "Estadísticas", icon: "📈" }, contenido: { label: "Contenido", icon: "♫" },
 };

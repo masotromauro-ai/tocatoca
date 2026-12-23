@@ -16,7 +16,7 @@ import { HojaDeColor } from "./shared/ui/hoja-de-color.jsx";
 import { CirculoQuintas } from "./features/herramientas/quintas/CirculoQuintas.jsx";
 import { medirLote } from "./shared/medicion.js";
 import { nomDedo } from "./shared/ui/dedos.js";
-import { MisTareasTab } from "./features/clases/MisTareasTab.jsx";
+import { MisTareasTab, abrirEjercicio } from "./features/clases/MisTareasTab.jsx";
 import { ColoresTab } from "./features/herramientas/colores/ColoresTab.jsx";
 import { ArmadorAcordes } from "./shared/bandoneon/armador.jsx";
 import { ControlesDisposicion } from "./shared/bandoneon/disposicion.jsx";
@@ -37,7 +37,6 @@ import { InicioAlumno } from "./features/alumno/InicioAlumno.jsx";
 import { Explorar } from "./features/alumno/Explorar.jsx";
 import { Franja, ESTILO_FRANJA } from "./features/administracion/Franja.jsx";
 import { BannerVerComo } from "./features/habilitaciones/BannerVerComo.jsx";
-import { CLAVES } from "./shared/claves.js";
 import { PESTANAS, GRUPOS, gruposPara } from "./shared/catalogo.js";
 // pestanas-1 (11-dic-2026): lo que no es del alumno de todos los días se baja a pedido (src/pestanas.js) y se dibuja dentro de <Diferida>.
 import { ElCodigoTab, TeoriaTab, OrganizadorTab, ModosTab, AcordeTab, ProgresionTab, BibliotecaTab, BandoneonTab, CalibrarTab, AfinadorTab, MensajesTab, EjecucionTab, AcordeonTab, EntrenadorTab, AdministracionTab, AvanzadoTab, MisAlumnosTab, HabilitacionesTab, NivelesTab, EstadisticasTab, ContenidoTab, Hilo, AvanceAlumno } from "./pestanas.js";
@@ -135,16 +134,10 @@ export default function BandoMapsApp(){
   const [calDesde,setCalDesde]=useState(null);   // calib-6: de dónde se abrió «Calibrar mi bandoneón» (volver ahí)
   const practicarGuiada=(p)=>{ setPedidoGuiada({...p,nonce:Date.now()}); setTab("guiada"); };
   const practicarCancion=(p)=>{ setPedidoCancion({...p,nonce:Date.now()}); setTab("cancion"); };
-  const marcarHecha=(id)=>{ if(!id) return; try{ const k=CLAVES.hechas+(window.__USUARIO||""), h=JSON.parse(localStorage.getItem(k)||"{}"); if(!h[id]){ h[id]=true; localStorage.setItem(k,JSON.stringify(h)); } }catch(e){} };
-  const practicar=(e)=>{ if(e.tipo==="cancion"){ practicarCancion({cancion:e.cancion,modo:e.modo,fuelle:e.fuelleCancion}); return; } setPreset({...e,nonce:Date.now()}); setTab("entrenador"); };
-
-  const organizadorEl=<>
-    <OrganizadorTab onProbar={practicar}/>
-    <details style={{marginTop:22,background:"#101012",border:"1px solid #26262a",borderRadius:12,padding:"10px 14px"}}>
-      <summary style={{cursor:"pointer",fontFamily:UI_FONT,fontSize:12,fontWeight:600,color:"#cfcfd4"}}>📚 Manual completo (solo para vos)</summary>
-      <div style={{marginTop:14}}><ElCodigoTab completo/></div>
-    </details>
-  </>;
+  // Las clases y sus tareas viven en la base (public/cuenta/clases-datos.js). En «Ver como» se miran las de ese alumno (o ninguna) y no se marca nada.
+  const tareasDe=verComo&&esAlumno?(verComo.id||""):undefined, volverTareas=esAlumno?"tareas":"clases";
+  const marcarHecha=(id)=>{ if(id&&esAlumno&&!verComo&&window.__CLA) window.__CLA.api.marcar(id,true).catch(()=>{}); };
+  const practicar=(e)=>{ setPreset({...e,nonce:Date.now()}); setTab("entrenador"); };
 
   return(
     <div className="min-h-screen text-gray-100 flex flex-col" style={{
@@ -224,13 +217,13 @@ export default function BandoMapsApp(){
             {tab==="niveles"&&<NivelesTab verComoNivel={(n)=>verComoRol("alumno",{nivel:n,volverA:"niveles"})}/>}
             {tab==="estadisticas"&&<EstadisticasTab alcance="todos"/>}
             {tab==="contenido"&&<ContenidoTab/>}
-            {(tab==="alumnos"||tab==="profesores")&&!window.__ALUMNO&&<MisAlumnosTab key={vista} inicial={tab==="profesores"?"profesores":""} verComo={verComoAlumno} verComoNivel={(n)=>verComoRol("alumno",{nivel:n,volverA:"alumnos"})} verComoProfesor={(p)=>verComoRol("profesor",{...p,volverA:"profesores"})}
-              organizador={organizadorEl} chats={chats.lista} previa={!!(verComo&&verComo.previa)}
+            {(tab==="alumnos"||tab==="profesores"||tab==="clases")&&!window.__ALUMNO&&<MisAlumnosTab key={vista+(tab==="clases"?"-clases":"")} inicial={tab==="alumnos"?"":tab} verComo={verComoAlumno} verComoNivel={(n)=>verComoRol("alumno",{nivel:n,volverA:"alumnos"})} verComoProfesor={(p)=>verComoRol("profesor",{...p,volverA:"profesores"})}
+              organizador={(alumnos)=><Diferida><OrganizadorTab alumnos={alumnos} previa={!!verComo} onProbar={(c,e,k)=>abrirEjercicio(c,e,k,{onGuiada:practicarGuiada,onCancion:practicarCancion})}/></Diferida>} chats={chats.lista} previa={!!(verComo&&verComo.previa)}
               hilo={msg?(a)=><Diferida><Hilo key={a.id} msg={msg} alumno={a} previa={!!verComo} aviso={a.equipo?"La ven el profesor y los administradores.":"La ven el alumno, su profesor y los administradores."}/></Diferida>:null}
               avance={(fila)=><Diferida><AvanceAlumno fila={fila}/></Diferida>}/>}
 
             {/* ══ EL CÓDIGO ══ */}
-            {tab==="codigo"&&<ElCodigoTab irA={setTab}/>}
+            {tab==="codigo"&&<ElCodigoTab irA={setTab} equipo={!esAlumno}/>}
 
             {/* ══ TEORÍA BÁSICA ══ */}
             {tab==="teoria"&&<TeoriaTab irA={setTab}/>}
@@ -268,8 +261,8 @@ export default function BandoMapsApp(){
             {tab==="ejecucion"&&<EjecucionTab onSalir={()=>setTab(desdeExplorar?"explorar":"bandoneon")}/>}
 
             {/* ══ PRÁCTICA GUIADA (experimental, pantalla completa) ══ */}
-            {tab==="guiada"&&<PracticaGuiadaTab arrancar={arranque} seriesNivel={seriesNivel} pedido={pedidoGuiada} onTerminada={marcarHecha} onVolverTareas={()=>{ setPedidoGuiada(null); setTab("tareas"); }} onSalir={()=>{ const v=!!pedidoGuiada; setPedidoGuiada(null); setArranque(0); setTab(v?"tareas":(desdeExplorar?"explorar":"inicio")); }}/>}
-            {tab==="cancion"&&<PracticaCancionTab onAcordeon={alAcordeon} onCalibrar={()=>{ setCalDesde("cancion"); setTab("calibrar"); }} pedido={pedidoCancion} onTerminada={marcarHecha} onVolverTareas={()=>{ setPedidoCancion(null); setTab("tareas"); }} onSalir={()=>{ const v=!!pedidoCancion; setPedidoCancion(null); setTab(v?"tareas":(desdeExplorar?"explorar":"inicio")); }}/>}
+            {tab==="guiada"&&<PracticaGuiadaTab tareasDe={tareasDe} arrancar={arranque} seriesNivel={seriesNivel} pedido={pedidoGuiada} onTerminada={marcarHecha} onVolverTareas={()=>{ setPedidoGuiada(null); setTab(volverTareas); }} onSalir={()=>{ const v=!!pedidoGuiada; setPedidoGuiada(null); setArranque(0); setTab(v?volverTareas:(desdeExplorar?"explorar":"inicio")); }}/>}
+            {tab==="cancion"&&<PracticaCancionTab onAcordeon={alAcordeon} onCalibrar={()=>{ setCalDesde("cancion"); setTab("calibrar"); }} pedido={pedidoCancion} onTerminada={marcarHecha} onVolverTareas={()=>{ setPedidoCancion(null); setTab(volverTareas); }} onSalir={()=>{ const v=!!pedidoCancion; setPedidoCancion(null); setTab(v?volverTareas:(desdeExplorar?"explorar":"inicio")); }}/>}
             {tab==="afinador"&&<AfinadorTab/>}
             {tab==="mensajes"&&<MensajesTab previa={!!verComo} comoAlumno={!!verComo&&esAlumno} chats={chats} onSalir={()=>setTab("inicio")}/>}
             {tab==="calibrar"&&<CalibrarTab onSalir={()=>{ const d=calDesde; setCalDesde(null); setTab(d==="cancion"?"cancion":(desdeExplorar?"explorar":"inicio")); }}/>}
@@ -277,8 +270,7 @@ export default function BandoMapsApp(){
 
             {/* ══ ENTRENADOR ══ */}
             {tab==="entrenador"&&<EntrenadorTab preset={preset} modos={modosDelEntrenador(vista,extras,preset&&preset.tipo,limite)}/>}
-            {tab==="organizador"&&!window.__ALUMNO&&organizadorEl}
-            {tab==="tareas"&&<MisTareasTab onPracticar={practicar} onGuiada={practicarGuiada} onCancion={practicarCancion}/>}
+            {tab==="tareas"&&<MisTareasTab alumno={tareasDe} onEntrenador={ve("entrenador")?practicar:null} onGuiada={practicarGuiada} onCancion={practicarCancion}/>}
 
             {/* ══ QUINTAS ══ */}
             {tab==="circle"&&<CirculoQuintas/>}

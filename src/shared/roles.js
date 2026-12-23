@@ -3,7 +3,7 @@
 //
 //   alumno          practica: ve lo que se le habilita. Hoy (lanzamiento básico) = Práctica guiada y Canciones, más Mis tareas y
 //                   los dos mapas de color de consulta. Nada de menús ni ajustes técnicos.
-//   profesor (docente)  la app completa + Organizador (arma clases y tareas, ve el avance de SUS alumnos) y, desde la etapa 3,
+//   profesor (docente)  la app completa + «Clases y tareas» (arma clases y tareas, ve el avance de SUS alumnos) y, desde la etapa 3,
 //                   habilita herramientas a sus alumnos.
 //   administrador   todo lo del profesor + la gestión de cuentas, estadísticas y asignar profesor a cada alumno (etapas siguientes).
 //
@@ -53,7 +53,7 @@ export function modosDelEntrenador(vista, extras = [], tipoTarea = "", limite = 
 // Etapa 2: lo que es sólo del administrador (se abre desde la franja, no desde el menú de la práctica).
 export const SOLO_ADMIN = ["admin", "avanzado", "habilitaciones", "profesores", "estadisticas", "contenido", "niveles"];   // niveles-1: los paquetes de cada nivel   // etapa 3: la aprobación de habilitaciones y la asignación de profesores
 // Las tres «salas» de quien enseña o administra. La franja de arriba las ofrece según la vista.
-//   practicar: la app de siempre (menú lateral) · alumnos: el Organizador (clases, tareas, avance) · admin: la Administración.
+//   practicar: la app de siempre (menú lateral) · alumnos: sus alumnos, con sus clases, tareas y avance · admin: la Administración.
 export const SALAS = {
   alumnos: { etiqueta: "Mis alumnos", icono: "☰", etiquetaAdmin: "Personas" },   // el administrador ve ahí a los alumnos y a los profesores
   mensajes: { etiqueta: "Mensajes", icono: "✉" },
@@ -68,7 +68,7 @@ export const ENTRADA = { alumno: "inicio", profesor: "alumnos", admin: "alumnos"
 /** En qué sala está esa pestaña. */
 export function salaDe(tab) {
   if (tab === "mensajes") return "mensajes";
-  if (tab === "organizador" || tab === "alumnos") return "alumnos";   // «Mis alumnos» (etapa 3) trae adentro el Organizador
+  if (tab === "clases" || tab === "alumnos") return "alumnos";   // «Mis alumnos» (etapa 3) trae adentro «Clases y tareas»
   if (SOLO_ADMIN.includes(tab)) return "admin";
   return "practicar";
 }

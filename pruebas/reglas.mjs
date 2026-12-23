@@ -58,6 +58,13 @@ await t("alumno lee su clase", assertSucceeds(getDoc(doc(db("alu1"),"clases/c1")
 await t("alumno no lee clase ajena", assertFails(getDoc(doc(db("alu2"),"clases/c1"))));
 await t("alumno no edita clase", assertFails(updateDoc(doc(db("alu1"),"clases/c1"),{titulo:"x"})));
 await t("docente edita la suya", assertSucceeds(updateDoc(doc(db("doc1"),"clases/c1"),{titulo:"Escalas 2"})));
+await t("clases: el alumno las trae con la consulta de la app (alumnos array-contains su uid)", assertSucceeds(getDocs(query(collection(db("alu1"),"clases"),where("alumnos","array-contains","alu1")))));
+await t("clases: el alumno no trae las de otro", assertFails(getDocs(query(collection(db("alu2"),"clases"),where("alumnos","array-contains","alu1")))));
+await t("clases: el alumno no las trae todas", assertFails(getDocs(collection(db("alu1"),"clases"))));
+await t("clases: el docente trae las suyas", assertSucceeds(getDocs(query(collection(db("doc1"),"clases"),where("docente","==","doc1")))));
+await t("clases: el administrador las trae todas", assertSucceeds(getDocs(collection(db("adm1"),"clases"))));
+await t("clases: el alumno marca lo hecho en su progreso", assertSucceeds(setDoc(doc(db("alu3"),"progreso/alu3"),{hechas:{e1:true}},{merge:true})));
+await t("clases: su docente lee lo hecho", assertSucceeds(getDoc(doc(db("doc1"),"progreso/alu3"))));
 await t("docente crea clase propia", assertSucceeds(setDoc(doc(db("doc1"),"clases/c2"),{docente:"doc1",alumnos:[]})));
 await t("docente no crea a nombre de otro", assertFails(setDoc(doc(db("doc1"),"clases/c3"),{docente:"otro",alumnos:[]})));
 await t("alumno guarda su progreso", assertSucceeds(setDoc(doc(db("alu1"),"progreso/alu1"),{hechas:{a:true}})));

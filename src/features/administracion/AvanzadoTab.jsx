@@ -9,7 +9,7 @@ const ITEMS = [
   { tab: "bandoneon", icono: "♬", titulo: "Bandoneón (editor)", texto: "✏️ Editar los botones y ↑ CSV, además del teclado completo." },
   { tab: "cancion", icono: "♫", titulo: "Canciones · retraso del aparato", texto: "«Ajustar el retraso» y la velocidad; las canciones cargadas." },
   { tab: "guiada", icono: "◉", titulo: "Práctica guiada · series", texto: "Los ejercicios y sus ajustes tal como los ve un alumno." },
-  { tab: "organizador", icono: "📚", titulo: "Manual completo", texto: "El Manual de teoría musical a través del color, entero (al pie del Organizador)." },
+  { tab: "codigo", icono: "📚", titulo: "Manual completo", texto: "El Manual de teoría musical a través del color, entero (al pie de El Código)." },
 ];
 
 export function AvanzadoTab({ irA }) {

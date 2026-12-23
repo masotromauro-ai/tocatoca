@@ -37,7 +37,7 @@ hueso que deja tareas, y la medición del avance de cada alumno para ese profeso
 clase con persona y práctica con app: **ése es el lugar de BandoMaps**, no competir con Yousician.
 
 **Lo que conviene tomar:** enseñar el dedo junto con el botón (el docente ya puede indicar los
-dedos de un ejercicio en el Organizador, `DEDO_OPC`; falta que el alumno los vea en el teclado), retirar de a poco las ayudas (nombres de notas que se apagan a medida que el alumno
+dedos de un ejercicio en Clases y tareas, `DEDO_OPC`; falta que el alumno los vea en el teclado), retirar de a poco las ayudas (nombres de notas que se apagan a medida que el alumno
 mejora), niveles claros, láminas del teclado para imprimir, y la escucha que corrige al tocar.
 
 ## 2. Hacia dónde va el aprendizaje con apps

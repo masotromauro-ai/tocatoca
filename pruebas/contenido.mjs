@@ -207,17 +207,16 @@ const json = { clases: [{ id: "c1", nombre: "Clase 1", titulo: "Escalas", ejerci
   { id: "e1", tipo: "escala", root: "C", escala: "mayor", mano: "der", dir: "sube", fuelle: "abre" },
   { id: "e2", tipo: "cancion", cancion: "cumparsita-a", cancionTitulo: "La Cumparsita", modo: "ritmo" },
   { id: "e3", tipo: "escala", root: "G", escala: "mayor", mano: "izq", dir: "baja", fuelle: "cierra", dedos: ["1", "2"] },
-] }], asignaciones: { ana: ["c1"] } };
+] }] };
 await t("la serie de una tarea se llama «tarea-<clase>» y sus ejercicios «tarea-<clase>-<posición>» (la que usa «Mis tareas» para abrirlos)", () => {
-  const s = seriesDeTareas(json, "Ana", true);
+  const s = seriesDeTareas(json.clases);
   assert.equal(s.length, 1); assert.equal(s[0].id, "tarea-c1");
   const lista = s[0].armar(ctx, { mano: "R", dir: "sube" });
   assert.deepEqual(lista.map((e) => e.id), ["tarea-c1-1", "tarea-c1-3"], "el texto y la canción no son ejercicios de la guiada; el número es la posición en la clase, no en la lista");
   assert.equal(lista[0].mano, "R"); assert.equal(lista[1].mano, "L"); assert.equal(lista[1].fuelle, "cierra");
-  assert.deepEqual(seriesDeTareas(json, "Beto", true), [], "otro alumno no ve las tareas de Ana");
 });
 await t("un ejercicio de tarea con dedos del profesor los lleva, y los del administrador completan el resto", () => {
-  const e = seriesDeTareas(json, "Ana", true)[0].armar(ctx, {}).find((x) => x.id === "tarea-c1-3");
+  const e = seriesDeTareas(json.clases)[0].armar(ctx, {}).find((x) => x.id === "tarea-c1-3");
   const hoy = T.dedosDeEjercicio(e); assert.deepEqual(hoy.slice(0, 3), ["1", "2", ""]);
   const c = T.conDigitacion(e, { [e.id]: "4 4 4 4" }); assert.deepEqual(T.dedosDeEjercicio(c).slice(0, 4), ["1", "2", "4", "4"]);
 });

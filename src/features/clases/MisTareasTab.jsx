@@ -1,69 +1,55 @@
-// La pestaña Mis tareas.
-
-import { useState, useEffect } from "react";
-import { aRomano } from "../../shared/teoria/romanos.js";
-import { useRomanos } from "../../shared/almacen/romanos.js";
-import { descEj, fmtHz } from "./org.jsx";
+// MisTareas-2 (23-dic-2026): lo que el alumno tiene para hacer, leído de la base (public/cuenta/clases-datos.js). Lo que marca como hecho queda en su cuenta y lo ve su profesor.
+// onGuiada({serie, ejId, fuelle, tareaId}) abre ESE ejercicio en la Práctica guiada; onCancion({cancion, modo, tareaId}) abre la canción.
+// onEntrenador(e): sólo si esa persona tiene el Entrenador habilitado.
+// `alumno`: undefined = quien mira; un uid o "" en «Ver como», donde nada se guarda.
+import { useEffect, useState } from "react";
+import { descEj } from "./org.jsx";
 import { CHROMATIC } from "../../shared/teoria/notas.js";
 import { nc } from "../../shared/teoria/color.js";
-import { uiPill, uiPlay } from "../../shared/ui/tema.js";
 import { txtSobre } from "../../shared/teoria/etiquetas.js";
-import { CLAVES } from "../../shared/claves.js";
+import { TONO, uiPill, uiPlay } from "../../shared/ui/tema.js";
+import { useClases } from "../../shared/tareas/useClases.js";
 
-// onGuiada({serie, ejId, fuelle, tareaId}) abre ESE ejercicio en la Práctica guiada; onCancion({cancion, modo, tareaId}) abre la canción; onPracticar(e) es el Entrenador de siempre.
-export function MisTareasTab({onPracticar,onGuiada,onCancion}){
-  const u = window.__USUARIO || "";
-  const [romano]=useRomanos();
-  const [datos,setDatos]=useState(null), [err,setErr]=useState(false);
-  const [hechas,setHechas]=useState(()=>{ try{ return JSON.parse(localStorage.getItem(CLAVES.hechas+u)||"{}"); }catch(e){ return {}; } });
-  useEffect(()=>{ let vivo=true;
-    fetch("clases.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!vivo) return; if(j&&Array.isArray(j.clases)) setDatos(j); else setErr(true); }).catch(()=>{ if(vivo) setErr(true); });
-    return ()=>{vivo=false;}; },[]);
-  const marcar=(id)=>{ const n={...hechas,[id]:!hechas[id]}; setHechas(n); try{ localStorage.setItem(CLAVES.hechas+u,JSON.stringify(n)); }catch(e){} };
-  const ids = (()=>{ if(!datos||!datos.asignaciones) return []; const out=[];
-    Object.entries(datos.asignaciones).forEach(([k,l])=>{ if(k.trim().toLowerCase()===u.trim().toLowerCase()) (l||[]).forEach(id=>{ if(!out.includes(id)) out.push(id); }); });
-    return out; })();
-  const clases = datos ? ids.map(id=>datos.clases.find(c=>c.id===id)).filter(Boolean) : [];
-  const card={background:"#121212",border:"1px solid #2a2a2a",borderRadius:12,padding:"12px 14px",marginBottom:12};
-  return(
-    <div>
-      <div className="mb-4">
-        <h2 className="text-xl font-bold mb-1" style={{fontFamily:"'Inter',system-ui,sans-serif"}}>Mis tareas</h2>
-        <p className="text-xs text-gray-500">{u ? `Tareas de ${u}. ` : ""}Tocá "Practicar" para abrir justo ese ejercicio, ya preparado, con sus notas, octavas y dedos. Al terminarlo se marca hecho.</p>
-      </div>
-      {!datos && !err && <p style={{fontSize:13,color:"#8a8a8a"}}>Cargando…</p>}
-      {err && <div style={card}><p style={{fontSize:13,margin:0,color:"#a0a0a6"}}>Todavía no hay tareas publicadas.</p></div>}
-      {datos && clases.length===0 && <div style={card}><p style={{fontSize:13,margin:0,color:"#a0a0a6"}}>Todavía no tenés tareas asignadas.</p>{u && <p style={{fontSize:11.5,margin:"8px 0 0",color:"#6a6a6a"}}>Entraste como <b>{u}</b>. Si esperabas tareas, pasale este nombre a tu profesor.</p>}</div>}
-      {clases.map(c=>(
-        <div key={c.id} style={card}>
-          <div style={{fontFamily:"'Inter',system-ui,sans-serif",fontWeight:700,fontSize:16}}>{c.nombre}</div>
-          {c.titulo && <div style={{fontSize:13,color:"#a0a0a6",margin:"2px 0 8px"}}>{c.titulo}</div>}
-          {c.ejercicios.map((e,k)=>(
-            <div key={e.id} style={{padding:"8px 0",borderTop:"1px solid #1c1c1f"}}>
-              <div className="flex flex-wrap gap-2 items-center">
-                <span style={{flex:"1 1 240px",fontSize:13,opacity:hechas[e.id]?0.5:1,textDecoration:hechas[e.id]?"line-through":"none"}}><b style={{color:"#8a8a8a",marginRight:6}}>{k+1}.</b>{descEj(e)}</span>
-                {e.tipo==="cancion" && onCancion && <button style={uiPlay(false,{padding:"6px 14px"})} onClick={()=>onCancion({cancion:e.cancion,modo:e.modo,fuelle:e.fuelleCancion,tareaId:e.id})}>▶ Practicar</button>}
-                {(e.tipo==="escala"||e.tipo==="acorde") && onGuiada && <button style={uiPlay(false,{padding:"6px 14px"})} onClick={()=>onGuiada({serie:"tarea-"+c.id,ejId:`tarea-${c.id}-${k}`,fuelle:e.fuelle==="cierra"?"cierra":"abre",tareaId:e.id})}>▶ Practicar</button>}
-                {(e.tipo==="escala"||e.tipo==="acorde") && onPracticar && <button style={uiPill(false,{padding:"6px 12px"})} onClick={()=>onPracticar(e)}>En el Entrenador</button>}
-                <button style={uiPill(!!hechas[e.id],{padding:"6px 12px"})} onClick={()=>marcar(e.id)}>{hechas[e.id]?"✓ Hecha":"Marcar hecha"}</button>
-              </div>
-              {e.ruta && (
-                <div style={{display:"flex",flexWrap:"wrap",gap:6,marginTop:8}}>
-                  {e.ruta.map((p,i)=>{ const col=nc(CHROMATIC[p.pc]); return(
-                    <div key={i} title={`${fmtHz(p.hz)} Hz · tecla ${p.b}`} style={{background:col,color:txtSobre(col),borderRadius:9,padding:"5px 9px",textAlign:"center",minWidth:58,border:"1.5px solid rgba(255,255,255,.3)"}}>
-                      <div style={{fontSize:9.5,fontWeight:800,fontFamily:"monospace",opacity:.85}}>{romano?aRomano(p.g):p.g}</div>
-                      <div style={{fontSize:13,fontWeight:900,fontFamily:"serif"}}>{p.n}</div>
-                      <div style={{fontSize:9,fontFamily:"monospace",opacity:.85}}>{fmtHz(p.hz)} Hz</div>
-                      <div style={{fontSize:11,fontWeight:900,fontFamily:"monospace",minHeight:15}}>{p.d?("☝"+p.d):""}</div>
-                    </div>); })}
+const texto = { fontSize: 14.5, color: TONO.suave, lineHeight: 1.5 };
+/** Lo que hace falta para abrir un ejercicio de una clase tal como lo ve el alumno (lo usa también «Probar»). */
+export const abrirEjercicio = (c, e, k, { onGuiada, onCancion }) => (e.tipo === "cancion"
+  ? onCancion({ cancion: e.cancion, modo: e.modo, fuelle: e.fuelleCancion, tareaId: e.id })
+  : onGuiada({ serie: "tarea-" + c.id, ejId: `tarea-${c.id}-${k}`, fuelle: e.fuelle === "cierra" ? "cierra" : "abre", tareaId: e.id }));
+
+export function MisTareasTab({ alumno, onGuiada, onCancion, onEntrenador = null }) {
+  const { clases, error, api, recargar } = useClases(alumno, true);
+  const [hechas, setHechas] = useState({}), uid = !api ? "" : alumno === undefined ? api.yo.id : alumno;
+  useEffect(() => { let vivo = true; if (api && uid) api.hechas(uid).then((h) => { if (vivo) setHechas(h); }).catch(() => {}); return () => { vivo = false; }; }, [api, uid]);
+  const marcar = (id) => { const si = !hechas[id]; setHechas({ ...hechas, [id]: si }); if (api && alumno === undefined) api.marcar(id, si).catch(() => setHechas((h) => ({ ...h, [id]: !si }))); };
+
+  return (
+    <div data-tareas>
+      <h2 style={{ fontSize: 24, fontWeight: 750, letterSpacing: "-0.02em", color: TONO.texto, margin: "0 0 14px" }}>Mis tareas</h2>
+      {!clases && <p style={texto}>Cargando…</p>}
+      {error && <p role="alert" style={{ ...texto, color: TONO.mal }}>No se pudieron traer tus tareas. Revisá la conexión. <button onClick={recargar} style={uiPill(false, { fontSize: 13.5, padding: "9px 13px" })}>Reintentar</button></p>}
+      {clases && !error && !clases.length && <p style={texto}>Todavía no tenés tareas. Cuando tu profesor te deje una, la vas a ver acá.</p>}
+      {(clases || []).map((c) => (
+        <section key={c.id} data-clase={c.id} style={{ background: TONO.carta, border: `1px solid ${TONO.linea}`, borderRadius: 14, padding: 14, marginBottom: 12 }}>
+          <h3 data-nombre style={{ fontSize: 16.5, fontWeight: 700, color: TONO.texto, margin: "0 0 8px" }}>{c.nombre}</h3>
+          {c.ejercicios.map((e, k) => (
+            <div key={e.id} data-tarea={e.id} style={{ padding: "12px 0", borderTop: `1px solid ${TONO.linea}` }}>
+              <p style={{ margin: "0 0 9px", fontSize: 15, lineHeight: 1.45, color: TONO.texto, opacity: hechas[e.id] ? .55 : 1 }}>{k + 1}. <span data-nombre={e.tipo === "texto" ? "" : undefined}>{descEj(e)}</span></p>
+              {e.indic && <p data-nombre style={{ ...texto, margin: "0 0 9px", whiteSpace: "pre-wrap" }}>{e.indic}</p>}
+              {e.ruta && e.ruta.some((p) => p.d) && (
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 5, marginBottom: 10 }}>
+                  {e.ruta.map((p, i) => { const col = nc(CHROMATIC[p.pc]); return <span key={i} style={{ background: col, color: txtSobre(col), borderRadius: 8, padding: "4px 8px", fontSize: 13, fontWeight: 700, textAlign: "center" }}>{p.n}{p.d && <span title="Dedo" style={{ display: "block", fontSize: 12 }}>☝{p.d}</span>}</span>; })}
                 </div>
               )}
-              {e.indic && <div style={{fontSize:12.5,color:"#cfcfcf",marginTop:8,whiteSpace:"pre-wrap"}}>📝 {e.indic}</div>}
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                {e.tipo !== "texto" && <button onClick={() => abrirEjercicio(c, e, k, { onGuiada, onCancion })} style={uiPlay(false, { fontSize: 14, padding: "10px 18px", minHeight: 42 })}>▶ Practicar</button>}
+                {onEntrenador && (e.tipo === "escala" || e.tipo === "acorde") && <button onClick={() => onEntrenador(e)} style={uiPill(false, { fontSize: 13.5, padding: "10px 14px", minHeight: 42 })}>En el Entrenador</button>}
+                <button aria-pressed={!!hechas[e.id]} onClick={() => marcar(e.id)} style={uiPill(!!hechas[e.id], { fontSize: 13.5, padding: "10px 14px", minHeight: 42 })}>{hechas[e.id] ? "✓ Hecha" : "Marcar hecha"}</button>
+              </div>
             </div>
           ))}
-        </div>
+        </section>
       ))}
-      <p style={{fontSize:11,color:"#6a6a6a"}}>Lo que marcás como hecho se guarda solo en este dispositivo; tu profesor no lo ve.</p>
+      {clases && clases.length > 0 && <p style={{ fontSize: 13, color: TONO.tenue }}>Tu profesor ve lo que marcás como hecho.</p>}
     </div>
   );
 }

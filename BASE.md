@@ -99,7 +99,7 @@ Desde el 8-nov-2026 la app (el sitio de desarrollo) **no se abre sin cuenta**:
 `src/Puerta.jsx` pide el mail y la contraseña, lee la ficha `usuarios/{uid}` y la
 sigue escuchando. Sin ficha manda al registro; con la ficha suspendida no deja
 entrar (y si la suspenden con la app abierta, la cierra). El rol decide qué se
-ve: «Mis tareas» para el alumno; Organizador y Usuarios para docente y admin.
+ve: «Mis tareas» para el alumno; Clases y tareas y Usuarios para docente y admin.
 No hizo falta tocar las reglas: la ficha ya la puede leer su dueño.
 
 ## La migración, en partes
@@ -120,7 +120,7 @@ No hizo falta tocar las reglas: la ficha ya la puede leer su dueño.
    **Hecho en el sitio de desarrollo el 8-nov-2026** (ver «La puerta»). Los
    alumnos de la planilla se invitan de a muchos con «Invitar varios» en
    Usuarios, cada uno con su usuario viejo, antes de llevarlo al estable.
-   Recién entonces se retiran la planilla y `clases.json`. (`config.json`, el
+   **`clases.json` se retiró el 23-dic-2026**: las clases viven en `clases/` (`public/cuenta/clases-datos.js`) y lo hecho, en `progreso/{uid}.hechas`. (`config.json`, el
    `index.html` viejo y la copia de `clases.json` de `src/` salieron el
    14-dic-2026 —restos-1—: no los servía el build ni los leía nadie; el panel
    «Ingresos» del Organizador, que leía la planilla por Apps Script, también.) (`src/usuarios.json` salió antes, el 9-nov-2026:

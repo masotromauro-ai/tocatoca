@@ -7,7 +7,7 @@ import { CAPITULOS, CAPITULOS_TEC } from "./capitulos.jsx";
 import { UI_FONT, uiLabel, uiPill } from "../../shared/ui/tema.js";
 
 // ─── Componente de la pestaña "El Código" ────────────────────────────────────
-export function ElCodigoTab({irA,completo=false}={}){
+export function ElCodigoTab({irA,completo=false,equipo=false}={}){
   const [vista, setVista] = useState("metodo");   // metodo | entrenar
   const [capIdx, setCapIdx] = useState(0);
   const CAPS = completo ? CAPITULOS : CAPITULOS_TEC;
@@ -20,7 +20,7 @@ export function ElCodigoTab({irA,completo=false}={}){
         <h2 className="text-xl font-bold mb-1" style={{fontFamily:"'Inter',system-ui,sans-serif"}}>
           {completo?"📖 Manual completo — El Código":"📖 El Código"}
         </h2>
-        <p className="text-xs text-gray-500">{completo?"Versión completa del manual: solo la ves vos desde el Organizador.":"Cómo llegamos a la distribución de los doce colores y el temperamento cromático."}</p>
+        <p className="text-xs text-gray-500">{completo?"La versión completa del manual. Los alumnos no la ven.":"Cómo llegamos a la distribución de los doce colores y el temperamento cromático."}</p>
       </div>
 
       <div className="flex flex-wrap gap-1.5 mb-4" style={{background:"#101012",border:"1px solid #26262a",borderRadius:12,padding:4,width:"fit-content"}}>
@@ -76,7 +76,7 @@ export function ElCodigoTab({irA,completo=false}={}){
         <div style={{marginTop:22,background:"#121214",border:"1px solid #26262a",borderRadius:14,padding:"16px 14px"}}>
           <p style={{...uiLabel,marginBottom:10}}>Siguiente paso · a tocar</p>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:10}}>
-            {[["bandoneon","♬","Bandoneón","El teclado coloreado, con su octava y tus acordes."],["entrenador","◎","Entrenador","Pintá teclas, armá acordes y practicá escalas."],[window.__ALUMNO?"tareas":"organizador",window.__ALUMNO?"✎":"▦",window.__ALUMNO?"Mis tareas":"Organizador",window.__ALUMNO?"Los ejercicios que te dejó tu profesor.":"Armá clases y asignalas a tus alumnos."]].map(([id,ic,t,d])=>(
+            {[["bandoneon","♬","Bandoneón","El teclado coloreado, con su octava y tus acordes."],["entrenador","◎","Entrenador","Pintá teclas, armá acordes y practicá escalas."],equipo?["clases","▦","Clases y tareas","Armá clases y asignalas a tus alumnos."]:["tareas","✎","Mis tareas","Los ejercicios que te dejó tu profesor."]].map(([id,ic,t,d])=>(
               <button key={id} onClick={()=>irA(id)} style={{textAlign:"left",padding:"12px 14px",borderRadius:12,cursor:"pointer",background:"rgba(255,255,255,.02)",border:"1px solid #2e2e32",color:"#ececec"}}>
                 <div style={{fontFamily:"'Inter',system-ui,sans-serif",fontWeight:700,fontSize:15}}>{ic} {t} →</div>
                 <div style={{fontFamily:UI_FONT,fontSize:12,color:"#8a8a90",marginTop:3}}>{d}</div>
@@ -84,6 +84,12 @@ export function ElCodigoTab({irA,completo=false}={}){
             ))}
           </div>
         </div>
+      )}
+      {equipo && (
+        <details data-manual style={{marginTop:22,background:"#101012",border:"1px solid #26262a",borderRadius:12,padding:"12px 14px"}}>
+          <summary style={{cursor:"pointer",fontFamily:UI_FONT,fontSize:14,fontWeight:600,color:"#cfcfd4"}}>Manual completo</summary>
+          <div style={{marginTop:14}}><ElCodigoTab completo/></div>
+        </details>
       )}
     </div>
   );

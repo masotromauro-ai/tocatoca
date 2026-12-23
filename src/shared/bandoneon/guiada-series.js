@@ -1,5 +1,5 @@
 // Las series de la Práctica guiada: qué ejercicios hay y cómo se arma cada uno con la lógica que ya tiene el sitio
-// (escalas y arpegios de `camino.js`, acordes de `acorde.js`, líneas de `lineas.js`, tareas del profesor de `clases.json`).
+// (escalas y arpegios de `camino.js`, acordes de `acorde.js`, líneas de `lineas.js`, tareas del profesor de la base: `clases/`).
 // Una serie es una lista de ejercicios que se tocan uno tras otro: «pasar a la próxima escala» es el siguiente de la serie.
 // Lógica pura (sin pantalla). Los ejercicios que una mano no puede tocar enteros con ese fuelle no aparecen.
 
@@ -124,7 +124,7 @@ export function catalogo(seriesProfesor = []) {
   return [...S, ...seriesProfesor];
 }
 
-// ─── Las tareas del profesor (clases.json) ───
+// ─── Las tareas del profesor (clases/{id} de la base) ───
 function ejercicioDeTarea(ctx0, e, id) {
   const mano = e.mano === "izq" ? "L" : "R", ctx = contexto(ctx0.btns.L, ctx0.btns.R, e.fuelle === "cierra" ? "cierra" : "abre");
   if (e.tipo === "acorde") {
@@ -146,15 +146,9 @@ function ejercicioDeTarea(ctx0, e, id) {
   return { id, titulo: ej.titulo, detalle: `Mano ${nombreMano[mano]}${e.texto ? ". " + e.texto : ""}`, mano, fuelle: ctx.fuelle, pasos: ej.pasos };
 }
 
-// Una serie por cada clase: la persona que es alumna ve las suyas (las asignadas a su nombre); quien no, todas
-export function seriesDeTareas(json, usuario, esAlumno) {
-  if (!json || !Array.isArray(json.clases)) return [];
-  let clases = json.clases;
-  if (esAlumno) {
-    const u = String(usuario || "").trim().toLowerCase(), ids = [];
-    Object.entries(json.asignaciones || {}).forEach(([k, l]) => { if (k.trim().toLowerCase() === u) (l || []).forEach((id) => { if (!ids.includes(id)) ids.push(id); }); });
-    clases = ids.map((id) => json.clases.find((c) => c.id === id)).filter(Boolean);
-  }
-  return clases.map((c) => ({ id: "tarea-" + c.id, grupo: "profesor", titulo: c.nombre + (c.titulo ? ": " + c.titulo : ""), desc: "Los ejercicios de la clase, con el camino y los dedos que dejó el profesor.",
+// Una serie por cada clase. `clases` ya viene con las que esta persona puede ver (shared/tareas/useClases.js).
+export function seriesDeTareas(clases) {
+  if (!Array.isArray(clases)) return [];
+  return clases.map((c) => ({ id: "tarea-" + c.id, grupo: "profesor", titulo: c.nombre, desc: "Los ejercicios de la clase, con el camino y los dedos que dejó el profesor.",
     armar: (ctx) => (c.ejercicios || []).map((e, k) => ejercicioDeTarea(ctx, e, `tarea-${c.id}-${k}`)).filter(Boolean) }));
 }

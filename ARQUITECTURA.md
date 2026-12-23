@@ -87,7 +87,7 @@ src/
     entrenador/    useEntrenador.js + un panel por modo (forma, notas, camino, colores, acordes,
                    escalas, líneas, construir, armonizar)
     herramientas/  acorde/ · progresion/ · biblioteca/ · quintas/ · modos/ · colores/
-    clases/        Organizador · Mis tareas · ingresos · registro de lo que se practica
+    clases/        Clases y tareas · Mis tareas · registro de lo que se practica
 ```
 
 Cada carpeta lleva un `LEEME.md` de **hasta 40 líneas**: qué hace, qué archivos tiene, qué otras

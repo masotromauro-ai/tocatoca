@@ -23,7 +23,7 @@ ok(vistaDe(undefined) === "alumno" && vistaDe("loquesea") === "alumno" && vistaD
 ok(VISTAS.length === 3, "son tres vistas: alumno, profesor, admin");
 ok(INICIO_ALUMNO.join() === "guiada,cancion", "el corazón del alumno son Práctica guiada y Canciones (C7)");
 ok(CONSULTA_ALUMNO.join() === "mensajes,tareas,calibrar,colors,circle", "y siempre: Mensajes, Mis tareas, Calibrar, Colores y Quintas (C11, C15, calib-6)");
-const TODAS = ["inicio", "alumnos", "habilitaciones", "profesores", "estadisticas", "codigo", "teoria", "bandoneon", "ejecucion", "guiada", "cancion", "entrenador", "tareas", "organizador", "chord", "prog", "biblioteca", "circle", "colors", "modos", "mensajes"];
+const TODAS = ["inicio", "alumnos", "habilitaciones", "profesores", "estadisticas", "codigo", "teoria", "bandoneon", "ejecucion", "guiada", "cancion", "entrenador", "tareas", "clases", "chord", "prog", "biblioteca", "circle", "colors", "modos", "mensajes"];
 const PRACT = TODAS.filter((t) => !SOLO_ADMIN.includes(t));
 for (const v of ["profesor", "admin"]) ok(PRACT.every((t) => puedeVerTab(v, t)), `${v} abre todas las pestañas de práctica`);
 ok(puedeVerTab("profesor", "afinador") && puedeVerTab("admin", "afinador") && !puedeVerTab("alumno", "afinador", { extras: ["afinador", "bandoneon"] }) && !HABILITABLES.includes("afinador"), "afinacion-2: «Afinar lengüetas» es de profesor y administrador; el alumno no la abre ni habilitada (no es una herramienta habilitable)");
@@ -31,11 +31,11 @@ ok(SOLO_ADMIN.join() === "admin,avanzado,habilitaciones,profesores,estadisticas,
 for (const t of SOLO_ADMIN) ok(puedeVerTab("admin", t) && !puedeVerTab("profesor", t) && !puedeVerTab("alumno", t), `${t}: sólo el administrador`);
 ok(["admin", "avanzado"].every((t) => tabSegura("profesor", t) === "inicio" && tabSegura("alumno", t) === "inicio"), "quien pide lo que no le toca cae en el inicio, que es uno para todos (interfaz-1)");
 ok(SALAS_DE.alumno.length === 0 && SALAS_DE.profesor.join() === "alumnos,mensajes,practicar" && SALAS_DE.admin.join() === "alumnos,mensajes,practicar,admin" && ENTRADA.alumno === "inicio" && ENTRADA.profesor === "alumnos" && ENTRADA.admin === "alumnos", "salas: alumno ninguna, profesor 3, administrador 4; el alumno entra a practicar y el equipo, a sus alumnos");
-ok(salaDe("organizador") === "alumnos" && salaDe("alumnos") === "alumnos" && salaDe("habilitaciones") === "admin" && salaDe("profesores") === "admin" && salaDe("estadisticas") === "admin" && salaDe("admin") === "admin" && salaDe("avanzado") === "admin" && salaDe("codigo") === "practicar" && salaDe("ejecucion") === "practicar", "salaDe ubica cada pestaña");
+ok(salaDe("clases") === "alumnos" && salaDe("alumnos") === "alumnos" && salaDe("habilitaciones") === "admin" && salaDe("profesores") === "admin" && salaDe("estadisticas") === "admin" && salaDe("admin") === "admin" && salaDe("avanzado") === "admin" && salaDe("codigo") === "practicar" && salaDe("ejecucion") === "practicar", "salaDe ubica cada pestaña");
 ok(Object.values(TAB_DE_SALA).every((t) => puedeVerTab("admin", t)) && !FRANJA.alumno && FRANJA.profesor && FRANJA.admin, "franja: profesor y administrador, el alumno no");
 const verAl = TODAS.filter((t) => puedeVerTab("alumno", t));
 ok(verAl.sort().join() === ["circle", "colors", "guiada", "cancion", "inicio", "tareas", "mensajes"].sort().join(), "el alumno abre sólo inicio, guiada, canciones, mensajes, tareas, colores y quintas: " + verAl.join());
-for (const t of ["codigo", "teoria", "bandoneon", "ejecucion", "organizador", "alumnos", "chord", "prog", "biblioteca", "modos"]) ok(!puedeVerTab("alumno", t), `el alumno NO abre ${t}`);
+for (const t of ["codigo", "teoria", "bandoneon", "ejecucion", "clases", "alumnos", "chord", "prog", "biblioteca", "modos"]) ok(!puedeVerTab("alumno", t), `el alumno NO abre ${t}`);
 import * as HAB from "../public/cuenta/habilitaciones.js";
 import * as EST from "../public/cuenta/estadisticas.js";
 ok(HABILITABLES.join() === HAB.IDS.join(), "las pestañas habilitables de roles.js son las del catálogo de habilitaciones.js");
@@ -43,7 +43,7 @@ ok(HAB.IDS.every((id) => !SOLO_ADMIN.includes(id) && id !== "ejecucion"), "nada 
 // etapa 3: lo que se le habilita (los ids de las pestañas) se abre; lo demás, no; y nunca lo del administrador
 ok(puedeVerTab("alumno", "teoria", { extras: ["teoria"] }) && !puedeVerTab("alumno", "codigo", { extras: ["teoria"] }), "un alumno abre sólo lo que se le habilitó");
 ok(puedeVerTab("alumno", "entrenador", { extras: ["entrenador"] }) && !puedeVerTab("alumno", "entrenador", { extras: ["teoria"] }), "el Entrenador se abre si está habilitado (o desde una tarea)");
-for (const t of SOLO_ADMIN.concat(["alumnos", "organizador", "ejecucion"])) ok(!puedeVerTab("alumno", t, { extras: [t, "teoria", "bandoneon"] }), `ni habilitándolo a mano el alumno abre ${t}`);
+for (const t of SOLO_ADMIN.concat(["alumnos", "clases", "ejecucion"])) ok(!puedeVerTab("alumno", t, { extras: [t, "teoria", "bandoneon"] }), `ni habilitándolo a mano el alumno abre ${t}`);
 ok(tabSegura("alumno", "modos", { extras: ["modos"] }) === "modos" && tabSegura("alumno", "modos", { extras: [] }) === "inicio", "tabSegura respeta las habilitaciones");
 ok(!puedeVerTab("alumno", "entrenador") && puedeVerTab("alumno", "entrenador", { desdeTarea: true }), "el Entrenador sólo se abre desde una tarea");
 // etapa 7: el Entrenador modo por modo
@@ -74,13 +74,13 @@ export const VERSION = "prueba"; export const firebaseConfig = {}; export const 
 export const A = { onAuthStateChanged: (_a, cb) => { setTimeout(() => cb(usuario), 0); return () => {}; }, signOut: async () => {} };
 const lee = (r) => ({ exists: () => r.ruta in BD, data: () => BD[r.ruta] });
 const escuchas = new Set();
-const hijos = (c) => { const pre = c.coleccion + "/"; return Object.keys(BD).filter((k) => k.startsWith(pre) && !k.slice(pre.length).includes("/") && (!c.w || (c.w.c === "__id__" ? k.slice(pre.length) >= c.w.v : BD[k][c.w.c] === c.w.v))).map((k) => ({ id: k.slice(pre.length), data: () => BD[k] })); };
+const hijos = (c) => { const pre = c.coleccion + "/"; return Object.keys(BD).filter((k) => k.startsWith(pre) && !k.slice(pre.length).includes("/") && (!c.w || (c.w.c === "__id__" ? k.slice(pre.length) >= c.w.v : (c.w.op === "array-contains" ? (BD[k][c.w.c] || []).includes(c.w.v) : BD[k][c.w.c] === c.w.v)))).map((k) => ({ id: k.slice(pre.length), data: () => BD[k] })); };
 export const F = {
   doc: (d, ...p) => (d && d.coleccion ? { ruta: d.coleccion + "/auto" + (++n), id: "auto" + n } : { ruta: p.join("/"), id: p[p.length - 1] }),
   collection: (_d, ...p) => ({ coleccion: p.join("/") }),
   onSnapshot: (ref, ok) => { const f = () => ok(ref.coleccion ? { docs: hijos(ref) } : lee(ref)); if (ref.coleccion) escuchas.add(f); setTimeout(f, 0); return () => escuchas.delete(f); }, orderBy: () => null, limit: () => null,
   getDoc: async (r) => lee(r), getDocs: async (c) => ({ docs: hijos(c), forEach(f) { hijos(c).forEach(f); } }),
-  setDoc: async (r, v, o) => { if (o && o.merge) { const a = BD[r.ruta] || {}, n = { ...a, ...v }; if (v.mapa) { n.mapa = { ...(a.mapa || {}) }; for (const [k, x] of Object.entries(v.mapa)) { if (x === "__borrar__") delete n.mapa[k]; else n.mapa[k] = x; } } BD[r.ruta] = n; } else BD[r.ruta] = v; }, deleteDoc: async (r) => { delete BD[r.ruta]; }, updateDoc: async (r, v) => { BD[r.ruta] = { ...(BD[r.ruta] || {}), ...v }; },
+  setDoc: async (r, v, o) => { if (o && o.merge) { const a = BD[r.ruta] || {}, n = { ...a, ...v }; if (v.mapa) { n.mapa = { ...(a.mapa || {}) }; for (const [k, x] of Object.entries(v.mapa)) { if (x === "__borrar__") delete n.mapa[k]; else n.mapa[k] = x; } } if (v.hechas) n.hechas = { ...(a.hechas || {}), ...v.hechas }; BD[r.ruta] = n; } else BD[r.ruta] = v; }, deleteDoc: async (r) => { delete BD[r.ruta]; }, updateDoc: async (r, v) => { BD[r.ruta] = { ...(BD[r.ruta] || {}), ...v }; },
   deleteField: () => "__borrar__", increment: (x) => x, documentId: () => "__id__", where: (c, op, v) => ({ c, op, v }), query: (c, ...ws) => ({ ...c, w: ws.find(Boolean) }),
   writeBatch: () => { const ops = []; return {
     set: (r, v) => ops.push(() => { BD[r.ruta] = v; }),
@@ -217,8 +217,21 @@ for (const rol of ["admin", "docente"]) {
     await persona(pag, "a1", "resumen"); await pag.waitForSelector(".propuestas-alumno", { timeout: 5000 }).catch(() => {});
     ok(/Qué proponerle/.test(await pag.innerText(".propuestas-alumno")) && !!(await pag.$(".avance-alumno")), "la página de Ana abre en cómo viene: qué proponerle y su avance");
     await persona(pag, "a1", "conversacion"); ok(!!(await pag.waitForSelector("[data-persona-hilo] [data-hilo-texto]", { timeout: 5000 }).catch(() => null)), "su conversación está en la misma página");
-    await pag.click("[data-volver-lista]"); await pag.click('[data-solapa="clases"]'); await pag.waitForTimeout(400);
-    ok((await pag.evaluate(() => document.body.innerText)).length > 80 && /Alumnos/.test(await pag.evaluate(() => document.body.innerText)), "«Clases y tareas» abre el Organizador de siempre");
+    // «Clases y tareas» (23-dic-2026): se arma y se asigna sobre la base, sin archivos
+    const base = () => pag.evaluate(() => window.__BD), losDe = async () => Object.entries(await base()).filter(([k]) => /^clases\//.test(k)).map(([, v]) => v);
+    await pag.click("[data-volver-lista]"); await pag.click('[data-solapa="clases"]'); await pag.waitForSelector("[data-nueva-clase]", { timeout: 8000 });
+    ok(!/json|Netlify|Vercel|usuarios\.json|Hz/i.test(await pag.innerText("[data-clases]")), "«Clases y tareas» no habla de archivos ni de servidores");
+    await pag.click("[data-nueva-clase]"); await pag.click("[data-agregar-ejercicio]"); await pag.click("[data-guardar-ejercicio]");
+    ok(!(await pag.$('[data-para="a2"]')), "el profesor asigna sólo a SUS alumnos"); await pag.click('[data-para="a1"]');
+    await pag.fill("[data-clases] label input", "Do mayor"); await pag.press("[data-clases] label input", "Enter"); await pag.waitForTimeout(200);
+    const cl = (await losDe())[0];
+    ok(cl && cl.nombre === "Do mayor" && cl.docente === "prueba" && cl.alumnos.join() === "a1" && cl.ejercicios.length === 1 && cl.ejercicios[0].ruta.length === 8 && !("ac" in cl.ejercicios[0]), "la clase queda en la base con su nombre, su alumno y el camino de la escala: " + JSON.stringify(cl).slice(0, 200));
+    await pag.click('button:has-text("▶ Probar")'); await pag.waitForSelector("[data-guiada]"); await pag.waitForFunction(() => /Escala mayor de Do/.test(document.body.innerText), null, { timeout: 5000 });
+    ok(true, "«Probar» abre el ejercicio como lo ve el alumno");
+    await pag.click('[aria-label="Salir de la práctica guiada"]'); await pag.waitForSelector("[data-clases]", { timeout: 5000 });
+    ok(/Do mayor/.test(await pag.innerText("[data-clases]")) && !!(await pag.$('[data-para="a1"]')), "al salir se vuelve a esa misma clase, abierta");
+    await pag.click('button:has-text("Borrar la clase")'); await pag.click('button:has-text("¿Borrar esta clase?")'); await pag.waitForTimeout(200);
+    ok((await losDe()).length === 0, "borrar pide confirmar y la saca de la base");
     await pag.click('[data-solapa="alumnos"]'); await persona(pag, "a1");
     ok((await pag.$$('.interruptor[aria-checked="true"]')).length === 2, "la ficha de Ana marca lo que tiene (Teoría y El Código)");
     await pag.click('.interruptor[aria-label="Entrenador"]');
@@ -477,28 +490,23 @@ const SEM_CONT = { "canciones/pend": cancionBD({ titulo: "De Ana" }), "canciones
 }
 // ── Etapa 6: «Mis tareas» abre justo ese ejercicio ──
 {
-  const { ctx, pag, errores } = await entrar("alumno", SEM_CONT);
+  const { ctx, pag, errores } = await entrar("alumno", { ...SEM_CONT,
+    "clases/c9": { docente: "p1", nombre: "De otra persona", alumnos: ["a1"], ejercicios: [], creada: 2 },
+    "clases/c1": { docente: "p1", nombre: "Escalas y una canción", alumnos: ["prueba"], creada: 1, ejercicios: [
+      { id: "t0", tipo: "texto", texto: "Con metrónomo" },
+      { id: "t1", tipo: "escala", root: "C", escala: "mayor", mano: "der", dir: "sube", fuelle: "abre" },
+      { id: "t2", tipo: "escala", root: "G", escala: "mayor", mano: "der", dir: "sube", fuelle: "abre" },
+      { id: "t3", tipo: "cancion", cancion: "cumparsita-a", cancionTitulo: "La Cumparsita", modo: "ritmo" },
+    ] } });
   await pag.waitForSelector(".inicio-tarjeta", { timeout: 15000 });
-  const usuario = await pag.evaluate(() => window.__USUARIO || "");
-  const clases = { clases: [{ id: "c1", nombre: "Clase 1", titulo: "Escalas y una canción", ejercicios: [
-    { id: "t0", tipo: "texto", texto: "Con metrónomo" },
-    { id: "t1", tipo: "escala", root: "C", escala: "mayor", mano: "der", dir: "sube", fuelle: "abre" },
-    { id: "t2", tipo: "escala", root: "G", escala: "mayor", mano: "der", dir: "sube", fuelle: "abre" },
-    { id: "t3", tipo: "cancion", cancion: "cumparsita-a", cancionTitulo: "La Cumparsita", modo: "ritmo" },
-  ] }], asignaciones: { [usuario || "prueba"]: ["c1"] } };
-  await ctx.route("**/clases.json", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify(clases) }));
   const txt = async () => (await pag.evaluate(() => document.body.innerText)).replace(/\s+/g, " ");
   const entendido = await pag.$('[role="dialog"] button:has-text("Entendido")'); if (entendido) await entendido.click();
   await pag.click('button:has-text("Mis tareas")'); await pag.waitForSelector("text=Escalas y una canción", { timeout: 8000 });
   ok((await pag.$$('button:has-text("▶ Practicar")')).length === 3, "Mis tareas ofrece «Practicar» en las dos escalas y en la canción (no en el texto)");
-  ok((await pag.$$('button:has-text("En el Entrenador")')).length === 2, "y el Entrenador de siempre sigue disponible para las escalas");
-  // etapa 7: desde la tarea, el Entrenador trae sólo el modo de la tarea (aunque el alumno no tenga nada habilitado)
-  await pag.click('div:has(> div > span:has-text("Escala de Sol")) >> button:has-text("En el Entrenador")'); await pag.waitForSelector('button:has-text("🎶 Escalas")', { timeout: 8000 });
-  const modosT = await pag.$$eval("button", (bs) => bs.map((b) => b.innerText.trim()).filter((x) => /^(◯|📐|♪|🎨|🎶|🎼) /.test(x)));
-  ok(modosT.length === 1 && /Escalas/.test(modosT[0]), "el Entrenador abierto desde una tarea de escala ofrece sólo «Escalas»: " + modosT.join(" | "));
-  await pag.click('[aria-label="Volver al inicio"]'); await pag.click('button:has-text("Mis tareas")'); await pag.waitForSelector("text=Escalas y una canción", { timeout: 8000 });
+  ok(!(await pag.$('button:has-text("En el Entrenador")')), "sin el Entrenador habilitado hay un solo botón para practicar");
+  ok(!/De otra persona|Hz|dispositivo|Entraste como/.test(await txt()), "no se ven las clases de otros ni los avisos de la versión vieja");
   // la segunda escala (Sol) abre ESE ejercicio en la Práctica guiada, no el primero de la serie
-  await pag.click('div:has(> div > span:has-text("Escala de Sol")) >> button:has-text("▶ Practicar")'); await pag.waitForSelector("[data-guiada]");
+  await pag.click('[data-tarea="t2"] >> button:has-text("▶ Practicar")'); await pag.waitForSelector("[data-guiada]");
   await pag.waitForFunction(() => /Escala mayor de Sol/.test(document.body.innerText), null, { timeout: 5000 });
   ok(/ejercicio 2 de 2/.test(await txt()), "abre la Práctica guiada en el ejercicio exacto de la tarea (el 2 de 2): " + (await txt()).slice(0, 220));
   // se toca hasta el final: la tarea queda marcada y se ofrece volver
@@ -508,12 +516,12 @@ const SEM_CONT = { "canciones/pend": cancionBD({ titulo: "De Ana" }), "canciones
   }
   await pag.waitForSelector('button:has-text("Volver a mis tareas")', { timeout: 5000 });
   ok(true, "al terminar la escala se ofrece «Volver a mis tareas»");
-  const hechas = await pag.evaluate(() => Object.entries(localStorage).filter(([k]) => /hechas/i.test(k)).map(([, v]) => v).join("|"));
-  ok(/"t2":true/.test(hechas) && !/"t1":true/.test(hechas), "y sólo ESA tarea queda marcada como hecha: " + hechas);
+  const hechas = JSON.stringify(await pag.evaluate(() => (window.__BD["progreso/prueba"] || {}).hechas));
+  ok(hechas === '{"t2":true}', "y sólo ESA tarea queda marcada como hecha, en su cuenta: " + hechas);
   await pag.click('button:has-text("Volver a mis tareas")'); await pag.waitForSelector("text=Escalas y una canción");
   ok(/✓ Hecha/.test(await txt()), "de vuelta en Mis tareas se ve «✓ Hecha»");
   // la canción de la tarea
-  await pag.click('div:has(> div > span:has-text("Canción «La Cumparsita»")) >> button:has-text("▶ Practicar")'); await pag.waitForSelector("[data-cancion]");
+  await pag.click('[data-tarea="t3"] >> button:has-text("▶ Practicar")'); await pag.waitForSelector("[data-cancion]");
   ok(/La Cumparsita/.test(await pag.innerText('[data-cuenta-notas]')) && (await pag.getAttribute("[data-cancion]", "data-modo")) === "ritmo", "la tarea de canción abre esa canción en el modo pedido (Ritmo)");
   await pag.click('[aria-label="Salir de las canciones"]'); await pag.waitForSelector("text=Escalas y una canción");
   ok(true, "«✕ Salir» de una canción abierta desde una tarea vuelve a Mis tareas");

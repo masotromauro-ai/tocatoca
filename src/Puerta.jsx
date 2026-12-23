@@ -45,16 +45,17 @@ export default function Puerta({ children }) {
     let vivo = true, desFicha = () => {}, desAuth = () => {};
     (async () => {
       let fb, pu;
-      let me, hab = null, cal = null, msg = null;
+      let me, hab = null, cal = null, msg = null, cla = null;
       try { [fb, pu, me] = await Promise.all([cargar("/cuenta/firebase.js"), cargar("/cuenta/puerta.js"), cargar("/cuenta/medir.js")]); } catch (e) { fb = null; }
       // Las habilitaciones (etapa 3) van aparte: si no bajan, la app anda igual (el alumno ve lo básico).
       try { const [H, D, E, C, N] = await Promise.all([cargar("/cuenta/habilitaciones.js"), cargar("/cuenta/habilitaciones-datos.js"), cargar("/cuenta/estadisticas.js"), cargar("/cuenta/contenido-datos.js"), cargar("/cuenta/niveles.js")]); hab = { H, D, E, C, N }; } catch (e) { hab = null; }
       try { const [M, D, S] = await Promise.all([cargar("/cuenta/mensajes.js"), cargar("/cuenta/mensajes-datos.js"), cargar("/cuenta/soporte.js")]); msg = { M, D, S }; } catch (e) { msg = null; }   // chat-1: aparte; si no baja, la app anda igual
+      try { cla = await cargar("/cuenta/clases-datos.js"); } catch (e) { cla = null; }   // las clases y sus tareas (23-dic-2026): aparte, si no baja la app anda igual
       try { cal = await cargar("/cuenta/calibraciones.js"); } catch (e) { cal = null; }   // calibracion-nube-1: aparte, si no baja la app anda igual
       const ok = !!fb && (await fb.cargarFirebase());
       if (!vivo) return;
       if (!ok) { setEst({ listo: true, firebase: false }); return; }
-      setM({ fb, pu, me, hab, cal, msg });
+      setM({ fb, pu, me, hab, cal, msg, cla });
       import("https://maurogasta-crypto.github.io/datos/ojos.js").catch(() => {});
       desAuth = fb.A.onAuthStateChanged(fb.auth, (u) => {
         desFicha();
@@ -147,6 +148,7 @@ export default function Puerta({ children }) {
     window.__HAB = { api: D.crearApi(m.fb, yo), H, N };
     // Contenido editable (etapa 5): canciones (las publicadas y las propias) y digitaciones de la Práctica guiada.
     window.__CONT = { api: C.crearApi(m.fb, yo) };
+    if (m.cla) window.__CLA = { C: m.cla, api: m.cla.crearApi(m.fb, yo) };
     // Estadísticas (etapa 4): sólo para quien enseña o administra; lee lo que cada alumno ya guarda por día.
     if (ficha.rol === "admin" || ficha.rol === "docente") window.__EST = { E, leer: E.crearLector(m.fb) };
     let des = () => {}, vivo = true, cfg = null, propias = [], ajuste = { series: [], sacar: [] };   // simple-1: ajuste = lo que su profesor o el administrador le agregó o le quitó
@@ -158,7 +160,7 @@ export default function Puerta({ children }) {
     else if (ficha.rol === "docente") des = window.__HAB.api.escuchar(uid, (d) => { window.__LIMITE = N.limiteDe(d); window.__EXTRAS = window.__LIMITE || H.IDS; avisar(); },
       () => { window.__LIMITE = null; window.__EXTRAS = H.IDS; avisar(); });
     else des = window.__HAB.api.escuchar(uid, (d) => { propias = H.vigente(d).extras; ajuste = N.ajusteDe(d); ponerAlumno(); }, () => { propias = []; ajuste = { series: [], sacar: [] }; ponerAlumno(); });
-    return () => { vivo = false; des(); delete window.__HAB; delete window.__EXTRAS; delete window.__EST; delete window.__CONT; delete window.__NIVEL; delete window.__LIMITE; delete window.__NIVELES_CFG; };
+    return () => { vivo = false; des(); delete window.__HAB; delete window.__EXTRAS; delete window.__EST; delete window.__CONT; delete window.__CLA; delete window.__NIVEL; delete window.__LIMITE; delete window.__NIVELES_CFG; };
   }, [uid, m, ficha && ficha.rol, ficha && ficha.activo, ficha && ficha.nivel]);
 
   // ── «Traer lo de este teléfono»: una vez, lo que la app vieja guardaba en el navegador.
@@ -178,7 +180,7 @@ export default function Puerta({ children }) {
   });
   const per = m && est.ficha ? m.pu.permisos(est.ficha) : null;
 
-  // Lo que lee la app vieja: Mis tareas / Organizador y el nombre del alumno.
+  // Si es alumno, y el nombre con que se guardaba lo suyo en el aparato antes de la base (medir.js lo trae).
   if (fase === "app" && per) {
     window.__ALUMNO = per.alumno;
     window.__USUARIO = m.pu.usuarioDe(est.ficha);
