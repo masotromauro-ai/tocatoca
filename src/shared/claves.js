@@ -6,6 +6,7 @@ export const CLAVES = {
   nombresAcordes: "bandomaps_nombres_acordes",
   romanos: "bandomaps_romanos",
   org: "bandomaps_org",
+  recargada: "bandomaps_recargada",     // espera-1 (en sessionStorage): la versión por la que ya se recargó, para no hacerlo dos veces
   lado: "bandomaps_lado",
   invertir: "bandomaps_invertir",
   hechas: "bandomaps_hechas_",          // más el usuario: bandomaps_hechas_<usuario>

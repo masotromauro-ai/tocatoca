@@ -1,4 +1,4 @@
-// Puerta-10 (22-dic-2026): la cuenta y el idioma, en un solo botón para todos. Puerta-9 (11-dic-2026): sin la escuela —se sacó 🎓 Mi clase y la clase en curso que se le mandaba—. Puerta-8 (10-dic-2026): niveles (el paquete de cada nivel se suma a lo propio del alumno) y el límite del profesor. Puerta-7 (8-dic-2026, sacado el 11-dic): la clase en curso para la escuela. Puerta-6 (8-dic-2026): deja `window.__PROG` (el avance del acordeón en la cuenta). Puerta-5 (7-dic-2026): carga también las habilitaciones (etapa 3: window.__HAB / window.__EXTRAS), las estadísticas (etapa 4: window.__EST) y el contenido editable (etapa 5: window.__CONT).
+// Puerta-11 (23-dic-2026): «Cargando…» tiene límite y «Reintentar» (shared/espera.js), y al volver después de un rato se busca una versión nueva. Puerta-10 (22-dic-2026): la cuenta y el idioma, en un solo botón para todos. Puerta-9 (11-dic-2026): sin la escuela —se sacó 🎓 Mi clase y la clase en curso que se le mandaba—. Puerta-8 (10-dic-2026): niveles (el paquete de cada nivel se suma a lo propio del alumno) y el límite del profesor. Puerta-7 (8-dic-2026, sacado el 11-dic): la clase en curso para la escuela. Puerta-6 (8-dic-2026): deja `window.__PROG` (el avance del acordeón en la cuenta). Puerta-5 (7-dic-2026): carga también las habilitaciones (etapa 3: window.__HAB / window.__EXTRAS), las estadísticas (etapa 4: window.__EST) y el contenido editable (etapa 5: window.__CONT).
 // src/Puerta.jsx — la entrada a la app con la cuenta de BandoMaps (8-nov-2026).
 // Cableado: lo que se decide está en public/cuenta/puerta.js (pruebas/puerta.mjs).
 // El SDK de Firebase se pide a public/cuenta/firebase.js, el ÚNICO contacto con
@@ -7,6 +7,8 @@
 // sola sesión.
 import { useEffect, useRef, useState } from "react";
 import { Idioma } from "./shared/ui/Idioma.jsx";
+import { Espera } from "./shared/ui/Espera.jsx";
+import { miraAlVolver, recargarSiHayNueva } from "./shared/espera.js";
 
 const cargar = (ruta) => import(/* @vite-ignore */ ruta);
 const G = { bg: "#0a0a0b", card: "#131315", line: "#2a2a2e", tx: "#ececec", mu: "#8a8a90", mal: "#e08a84", ok: "#2dd4bf" };
@@ -69,6 +71,20 @@ export default function Puerta({ children }) {
 
   const fase = m ? m.pu.fase(est) : (est.listo ? "sin-firebase" : "cargando");
   const uid = fase === "app" && est.usuario ? est.usuario.uid : null;
+
+  // espera-1: una app que quedó abierta de fondo no sigue con la versión vieja. Al volver, si pasó un rato y no se corta nada, se mira si hay otra publicada.
+  const dentro = !!uid;
+  useEffect(() => {
+    let desde = 0;
+    const f = () => {
+      if (document.visibilityState !== "visible") { desde = Date.now(); return; }
+      const ausente = desde ? Date.now() - desde : 0; desde = 0;
+      const puede = () => miraAlVolver({ ausente, dentro, tab: window.__tab });
+      if (puede()) recargarSiHayNueva(puede);
+    };
+    document.addEventListener("visibilitychange", f);
+    return () => document.removeEventListener("visibilitychange", f);
+  }, [dentro]);
 
   // ── Medir (medir-1): minutos por herramienta, ingresos y aciertos, un resumen por día.
   useEffect(() => {
@@ -189,8 +205,8 @@ export default function Puerta({ children }) {
     delete window.__ALUMNO; delete window.__USUARIO; delete window.__ROL; m && m.fb.A.signOut(m.fb.auth);
   };
 
-  if (fase === "cargando") return <Caja><Nota>Cargando…</Nota></Caja>;
-  if (fase === "sin-firebase") return <Caja><Nota color={G.mal}>No se pudo comprobar tu cuenta: revisá la conexión y recargá la página.</Nota></Caja>;
+  if (fase === "cargando") return <Caja><Espera key="carga" boton={btn(true)} /></Caja>;
+  if (fase === "sin-firebase") return <Caja><Espera key="fallo" fallo boton={btn(true)} /></Caja>;
 
   if (fase === "entrar") return (
     <Caja>
