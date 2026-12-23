@@ -1721,6 +1721,7 @@ export const EN = {
   "de séptima dominante": "dominant seventh",
   "Acordes de séptima dominante": "Dominant seventh chords",
   "menores con séptima": "minor seventh",
+  "menor con séptima": "minor seventh",
   "Acordes menores con séptima": "Minor seventh chords",
   "con séptima mayor": "major seventh",
   "Acordes con séptima mayor": "Major seventh chords",

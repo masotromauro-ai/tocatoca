@@ -194,6 +194,12 @@ t("tareas del profesor (clases.json): una serie por clase, con el camino exacto 
   assert.equal(e.fuelle, conRuta.fuelle);
 });
 
+t("el título de un arpegio va en singular: «Arpegio mayor de Do», no «mayores»", () => {
+  const de = (id) => catalogo([]).find((s) => s.id === id).armar(abre, { mano: "R", dir: "sube" })[0].titulo;
+  assert.match(de("arp-M-none"), /^Arpegio mayor de /); assert.match(de("arp-m-none"), /^Arpegio menor de /); assert.match(de("arp-m-b7"), /^Arpegio menor con séptima de /);
+  assert.match(de("arp-M-b7"), /^Arpegio de séptima dominante de /);
+});
+
 t("tareas: un alumno ve sólo las clases asignadas a su nombre (sin importar mayúsculas), y quien no está asignado no ve ninguna", () => {
   const json = { clases: [{ id: "a", nombre: "A", ejercicios: [] }, { id: "b", nombre: "B", ejercicios: [] }], asignaciones: { "Ana ": ["b"] } };
   assert.deepEqual(seriesDeTareas(json, "ana", true).map((s) => s.id), ["tarea-b"]);

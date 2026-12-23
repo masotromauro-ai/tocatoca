@@ -43,7 +43,7 @@ function arpegio(ctx, { root, base, sept, mano, nombre }) {
     const h = caminoArpegio(ctx.btns.L, ctx.btns.R, ctx.fuelle, A, 0, oct, oct, 1, {}).manos[mano];
     if (!completa(h)) continue;
     const pasos = h.nodos.map((nd) => ({ notas: [nota(ctx, mano, nd.item, { rot: nd.lab || "", sub: nombreLat(nd.name) + nd.item.oct })] }));
-    return { id: ["arp", base, sept, root, mano].join("-"), titulo: `Arpegio ${nombre} de ${nombreLat(root)}`, detalle: `Mano ${nombreMano[mano]}, sube una octava`, mano, fuelle: ctx.fuelle, pasos };
+    return { id: ["arp", base, sept, root, mano].join("-"), titulo: `Arpegio ${nombre.replace(/^(may|men)ores/, "$1or")} de ${nombreLat(root)}`, detalle: `Mano ${nombreMano[mano]}, sube una octava`, mano, fuelle: ctx.fuelle, pasos };
   }
   return null;
 }

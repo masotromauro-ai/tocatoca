@@ -234,7 +234,7 @@ export function PracticaGuiadaTab({ onSalir, pedido = null, onVolverTareas = nul
         {fase === "va" && ej && luz.pide.length > 0 && !limpia && <p style={{ position: "absolute", left: 0, right: 0, bottom: 8, textAlign: "center", margin: 0, fontSize: 14, color: "#c8c8cc", pointerEvents: "none" }}>
           {(luz.pide.length > 1 ? "Tocá los botones iluminados, en el orden que quieras" : "Tocá el botón iluminado") + " · mano " + (ej.mano === "LR" ? "izquierda y derecha" : nombreMano[ej.mano])}
         </p>}
-        {fase === "fin" && ej && <Resumen ej={ej} st={st} seg={seg} hayOtro={iEj < lista.length - 1} onOtro={g.siguiente} onRepetir={g.empezar} onVolver={tareaFin && onVolverTareas ? onVolverTareas : null} estilo={estilo} />}
+        {fase === "fin" && ej && !menu && !opciones && !dedos && <Resumen ej={ej} st={st} seg={seg} hayOtro={iEj < lista.length - 1} onOtro={g.siguiente} onRepetir={g.empezar} onVolver={tareaFin && onVolverTareas ? onVolverTareas : null} estilo={estilo} />}
       </div>
 
       {/* A tamaño real, sobre la silicona: capa sobre toda la pantalla, solo las teclas reciben toques */}

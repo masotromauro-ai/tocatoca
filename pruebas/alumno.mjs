@@ -436,6 +436,14 @@ const SEM_CONT = { "canciones/pend": cancionBD({ titulo: "De Ana" }), "canciones
   await pag.waitForSelector(".franja-rol", { timeout: 15000 });
   await pestana(pag, "Práctica guiada"); await pag.waitForSelector("[data-guiada]");
   ok(!(await pag.$('button:has-text("✎ Dedos")')), "el profesor no ve «✎ Dedos» (las digitaciones las carga el administrador)");
+  // Al terminar un ejercicio, la lista (o las opciones) se ve sin el cartel del resultado encima (23-dic-2026)
+  await pag.click('button:has-text("Empezar")');
+  for (let i = 0; i < 40 && !(await pag.$('button:has-text("Otra vez")')); i++) { const b = await pag.$('[data-btn][data-estado="pide"]'); if (b) { await b.dispatchEvent("pointerdown", { pointerId: 1 }); await b.dispatchEvent("pointerup", { pointerId: 1 }); } await pag.waitForTimeout(40); }
+  const cartel = () => pag.evaluate(() => /Sin un solo error/.test(document.body.innerText));
+  ok(await cartel(), "al terminar sale el cartel del resultado");
+  await pag.click('button:has-text("☰ Escalas mayores")'); await pag.waitForSelector('[aria-label="Elegir una serie de ejercicios"]');
+  ok(!(await cartel()), "con la lista de ejercicios abierta, el cartel no la tapa");
+  await pag.click('[aria-label="Elegir una serie de ejercicios"] button[aria-label="Cerrar"]'); ok(await cartel(), "al cerrar la lista, el cartel vuelve");
   await ctx.close();
 }
 // Pantalla limpia de la Práctica guiada (7-dic, Mauro): con ⛶ el teclado ocupa toda la pantalla, las barras se esconden mientras se toca y

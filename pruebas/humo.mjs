@@ -80,6 +80,7 @@ await ctx.route("**/*", (ruta) => {
   return ruta.continue();
 });
 const pag = await ctx.newPage();
+await pag.clock.setFixedTime(new Date("2026-12-22T12:00:00"));   // la fecha de las fotos: lo que dibuja los últimos días (el Acordeón) no cambia de un día al otro
 const problemas = [];
 pag.on("pageerror", (e) => problemas.push("error de la página: " + e.message));
 pag.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|net::ERR_FAILED/.test(m.text())) problemas.push("consola: " + m.text()); });
