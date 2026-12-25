@@ -3150,4 +3150,8 @@ export const EN = {
   "Pentatónicas mayores en todo el teclado": "Major pentatonics across the whole keyboard",
   "Pentatónicas menores en todo el teclado": "Minor pentatonics across the whole keyboard",
   "Todas las octavas, de la nota más grave a la más aguda.": "Every octave, from the lowest note to the highest.",
+  "Pentatónicas": "Pentatonics",
+  "Escalas con acordes": "Scales with chords",
+  "Estudio diario": "Daily study",
+  "Qué estudiar": "What to study",
 };

@@ -2,7 +2,7 @@
 // y la armonía en shared/bandoneon/estudio.js.
 
 import { ESC_ENT } from "../../shared/bandoneon/camino.js";
-import { FORMAS, TIPOS_ESTUDIO, raicesDe, soloEscala } from "../../shared/bandoneon/estudio.js";
+import { ESTUDIOS, FORMAS, raicesDe, soloEscala } from "../../shared/bandoneon/estudio.js";
 import { nombreLat, noteIdx, CHROMATIC } from "../../shared/teoria/notas.js";
 import { nc } from "../../shared/teoria/color.js";
 import { txtSobre } from "../../shared/teoria/etiquetas.js";
@@ -56,6 +56,10 @@ export function EstudioPanel({ e }) {
   const mano = (t, c) => <span style={{ flex: "1 1 0", minWidth: 0, textAlign: "center", fontSize: 13, fontWeight: 700, color: "#ececec" }}><span style={{ ...uiLabel, display: "block", fontSize: 9 }}>{t}</span>{c}</span>;
   return (
     <div data-estudio="" style={{ fontFamily: UI_FONT }}>
+      <div role="group" aria-label="Qué estudiar" style={{ display: "flex", gap: 6, marginBottom: 10 }}>
+        {ESTUDIOS.map(([id, t], k) => { const on = (k === 1) === sola; return <button key={id} data-estudio-cual={id} aria-pressed={on} onClick={() => e.cambiarEstudio(id)}
+          style={{ ...uiGhost, flex: "1 1 0", minWidth: 0, minHeight: 42, fontSize: 13.5, fontWeight: 650, padding: "8px 6px", color: on ? "#101012" : "#cfcfd4", background: on ? COLOR_ESTUDIO : "transparent", borderColor: on ? COLOR_ESTUDIO : "#3a3a40" }}>{t}</button>; })}
+      </div>
       <p style={{ margin: "0 0 8px", fontSize: 12, color: "#9a9aa0", lineHeight: 1.45 }}>{sola ? "La escala sola, sin acordes. Con ⇄ cambia de mano." : "Una mano toca la escala y la otra, al mismo tiempo, los acordes que salen de ella."}</p>
       <button data-estudio-cambiar="" onClick={() => poner("mano", der ? "L" : "R")} title="Cambiar de mano la escala y los acordes"
         style={{ width: "100%", display: "flex", alignItems: "center", gap: 8, padding: "8px 10px", borderRadius: 10, cursor: "pointer", background: "#0e0e10", border: `1px solid ${COLOR_ESTUDIO}66`, fontFamily: UI_FONT }}>
@@ -64,7 +68,7 @@ export function EstudioPanel({ e }) {
 
       <div style={fila}>
         <Desplegable etiqueta="Tonalidad" valor={p.root} opciones={raicesDe(p.tipo).map((r) => [r, nombreLat(r)])} onChange={(v) => poner("root", v)} />
-        <Desplegable etiqueta="Escala" valor={p.tipo} opciones={TIPOS_ESTUDIO.map((t) => [t, ESC_ENT.find((x) => x.id === t).nombre])} onChange={(v) => poner("tipo", v)} />
+        <Desplegable etiqueta="Escala" valor={p.tipo} opciones={ESTUDIOS[sola ? 1 : 0][2].map((t) => [t, ESC_ENT.find((x) => x.id === t).nombre])} onChange={(v) => poner("tipo", v)} />
         {sola && <Desplegable etiqueta="Recorrido" valor={p.todo ? "todo" : "una"} opciones={[["una", "Una octava"], ["todo", "Todo el teclado"]]} onChange={(v) => poner("todo", v === "todo")} />}
         {!sola && <Desplegable etiqueta="Acordes" valor={p.sept ? "7" : "3"} opciones={[["3", "Tríadas"], ["7", "Con séptima"]]} onChange={(v) => poner("sept", v === "7")} />}
         {!sola && <div style={{ gridColumn: "span 2" }}><Desplegable etiqueta="Cómo" valor={p.forma} opciones={FORMAS} onChange={(v) => poner("forma", v)} /></div>}

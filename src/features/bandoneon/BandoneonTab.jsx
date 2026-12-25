@@ -353,7 +353,7 @@ function BandoneonTabInner() {
     <div style={{fontFamily:UI_FONT}}>
       <PantallaBandoneon barra={barra} notas={probar?<><ProbarBotones bellows={bellows} leftBtns={leftBtns} rightBtns={rightBtns} pressedL={pressedL} pressedR={pressedR} getOct={getOct} onCerrar={()=>setProbar(false)}/>{bNotas}</>:estudio.abierto?<EstudioTira e={estudio}/>:bNotas} teclados={bTeclados} kbRef={canvasWrapRef} paneles={[
         {id:"acorde",titulo:"Armar acorde",color:COLORES.acorde,peso:1.6,nodo:<>{bArm}<div style={{marginTop:12}}>{bPM}</div></>},
-        {id:"estudio",titulo:"Escala y acordes",color:COLOR_ESTUDIO,peso:1.4,nodo:<EstudioPanel e={estudio}/>},
+        {id:"estudio",titulo:"Estudio diario",color:COLOR_ESTUDIO,peso:1.4,nodo:<EstudioPanel e={estudio}/>},
         {id:"escuchar",titulo:"Escuchar",color:COLORES.escuchar,nodo:bMic},
       ]}/>
 

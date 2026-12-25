@@ -96,5 +96,11 @@ t("las reglas aceptan `nivel` en la ficha y el límite del profesor, con los mis
   assert.match(r, /function nivelOk/); for (const n of N.IDS_NIVEL) assert.ok(r.includes(`"${n}"`), n);
   assert.match(r, /dentroDelProfesor/);
 });
+t("niveles-5: las pentatónicas son un grupo aparte: Intermedio y Avanzado las siguen viendo, y sacar uno no saca el otro", () => {
+  const cat = catalogo(), penta = cat.filter((s) => /penta/.test(s.id));
+  assert.equal(penta.length, 6); assert.ok(penta.every((s) => s.grupo === "penta") && cat.filter((s) => s.grupo === "penta").length === 6);
+  for (const s of penta) { assert.ok(!N.serieVale(N.seriesDe("inicial", null), s)); for (const n of ["intermedio", "avanzado"]) assert.ok(N.serieVale(N.seriesDe(n, null), s)); }
+  const sin = N.seriesDe("intermedio", null, [], ["g:penta"]); assert.ok(!N.serieVale(sin, penta[0]) && N.serieVale(sin, cat.find((s) => s.id === "esc-mayor")));
+});
 console.log(`\n  ${ok} pasan, ${mal} fallan`);
 process.exit(mal ? 1 : 0);

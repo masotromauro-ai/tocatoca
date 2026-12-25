@@ -10,9 +10,9 @@ import { ACORDE_INI } from "./acordes-base.js";
 import { calcAcorde, sugerirVoicing } from "./acorde.js";
 import { lineasDe, LIN_TIPOS } from "./lineas.js";
 import { PATRONES, RAICES_MAYOR, RAICES_MENOR, contexto, ejercicioEscala, ejercicioGrados, ejercicioTodo, itemDe, nombreMano, nombreOct, nota } from "./guiada.js";
-import { ejercicioEstudio, raicesDe } from "./estudio.js";
+import { ejercicioEstudio, raicesDe, soloEscala } from "./estudio.js";
 
-export const GRUPOS = [["escalas", "Escalas"], ["grados", "Grados"], ["arpegios", "Arpegios"], ["acordes", "Acordes"], ["estudio", "Escala y acordes"], ["lineas", "Líneas del teclado"], ["profesor", "Tareas del profesor"]];
+export const GRUPOS = [["escalas", "Escalas"], ["penta", "Pentatónicas"], ["grados", "Grados"], ["arpegios", "Arpegios"], ["acordes", "Acordes"], ["estudio", "Escala y acordes"], ["lineas", "Líneas del teclado"], ["profesor", "Tareas del profesor"]];
 const escDef = (id) => ESC_ENT.find((e) => e.id === id) || ESC_ENT[0];
 
 // Las octavas que tiene una mano con el fuelle del contexto
@@ -105,13 +105,14 @@ function lineas(ctx, { tipo, mano }) {
 export function catalogo(seriesProfesor = []) {
   const S = [];
   const def = (id, grupo, titulo, desc, armar) => S.push({ id, grupo, titulo, desc, armar: (ctx, opc) => armar(ctx, opc).filter(Boolean) });
+  const grupoDe = (tipo) => (soloEscala(tipo) ? "penta" : "escalas");   // las pentatónicas, en su propio grupo (Mauro, 25-dic-2026: «separá las pentatónicas de las escalas en el estudio diario»)
   const roots = (tipo) => (tipo === "mayor" || tipo === "crom" || tipo === "pentaM" ? RAICES_MAYOR : RAICES_MENOR);
   [["mayor", "Escalas mayores"], ["menor", "Escalas menores naturales"], ["menorA", "Escalas menores armónicas"], ["menorM", "Escalas menores melódicas"], ["pentaM", "Pentatónicas mayores"], ["pentam", "Pentatónicas menores"], ["crom", "Escala cromática"]].forEach(([tipo, titulo]) =>
-    def("esc-" + tipo, "escalas", titulo, "Una octava, en todas las tonalidades que la mano alcanza.", (ctx, o) => roots(tipo).map((root) => ejercicioEscala(ctx, { tipo, root, mano: o.mano, dir: o.dir }))));
+    def("esc-" + tipo, grupoDe(tipo), titulo, "Una octava, en todas las tonalidades que la mano alcanza.", (ctx, o) => roots(tipo).map((root) => ejercicioEscala(ctx, { tipo, root, mano: o.mano, dir: o.dir }))));
   [["mayor", "Escalas mayores en dos octavas"], ["menor", "Escalas menores en dos octavas"], ["pentaM", "Pentatónicas mayores en dos octavas"], ["pentam", "Pentatónicas menores en dos octavas"]].forEach(([tipo, titulo]) =>
-    def("dos-" + tipo, "escalas", titulo, "Dos octavas seguidas (el «camino» del Entrenador).", (ctx, o) => roots(tipo).map((root) => dosOctavas(ctx, { tipo, root, mano: o.mano }))));
+    def("dos-" + tipo, grupoDe(tipo), titulo, "Dos octavas seguidas (el «camino» del Entrenador).", (ctx, o) => roots(tipo).map((root) => dosOctavas(ctx, { tipo, root, mano: o.mano }))));
   [["pentaM", "Pentatónicas mayores en todo el teclado"], ["pentam", "Pentatónicas menores en todo el teclado"]].forEach(([tipo, titulo]) =>
-    def("todo-" + tipo, "escalas", titulo, "Todas las octavas, de la nota más grave a la más aguda.", (ctx, o) => roots(tipo).map((root) => ejercicioTodo(ctx, { tipo, root, mano: o.mano, dir: o.dir }))));
+    def("todo-" + tipo, "penta", titulo, "Todas las octavas, de la nota más grave a la más aguda.", (ctx, o) => roots(tipo).map((root) => ejercicioTodo(ctx, { tipo, root, mano: o.mano, dir: o.dir }))));
   PATRONES.forEach((p) => def("gra-" + p.id, "grados", p.nombre, "Los grados de la escala en otro orden: primero las mayores y después las menores.", (ctx, o) =>
     [...RAICES_MAYOR.map((root) => ejercicioGrados(ctx, { tipo: "mayor", root, mano: o.mano, patron: p.id })), ...RAICES_MENOR.map((root) => ejercicioGrados(ctx, { tipo: "menor", root, mano: o.mano, patron: p.id }))]));
   [["M", "none", "mayores", "Acordes mayores"], ["m", "none", "menores", "Acordes menores"], ["M", "b7", "de séptima dominante", "Acordes de séptima dominante"], ["m", "b7", "menores con séptima", "Acordes menores con séptima"], ["M", "M7", "con séptima mayor", "Acordes con séptima mayor"]].forEach(([base, sept, nombre]) =>

@@ -12,6 +12,8 @@ import { RAICES_MAYOR, RAICES_MENOR, ejercicioEscala, ejercicioTodo, itemDe, nom
 
 export const TIPOS_ESTUDIO = ["mayor", "menor", "menorA", "menorM", "pentaM", "pentam"];
 export const FORMAS = [["nota", "Un acorde en cada nota"], ["vuelta", "Una escala sobre cada acorde"]];
+/** Los dos estudios del panel, separados (25-dic-2026): cada uno con sus escalas. */
+export const ESTUDIOS = [["acordes", "Escalas con acordes", TIPOS_ESTUDIO.slice(0, 4)], ["penta", "Pentatónicas", TIPOS_ESTUDIO.slice(4)]];
 /** Las pentatónicas van SÓLO como escala, sin acordes (Mariano, 22-dic-2026: «sólo como escala, no hace falta que las armonicemos»). */
 export const soloEscala = (tipo) => tipo === "pentaM" || tipo === "pentam";
 const ROM = ["I", "II", "III", "IV", "V", "VI", "VII"];

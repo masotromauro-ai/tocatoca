@@ -19,7 +19,7 @@
    límite, puede todo. Dentro de su límite, el profesor habilita directo a sus alumnos; lo que pide fuera de él queda como pedido para el administrador.
    ═══════════════════════════════════════════════════════════ */
 import { limpiar, estaOn, alternar } from "./habilitaciones.js";
-export const VERSION = "niveles-4";   // niveles-4 (22-dic-2026): «Escala y acordes» es optativo · // niveles-3 (21-dic-2026): sin nivel = Principiante; el ajuste por alumno (agregar o quitar) ·   // niveles-2 (11-dic-2026): los paquetes de base no traen herramientas en desarrollo; sólo cambian los ejercicios
+export const VERSION = "niveles-5";   // niveles-5 (25-dic-2026): las pentatónicas, en su propio grupo (`g:penta`; Intermedio lo trae, como antes) · niveles-4 (22-dic-2026): «Escala y acordes» es optativo · // niveles-3 (21-dic-2026): sin nivel = Principiante; el ajuste por alumno (agregar o quitar) ·   // niveles-2 (11-dic-2026): los paquetes de base no traen herramientas en desarrollo; sólo cambian los ejercicios
 
 export const NIVELES = [
   { id: "inicial", etiqueta: "Principiante", texto: "Recién empiezo o toco hace poco: quiero conocer el teclado y mis primeras canciones." },
@@ -33,7 +33,7 @@ export const nivelEfectivo = (n) => (nivelValido(n) ? n : "inicial");
 export const etiquetaNivel = (n) => (NIVELES.find((x) => x.id === n) || { etiqueta: "Sin nivel" }).etiqueta;
 
 /** Los grupos de la Práctica guiada (guiada-series.js). Una entrada `g:<grupo>` del paquete vale por todas las series de ese grupo. */
-export const GRUPOS_GUIADA = [["escalas", "Escalas"], ["grados", "Grados de la escala"], ["arpegios", "Arpegios"], ["acordes", "Acordes con las dos manos"], ["estudio", "Escala y acordes (avanzado)"], ["lineas", "Líneas del teclado"]];
+export const GRUPOS_GUIADA = [["escalas", "Escalas"], ["penta", "Pentatónicas"], ["grados", "Grados de la escala"], ["arpegios", "Arpegios"], ["acordes", "Acordes con las dos manos"], ["estudio", "Escala y acordes (avanzado)"], ["lineas", "Líneas del teclado"]];
 
 /** niveles-4 (22-dic-2026, pedido de Mariano): grupos que NINGÚN alumno recibe con «todas»: hay que prenderlos a propósito, por nivel o a un alumno. */
 export const OPTATIVOS = ["estudio"];
@@ -44,7 +44,7 @@ export const OPTATIVOS = ["estudio"];
  *  niveles se distinguen por los EJERCICIOS de la Práctica guiada. Lo demás lo suma el administrador en Niveles o el profesor a cada alumno. */
 export const PAQUETES_BASE = {
   inicial: { extras: [], series: ["g:lineas", "esc-mayor", "esc-crom", "arp-M-none"] },
-  intermedio: { extras: [], series: ["g:lineas", "g:escalas", "g:grados", "g:arpegios"] },
+  intermedio: { extras: [], series: ["g:lineas", "g:escalas", "g:penta", "g:grados", "g:arpegios"] },
   avanzado: { extras: [], series: [] },
 };
 
