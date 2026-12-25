@@ -78,8 +78,8 @@ function Lista({ msg, chats, onAbrir, irAProgramacion, previa }) {
 }
 
 /** `previa`: el administrador mirando «como alumno» o «como profesor»: se ve la pantalla pero no se escucha ni se manda nada. */
-export function MensajesTab({ onSalir, previa = false, comoAlumno = false, chats = { lista: [], propio: null } }) {
-  const msg = useMsg(), [abierta, setAbierta] = useState(null), [sala, setSala] = useState("chats");
+export function MensajesTab({ sala0 = "chats", onSalir, previa = false, comoAlumno = false, chats = { lista: [], propio: null } }) {
+  const msg = useMsg(), [abierta, setAbierta] = useState(null), [sala, setSala] = useState(sala0);
   const no = <p data-mensajes-no style={{ margin: 16, color: TONO.suave, lineHeight: 1.5 }}>Los mensajes no están disponibles ahora. Revisá la conexión y volvé a entrar.</p>;
   const alumno = comoAlumno || (msg && msg.api.yo.rol === "alumno");
   if (alumno) {

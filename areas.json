@@ -74,7 +74,8 @@
       "probar": "abrir la Biblioteca",
       "movida": "14-nov-2026 (fase 1)",
       "archivos": [
-        "src/features/herramientas/biblioteca/datos.js"
+        "src/features/herramientas/biblioteca/datos.js",
+        "src/data/biblioteca.js"
       ]
     },
     {
@@ -124,7 +125,9 @@
         "src/shared/bandoneon/almacen.js",
         "src/shared/bandoneon/csv.js",
         "src/shared/bandoneon/Botones.jsx",
-        "src/shared/bandoneon/acordes-base.js"
+        "src/shared/bandoneon/acordes-base.js",
+        "src/shared/bandoneon/lineas.js",
+        "src/data/bandoneon.js"
       ]
     },
     {
@@ -192,7 +195,9 @@
       "archivos": [
         "src/features/bandoneon/BandoneonTab.jsx",
         "src/features/bandoneon/hooks.jsx",
-        "src/features/bandoneon/Pantalla.jsx"
+        "src/features/bandoneon/Pantalla.jsx",
+        "src/features/bandoneon/ProbarBotones.jsx",
+        "src/shared/bandoneon/probar.js"
       ]
     },
     {
@@ -330,19 +335,21 @@
     },
     {
       "id": "clases-y-registro",
-      "titulo": "Clases, tareas y registro",
+      "titulo": "Clases, tareas y lo que se practica",
       "fase": 3,
       "riesgo": "alto",
       "que": "El Organizador del profesor, Mis tareas del alumno, el panel de ingresos y el registro de lo que se practica (medición). Toca datos de alumnos.",
       "tramos": [],
       "destino": "src/features/clases/",
-      "probar": "node pruebas/medir.mjs; Organizador y Mis tareas",
+      "probar": "node pruebas/clases.mjs y node pruebas/medir.mjs; «Clases y tareas» y «Mis tareas»",
       "movida": "14-nov-2026 (fase 3)",
       "archivos": [
         "src/features/clases/org.jsx",
         "src/features/clases/OrganizadorTab.jsx",
         "src/features/clases/MisTareasTab.jsx",
-        "src/shared/medicion.js"
+        "src/shared/medicion.js",
+        "src/features/clases/FormEjercicio.jsx",
+        "src/shared/tareas/useClases.js"
       ]
     },
     {
@@ -411,7 +418,9 @@
         "src/features/bandoneon/CancionPiezas.jsx",
         "src/features/bandoneon/useCancion.js",
         "src/shared/bandoneon/cancion.js",
-        "src/shared/bandoneon/canciones.js"
+        "src/shared/bandoneon/canciones.js",
+        "src/features/bandoneon/FuellePiezas.jsx",
+        "src/features/bandoneon/CancionMandos.jsx"
       ],
       "nota": "Cada canción lleva su crédito. El toque se juzga con event.timeStamp y el retraso del aparato se mide, no se adivina."
     },
@@ -465,7 +474,9 @@
       "probar": "entrar como alumno",
       "movida": "7-dic-2026 (se suma al mapa)",
       "archivos": [
-        "src/features/alumno/InicioAlumno.jsx"
+        "src/features/alumno/InicioAlumno.jsx",
+        "src/features/alumno/Explorar.jsx",
+        "src/shared/catalogo.js"
       ]
     },
     {
@@ -497,7 +508,8 @@
       "archivos": [
         "src/features/administracion/Franja.jsx",
         "src/features/administracion/AdministracionTab.jsx",
-        "src/features/administracion/AvanzadoTab.jsx"
+        "src/features/administracion/AvanzadoTab.jsx",
+        "src/features/administracion/DesarrolloTab.jsx"
       ]
     },
     {
@@ -517,7 +529,11 @@
         "src/features/habilitaciones/ProfesoresTab.jsx",
         "src/features/habilitaciones/BotonesVerComo.jsx",
         "src/features/habilitaciones/BannerVerComo.jsx",
-        "src/features/habilitaciones/habUi.jsx"
+        "src/features/habilitaciones/habUi.jsx",
+        "src/features/habilitaciones/AjusteAlumno.jsx",
+        "src/features/habilitaciones/NivelesTab.jsx",
+        "src/features/habilitaciones/PersonaAlumno.jsx",
+        "src/shared/propuestas.js"
       ],
       "nota": "El acceso a la base (public/cuenta/habilitaciones*.js) y las reglas no viajan: se piden en el panel."
     },
@@ -535,7 +551,8 @@
         "src/features/estadisticas/EstadisticasTab.jsx",
         "src/features/estadisticas/AvanceAlumno.jsx",
         "src/features/estadisticas/estUi.jsx",
-        "src/shared/useAvance.js"
+        "src/shared/useAvance.js",
+        "src/features/estadisticas/AcordeonAlumno.jsx"
       ],
       "nota": "Las cuentas viven en public/cuenta/estadisticas.js (no viaja)."
     },
@@ -567,6 +584,155 @@
       "movida": "7-dic-2026 (se suma al mapa)",
       "archivos": [
         "src/features/aviso/AvisoInicial.jsx"
+      ]
+    },
+    {
+      "id": "afinar-lenguetas",
+      "titulo": "Pestaña Afinar lengüetas",
+      "fase": 7,
+      "riesgo": "medio",
+      "que": "El asistente de afinación: escucha una nota, mide la lengüeta grave y la aguda, dice cuál subir o bajar y guarda «Mi hoja».",
+      "tramos": [],
+      "destino": "src/features/bandoneon/",
+      "probar": "node pruebas/lenguetas.mjs y la pestaña Afinar lengüetas",
+      "movida": "25-dic-2026 (se suma al mapa)",
+      "archivos": [
+        "src/features/bandoneon/AfinadorTab.jsx",
+        "src/features/bandoneon/AfinadorPiezas.jsx",
+        "src/features/bandoneon/useAfinador.js",
+        "src/shared/bandoneon/lenguetas.js",
+        "src/features/bandoneon/ReferenciaLa.jsx",
+        "src/shared/audio/referencia.js"
+      ]
+    },
+    {
+      "id": "calibrar",
+      "titulo": "Pestaña Calibrar mi bandoneón",
+      "fase": 7,
+      "riesgo": "alto",
+      "que": "La calibración tecla por tecla y la ventana que dice qué tecla está sonando.",
+      "tramos": [],
+      "destino": "src/features/bandoneon/",
+      "probar": "node pruebas/afinacion.mjs y la pestaña Calibrar",
+      "movida": "25-dic-2026 (se suma al mapa)",
+      "archivos": [
+        "src/features/bandoneon/CalibrarTab.jsx",
+        "src/features/bandoneon/PanelAfinacion.jsx",
+        "src/features/bandoneon/useCalibracion.js",
+        "src/features/bandoneon/useOyendo.js",
+        "src/features/bandoneon/useAfinacion.js",
+        "src/shared/bandoneon/afinacion.js"
+      ]
+    },
+    {
+      "id": "escuchar-el-bandoneon",
+      "titulo": "Escuchar el bandoneón (micrófono)",
+      "fase": 7,
+      "riesgo": "alto",
+      "que": "Que la app oiga el instrumento: el umbral, el medidor y el retraso del micrófono.",
+      "tramos": [],
+      "destino": "src/shared/audio/ y src/features/bandoneon/",
+      "probar": "node pruebas/escucha.mjs y node pruebas/latencia.mjs",
+      "movida": "25-dic-2026 (se suma al mapa)",
+      "archivos": [
+        "src/shared/audio/escucha.js",
+        "src/shared/audio/latencia.js",
+        "src/features/bandoneon/useEscuchaCancion.js",
+        "src/features/bandoneon/MedidorEscucha.jsx",
+        "src/features/bandoneon/MedirMicrofono.jsx"
+      ]
+    },
+    {
+      "id": "grabaciones",
+      "titulo": "Canciones con la grabación",
+      "fase": 7,
+      "riesgo": "medio",
+      "que": "La música de fondo que corre junto con las barras.",
+      "tramos": [],
+      "destino": "src/shared/",
+      "probar": "node pruebas/cancion.mjs",
+      "movida": "25-dic-2026 (se suma al mapa)",
+      "archivos": [
+        "src/shared/audio/acompanamiento.js",
+        "src/shared/canciones/useAcompanamiento.js"
+      ]
+    },
+    {
+      "id": "escala-y-acordes",
+      "titulo": "Escala y acordes",
+      "fase": 7,
+      "riesgo": "medio",
+      "que": "El panel de estudio de la pestaña Bandoneón: una mano hace la escala y la otra sus acordes, a tiempo.",
+      "tramos": [],
+      "destino": "src/features/bandoneon/",
+      "probar": "node pruebas/estudio.mjs y Bandoneón → Escala y acordes",
+      "movida": "25-dic-2026 (se suma al mapa)",
+      "archivos": [
+        "src/features/bandoneon/EstudioPanel.jsx",
+        "src/features/bandoneon/useEstudio.js",
+        "src/shared/bandoneon/estudio.js"
+      ]
+    },
+    {
+      "id": "acordeon",
+      "titulo": "Pestaña Acordeón a piano",
+      "fase": 7,
+      "riesgo": "medio",
+      "que": "El teclado, los bajos, los ejercicios, las canciones y el seguimiento del acordeón.",
+      "tramos": [],
+      "destino": "src/features/acordeon/",
+      "probar": "node pruebas/acordeon.mjs y la pestaña Acordeón",
+      "movida": "25-dic-2026 (se suma al mapa)",
+      "archivos": [
+        "src/shared/acordeon/acordeon.js",
+        "src/features/acordeon/AcordeonTab.jsx",
+        "src/features/acordeon/Instrumento.jsx",
+        "src/features/acordeon/Escenario.jsx",
+        "src/features/acordeon/Seguimiento.jsx",
+        "src/features/acordeon/useCancionAcordeon.js",
+        "src/features/acordeon/useAvanceAcordeon.js",
+        "src/features/acordeon/voces.js"
+      ]
+    },
+    {
+      "id": "mensajes",
+      "titulo": "Mensajes y Programación",
+      "fase": 7,
+      "riesgo": "medio",
+      "que": "Las conversaciones con los alumnos, las fotos y notas de voz, y lo que el equipo le deja al chat de programación.",
+      "tramos": [],
+      "destino": "src/features/mensajes/",
+      "probar": "node pruebas/mensajes.mjs y la sala Mensajes",
+      "movida": "25-dic-2026 (se suma al mapa)",
+      "archivos": [
+        "src/features/mensajes/MensajesTab.jsx",
+        "src/features/mensajes/Hilo.jsx",
+        "src/features/mensajes/Soporte.jsx",
+        "src/features/mensajes/Adjunto.jsx",
+        "src/features/mensajes/adjuntos.js",
+        "src/features/mensajes/useMensajes.js"
+      ]
+    },
+    {
+      "id": "piezas-comunes",
+      "titulo": "Piezas comunes de la pantalla",
+      "fase": 7,
+      "riesgo": "medio",
+      "que": "Los carteles de espera, el idioma, la ayuda para tabletas y el cuidado del dedo apoyado. Un cambio acá se ve en toda la app.",
+      "tramos": [],
+      "destino": "src/shared/ui/",
+      "probar": "node pruebas/espera.mjs y mirar las pestañas en el celular",
+      "movida": "25-dic-2026 (se suma al mapa)",
+      "archivos": [
+        "src/shared/ui/Espera.jsx",
+        "src/shared/ui/Diferida.jsx",
+        "src/shared/ui/Idioma.jsx",
+        "src/shared/ui/AyudaTablet.jsx",
+        "src/shared/ui/aparato.js",
+        "src/shared/ui/toqueLimpio.js",
+        "src/shared/ui/dedos.js",
+        "src/shared/ui/hoja-de-color.jsx",
+        "src/shared/espera.js"
       ]
     },
     {

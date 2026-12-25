@@ -10,6 +10,7 @@ const PUERTAS = [
   { id: "habilitaciones", icono: "✔", titulo: "Habilitaciones", texto: "Lo que proponen los profesores, para aprobar.", tab: "habilitaciones" },
   { id: "estadisticas", icono: "📈", titulo: "Estadísticas", texto: "Cuánto practican todos, con qué y cómo les va.", tab: "estadisticas" },
   { id: "contenido", icono: "♫", titulo: "Contenido", texto: "Las canciones y los dedos de la Práctica guiada.", tab: "contenido" },
+  { id: "desarrollo", icono: "🛠", titulo: "Desarrollo", texto: "Preguntas para contestar y cambiar una parte con tu chat.", tab: "desarrollo" },
   { id: "avanzado", icono: "⚙", titulo: "Avanzado", texto: "Lo técnico: medidas, editor y ajustes.", tab: "avanzado" },
 ];
 const PRONTO = [];   // lo que todavía no está (se dice con su etapa); hoy está todo lo planeado para esta vista

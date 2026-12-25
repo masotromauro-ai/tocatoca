@@ -39,7 +39,7 @@ import { Franja, ESTILO_FRANJA } from "./features/administracion/Franja.jsx";
 import { BannerVerComo } from "./features/habilitaciones/BannerVerComo.jsx";
 import { PESTANAS, GRUPOS, gruposPara } from "./shared/catalogo.js";
 // pestanas-1 (11-dic-2026): lo que no es del alumno de todos los días se baja a pedido (src/pestanas.js) y se dibuja dentro de <Diferida>.
-import { ElCodigoTab, TeoriaTab, OrganizadorTab, ModosTab, AcordeTab, ProgresionTab, BibliotecaTab, BandoneonTab, CalibrarTab, AfinadorTab, MensajesTab, EjecucionTab, AcordeonTab, EntrenadorTab, AdministracionTab, AvanzadoTab, MisAlumnosTab, HabilitacionesTab, NivelesTab, EstadisticasTab, ContenidoTab, Hilo, AvanceAlumno } from "./pestanas.js";
+import { ElCodigoTab, TeoriaTab, OrganizadorTab, ModosTab, AcordeTab, ProgresionTab, BibliotecaTab, BandoneonTab, CalibrarTab, AfinadorTab, MensajesTab, EjecucionTab, AcordeonTab, EntrenadorTab, AdministracionTab, AvanzadoTab, DesarrolloTab, MisAlumnosTab, HabilitacionesTab, NivelesTab, EstadisticasTab, ContenidoTab, Hilo, AvanceAlumno } from "./pestanas.js";
 import { Diferida } from "./shared/ui/Diferida.jsx";
 import { BotonesVerComo } from "./features/habilitaciones/BotonesVerComo.jsx";
 import { useExtras, useLimite, useNivel, niveles, herramientasDelInicio } from "./shared/useHabilitaciones.js";
@@ -76,6 +76,8 @@ export default function BandoMapsApp(){
   const [desdeExplorar,setDesdeExplorar]=useState(false);   // si se entró por «Explorar», «‹» vuelve a Explorar
   const abrirDesde=(id,exp)=>{ setDesdeExplorar(!!exp); setTab(id); };
   const alInicio=()=>{ setPreset(null); setTab(desdeExplorar&&tab!=="explorar"?"explorar":"inicio"); };
+  const [salaMsg,setSalaMsg]=useState("chats");   // «Dejar un pedido» de Desarrollo abre Mensajes en «Programación»
+  useEffect(()=>{ if(tab!=="mensajes"&&salaMsg!=="chats") setSalaMsg("chats"); },[tab]);
   const [arranque,setArranque]=useState(0);   // «Practicar» del inicio: abre la Práctica guiada ya andando, en el ejercicio donde se había dejado
   const practicarYa=()=>{ setDesdeExplorar(false); setArranque(Date.now()); setTab("guiada"); };
   const verComoAlumno=(a)=>{ setVerComo({...a,vista:"alumno",volverA:"alumnos"}); setPreset(null); setTab("inicio"); };
@@ -212,6 +214,7 @@ export default function BandoMapsApp(){
 
             {/* ══ ADMINISTRACIÓN (sólo administrador) ══ */}
             {tab==="admin"&&<AdministracionTab irA={setTab} acciones={botonesVerComo}/>}
+            {tab==="desarrollo"&&<DesarrolloTab onPedido={()=>{ setSalaMsg("soporte"); setTab("mensajes"); }}/>}
             {tab==="avanzado"&&<AvanzadoTab irA={setTab}/>}
             {tab==="habilitaciones"&&<HabilitacionesTab/>}
             {tab==="niveles"&&<NivelesTab verComoNivel={(n)=>verComoRol("alumno",{nivel:n,volverA:"niveles"})}/>}
@@ -264,7 +267,7 @@ export default function BandoMapsApp(){
             {tab==="guiada"&&<PracticaGuiadaTab tareasDe={tareasDe} arrancar={arranque} seriesNivel={seriesNivel} pedido={pedidoGuiada} onTerminada={marcarHecha} onVolverTareas={()=>{ setPedidoGuiada(null); setTab(volverTareas); }} onSalir={()=>{ const v=!!pedidoGuiada; setPedidoGuiada(null); setArranque(0); setTab(v?volverTareas:(desdeExplorar?"explorar":"inicio")); }}/>}
             {tab==="cancion"&&<PracticaCancionTab onAcordeon={alAcordeon} onCalibrar={()=>{ setCalDesde("cancion"); setTab("calibrar"); }} pedido={pedidoCancion} onTerminada={marcarHecha} onVolverTareas={()=>{ setPedidoCancion(null); setTab(volverTareas); }} onSalir={()=>{ const v=!!pedidoCancion; setPedidoCancion(null); setTab(v?volverTareas:(desdeExplorar?"explorar":"inicio")); }}/>}
             {tab==="afinador"&&<AfinadorTab/>}
-            {tab==="mensajes"&&<MensajesTab previa={!!verComo} comoAlumno={!!verComo&&esAlumno} chats={chats} onSalir={()=>setTab("inicio")}/>}
+            {tab==="mensajes"&&<MensajesTab sala0={salaMsg} previa={!!verComo} comoAlumno={!!verComo&&esAlumno} chats={chats} onSalir={()=>setTab("inicio")}/>}
             {tab==="calibrar"&&<CalibrarTab onSalir={()=>{ const d=calDesde; setCalDesde(null); setTab(d==="cancion"?"cancion":(desdeExplorar?"explorar":"inicio")); }}/>}
             {tab==="acordeon"&&<AcordeonTab previa={!!verComo} pedido={pedidoAcordeon} onBandoneon={pedidoAcordeon?(()=>{ setPedidoAcordeon(null); setTab("cancion"); }):null}/>}
 

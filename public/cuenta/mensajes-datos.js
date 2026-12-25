@@ -10,8 +10,9 @@
    gigabyte gratuito de la base (unos 4 meses); el administrador puede borrar los viejos (las reglas se lo permiten).
    ═══════════════════════════════════════════════════════════ */
 import { problemaDeSoporte, cuerpoSoporte, cuerpoFotoSoporte } from "./soporte.js";
+import { unir } from "./preguntas.js";
 import { cuerpoMensaje, cuerpoChat, cuerpoLeido, limpiarTexto, ordenarChats, ordenarMensajes, problemaDeAdjunto, cuerpoAdjunto, refAdjunto, MAX_MENSAJES } from "./mensajes.js";
-export const VERSION = "mensajes-datos-4";   // 3: soporte (chat de programación, reglas v22)
+export const VERSION = "mensajes-datos-5";   // 3: soporte (chat de programación, reglas v22)
 
 export function crearApi(fb, yo, ahora = () => Date.now()) {
   const { F, db } = fb;
@@ -62,6 +63,11 @@ export function crearApi(fb, yo, ahora = () => Date.now()) {
         await lote.commit();
         return ref.id;
       },
+    },
+    /** Las preguntas del desarrollo con lo que ya se contestó (sólo un administrador lee `soporte/`): una lectura, más una por aviso. */
+    async preguntas() {
+      const [c, s] = await Promise.all([F.getDoc(F.doc(db, "config", "preguntas")), F.getDocs(F.query(F.collection(db, "soporte"), F.where("tipo", "==", "consulta")))]);
+      return unir(c.exists() ? c.data().lista : [], lista(s));
     },
     /** El contenido de un adjunto ({mime, datos}); una lectura. */
     async adjunto(alumnoId, id) {

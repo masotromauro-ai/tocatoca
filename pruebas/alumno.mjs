@@ -27,7 +27,7 @@ const TODAS = ["inicio", "alumnos", "habilitaciones", "profesores", "estadistica
 const PRACT = TODAS.filter((t) => !SOLO_ADMIN.includes(t));
 for (const v of ["profesor", "admin"]) ok(PRACT.every((t) => puedeVerTab(v, t)), `${v} abre todas las pestañas de práctica`);
 ok(puedeVerTab("profesor", "afinador") && puedeVerTab("admin", "afinador") && !puedeVerTab("alumno", "afinador", { extras: ["afinador", "bandoneon"] }) && !HABILITABLES.includes("afinador"), "afinacion-2: «Afinar lengüetas» es de profesor y administrador; el alumno no la abre ni habilitada (no es una herramienta habilitable)");
-ok(SOLO_ADMIN.join() === "admin,avanzado,habilitaciones,profesores,estadisticas,contenido,niveles", "lo exclusivo del administrador: Administración, Avanzado, Habilitaciones, Profesores, Estadísticas, Contenido y Niveles");
+ok(SOLO_ADMIN.join() === "admin,avanzado,habilitaciones,profesores,estadisticas,contenido,niveles,desarrollo", "lo exclusivo del administrador: Administración, Avanzado, Habilitaciones, Profesores, Estadísticas, Contenido y Niveles");
 for (const t of SOLO_ADMIN) ok(puedeVerTab("admin", t) && !puedeVerTab("profesor", t) && !puedeVerTab("alumno", t), `${t}: sólo el administrador`);
 ok(["admin", "avanzado"].every((t) => tabSegura("profesor", t) === "inicio" && tabSegura("alumno", t) === "inicio"), "quien pide lo que no le toca cae en el inicio, que es uno para todos (interfaz-1)");
 ok(SALAS_DE.alumno.length === 0 && SALAS_DE.profesor.join() === "alumnos,mensajes,practicar" && SALAS_DE.admin.join() === "alumnos,mensajes,practicar,admin" && ENTRADA.alumno === "inicio" && ENTRADA.profesor === "alumnos" && ENTRADA.admin === "alumnos", "salas: alumno ninguna, profesor 3, administrador 4; el alumno entra a practicar y el equipo, a sus alumnos");
@@ -196,7 +196,7 @@ for (const rol of ["admin", "docente"]) {
     await sala(pag, "admin"); await pag.waitForSelector(".puerta-admin", { timeout: 8000 }); await pag.waitForTimeout(400);
     if (process.env.CAPTURA_ADMIN) await pag.screenshot({ path: process.env.CAPTURA_ADMIN });   // sólo para mirarla
     const t = (await pag.evaluate(() => document.body.innerText)).replace(/\s+/g, " ");
-    ok((await pag.$$(".puerta-admin")).length === 6, "Administración tiene seis puertas (Cuentas, Niveles, Habilitaciones, Estadísticas, Contenido, Avanzado); las personas van en su sala");
+    ok((await pag.$$(".puerta-admin")).length === 7, "Administración tiene siete puertas (Cuentas, Niveles, Habilitaciones, Estadísticas, Contenido, Desarrollo, Avanzado); las personas van en su sala");
     ok(/1 por aprobar/.test(t), "la puerta de Habilitaciones avisa que hay un pedido por aprobar: " + t.slice(0, 200));
     ok(/Cuentas/i.test(t) && /Avanzado/i.test(t) && /Contenido/i.test(t) && !/Próximamente/i.test(t), "Administración ya no deja nada «próximamente»: está el Contenido");
     ok((await pag.$$(".nav-item")).length === 0, "en Administración no está el menú de la práctica");

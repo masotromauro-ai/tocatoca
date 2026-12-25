@@ -2,6 +2,7 @@
 
 Para **Mariano** y para su chat gratuito de Claude (claude.ai). La primera parte es para la persona; la segunda, para el chat.
 
+> **25-dic-2026:** las preguntas y el .zip de cada parte están ahora dentro de BandoMaps (Administración → Desarrollo); el panel sigue andando igual, pero ya no hace falta entrar.
 > **Actualizada el 3-dic-2026:** la Parte 1 (la de Mariano) se acortó a una lista de 4 pasos, una tabla de lo que más rompe y cómo se evita, y lo que pasó antes quedó al final. La Parte 2 (la del chat) no cambió, salvo cómo se pregunta (ver «Cómo preguntarle a Mariano»). Antes: 23-nov (la lista «Antes de entregar»), 22-nov (varios archivos sin romper el sitio).
 
 ---
@@ -10,10 +11,10 @@ Para **Mariano** y para su chat gratuito de Claude (claude.ai). La primera parte
 
 ### En 30 segundos
 
-1. **Bajá el .zip de la parte que querés tocar**, de hoy: panel → BandoMaps → **«Ahora»** → **«🤖 Trabajar con tu chat gratuito»** → el botón de esa parte. Trae los archivos, un `LEEME.md` para tu chat y esta guía.
+1. **Bajá el .zip de la parte que querés tocar**, de hoy: BandoMaps → **Administración → 🛠 Desarrollo** → elegí la parte → **«⬇ Bajar esta parte»**. Trae los archivos, un `LEEME.md` para tu chat y esta guía.
 2. **Abrí un chat nuevo en claude.ai**, subile el .zip y contale el cambio con tus palabras. Pedile siempre **los archivos completos** y **la carpeta de cada uno**.
 3. **Subí a GitHub sólo los archivos que tu chat nombró**, **todos juntos en una sola subida**: `github.com/masotromauro-ai/tocatoca` → «Add file» → «Upload files» → arrastrá la carpeta `src` (desde la raíz) → una línea de qué cambiaste → «Commit changes».
-4. **A los 2 minutos mirá la marca** al lado de la subida: **✓ verde** = anda. **✗ roja**, o algo no anda: **no subas nada más** y avisá en el panel («Ahora» → «Hacer un pedido»).
+4. **A los 2 minutos mirá la marca** al lado de la subida: **✓ verde** = anda. **✗ roja**, o algo no anda: **no subas nada más** y avisá en Desarrollo → **«Dejar un pedido»**.
 
 Cada cambio nuevo empieza otra vez en el paso 1. **Bajar el .zip de nuevo es lo que más evita problemas.**
 
@@ -28,17 +29,17 @@ Cada cambio nuevo empieza otra vez en el paso 1. **Bajar el .zip de nuevo es lo 
 | **Archivos de más**: se sube lo que tu chat no tocó, y eran versiones viejas | Subí **sólo** los de la lista que te dio tu chat; el resto de tu carpeta, sacalo |
 | **Archivos en desorden**: uno usa algo que todavía no se subió y el sitio no se arma (11 de 87 subidas, del 17 al 21-nov) | **Todos juntos, en una sola subida** (la carpeta `src` entera desde la raíz) |
 
-**Una pestaña nueva** toca tres archivos y van en la **misma** subida: el archivo de la pestaña, `src/App.jsx` (3 renglones) y, si guarda algo en el teléfono, `src/shared/claves.js`. Avisá en el panel: la prueba de humo necesita una foto nueva.
+**Una pestaña nueva** toca tres archivos y van en la **misma** subida: el archivo de la pestaña, `src/App.jsx` (3 renglones) y, si guarda algo en el teléfono, `src/shared/claves.js`. Avisá con «Dejar un pedido»: la prueba de humo necesita una foto nueva.
 
 **Los sonidos** tienen su propio procedimiento: **`MUESTRAS.md`**.
 
 ### Si algo sale mal
 
-No hace falta que entiendas qué falló. La ronda del chat de Mauro revisa cada subida; si algo no cuadra, **te lo pregunta en el panel con 2 o 3 botones** («¿cuál queda?») y lo arregla o lo deshace. Lo mecánico (mover un archivo, devolver una clave a su lugar) lo arregla sin preguntarte y te lo cuenta. Una ✗ roja **no** se les nota a los alumnos: Vercel sigue mostrando la última versión que se armó.
+No hace falta que entiendas qué falló. La ronda del chat de Mauro revisa cada subida; si algo no cuadra, **te lo pregunta en BandoMaps (Administración → Desarrollo → Preguntas) con 2 o 3 botones** («¿cuál queda?») y lo arregla o lo deshace. Lo mecánico (mover un archivo, devolver una clave a su lugar) lo arregla sin preguntarte y te lo cuenta. Una ✗ roja **no** se les nota a los alumnos: Vercel sigue mostrando la última versión que se armó.
 
 ### Lo que no se toca, ni con apuro
 
-`src/Puerta.jsx`, `public/cuenta/` y `firestore.rules` son la puerta de las cuentas: un cambio ahí se pide en el panel («Hacer un pedido»); las reglas no hacen nada hasta que Mauro las publica.
+`src/Puerta.jsx`, `public/cuenta/` y `firestore.rules` son la puerta de las cuentas: un cambio ahí se pide en Desarrollo («Dejar un pedido»); las reglas no hacen nada hasta que Mauro las publica.
 
 ### Qué pasó antes (para el que quiera saber por qué)
 
