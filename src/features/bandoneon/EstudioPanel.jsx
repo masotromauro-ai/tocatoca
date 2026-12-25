@@ -65,6 +65,7 @@ export function EstudioPanel({ e }) {
       <div style={fila}>
         <Desplegable etiqueta="Tonalidad" valor={p.root} opciones={raicesDe(p.tipo).map((r) => [r, nombreLat(r)])} onChange={(v) => poner("root", v)} />
         <Desplegable etiqueta="Escala" valor={p.tipo} opciones={TIPOS_ESTUDIO.map((t) => [t, ESC_ENT.find((x) => x.id === t).nombre])} onChange={(v) => poner("tipo", v)} />
+        {sola && <Desplegable etiqueta="Recorrido" valor={p.todo ? "todo" : "una"} opciones={[["una", "Una octava"], ["todo", "Todo el teclado"]]} onChange={(v) => poner("todo", v === "todo")} />}
         {!sola && <Desplegable etiqueta="Acordes" valor={p.sept ? "7" : "3"} opciones={[["3", "Tríadas"], ["7", "Con séptima"]]} onChange={(v) => poner("sept", v === "7")} />}
         {!sola && <div style={{ gridColumn: "span 2" }}><Desplegable etiqueta="Cómo" valor={p.forma} opciones={FORMAS} onChange={(v) => poner("forma", v)} /></div>}
         <Desplegable etiqueta="Sentido" valor={p.dir} opciones={[["sube", "↑ Sube"], ["baja", "↓ Baja"], ["ida", "↑↓ Sube y baja"]]} onChange={(v) => poner("dir", v)} />

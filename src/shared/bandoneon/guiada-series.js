@@ -9,7 +9,7 @@ import { ESC_ENT, caminoArpegio, caminoEscala, octDeMidi } from "./camino.js";
 import { ACORDE_INI } from "./acordes-base.js";
 import { calcAcorde, sugerirVoicing } from "./acorde.js";
 import { lineasDe, LIN_TIPOS } from "./lineas.js";
-import { PATRONES, RAICES_MAYOR, RAICES_MENOR, contexto, ejercicioEscala, ejercicioGrados, itemDe, nombreMano, nombreOct, nota } from "./guiada.js";
+import { PATRONES, RAICES_MAYOR, RAICES_MENOR, contexto, ejercicioEscala, ejercicioGrados, ejercicioTodo, itemDe, nombreMano, nombreOct, nota } from "./guiada.js";
 import { ejercicioEstudio, raicesDe } from "./estudio.js";
 
 export const GRUPOS = [["escalas", "Escalas"], ["grados", "Grados"], ["arpegios", "Arpegios"], ["acordes", "Acordes"], ["estudio", "Escala y acordes"], ["lineas", "Líneas del teclado"], ["profesor", "Tareas del profesor"]];
@@ -110,6 +110,8 @@ export function catalogo(seriesProfesor = []) {
     def("esc-" + tipo, "escalas", titulo, "Una octava, en todas las tonalidades que la mano alcanza.", (ctx, o) => roots(tipo).map((root) => ejercicioEscala(ctx, { tipo, root, mano: o.mano, dir: o.dir }))));
   [["mayor", "Escalas mayores en dos octavas"], ["menor", "Escalas menores en dos octavas"], ["pentaM", "Pentatónicas mayores en dos octavas"], ["pentam", "Pentatónicas menores en dos octavas"]].forEach(([tipo, titulo]) =>
     def("dos-" + tipo, "escalas", titulo, "Dos octavas seguidas (el «camino» del Entrenador).", (ctx, o) => roots(tipo).map((root) => dosOctavas(ctx, { tipo, root, mano: o.mano }))));
+  [["pentaM", "Pentatónicas mayores en todo el teclado"], ["pentam", "Pentatónicas menores en todo el teclado"]].forEach(([tipo, titulo]) =>
+    def("todo-" + tipo, "escalas", titulo, "Todas las octavas, de la nota más grave a la más aguda.", (ctx, o) => roots(tipo).map((root) => ejercicioTodo(ctx, { tipo, root, mano: o.mano, dir: o.dir }))));
   PATRONES.forEach((p) => def("gra-" + p.id, "grados", p.nombre, "Los grados de la escala en otro orden: primero las mayores y después las menores.", (ctx, o) =>
     [...RAICES_MAYOR.map((root) => ejercicioGrados(ctx, { tipo: "mayor", root, mano: o.mano, patron: p.id })), ...RAICES_MENOR.map((root) => ejercicioGrados(ctx, { tipo: "menor", root, mano: o.mano, patron: p.id }))]));
   [["M", "none", "mayores", "Acordes mayores"], ["m", "none", "menores", "Acordes menores"], ["M", "b7", "de séptima dominante", "Acordes de séptima dominante"], ["m", "b7", "menores con séptima", "Acordes menores con séptima"], ["M", "M7", "con séptima mayor", "Acordes con séptima mayor"]].forEach(([base, sept, nombre]) =>

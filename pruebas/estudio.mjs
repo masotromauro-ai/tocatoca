@@ -91,4 +91,18 @@ t("las pentatónicas están entre las escalas de siempre, en una y dos octavas, 
   assert.deepEqual(g("esc-pentam", "R")[0].pasos.map((p) => p.notas[0].rot), ["1", "b3", "4", "5", "b7", "8"]);
   const d = g("dos-pentaM", "R"); assert.ok(d.length >= 6); assert.deepEqual(d[0].pasos.map((p) => p.notas[0].rot), ["1", "2", "3", "5", "6", "8", "2", "3", "5", "6", "15"]);
 });
+t("«Todo el teclado»: la pentatónica entera, sin saltear notas, en las dos manos, los dos fuelles y las doce tonalidades (Mariano, 25-dic)", () => {
+  for (const ctx of ctxs) for (const tipo of ["pentaM", "pentam"]) for (const root of raicesDe(tipo)) for (const mano of ["R", "L"]) {
+    const e = estudio(ctx, { tipo, root, mano, todo: true }), q = [tipo, root, mano, ctx.fuelle].join(" "), ms = e.pasos.map((p) => p.esc.midi), ivs = ESC_ENT.find((x) => x.id === tipo).ivs, pc = noteIdx(root);
+    const debe = []; for (let m = ms[0]; m <= ms.at(-1); m++) if (ivs.includes((m - pc + 120) % 12)) debe.push(m);
+    assert.deepEqual(ms, debe, q); assert.ok(ms.length >= 11, q + ": " + ms.length);
+    const tiene = new Set(ctx.items[mano].map((i) => i.midi)), pegada = (d) => { let m = d > 0 ? ms.at(-1) + 1 : ms[0] - 1; while (!ivs.includes((m - pc + 120) % 12)) m += d; return m; };
+    assert.ok(!tiene.has(pegada(1)) && !tiene.has(pegada(-1)), q + ": quedó una nota tocable afuera");
+    for (const p of e.pasos) { assert.equal(itemDe(ctx, mano, p.esc.id).midi, p.esc.midi); assert.ok(!p.acorde.length); }
+    assert.equal(Object.keys(encendidos(e, 0).ids).length, ms.length, q + ": se ven todas a la vez");
+    assert.deepEqual(estudio(ctx, { tipo, root, mano, dir: "baja", todo: true }).pasos.map((p) => p.esc.midi), [...ms].reverse()); assert.equal(estudio(ctx, { tipo, root, mano, dir: "ida", todo: true }).pasos.length, ms.length * 2 - 1);
+  }
+  assert.deepEqual(estudio(abre, { todo: true }).pasos.map((p) => p.esc.id), estudio(abre, {}).pasos.map((p) => p.esc.id), "en las otras escalas no cambia nada");
+  const cat = catalogo(); for (const id of ["todo-pentaM", "todo-pentam"]) for (const mano of ["L", "R"]) assert.equal(cat.find((x) => x.id === id).armar(abre, { mano, dir: "sube" }).length, 12);
+});
 console.log(`\n${ok} bien, ${mal} mal`); process.exit(mal ? 1 : 0);

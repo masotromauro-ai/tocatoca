@@ -11,26 +11,26 @@ import { TIPOS_ESTUDIO, duraciones, encendidos, estudio, raizEn, siguienteRaiz, 
 
 export const FIGS = [["4", "Redonda"], ["2", "Blanca"], ["1", "Negra"], ["0.5", "Corchea"], ["0.25", "Semicorchea"]];
 export const BPM_MIN = 30, BPM_MAX = 220;
-const PREFS0 = { tipo: "mayor", root: "C", mano: "R", dir: "sube", sept: false, forma: "nota", fig: "2", bpm: 80, metro: true, suena: "las2", fin: "para", v: 2 };
+const PREFS0 = { tipo: "mayor", root: "C", mano: "R", dir: "sube", sept: false, todo: false, forma: "nota", fig: "2", bpm: 80, metro: true, suena: "las2", fin: "para", v: 2 };
 const uno = (v, l, d) => (l.includes(v) ? v : d);
 function leerPrefs() {
   try {
     const a = JSON.parse(localStorage.getItem(CLAVES.estudio) || "{}"), tipo = uno(a.tipo, TIPOS_ESTUDIO, "mayor");
-    return { tipo, root: raizEn(tipo, typeof a.root === "string" ? a.root : "C"), mano: uno(a.mano, ["L", "R"], "R"), dir: uno(a.dir, ["sube", "baja", "ida"], "sube"), sept: a.sept === true, forma: uno(a.forma, ["nota", "vuelta"], "nota"),
+    return { tipo, root: raizEn(tipo, typeof a.root === "string" ? a.root : "C"), mano: uno(a.mano, ["L", "R"], "R"), dir: uno(a.dir, ["sube", "baja", "ida"], "sube"), sept: a.sept === true, todo: a.todo === true, forma: uno(a.forma, ["nota", "vuelta"], "nota"),
       fig: uno(a.fig, FIGS.map((f) => f[0]), "2"), bpm: Number.isFinite(a.bpm) ? Math.max(BPM_MIN, Math.min(BPM_MAX, Math.round(a.bpm))) : 80, metro: a.metro !== false, suena: uno(a.suena, ["las2", "escala", "acordes"], "las2"), v: 2,
       // estudio-3 (Mariano: «hago que haga la escala de Do y después salta… no para»): de entrada para al terminar. Lo guardado antes traía «sigue» sin que nadie lo eligiera: pasa a «para»
       fin: a.v === 2 ? uno(a.fin, ["sigue", "repite", "para"], "para") : a.fin === "repite" ? "repite" : "para" };
   } catch (e) { return { ...PREFS0 }; }
 }
-const ESTRUCTURA = ["tipo", "root", "mano", "dir", "sept", "forma", "fig"];   // cambiar esto mientras corre lo para: es otro estudio
+const ESTRUCTURA = ["tipo", "root", "mano", "dir", "sept", "todo", "forma", "fig"];   // cambiar esto mientras corre lo para: es otro estudio
 
 export function useEstudio({ leftBtns, rightBtns, bellows, antes }) {
   const [prefs, setPrefs] = useState(leerPrefs);
   useEffect(() => { try { localStorage.setItem(CLAVES.estudio, JSON.stringify(prefs)); } catch (e) {} }, [prefs]);
   const [abierto, setAbierto] = useState(false), [corre, setCorre] = useState(false), [pos, setPos] = useState(0), [cuenta, setCuenta] = useState(0);   // cuenta: 4, 3, 2, 1 antes de arrancar
   const ctx = useMemo(() => (leftBtns.length ? contexto(leftBtns, rightBtns, bellows) : null), [leftBtns, rightBtns, bellows]);
-  const { tipo, root, mano, dir, sept, forma } = prefs;
-  const est = useMemo(() => (ctx ? estudio(ctx, { tipo, root, mano, dir, sept, forma }) : null), [ctx, tipo, root, mano, dir, sept, forma]);
+  const { tipo, root, mano, dir, sept, todo, forma } = prefs;
+  const est = useMemo(() => (ctx ? estudio(ctx, { tipo, root, mano, dir, sept, todo, forma }) : null), [ctx, tipo, root, mano, dir, sept, todo, forma]);
   const viva = useRef({}); viva.current = { prefs, ctx, est, fuelle: bellows };
   const run = useRef(null);
 
@@ -62,7 +62,7 @@ export function useEstudio({ leftBtns, rightBtns, bellows, antes }) {
       if (r.i >= r.est.pasos.length) {
         if (p.fin === "para") { r.cerrada = true; r.cola.push({ t: r.t, f: () => { setPos(0); parar(); } }); return; }
         let raiz = p.fin === "sigue" ? siguienteRaiz(r.est.tipo, r.est.root) : r.est.root;
-        const sig = estudio(viva.current.ctx, { tipo: r.est.tipo, root: raiz, mano: r.est.mano, dir: r.est.dir, sept: p.sept, forma: r.est.forma });
+        const sig = estudio(viva.current.ctx, { tipo: r.est.tipo, root: raiz, mano: r.est.mano, dir: r.est.dir, sept: p.sept, todo: p.todo, forma: r.est.forma });
         if (sig) r.est = sig; else raiz = r.est.root;
         r.dur = duraciones(r.est, Number(p.fig)); r.i = 0; r.bt = 0;
         r.cola.push({ t: r.t, f: () => setPrefs((q) => ({ ...q, root: raiz })) });

@@ -8,7 +8,7 @@ import { GRADO_LABEL } from "../teoria/etiquetas.js";
 import { ESC_ENT, rutaEscala } from "./camino.js";
 import { ACORDE_INI } from "./acordes-base.js";
 import { calcAcorde, sugerirVoicing } from "./acorde.js";
-import { RAICES_MAYOR, RAICES_MENOR, ejercicioEscala, itemDe, nombreMano, nota } from "./guiada.js";
+import { RAICES_MAYOR, RAICES_MENOR, ejercicioEscala, ejercicioTodo, itemDe, nombreMano, nota } from "./guiada.js";
 
 export const TIPOS_ESTUDIO = ["mayor", "menor", "menorA", "menorM", "pentaM", "pentam"];
 export const FORMAS = [["nota", "Un acorde en cada nota"], ["vuelta", "Una escala sobre cada acorde"]];
@@ -63,13 +63,13 @@ function modoDesde(ctx, mano, ivs, nom, k, dir, cerca) {
 
 /** Un estudio en una tonalidad. `mano` es la que toca la ESCALA; la otra toca los acordes.
  *  forma "nota": en cada nota de la escala, el acorde de ese grado. forma "vuelta": un acorde por vez, sostenido, y arriba la escala entera desde ese grado.
- *  Una pentatónica no lleva acordes: cada paso es su nota (acorde vacío, romano = el grado).
+ *  Una pentatónica no lleva acordes: cada paso es su nota (acorde vacío, romano = el grado). `todo`: recorre todo el teclado en vez de una octava (sólo las pentatónicas).
  *  pasos: [{ esc: nota, acorde: [notas], ataca (el acorde se toca en este paso; si no, viene sostenido), romano, nombre }]. null si el teclado no lo tiene entero. */
-export function estudio(ctx, { tipo = "mayor", root = "C", mano = "R", dir = "sube", sept = false, forma = "nota" } = {}) {
+export function estudio(ctx, { tipo = "mayor", root = "C", mano = "R", dir = "sube", sept = false, forma = "nota", todo = false } = {}) {
   const om = otraMano(mano), n = def(tipo).ivs.length, pasos = [];
   if (soloEscala(tipo)) {
-    const e = ejercicioEscala(ctx, { tipo, root, mano, dir });
-    return e && { id: ["est", tipo, root, mano, dir].join("-"), tipo, root, mano, dir, forma: "nota", fuelle: ctx.fuelle, pasos: e.pasos.map(({ notas: [esc] }) => ({ esc, acorde: [], romano: esc.rot, nombre: esc.sub, ataca: true })) };
+    const e = (todo ? ejercicioTodo : ejercicioEscala)(ctx, { tipo, root, mano, dir });
+    return e && { id: ["est", tipo, root, mano, dir, ...(todo ? ["todo"] : [])].join("-"), tipo, root, mano, dir, forma: "nota", fuelle: ctx.fuelle, pasos: e.pasos.map(({ notas: [esc] }) => ({ esc, acorde: [], romano: esc.rot, nombre: esc.sub, ataca: true })) };
   }
   const armados = new Map();
   const acordeDe = (t, pc) => {

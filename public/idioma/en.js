@@ -3145,4 +3145,9 @@ export const EN = {
   "Subí juntos sólo los archivos que te devolvió: arrastrá la carpeta «src» con ellos adentro.": "Upload only the files it gave back, all together: drag in the “src” folder with them inside.",
   "Subir los archivos": "Upload the files",
   "Ver la guía": "See the guide",
+  "Una octava": "One octave",
+  "Todo el teclado": "Whole keyboard",
+  "Pentatónicas mayores en todo el teclado": "Major pentatonics across the whole keyboard",
+  "Pentatónicas menores en todo el teclado": "Minor pentatonics across the whole keyboard",
+  "Todas las octavas, de la nota más grave a la más aguda.": "Every octave, from the lowest note to the highest.",
 };
