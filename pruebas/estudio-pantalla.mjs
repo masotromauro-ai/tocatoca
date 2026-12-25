@@ -59,6 +59,12 @@ try {
   const { c, p } = await abrir({ width: 1200, height: 900 }); await irBandoneon(p, "Bandoneón");
   ok(await p.locator("[data-estudio]").count() === 1, "la pestaña Bandoneón tiene el panel «Estudio diario»");
   ok((await rotulos(p)).L.length === 33, "sin usarlo, el teclado queda como siempre");
+  // Lo de entrada (estudio-4): todo el teclado, ida y vuelta, completo abriendo y después completo cerrando, con un botón por acorde de la escala
+  ok(await p.locator("[data-estudio-acordes] button").count() === 7, "de entrada, un botón por acorde de la escala"); await p.locator("[data-estudio-acordes] button").nth(1).click(); await p.waitForTimeout(150);
+  ok((await rotulos(p)).R.length >= 20 && await p.locator('[data-estudio-fuelle="abre"]').count() === 1, "se ve la escala en todo el teclado, abriendo: " + (await rotulos(p)).R.length);
+  if (foto) await p.screenshot({ path: foto + "/estudio-largo.png" });
+  await p.locator('button[aria-label="Cierra"]').click(); await p.waitForTimeout(250); ok(await p.locator('[data-estudio-fuelle="cierra"]').count() === 1 && (await ahora(p)).startsWith("I ·"), "tocar «cierra» lleva a la parte de cerrar: " + await ahora(p));
+  await elegir(p, "Recorrido", "una"); await elegir(p, "Sentido", "sube"); await elegir(p, "Fuelle", "uno"); await p.locator('button[aria-label="Abre"]').click(); await p.waitForTimeout(150);
   await elegir(p, "Cada nota", "1"); ok(await p.locator('[data-estudio-fin] [data-fin="para"]').getAttribute("aria-pressed") === "true", "de entrada, al terminar la escala para (estudio-3)"); await fin(p, "sigue");
   await p.locator('input[aria-label="Tempo"]').fill("200");
   await p.locator("[data-estudio-acordes] button").nth(1).click(); await p.waitForTimeout(150);
@@ -70,13 +76,22 @@ try {
   ok(r.L.length === 8 && r.R.length === 3, "al cambiar de mano, la escala pasa a la izquierda y el acorde a la derecha");
   await elegir(p, "Acordes", "7"); await p.waitForTimeout(150); ok((await rotulos(p)).R.length === 4, "con séptima, la derecha toca cuatro notas");
   const escalas = () => p.locator('[data-estudio] select').evaluateAll((l) => l.flatMap((s) => [...s.options].map((o) => o.value)).filter((v) => /^(mayor|menor|penta)/.test(v)).join());
-  ok(await escalas() === "mayor,menor,menorA,menorM", "«Escalas con acordes» no ofrece las pentatónicas"); await p.locator('[data-estudio-cual="penta"]').click(); await p.waitForTimeout(150);
+  ok(await escalas() === "mayor,menor,menorA,menorM", "«Escalas» no ofrece las pentatónicas"); await p.locator('[data-estudio-cual="penta"]').click(); await p.waitForTimeout(150);
   ok(await escalas() === "pentaM,pentam" && await p.locator('[data-estudio-cual="penta"]').getAttribute("aria-pressed") === "true", "«Pentatónicas» ofrece sólo las suyas");
   await elegir(p, "Escala", "pentam"); await p.waitForTimeout(150); ok(await p.locator("[data-estudio-acordes] button").count() === 6 && (await rotulos(p)).L.length === 6 && (await rotulos(p)).R.length === 0, "pentatónica menor: seis notas y ningún acorde");
   ok(await p.locator("[data-estudio]").getByText("Con séptima").count() === 0, "con la pentatónica no se ofrecen acordes"); await p.locator("[data-estudio-acordes] button").nth(1).click(); await p.waitForTimeout(150); ok(/^b?♭?3 · /.test(await ahora(p)), "dice el grado y la nota: " + await ahora(p));
   if (foto) await p.screenshot({ path: foto + "/estudio-pentatonica.png" });
-  await elegir(p, "Recorrido", "todo"); await p.waitForTimeout(200); ok((await rotulos(p)).L.length >= 12 && await p.locator("[data-estudio-acordes] button").count() === (await rotulos(p)).L.length, "«Todo el teclado» enciende la pentatónica en todas las octavas: " + (await rotulos(p)).L.length);
-  if (foto) await p.screenshot({ path: foto + "/estudio-todo.png" }); await elegir(p, "Recorrido", "una");
+  await elegir(p, "Recorrido", "todo"); await p.waitForTimeout(200); ok((await rotulos(p)).L.length >= 12 && await p.locator("[data-estudio-acordes] button").count() === 5, "«Todo el teclado» enciende la pentatónica en todas las octavas: " + (await rotulos(p)).L.length);
+  if (foto) await p.screenshot({ path: foto + "/estudio-todo.png" });
+  // ── Melodía a saltos y fuelle cada cuatro notas (estudio-4) ──
+  await elegir(p, "Orden", "saltos"); await elegir(p, "Fuelle", "cuatro"); await p.waitForTimeout(150); ok(await p.locator('[data-estudio] label span', { hasText: /^Sentido$/ }).count() === 0, "a saltos no se ofrece el sentido");
+  const melodia = async () => { await p.locator("[data-otra-melodia]").click(); const l = []; for (let i = 0; i < 8; i++) { l.push(await ahora(p)); await p.locator('[data-estudio] button[aria-label="Paso siguiente"]').click(); await p.waitForTimeout(40); } return l.join("|"); };
+  const m1 = await melodia(), m2 = await melodia(); ok(m1 !== m2, "«Otra melodía» da otra: " + m1 + " / " + m2);
+  await elegir(p, "Cada nota", "1"); await p.locator('input[aria-label="Tempo"]').fill("200"); await p.evaluate(() => { window.__FU = []; let u = ""; const f = () => { const e = document.querySelector("[data-estudio-fuelle]"), b = document.querySelector('button[aria-label="Cierra"]'); const v = e && e.dataset.estudioFuelle; if (v && v !== u) { u = v; window.__FU.push([v, performance.now()]); } }; window.__OJO = new MutationObserver(f); window.__OJO.observe(document.body, { subtree: true, childList: true, attributes: true }); });
+  await p.locator("[data-estudio-tocar]").click(); await p.waitForTimeout(6600); const FU = (await p.evaluate(() => { window.__OJO.disconnect(); return window.__FU; })).slice(-4), df = FU.slice(1).map((x, i) => x[1] - FU[i][1]);
+  ok(FU.length === 4 && df.every((x) => Math.abs(x - 1200) < 80), "el fuelle cambia solo cada cuatro notas, a tiempo: " + JSON.stringify(df.map(Math.round))); ok((await p.locator("[data-estudio-tocar]").innerText()).includes("Parar"), "y sigue sonando al cambiar el fuelle");
+  if (foto) await p.screenshot({ path: foto + "/estudio-saltos.png" }); await p.locator("[data-estudio-tocar]").click();
+  await elegir(p, "Orden", "escala"); await elegir(p, "Fuelle", "uno"); await elegir(p, "Recorrido", "una"); if (await p.locator('button[aria-label="Abre"][aria-pressed="false"]').count()) await p.locator('button[aria-label="Abre"]').click();
   await p.locator('[data-estudio-cual="acordes"]').click(); await p.waitForTimeout(150); ok(await escalas() === "mayor,menor,menorA,menorM" && await p.locator("[data-estudio]").getByText("Con séptima").count() > 0, "al volver están las escalas con sus acordes"); await elegir(p, "Escala", "mayor"); await elegir(p, "Tonalidad", "C");
   // ── Que se mueva a tiempo y pase de tonalidad ──
   await p.evaluate(() => { window.__P = []; const e = document.querySelector("[data-estudio-ahora]"); let u = ""; new MutationObserver(() => { if (e.textContent !== u) { u = e.textContent; window.__P.push([u, performance.now()]); } }).observe(e, { childList: true, characterData: true, subtree: true }); window.__SUENA.length = 0; });
@@ -98,12 +113,12 @@ try {
   await p.locator("[data-estudio] button", { hasText: "Sacar del teclado" }).click(); await p.waitForTimeout(400); ok((await rotulos(p)).L.length === 33 && !(await p.locator("[data-estudio-tira]").count()), "«Sacar del teclado» lo deja como antes");
   await elegir(p, "Cómo", "vuelta"); await p.waitForTimeout(100); ok(await p.locator("[data-estudio-acordes] button").count() === 8, "una escala sobre cada acorde: ocho acordes");
   await p.reload(); await p.locator('[data-sala-nav="practicar"]').first().click(); await irBandoneon(p, "Bandoneón");
-  ok(await p.locator("[data-estudio] select").nth(3).inputValue() === "vuelta" && (await p.locator("[data-estudio-cambiar]").innerText()).replace(/\s+/g, " ").toLowerCase().startsWith("mano izquierda escala"), "recuerda lo elegido");
+  ok(await p.locator("[data-estudio] select[data-x], [data-estudio] select").evaluateAll((l) => l.some((s) => s.value === "vuelta")) && (await p.locator("[data-estudio-cambiar]").innerText()).replace(/\s+/g, " ").toLowerCase().startsWith("mano izquierda escala"), "recuerda lo elegido");
   await c.close();
   // ── Teléfono, en inglés ──
   const m = await abrir({ width: 390, height: 844 }, "?lang=en"); await m.p.waitForTimeout(300);
   await m.p.evaluate(() => { const b = [...document.querySelectorAll("button")].find((x) => /menu|☰/i.test((x.getAttribute("aria-label") || "") + x.textContent)); if (b && !document.querySelector(".nav-item")) b.click(); });
-  await irBandoneon(m.p, "Bandoneon"); await m.p.locator('[role="tab"]', { hasText: "Daily study" }).click(); await m.p.locator("[data-estudio-acordes] button").nth(6).click(); await m.p.waitForTimeout(300);
+  await irBandoneon(m.p, "Bandoneon"); await m.p.locator('[role="tab"]', { hasText: "Daily study" }).click(); await m.p.locator("[data-estudio-acordes] button").nth(6).click(); await m.p.waitForTimeout(300); ok(await m.p.locator('[data-estudio-fuelle="abre"]').innerText().then((x) => /Opening/.test(x)), "en inglés dice Opening");
   ok((await ahora(m.p)) === "vii° · B°", "en inglés los acordes van con letras: " + await ahora(m.p));
   ok(await m.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "en el teléfono nada se sale de la pantalla");
   await m.p.locator("[data-estudio-tocar]").click(); await m.p.waitForTimeout(1500);

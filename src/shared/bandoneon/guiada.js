@@ -66,26 +66,6 @@ export function ejercicioEscala(ctx, { tipo, root, mano, dir }) {
   return { id: ["esc", tipo, root, mano, dir].join("-"), titulo: `Escala ${def.nombre.toLowerCase()} de ${nombreLat(root)}`, detalle: `Mano ${nombreMano[mano]}, ${sentido}`, mano, fuelle: ctx.fuelle, pasos };
 }
 
-/** Todas las notas de la escala que esa mano tiene con este fuelle, seguidas y sin huecos, de la más grave a la más aguda (Mariano, 25-dic-2026: «que muestre todas las octavas de la pentatónica»).
- *  Al teclado le faltan notas sólo cerca de las puntas: se toma el tramo más largo que no se saltea ninguna. No hace falta que empiece en la tónica; una nota en dos botones usa el más cercano al anterior. */
-export function ejercicioTodo(ctx, { tipo, root, mano, dir }) {
-  const def = escDef(tipo), rootPc = noteIdx(root), nom = buildScale(root, def.ivs), midis = ctx.items[mano].map((i) => i.midi), tramos = [[]];
-  for (let m = Math.min(...midis); m <= Math.max(...midis); m++) {
-    const deg = def.ivs.indexOf((m - rootPc + 120) % 12);
-    if (deg < 0) continue;
-    if (midis.includes(m)) tramos[tramos.length - 1].push({ m, deg }); else tramos.push([]);
-  }
-  const tramo = tramos.reduce((a, b) => (b.length > a.length ? b : a)), lejos = (a, b) => Math.hypot(a.b.x - b.b.x, a.b.y - b.b.y);
-  if (tramo.length <= def.ivs.length) return null;
-  let antes = null;
-  const sube = tramo.map(({ m, deg }) => {
-    const it = ctx.items[mano].filter((i) => i.midi === m).reduce((a, b) => (antes && lejos(antes, b) < lejos(antes, a) ? b : a)); antes = it;
-    return { notas: [nota(ctx, mano, it, { rot: GRADO_LABEL[def.ivs[deg]], sub: nombreLat(nom[deg]) + it.oct })] };
-  });
-  const pasos = dir === "baja" ? [...sube].reverse() : dir === "ida" ? [...sube, ...sube.slice(0, -1).reverse()] : sube;
-  return { id: ["todo", tipo, root, mano, dir].join("-"), titulo: `Escala ${def.nombre.toLowerCase()} de ${nombreLat(root)}, todo el teclado`, detalle: `Mano ${nombreMano[mano]}, ${dir === "baja" ? "baja" : dir === "ida" ? "sube y baja" : "sube"}`, mano, fuelle: ctx.fuelle, pasos };
-}
-
 // ─── Grados ───
 // Patrones sobre los grados de la escala (1 a 8; el 8 es la octava). Se tocan en cualquier escala de siete notas.
 export const PATRONES = [

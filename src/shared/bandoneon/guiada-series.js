@@ -9,7 +9,8 @@ import { ESC_ENT, caminoArpegio, caminoEscala, octDeMidi } from "./camino.js";
 import { ACORDE_INI } from "./acordes-base.js";
 import { calcAcorde, sugerirVoicing } from "./acorde.js";
 import { lineasDe, LIN_TIPOS } from "./lineas.js";
-import { PATRONES, RAICES_MAYOR, RAICES_MENOR, contexto, ejercicioEscala, ejercicioGrados, ejercicioTodo, itemDe, nombreMano, nombreOct, nota } from "./guiada.js";
+import { PATRONES, RAICES_MAYOR, RAICES_MENOR, contexto, ejercicioEscala, ejercicioGrados, itemDe, nombreMano, nombreOct, nota } from "./guiada.js";
+import { ejercicioTodo } from "./recorrido.js";
 import { ejercicioEstudio, raicesDe, soloEscala } from "./estudio.js";
 
 export const GRUPOS = [["escalas", "Escalas"], ["penta", "Pentatónicas"], ["grados", "Grados"], ["arpegios", "Arpegios"], ["acordes", "Acordes"], ["estudio", "Escala y acordes"], ["lineas", "Líneas del teclado"], ["profesor", "Tareas del profesor"]];

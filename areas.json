@@ -670,7 +670,8 @@
       "archivos": [
         "src/features/bandoneon/EstudioPanel.jsx",
         "src/features/bandoneon/useEstudio.js",
-        "src/shared/bandoneon/estudio.js"
+        "src/shared/bandoneon/estudio.js",
+        "src/shared/bandoneon/recorrido.js"
       ]
     },
     {

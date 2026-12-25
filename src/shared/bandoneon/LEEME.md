@@ -19,6 +19,7 @@
 | `guiada-series.js` | el catálogo de series de la Práctica guiada (`catalogo`: escalas, grados, arpegios, acordes —con el círculo de quintas en menor, `quin-m`—, líneas) y las tareas del profesor (`seriesDeTareas`, desde `clases/` (la base)) |
 | `lineas.js` | las líneas del teclado (`lineasDe`, `LIN_*`): las usan el Entrenador (`ayudas/formas.jsx` las reexporta) y la Práctica guiada |
 | `estudio.js` | **«Escala y acordes»** (estudio-1, 22-dic-2026, Mariano): los acordes de cada escala (`acordesDeEscala`), el estudio paso a paso con la escala en una mano y los acordes en la otra (`estudio`; formas «nota» y «vuelta»), cuánto dura cada paso (`duraciones`: el compás siempre cierra), qué se enciende (`encendidos`) y su versión para la Práctica guiada (`ejercicioEstudio`). Las pentatónicas van sólo como escala, sin acordes (`soloEscala`; Mariano, 22-dic). Banco `pruebas/estudio.mjs` |
+| `recorrido.js` | por dónde va la escala del «Estudio diario» (estudio-4, 25-dic-2026, Mariano): todo el teclado o una octava (`tramoDe`), ida y vuelta de tónica a tónica pasando por todas (`ordenar`), abriendo y después cerrando o cambiando cada cuatro notas (`recorrido`), y las melodías a saltos (`saltar`). También `ejercicioTodo`, de la Práctica guiada |
 | `camino.js` | caminos de notas, escalas y arpegios sobre el teclado, y armado de voces |
 
 Usa: `shared/teoria/notas.js`; `voicings.js` usa `tablas.js` y `marcato.js`; `marcato.js` no usa nada.

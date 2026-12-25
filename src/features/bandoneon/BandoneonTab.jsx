@@ -197,7 +197,7 @@ function BandoneonTabInner() {
   const canvasMaxWidth = wrapWidth; // cada teclado usa todo el ancho (apilados) para verse lo más grande posible
   // estudio-1 (Mariano): la escala en una mano y sus acordes en la otra. Mientras está abierto, el teclado muestra eso y no el acorde armado.
   const antesEstudio = useCallback(()=>{ stopAllNotes(); setPressedL([]); setPressedR([]); setView("ambas"); },[stopAllNotes]);
-  const estudio = useEstudio({ leftBtns, rightBtns, bellows, antes:antesEstudio });
+  const estudio = useEstudio({ leftBtns, rightBtns, bellows, setBellows, antes:antesEstudio });
   useEffect(()=>{ if(estudio.corre){ const t=document.querySelector("[data-estudio-tira]"); if(t&&t.getBoundingClientRect().top<56) t.scrollIntoView({block:"start",behavior:"smooth"}); } },[estudio.corre]);   // al empezar, las teclas a la vista
   const luzIds = estudio.luz ? estudio.luz.ids : chordIds, luzMarcas = estudio.luz ? estudio.luz.ahora : markIds, luzSuave = !estudio.luz && vozVista==="suave";
   const disp = useDisposicion();
