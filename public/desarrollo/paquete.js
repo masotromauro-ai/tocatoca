@@ -1,10 +1,10 @@
 /* ═══════════════════════════════════════════════════════════
-   desarrollo/paquete.js — el .zip de UNA parte de BandoMaps, para trabajarla con un chat gratuito de Claude. Sello: paquete-1 (25-dic-2026).
+   desarrollo/paquete.js — el .zip de UNA parte de BandoMaps, para trabajarla con un chat gratuito de Claude. Sello: paquete-2 (26-dic-2026: qué pasó con la última subida).
    Mauro, 25-dic-2026: «la parte del desarrollo bajando las partes del repositorio desde el panel de invitados podría tenerlo directamente desde la página de administrador».
    Sale de chat.js del panel (chat-7), sin lo que acá no hace falta: todas las partes de areas.json viajan como archivos enteros con su ruta real.
    Lógica pura salvo `bajar`, que lee el repositorio. La usa features/administracion/DesarrolloTab.jsx; la prueba es pruebas/desarrollo.mjs.
    ═══════════════════════════════════════════════════════════ */
-export const VERSION = "paquete-1";
+export const VERSION = "paquete-2";
 export const REPO = "masotromauro-ai/tocatoca";
 export const SUBIR = `https://github.com/${REPO}/upload/main`;
 export const GUIA = `https://github.com/${REPO}/blob/main/GUIA-PARA-TU-CHAT.md`;
@@ -22,6 +22,12 @@ export async function bajar(area, fecha, pedir = fetch) {
   return { nombre: `bandomaps-${area.id}-${fecha}.zip`, datos: armarZip(archivosDelPaquete({ proyecto: "BandoMaps", repo: REPO, area, reales, guia, fecha }), fecha) };
 }
 
+/** Qué pasó con lo último que se subió a main: "publicada", "revisando" o "frenada" (herramientas/freno.mjs no la dejó salir). "" si no se sabe. Lo dice Vercel en el commit. */
+export function leerSubida(d) {
+  const s = ((d && d.statuses) || []).find((x) => /tocatoca-il7f/.test(x.context));
+  return s ? { success: "publicada", pending: "revisando", failure: "frenada", error: "frenada" }[s.state] || "" : "";
+}
+export const ultimaSubida = async (pedir = fetch) => { const r = await pedir(`https://api.github.com/repos/${REPO}/commits/main/status`, { cache: "no-store" }); return r.ok ? leerSubida(await r.json()) : ""; };
 /** Los archivos que van adentro del zip: el LEEME (las reglas para el chat), el código con su ruta real y la guía general. */
 export function archivosDelPaquete({ proyecto = "", repo = "", area, reales, guia = "", fecha = "" }) {
   const texto = reales.map((r) => r.texto).join("\n"), lineas = texto.split("\n").length, unidades = Math.round(texto.length / 3.3), L = [];

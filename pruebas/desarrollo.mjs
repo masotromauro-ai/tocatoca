@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { textoDeRespuesta, leerRespuesta, unir, enlaceDe, leerEnlace, resolver } from "../public/cuenta/preguntas.js";
-import { partesDe, bajar } from "../public/desarrollo/paquete.js";
+import { partesDe, bajar, leerSubida } from "../public/desarrollo/paquete.js";
 
 const raiz = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const delRepo = (url) => path.join(raiz, url.split("/main/")[1]);
@@ -42,6 +42,9 @@ ok(parte.archivos.every((f) => dentro[f] === fs.readFileSync(path.join(raiz, f),
 let tiro = false;
 try { await bajar(parte, "2026-12-25", async (x) => (/afinador/i.test(x) ? { ok: false, status: 404 } : disco(x))); } catch (e) { tiro = true; }
 ok(tiro, "si falta un archivo no se entrega un zip a medias");
+
+const st = (state, context = "Vercel – tocatoca-il7f") => ({ statuses: [{ context: "Vercel – otro", state: "failure" }, { context, state }] });
+ok(leerSubida(st("success")) === "publicada" && leerSubida(st("failure")) === "frenada" && leerSubida(st("pending")) === "revisando" && leerSubida(st("success", "x")) === "" && leerSubida(null) === "", "la última subida: publicada, frenada, revisando o no se sabe (sólo cuenta el sitio de verdad)");
 
 // ── la pantalla ──
 async function cargarPlaywright() {
@@ -86,6 +89,7 @@ const ctx = await nav.newContext({ viewport: { width: 420, height: 800 }, device
 await ctx.route("**/*", (ruta) => {
   const url = new URL(ruta.request().url());
   if (url.hostname === "raw.githubusercontent.com" && !sinRed) return ruta.fulfill({ body: fs.readFileSync(delRepo(url.pathname)), headers: { "access-control-allow-origin": "*" } });
+  if (url.hostname === "api.github.com" && !sinRed) return ruta.fulfill({ json: st("failure"), headers: { "access-control-allow-origin": "*" } });
   if (url.origin !== origen) return ruta.abort();
   return url.pathname === "/cuenta/firebase.js" ? ruta.fulfill({ contentType: "text/javascript", body: firebaseFalso }) : ruta.continue();
 });
@@ -105,6 +109,7 @@ await pag.waitForSelector("[data-contestadas]");
 const guardado = Object.entries(await pag.evaluate(() => window.__BASE)).filter(([k]) => k.startsWith("soporte/")).map(([, v]) => v);
 ok(guardado.length === 1 && guardado[0].texto === "Respuesta a C1: Anda bien\nCon el La" && guardado[0].tipo === "consulta", "la respuesta queda en `soporte` con la forma que lee el agente");
 ok((await pag.$$("[data-preguntas] > [data-pregunta]")).length === 1, "y la pregunta pasa a «Contestadas»");
+ok(await pag.getAttribute("[data-subida]", "data-subida") === "frenada" && /versión anterior/.test(await pag.innerText("[data-subida]")), "si el freno paró la última subida, lo dice donde se sube");
 await pag.selectOption("[data-partes] select", "afinar-lenguetas");
 const [baja] = await Promise.all([pag.waitForEvent("download"), pag.click("[data-bajar]")]);
 ok(/^bandomaps-afinar-lenguetas-\d{4}-\d\d-\d\d\.zip$/.test(baja.suggestedFilename()) && !!abrir(fs.readFileSync(await baja.path()))["LEEME.md"], "el botón baja el zip de esa parte");

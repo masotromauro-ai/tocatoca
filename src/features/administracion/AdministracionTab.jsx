@@ -1,7 +1,8 @@
-// AdministracionTab-5 (22-dic-2026, interfaz-1: seis puertas; los alumnos y los profesores pasaron a «Personas») · AdministracionTab-4 (etapa 5: Contenido; etapa 4: Estadísticas; etapa 3: Habilitaciones y Profesores) (6-dic-2026) — el inicio de la Administración (sólo administrador): puertas grandes a lo que ya existe.
+// AdministracionTab-6 (26-dic-2026: la «i» que explica cada puerta) · AdministracionTab-5 (22-dic-2026, interfaz-1: seis puertas; los alumnos y los profesores pasaron a «Personas») · AdministracionTab-4 (etapa 5: Contenido; etapa 4: Estadísticas; etapa 3: Habilitaciones y Profesores) (6-dic-2026) — el inicio de la Administración (sólo administrador): puertas grandes a lo que ya existe.
 // Lo que todavía no está (profesores, habilitaciones, estadísticas, contenido) se dice con su etapa, en gris, y no se puede tocar.
 // No decide nada: `irA` lo pasa App.jsx. Plan: PROPUESTA-ALUMNO-ADMIN.md.
 import { UI_FONT } from "../../shared/ui/tema.js";
+import { Explica } from "../../shared/ui/Explica.jsx";
 import { useGente } from "../../shared/useHabilitaciones.js";
 
 const PUERTAS = [
@@ -14,7 +15,7 @@ const PUERTAS = [
   { id: "avanzado", icono: "⚙", titulo: "Avanzado", texto: "Lo técnico: medidas, editor y ajustes.", tab: "avanzado" },
 ];
 const PRONTO = [];   // lo que todavía no está (se dice con su etapa); hoy está todo lo planeado para esta vista
-const tarjeta = { textAlign: "left", background: "#131315", border: "1px solid #2a2a2e", borderRadius: 16, padding: "18px 16px", color: "#ececec", cursor: "pointer", textDecoration: "none", display: "block" };
+const tarjeta = { textAlign: "left", background: "#131315", border: "1px solid #2a2a2e", borderRadius: 16, padding: "18px 16px", color: "#ececec", cursor: "pointer", textDecoration: "none", display: "block", flex: 1, minWidth: 0 };
 
 export function AdministracionTab({ irA, acciones }) {
   const g = useGente();
@@ -26,9 +27,10 @@ export function AdministracionTab({ irA, acciones }) {
       <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))" }}>
         {PUERTAS.map((p) => {
           const cuerpo = (<><span style={{ fontSize: 24 }}>{p.icono}</span><span style={{ display: "block", fontSize: 16, fontWeight: 700, margin: "6px 0 3px" }}>{p.titulo}{p.id === "habilitaciones" && pendientes > 0 && <span className="insignia-pendientes" style={{ marginLeft: 8, fontSize: 11, padding: "2px 8px", borderRadius: 999, background: "#f2d77a", color: "#0a0a0b" }}>{pendientes} por aprobar</span>}</span><span style={{ display: "block", fontSize: 12.5, color: "#9a9aa0", lineHeight: 1.45 }}>{p.texto}</span></>);
-          return p.enlace
-            ? <a key={p.id} href={p.enlace} className="puerta-admin" style={tarjeta}>{cuerpo}</a>
-            : <button key={p.id} className="puerta-admin" onClick={() => irA(p.tab)} style={tarjeta}>{cuerpo}</button>;
+          const ir = p.enlace ? () => { location.href = p.enlace; } : () => irA(p.tab);
+          return <div key={p.id} style={{ position: "relative", display: "flex" }}>{p.enlace
+            ? <a href={p.enlace} className="puerta-admin" style={tarjeta}>{cuerpo}</a>
+            : <button className="puerta-admin" onClick={ir} style={tarjeta}>{cuerpo}</button>}<Explica id={p.id} titulo={p.titulo} abrir={ir} style={{ position: "absolute", top: 5, right: 5 }} /></div>;
         })}
       </div>
       {acciones && <div style={{ margin: "22px 0 0" }}>{acciones}</div>}

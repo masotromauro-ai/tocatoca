@@ -155,6 +155,15 @@ const pestana = async (pag, nombre) => { await sala(pag, "practicar"); await pag
   ok(!!salir, "la Práctica guiada abre a pantalla completa con su «✕ Salir»");
   if (salir) { await salir.click(); await pag.waitForTimeout(400); ok((await pag.$$(".inicio-tarjeta")).length === 2 && /Seguís con/.test(await txt()), "«✕ Salir» de la práctica vuelve al inicio del alumno, que ahora ofrece seguir donde quedó"); }
   // un enlace chico (Colores) y el «‹ Inicio» de la barra de arriba
+  // explicaciones-1 (26-dic-2026): la «i» al lado de cada botón
+  { const foto = async (k) => { if (process.env.CAPTURA_EXPLICA) await pag.screenshot({ path: `${process.env.CAPTURA_EXPLICA}-${k}.png` }); };
+    await foto("inicio"); await pag.click('[data-explica="cancion"]'); await pag.waitForSelector("[data-explica-tarjeta]"); await foto("tarjeta");
+    ok(/Canciones/.test(await pag.innerText("[data-explica-tarjeta]")) && /Para empezar/.test(await pag.innerText("[data-explica-tarjeta]")) && !!(await pag.$("[data-inicio]")), "la «i» de Canciones explica qué es, sin salir del inicio");
+    await pag.keyboard.press("Escape"); ok(!(await pag.$("[data-explica-tarjeta]")) && await pag.evaluate(() => document.activeElement.getAttribute("data-explica")) === "cancion", "Escape la cierra y el foco vuelve a la «i»");
+    const m = await pag.$$eval("[data-explica]", (l) => l.map((e) => { const r = e.getBoundingClientRect(); return [r.width, r.height, r.right]; }));
+    ok(m.length === 6 && m.every(([w, h, x]) => w >= 36 && h >= 40 && x <= 390) && !(await pag.$("button button")), "una por botón (6), se puede tocar con el dedo, y ningún botón adentro de otro");
+    await pag.click('[data-explica="explorar"]'); await pag.click("[data-explica-abrir]"); await pag.waitForSelector("[data-explorar]"); await foto("explorar"); ok(!(await pag.$("[data-explica-tarjeta]")), "«Abrir» lleva a la sección");
+    await pag.click('[aria-label="Volver al inicio"]'); await pag.waitForSelector("[data-inicio]"); }
   await pag.click('[data-ir="explorar"]'); await pag.waitForSelector("[data-explorar]");
   ok((await pag.$$(".inicio-extra")).length >= 2 && !!(await pag.$("[data-faltan]")), "Explorar ofrece lo que tiene para entender la música, y dice qué más se le puede sumar");
   await pag.click('.inicio-extra:has-text("Colores")'); await pag.waitForTimeout(500);
@@ -194,6 +203,7 @@ for (const rol of ["admin", "docente"]) {
   else ok(n >= 6 && !(await pag.$('.nav-item:has-text("Modos")')) && !!(await pag.$('.nav-item:has-text("Teoría")')), `el profesor con límite (Teoría y El Código) no ve las herramientas que no puede dar (${n} pestañas)`);
   if (rol === "admin") {
     await sala(pag, "admin"); await pag.waitForSelector(".puerta-admin", { timeout: 8000 }); await pag.waitForTimeout(400);
+    ok((await pag.$$("[data-explica]")).length === 7, "cada puerta de Administración tiene su explicación");
     if (process.env.CAPTURA_ADMIN) await pag.screenshot({ path: process.env.CAPTURA_ADMIN });   // sólo para mirarla
     const t = (await pag.evaluate(() => document.body.innerText)).replace(/\s+/g, " ");
     ok((await pag.$$(".puerta-admin")).length === 7, "Administración tiene siete puertas (Cuentas, Niveles, Habilitaciones, Estadísticas, Contenido, Desarrollo, Avanzado); las personas van en su sala");

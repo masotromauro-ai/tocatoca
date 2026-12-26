@@ -152,3 +152,7 @@ Menos opciones y más claridad (lo avanzado, plegado) · **nunca sólo color**: 
 - **Lo primero que van a notar los alumnos:** la práctica del día, 5 a 10 minutos con lo que más le sirve a cada uno.
 - **«El Código»:** las dos correcciones al manual esperan que Mariano las vea antes.
 - **Los alumnos pasan a la app con cuenta** cuando esté la pestaña «Alumnos» para seguir su avance.
+
+## El freno (26-dic-2026)
+
+Lo que se sube a `main` se revisa solo antes de publicarse. Si algo falla, **el sitio sigue con la versión anterior** y en BandoMaps (Administración → Desarrollo) aparece «Última subida: no se publicó». No se rompió nada: avisá en «Dejar un pedido» y se corrige.

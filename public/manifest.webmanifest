@@ -1,7 +1,7 @@
 {
   "name": "BandoMaps",
   "short_name": "BandoMaps",
-  "description": "Diccionario armónico, entrenador de improvisación y sistema de colores tonales para el bandoneón.",
+  "description": "Aprendé bandoneón paso a paso, con un color para cada nota.",
   "lang": "es",
   "start_url": "/",
   "scope": "/",

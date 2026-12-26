@@ -476,7 +476,9 @@
       "archivos": [
         "src/features/alumno/InicioAlumno.jsx",
         "src/features/alumno/Explorar.jsx",
-        "src/shared/catalogo.js"
+        "src/shared/catalogo.js",
+        "src/shared/explicaciones.js",
+        "src/shared/ui/Explica.jsx"
       ]
     },
     {

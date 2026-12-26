@@ -1,7 +1,8 @@
-// Explorar-1 (22-dic-2026, interfaz-1): el botón que abre «esas posibilidades dentro del sitio». Lo que esta persona puede abrir, en los cuatro grupos de
+// Explorar-2 (26-dic-2026: la «i» que explica cada botón) · Explorar-1 (22-dic-2026, interfaz-1): el botón que abre «esas posibilidades dentro del sitio». Lo que esta persona puede abrir, en los cuatro grupos de
 // shared/catalogo.js (primero se toca, después se entiende). A un alumno le dice, en una línea, qué más hay y a quién pedírselo; no son botones: no abren nada.
 import { UI_FONT, TONO } from "../../shared/ui/tema.js";
 import { PESTANAS } from "../../shared/catalogo.js";
+import { Explica } from "../../shared/ui/Explica.jsx";
 
 export function Explorar({ grupos, irA, textos = {}, faltan = [], enDesarrollo = [], escribir = null }) {
   return (
@@ -14,12 +15,15 @@ export function Explorar({ grupos, irA, textos = {}, faltan = [], enDesarrollo =
           <p style={{ fontSize: 13, color: TONO.tenue, margin: "2px 0 10px 17px" }}>{g.texto}</p>
           <div style={{ display: "grid", gap: 8, gridTemplateColumns: "repeat(auto-fill,minmax(210px,1fr))" }}>
             {g.tabs.map((id) => (
-              <button key={id} className="inicio-extra" data-ir={id} onClick={() => irA(id)}
-                style={{ textAlign: "left", background: TONO.carta, border: `1px solid ${TONO.linea}`, borderRadius: 14, padding: "13px 15px", color: TONO.texto, cursor: "pointer", fontFamily: UI_FONT }}>
+              <div key={id} style={{ position: "relative", display: "flex" }}>
+              <button className="inicio-extra" data-ir={id} onClick={() => irA(id)}
+                style={{ flex: 1, textAlign: "left", background: TONO.carta, border: `1px solid ${TONO.linea}`, borderRadius: 14, padding: "13px 44px 13px 15px", color: TONO.texto, cursor: "pointer", fontFamily: UI_FONT }}>
                 <span style={{ display: "flex", alignItems: "center", fontSize: 15, fontWeight: 650 }}><span>{PESTANAS[id].label}</span>
                   {enDesarrollo.includes(id) && <span role="img" aria-label="en desarrollo" title="En desarrollo" style={{ marginLeft: "auto", width: 6, height: 6, borderRadius: "50%", background: TONO.aviso }} />}</span>
                 <span style={{ display: "block", fontSize: 13, color: TONO.suave, lineHeight: 1.4, marginTop: 3 }}>{textos[id] || PESTANAS[id].texto}</span>
               </button>
+              <Explica id={id} abrir={() => irA(id)} style={{ position: "absolute", top: 3, right: 3 }} />
+              </div>
             ))}
           </div>
         </section>

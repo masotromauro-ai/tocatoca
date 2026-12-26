@@ -1,0 +1,31 @@
+// explicaciones-1 (26-dic-2026, Mauro: «una explicación corta que se abra con un pequeño indicador al lado de los botones»): en qué consiste cada sección, UNA sola vez.
+// Dos frases por sección, en palabras de todos los días: `que` (qué es y para qué sirve) y `como` (cómo se empieza). La muestra shared/ui/Explica.jsx. Datos puros.
+// Nada indispensable vive SÓLO acá: es una ayuda para quien la busca. Si una sección cambia, cambia su explicación (y su línea en public/idioma/en.js) en la misma tanda.
+export const EXPLICACIONES = {
+  explorar: { que: "Todo lo que podés abrir además de practicar: los colores de las notas, las tonalidades y tu instrumento.", como: "Mirá los grupos y abrí lo que te dé curiosidad. No hay un orden obligatorio." },
+  guiada: { que: "Un ejercicio paso a paso. Sirve para aprender dónde está cada nota sin leer partitura.", como: "Tocá el botón que se ilumina. Avanza sólo cuando acertás, así que podés ir a tu ritmo." },
+  cancion: { que: "Canciones enteras para tocar. Cada barra que baja es una nota: su color dice cuál es y su largo, cuánto dura.", como: "Elegí una canción y empezá en «Espera»: la música te aguarda hasta que tocás la nota." },
+  tareas: { que: "Los ejercicios y las canciones que tu profesor eligió para vos.", como: "Tocá «Practicar» en una tarea. Al terminarla queda marcada y tu profesor la ve." },
+  mensajes: { que: "Para conversar sobre tu práctica, con texto, fotos y notas de voz.", como: "Escribí tu duda y tocá «Enviar». Arriba de la charla dice quiénes la leen." },
+  entrenador: { que: "Preguntas cortas sobre notas, escalas y acordes. Sirve para reconocerlos sin pensar.", como: "Elegí un tema y contestá sobre el teclado. Te dice enseguida si acertaste." },
+  acordeon: { que: "Las mismas canciones y ejercicios, pero para un acordeón a piano.", como: "Elegí tu modelo de acordeón y empezá por el primer nivel." },
+  bandoneon: { que: "El teclado completo del bandoneón, con su sonido. Sirve para buscar una nota, armar un acorde o estudiar escalas.", como: "Tocá cualquier botón para oírlo. En «Estudio diario» están las escalas para practicar todos los días." },
+  ejecucion: { que: "El teclado en su tamaño real, a pantalla completa, para acostumbrar los dedos a las distancias.", como: "Apoyá la tablet y poné los dedos sobre los botones como en el instrumento." },
+  colors: { que: "En BandoMaps cada nota tiene su color, siempre el mismo. Acá se ven los doce juntos y qué forma dibuja cada escala.", como: "Elegí una tonalidad y una escala, y tocá un color para escucharlo." },
+  circle: { que: "Un mapa que ordena las tonalidades por parentesco. Sirve para saber qué acordes van juntos.", como: "Elegí una tonalidad: las que están al lado son las más cercanas." },
+  codigo: { que: "Explica de dónde salen los doce colores y cómo ayudan a leer y recordar la música.", como: "Leelo de a un capítulo. Podés practicar antes y volver cuando quieras." },
+  teoria: { que: "Lo básico de la música desde cero: figuras, notas, escalas y acordes.", como: "Seguí las lecciones en orden con «Siguiente»." },
+  modos: { que: "Siete maneras de recorrer la misma escala. Cada una tiene su carácter, y se usan en tango y en jazz.", como: "Elegí una nota de partida y escuchá en qué se diferencian." },
+  chord: { que: "Muestra qué notas forman un acorde y qué papel puede cumplir en una canción.", como: "Escribí un acorde, por ejemplo Dm7, o armalo con los botones." },
+  prog: { que: "Analiza varios acordes seguidos: en qué tonalidad están y cómo se relacionan.", como: "Escribí los acordes de una canción separados por guiones." },
+  biblioteca: { que: "Secuencias de acordes muy usadas en el tango y en el jazz, para estudiar o acompañar.", como: "Elegí un género, y una secuencia para verla analizada." },
+  calibrar: { que: "Le enseña a la app cómo suena tu bandoneón, para que el micrófono reconozca lo que tocás.", como: "Hacelo una vez, en silencio: marcá una tecla en la pantalla y tocala abriendo y cerrando." },
+  afinador: { que: "Escucha las dos lengüetas de un botón y dice cuál está desafinada y para qué lado.", como: "Elegí un botón y sostené la nota. El resultado queda en la pantalla al soltarla." },
+  cuentas: { que: "Quién puede entrar y con qué papel: alumno, profesor o administrador.", como: "Invitá con el mail de la persona y avisale vos: la invitación no manda ningún mensaje." },
+  niveles: { que: "Lo que recibe cada alumno según sea principiante, intermedio o avanzado.", como: "Abrí un nivel y marcá sus ejercicios. Con «Ver como» lo mirás igual que un alumno." },
+  habilitaciones: { que: "Los pedidos de los profesores para darle a un alumno algo que está fuera de su límite.", como: "Aprobá o rechazá cada uno. Hasta entonces el alumno sigue como estaba." },
+  estadisticas: { que: "Cuánto practica cada alumno, con qué y qué le cuesta más.", como: "Mirá primero a quien hace días que no entra. Tocá un nombre para ver el detalle." },
+  contenido: { que: "Las canciones del sitio y los dedos de la Práctica guiada.", como: "Una canción nueva es privada. Vos decidís con quién compartirla o si la ven todos." },
+  desarrollo: { que: "Las preguntas que esperan tu respuesta y los pasos para cambiar una parte del sitio con tu chat.", como: "Contestá con una opción o con tus palabras. Con eso se hacen los cambios." },
+  avanzado: { que: "Las medidas del teclado y los ajustes técnicos. Un alumno no los ve.", como: "Entrá sólo si vas a corregir algo del instrumento." },
+};

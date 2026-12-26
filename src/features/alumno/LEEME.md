@@ -7,3 +7,4 @@
 No deciden qué hay: lo dicen `shared/roles.js` (`INICIO_ALUMNO`, `ACCESOS_ALUMNO`, `CONSULTA_ALUMNO`, `puedeVerTab`) y `shared/catalogo.js` (nombre, ícono y grupo de cada pestaña).
 
 Cómo se prueba: `node pruebas/alumno.mjs`.
+- 26-dic-2026: cada botón lleva al lado su «i» (`shared/ui/Explica.jsx`).

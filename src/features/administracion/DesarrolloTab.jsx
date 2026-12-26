@@ -1,4 +1,4 @@
-// DesarrolloTab-2 (26-dic-2026: un enlace de un mensaje contesta con un toque) · DesarrolloTab-1 (25-dic-2026, Mauro: «las funciones de preguntas y la parte del desarrollo bajando las partes del repositorio… podría tenerlo directamente desde la página de
+// DesarrolloTab-3 (26-dic-2026: si lo último que se subió se publicó o lo paró el freno) · DesarrolloTab-2 (26-dic-2026: un enlace de un mensaje contesta con un toque) · DesarrolloTab-1 (25-dic-2026, Mauro: «las funciones de preguntas y la parte del desarrollo bajando las partes del repositorio… podría tenerlo directamente desde la página de
 // administrador»): lo que antes obligaba a entrar al panel de invitados. Arriba, las preguntas por contestar; abajo, bajar una parte para trabajarla con un chat de Claude.
 // Las preguntas: public/cuenta/preguntas.js (las trae y las contesta `window.__MSG.api`). El .zip: public/desarrollo/paquete.js, que se baja recién al abrir esta pantalla.
 import { useEffect, useRef, useState } from "react";
@@ -109,10 +109,10 @@ function Pregunta({ p, elegida, abierta, abrir, onLista, api }) {
 }
 
 function Partes() {
-  const [P, setP] = useState(null), [partes, setPartes] = useState(null), [id, setId] = useState(""), [estado, setEstado] = useState("");
+  const [P, setP] = useState(null), [partes, setPartes] = useState(null), [id, setId] = useState(""), [estado, setEstado] = useState(""), [subida, setSubida] = useState("");
   const traer = async () => {
     setEstado("");
-    try { const m = await import(/* @vite-ignore */ new URL("/desarrollo/paquete.js", location.href).href); setP(m); setPartes(await m.leerPartes()); } catch (e) { setEstado("mal"); }
+    try { const m = await import(/* @vite-ignore */ new URL("/desarrollo/paquete.js", location.href).href); setP(m); setPartes(await m.leerPartes()); m.ultimaSubida().then(setSubida).catch(() => {}); } catch (e) { setEstado("mal"); }
   };
   useEffect(() => { traer(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const parte = (partes || []).find((x) => x.id === id);
@@ -142,7 +142,9 @@ function Partes() {
         </>)}
         {paso(2, "Abrí un chat nuevo de Claude, dale ese archivo y contale qué querés cambiar.", <a href="https://claude.ai/new" target="_blank" rel="noopener noreferrer" style={boton(false)}>Abrir Claude</a>)}
         {paso(3, "Subí juntos sólo los archivos que te devolvió: arrastrá la carpeta «src» con ellos adentro.", P && <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <a data-subir href={P.SUBIR} target="_blank" rel="noopener noreferrer" style={boton(false)}>Subir los archivos</a><a href={P.GUIA} target="_blank" rel="noopener noreferrer" style={boton(false, { border: 0, color: TONO.acento })}>Ver la guía</a></div>)}
+          <a data-subir href={P.SUBIR} target="_blank" rel="noopener noreferrer" style={boton(false)}>Subir los archivos</a><a href={P.GUIA} target="_blank" rel="noopener noreferrer" style={boton(false, { border: 0, color: TONO.acento })}>Ver la guía</a>
+          {subida && <p data-subida={subida} role="status" style={{ ...texto, flexBasis: "100%", margin: "4px 0 0", fontSize: 13.5 }}><b style={{ color: TONO.texto }}>Última subida:</b> {subida === "publicada" ? <span style={{ color: TONO.acento }}>publicada ✓</span> : subida === "revisando" ? <span>se está revisando…</span>
+            : <span style={{ color: TONO.mal }}>no se publicó: algo falló en la revisión. El sitio sigue con la versión anterior, que anda bien. Avisá abajo en «Dejar un pedido».</span>}</p>}</div>)}
       </ol>
     </section>
   );

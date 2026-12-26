@@ -37,6 +37,7 @@ import { InicioAlumno } from "./features/alumno/InicioAlumno.jsx";
 import { Explorar } from "./features/alumno/Explorar.jsx";
 import { Franja, ESTILO_FRANJA } from "./features/administracion/Franja.jsx";
 import { BannerVerComo } from "./features/habilitaciones/BannerVerComo.jsx";
+import { Explica } from "./shared/ui/Explica.jsx";
 import { PESTANAS, GRUPOS, gruposPara } from "./shared/catalogo.js";
 // pestanas-1 (11-dic-2026): lo que no es del alumno de todos los días se baja a pedido (src/pestanas.js) y se dibuja dentro de <Diferida>.
 import { ElCodigoTab, TeoriaTab, OrganizadorTab, ModosTab, AcordeTab, ProgresionTab, BibliotecaTab, BandoneonTab, CalibrarTab, AfinadorTab, MensajesTab, EjecucionTab, AcordeonTab, EntrenadorTab, AdministracionTab, AvanzadoTab, DesarrolloTab, MisAlumnosTab, HabilitacionesTab, NivelesTab, EstadisticasTab, ContenidoTab, Hilo, AvanceAlumno } from "./pestanas.js";
@@ -176,6 +177,7 @@ export default function BandoMapsApp(){
         <img src={ICONO[vista]} data-icono={vista} alt="" width="30" height="30" className={enPractica&&tab!=="inicio"?"hidden md:block":""} style={{flexShrink:0}}/>
         <h1 className={enPractica&&tab!=="inicio"?"hidden lg:block":""} style={{fontSize:16,fontWeight:700,letterSpacing:"0.16em",textTransform:"uppercase",color:"#ececec",margin:0}}>BandoMaps</h1>
         {enPractica&&tab!=="inicio"&&<span data-titulo-tab style={{fontSize:14,fontWeight:600,color:"#d6d6da",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{(PESTANAS[tab]||{}).label||""}</span>}
+        {enPractica&&tab!=="inicio"&&<Explica id={tab} style={{marginLeft:-14}}/>}
         <div style={{marginLeft:"auto"}}><Franja franja={FRANJA[vista]} vista={vista} salas={SALAS_DE[vista]} defs={SALAS} sala={salaDe(tab)} irASala={irASala} avisos={{mensajes:chats.sinLeer>0}}/></div>
       </header>
 
@@ -189,13 +191,14 @@ export default function BandoMapsApp(){
               <div key={g.id} style={{marginTop:gi?16:0}}>
                 <p style={{...uiLabel,letterSpacing:0,textTransform:"none",fontSize:12,padding:"0 10px 5px",margin:0,color:"#7d7d84"}}>{g.titulo}</p>
                 {g.tabs.map(id=>{ const act=tab===id; return(
-                  <button key={id} onClick={()=>{abrirDesde(id,false);setNavOpen(false);}} aria-current={act?"page":undefined}
-                    className="nav-item w-full text-left px-3 rounded-lg flex items-center gap-3"
+                  <div key={id} style={{display:"flex",alignItems:"center"}}>
+                  <button onClick={()=>{abrirDesde(id,false);setNavOpen(false);}} aria-current={act?"page":undefined}
+                    className="nav-item flex-1 min-w-0 text-left pl-3 pr-1 rounded-lg flex items-center gap-3"
                     style={{fontFamily:UI_FONT,fontSize:14,paddingTop:8,paddingBottom:8,background:act?"#1c1c20":"transparent",color:act?"#f0f0f2":"#a8a8ae",fontWeight:act?650:500}}>
                     <span aria-hidden style={{width:18,textAlign:"center",fontSize:13,color:act?g.color:"#6a6a70",flexShrink:0}}>{PESTANAS[id].icon}</span>
                     <span>{PESTANAS[id].label}</span>
                     {EN_DESARROLLO.includes(id)&&<span className="en-desarrollo" role="img" aria-label="en desarrollo" title="En desarrollo: un alumno no la ve si no se la habilitan" style={{marginLeft:"auto",width:6,height:6,borderRadius:"50%",background:"#c9a227",flexShrink:0}}/>}
-                  </button>); })}
+                  </button><Explica id={id} color="#5f5f66" style={{width:30,height:36}}/></div>); })}
               </div>
             ))}
             <p className="leyenda-desarrollo" style={{fontFamily:UI_FONT,fontSize:11.5,color:"#7d7d84",margin:"16px 12px 4px",lineHeight:1.4}}><span style={{display:"inline-block",width:6,height:6,borderRadius:"50%",background:"#c9a227",marginRight:6}}/>en desarrollo: el alumno no lo ve si no se lo habilitan</p>
