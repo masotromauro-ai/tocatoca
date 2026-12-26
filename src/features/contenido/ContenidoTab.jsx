@@ -27,7 +27,7 @@ export function ContenidoTab() {
     try { await f(); await bd.recargar(); } catch (e) { setFallo(e && e.code === "permission-denied" ? "La base no lo permitió: faltan publicar las reglas nuevas (firestore.rules v7)." : "No se pudo. Probá de nuevo."); throw e; } finally { setGuardando(false); }
   };
   const guardar = (c) => hacer(() => api.guardar(c, editor.previa ? raw(editor.previa) : null)).then(() => setEditor(null)).catch(() => {});
-  const publicar = (c, v) => hacer(() => api.publicar({ id: c.dbId, ...sinMarcas(c) }, v)).catch(() => {});
+  const publicar = (c, v) => (!v || window.confirm("Va a poder verla cualquier persona con cuenta. ¿Está en dominio público o hay permiso para publicarla?")) && hacer(() => api.publicar({ id: c.dbId, ...sinMarcas(c) }, v)).catch(() => {});
   const borrar = (c) => { if (window.confirm(`¿Borrar «${c.titulo}»?`)) hacer(() => api.borrar({ id: c.dbId, dueno: c.dueno })).catch(() => {}); };
   // Quién ve una canción: el administrador elige personas (las que tienen cuenta activa); sin nadie, vuelve a ser privada
   const abrirComp = async (c) => {

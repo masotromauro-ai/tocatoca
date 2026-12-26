@@ -57,7 +57,7 @@
       <legend style="font-size:12px;color:var(--mu)">¿Cómo tocás hoy? (lo podés cambiar después con tu profesor)</legend>
       <div class="niveles" id="niveles"></div>
     </fieldset>
-    <label id="soloAcepto" class="nivel" style="margin-top:16px;font-size:13.5px;line-height:1.5"><input id="acepto" type="checkbox"><span>Leí <a href="./privacidad.html" target="_blank" rel="noopener" style="color:var(--tx)">qué datos se guardan</a> y estoy de acuerdo. Si quien va a usar la cuenta es menor de 18, la autorizo como adulto responsable.</span></label>
+    <label id="soloAcepto" class="nivel" style="margin-top:16px;font-size:13.5px;line-height:1.5"><input id="acepto" type="checkbox"><span>Leí <a href="./privacidad.html" target="_blank" rel="noopener" style="color:var(--tx)">qué datos se guardan</a> y las <a href="./condiciones.html" target="_blank" rel="noopener" style="color:var(--tx)">condiciones de uso</a>, y estoy de acuerdo. Si quien va a usar la cuenta es menor de 18, la autorizo como adulto responsable.</span></label>
     <button id="bCuenta" type="submit">Crear mi cuenta</button>
     <button id="bModo" class="link" type="button">Ya tengo cuenta</button>
     <button id="bOlvide" class="link oculto" type="button">Olvidé mi contraseña</button>
@@ -190,7 +190,7 @@ $("bModo").onclick = () => modo(!nueva);
 $("fCuenta").onsubmit = (e) => { e.preventDefault(); conEspera($("bCuenta"), async () => {
   const datos = { mail: $("mail").value, clave: $("clave").value, clave2: $("clave2").value, nombre: $("nombre").value };
   const falta = validar(datos, nueva); if (falta) return decir(falta, "mal");
-  if (nueva && !$("acepto").checked) return decir("Falta marcar que estás de acuerdo con los datos que se guardan.", "mal");
+  if (nueva && !$("acepto").checked) return decir("Falta marcar que estás de acuerdo con los datos que se guardan y las condiciones.", "mal");
   decir("Un momento…");
   if (nueva) {
     sessionStorage.setItem("bm_nombre", datos.nombre.trim());

@@ -53,6 +53,7 @@ export function CuentaVisita({ recorre, entrar, salir }) {
           {!espera && <button type="button" data-visita-entrar onClick={entrar} style={enlace(false)}>Ya tengo cuenta</button>}
           <button type="button" data-visita-salir onClick={salir} style={enlace(false)}>Salir</button>
           <a href="/privacidad.html" style={{ color: TONO.suave }}>Qué datos se guardan</a>
+          <a href="/condiciones.html" style={{ color: TONO.suave }}>Condiciones de uso</a>
         </div>
       )}
     </div>

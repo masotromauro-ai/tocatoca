@@ -1,4 +1,4 @@
-// EditorCancion-1 (7-dic-2026) — el formulario para cargar o corregir una canción (la usa el administrador y cada alumno con las suyas).
+// EditorCancion-2 (26-dic-2026, Mauro: el derecho a usar las partituras que carga cada usuario): no se guarda sin declararlo; las condiciones, en public/condiciones.html · EditorCancion-1 (7-dic-2026) — el formulario para cargar o corregir una canción (la usa el administrador y cada alumno con las suyas).
 // Las notas se escriben como texto («Re4:3 Fa#4:1@2 R:1»): la forma y la cuenta están en texto.js. No guarda nada por su cuenta: devuelve la canción con `onGuardar`.
 import { useState, useMemo } from "react";
 import { cancionDeFormulario, formularioDeCancion } from "./texto.js";
@@ -10,7 +10,7 @@ const boton = (claro) => ({ fontFamily: F, fontSize: 14, fontWeight: 600, minHei
 
 export function EditorCancion({ previa = null, titulo, onGuardar, onCancelar, guardando = false, aviso = "" }) {
   const [f, setF] = useState(() => (previa ? formularioDeCancion(previa) : { titulo: "", autor: "", credito: "", tonalidad: "", tempo: "80", compas: "4/4", mano: "R", texto: "" }));
-  const [ver, setVer] = useState(false);
+  const [ver, setVer] = useState(false), [derecho, setDerecho] = useState(false);
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
   const r = useMemo(() => cancionDeFormulario(f), [f]);
   const hay = f.texto.trim().length > 0;
@@ -42,8 +42,12 @@ export function EditorCancion({ previa = null, titulo, onGuardar, onCancelar, gu
       <div role="status" style={{ margin: "12px 0 0", fontSize: 13, lineHeight: 1.5, color: r.errores.length && hay ? "#e08a84" : "#9a9aa0" }}>
         {r.c ? `✓ ${r.c.notas.length} notas, ${Math.round(total * 100) / 100} tiempos (${Math.round(total * 60 / r.c.tempo)} segundos al tempo escrito).` : hay || f.titulo ? r.errores.map((e, i) => <span key={i} style={{ display: "block" }}>• {e}</span>) : "Escribí el título y las notas."}
       </div>
+      <label style={{ display: "flex", gap: 10, alignItems: "flex-start", marginTop: 14, padding: "11px 12px", border: "1px solid #2a2a2e", borderRadius: 10, fontSize: 13.5, lineHeight: 1.5, cursor: "pointer" }}>
+        <input type="checkbox" data-derecho checked={derecho} onChange={(e) => setDerecho(e.target.checked)} style={{ width: 20, height: 20, flex: "none", margin: 0 }} />
+        <span><span>Tengo derecho a usar esta obra: es mía, está en dominio público o tengo permiso. Respondo por lo que cargo.</span> <a href="/condiciones.html" target="_blank" rel="noopener" style={{ color: "#ececec" }}>Condiciones de uso</a></span>
+      </label>
       <div style={{ display: "flex", gap: 8, marginTop: 14, flexWrap: "wrap" }}>
-        <button type="button" disabled={!r.c || guardando} onClick={() => r.c && onGuardar(r.c)} style={{ ...boton(true), opacity: !r.c || guardando ? 0.45 : 1 }} data-guardar-cancion>{guardando ? "Guardando…" : "Guardar"}</button>
+        <button type="button" disabled={!r.c || !derecho || guardando} onClick={() => r.c && derecho && onGuardar(r.c)} style={{ ...boton(true), opacity: !r.c || !derecho || guardando ? 0.45 : 1 }} data-guardar-cancion>{guardando ? "Guardando…" : "Guardar"}</button>
         <button type="button" onClick={onCancelar} style={boton(false)}>Cancelar</button>
       </div>
     </div>

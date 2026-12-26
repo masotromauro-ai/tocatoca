@@ -373,12 +373,13 @@ const SEM_CONT = { "canciones/pend": cancionBD({ titulo: "De Ana" }), "canciones
   let t = await txt();
   ok(/Privadas y compartidas \(3\)/i.test(t) && /De Ana/.test(t) && /🔒 privada/.test(t) && /Publicadas desde la base \(1\)/i.test(t) && /La Cumparsita/.test(t), "Contenido separa lo privado o compartido, lo publicado y lo que trae el sitio: " + t.slice(0, 260));
   ok((await pag.$$(".fila-contenido")).length === 4, "y lista las cuatro de la base (el administrador las ve todas)");
-  await pag.click('.fila-contenido:has-text("De Ana") button:has-text("Publicar para TODOS")'); await pag.waitForTimeout(500);
+  pag.once("dialog", (d) => d.accept()); await pag.click('.fila-contenido:has-text("De Ana") button:has-text("Publicar para TODOS")'); await pag.waitForTimeout(500);
   ok((await BD())["canciones/pend"].publicada === true && (await BD())["canciones/pend"].dueno === "a1", "publicar deja la canción publicada sin cambiarle el dueño");
   // una nueva
   await pag.click('button:has-text("Nueva canción")'); await pag.waitForSelector(".editor-cancion");
   ok(/Queda PRIVADA/.test(await txt()), "el editor dice que lo del administrador queda PRIVADO (nadie publica al guardar)");
   await pag.fill('input[aria-label="Título"]', "Prueba de editor"); await pag.fill('textarea[aria-label="Las notas"]', "Re4:1 Fa#4:1@2 R:1 Sol4:2");
+  ok(await pag.$eval("[data-guardar-cancion]", (b) => b.disabled) && (await pag.$('.editor-cancion a[href="/condiciones.html"]')), "no se guarda sin declarar el derecho a usar la obra"); await pag.check("[data-derecho]");
   await pag.waitForSelector('[data-guardar-cancion]:not([disabled])'); ok(/4 notas|3 notas/.test(await txt()), "la vista previa cuenta las notas");
   await pag.fill('textarea[aria-label="Las notas"]', "Re4:1 Xx9");
   ok(await pag.$eval("[data-guardar-cancion]", (b) => b.disabled) && /no se entiende/.test(await txt()), "con una pieza que no se entiende no deja guardar y dice cuál");
@@ -418,14 +419,14 @@ const SEM_CONT = { "canciones/pend": cancionBD({ titulo: "De Ana" }), "canciones
   ok(/Publicada/.test(t) && /Mía vieja/.test(t) && /tuya, sin publicar/.test(t) && !/Ajena oculta/.test(t) && !/De Ana/.test(t), "el alumno ve las del sitio, las publicadas y las suyas; no la sin publicar de otro: " + t.slice(0, 240));
   ok((await pag.$$('button[aria-label^="Corregir"]')).length === 1, "sólo puede corregir la suya");
   await pag.click('button:has-text("Cargar una canción mía")'); await pag.waitForSelector(".editor-cancion");
-  ok(/nadie más la ve/.test(await txt()), "el editor le avisa que nadie más la ve hasta que el administrador la comparta o la publique");
-  await pag.fill('input[aria-label="Título"]', "Mi primera"); await pag.fill('textarea[aria-label="Las notas"]', "Do4:1@1 Re4:1@2 Mi4:2@3");
+  ok(/sólo vos y los administradores/.test(await txt()), "el editor le dice quién la ve hasta que el administrador la comparta o la publique");
+  await pag.fill('input[aria-label="Título"]', "Mi primera"); await pag.fill('textarea[aria-label="Las notas"]', "Do4:1@1 Re4:1@2 Mi4:2@3"); await pag.check("[data-derecho]");
   await pag.click("[data-guardar-cancion]"); await pag.waitForSelector('[data-cuenta-notas]:has-text("Mi primera")', { timeout: 5000 });
   const mia = Object.entries(await BD()).find(([k, v]) => k.startsWith("canciones/auto") && v.titulo === "Mi primera");
   ok(!!mia && mia[1].publicada === false && mia[1].dueno === "prueba" && mia[1].duenoNombre === "Prueba", "queda a su nombre y SIN publicar, y la canción nueva queda elegida para practicarla");
   // una canción por tandas: el selector de partes aparece y recorta lo que se practica
   await config(); await pag.click('[data-hoja="config"] button[aria-expanded]:has-text("♫")'); await pag.click('button:has-text("Cargar una canción mía")'); await pag.waitForSelector(".editor-cancion");
-  await pag.fill('input[aria-label="Título"]', "Con tandas"); await pag.fill('textarea[aria-label="Las notas"]', "[Estrofa_1] Do4:1 Re4:1 [Estribillo] Mi4:1 Re4:1 Do4:2");
+  await pag.fill('input[aria-label="Título"]', "Con tandas"); await pag.fill('textarea[aria-label="Las notas"]', "[Estrofa_1] Do4:1 Re4:1 [Estribillo] Mi4:1 Re4:1 Do4:2"); await pag.check("[data-derecho]");
   
   await pag.click("[data-guardar-cancion]"); await pag.waitForSelector('[data-cuenta-notas]:has-text("Con tandas")', { timeout: 5000 });
   const tandas = Object.entries(await BD()).find(([k, v]) => k.startsWith("canciones/auto") && v.titulo === "Con tandas");

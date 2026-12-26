@@ -44,6 +44,7 @@ export function Presentacion({ probar, entrar }) {
         <footer style={{ marginTop: 44, display: "flex", flexWrap: "wrap", gap: "14px 24px", alignItems: "center", fontSize: 13.5 }}>
           <span style={{ width: 200 }}><Idioma /></span>
           <a href="/privacidad.html" style={{ color: TONO.suave, padding: "10px 0" }}>Qué datos se guardan</a>
+          <a href="/condiciones.html" style={{ color: TONO.suave, padding: "10px 0" }}>Condiciones de uso</a>
         </footer>
       </div>
     </div>

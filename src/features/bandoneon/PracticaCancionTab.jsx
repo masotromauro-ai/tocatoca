@@ -152,7 +152,7 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
     <div role="dialog" aria-label="Editor de canciones" style={{ position: "absolute", inset: 0, zIndex: 20, background: "#0b0b0cf5", overflowY: "auto", padding: "16px 14px", touchAction: "pan-y" }}>
       <div style={{ maxWidth: 560, margin: "0 auto" }}>
         <EditorCancion previa={editor.previa} guardando={guardando} onGuardar={guardarCancion} onCancelar={() => { setEditor(null); setFallo(""); }}
-          aviso={"Queda guardada para vos: nadie más la ve. El administrador puede compartirla con personas puntuales o publicarla para todos."} />
+          aviso={"La ven sólo vos y los administradores, que pueden compartirla con personas puntuales o publicarla para todos."} />
         {fallo && <p role="alert" style={{ color: "#e08a84", fontSize: 13, margin: "10px 0 0" }}>{fallo}</p>}
         {editor.previa && <button onClick={borrarCancion} disabled={guardando} style={{ ...boton, marginTop: 14, color: "#e08a84" }}>🗑 Borrar esta canción</button>}
       </div>
