@@ -78,15 +78,15 @@ function Lista({ msg, chats, onAbrir, irAProgramacion, previa }) {
 }
 
 /** `previa`: el administrador mirando «como alumno» o «como profesor»: se ve la pantalla pero no se escucha ni se manda nada. */
-export function MensajesTab({ sala0 = "chats", onSalir, previa = false, comoAlumno = false, chats = { lista: [], propio: null } }) {
+export function MensajesTab({ sala0 = "chats", onSalir, previa = false, comoAlumno = false, chats = { lista: [], propio: null }, espera = false }) {
   const msg = useMsg(), [abierta, setAbierta] = useState(null), [sala, setSala] = useState(sala0);
   const no = <p data-mensajes-no style={{ margin: 16, color: TONO.suave, lineHeight: 1.5 }}>Los mensajes no están disponibles ahora. Revisá la conexión y volvé a entrar.</p>;
   const alumno = comoAlumno || (msg && msg.api.yo.rol === "alumno");
   if (alumno) {
     const suyo = msg && msg.api.yo.rol === "alumno";
     return (
-      <Marco titulo="Tu profesor" onSalir={onSalir}>
-        {!msg ? no : <Hilo msg={msg} alumno={suyo ? msg.alumno : { id: "previa", nombre: "", docente: "" }} previa={previa || !suyo} aviso="Lo que escribas lo ven tu profesor y los administradores de BandoMaps." />}
+      <Marco titulo={espera ? "BandoMaps" : "Tu profesor"} onSalir={onSalir}>
+        {!msg ? no : <Hilo msg={msg} alumno={suyo ? msg.alumno : { id: "previa", nombre: "", docente: "" }} previa={previa || !suyo} soloTexto={espera} aviso={espera ? "Lo que escribas lo ven los administradores y, cuando te lo asignen, tu profesor." : "Lo que escribas lo ven tu profesor y los administradores de BandoMaps."} />}
       </Marco>
     );
   }

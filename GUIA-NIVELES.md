@@ -65,9 +65,10 @@ Nada de esto guarda nada: es para mirar y arreglar.
 
 1. En **Cuentas** (usuarios.html) está el link de alumnos (`/registro.html?rol=alumno`) con un mensaje listo para mandar.
 2. La persona entra, pone nombre, mail, contraseña y **elige su nivel**, y confirma el mail (puede caer en Spam).
-3. Aparece en «Esperando aprobación» con el nivel que eligió. El administrador la aprueba y ya puede entrar.
-4. Desde ese momento lo que practica se guarda solo (minutos, notas, ejercicios) y se ve en **Estadísticas**.
-5. Si se le asigna un profesor (Personas → el alumno, arriba de todo), él la ve en **Mis alumnos**.
+3. Aparece en Personas → «Piden entrar» con el nivel que eligió. El administrador puede escribirle, le elige profesor y la aprueba. Mientras espera, puede seguir probando el sitio.
+4. Si la invita su profesor (Mis alumnos → «＋ Invitar a un alumno»), entra directo y queda como alumno suyo.
+5. Desde ese momento lo que practica se guarda solo (minutos, notas, ejercicios) y se ve en **Estadísticas**.
+6. Si se le asigna un profesor (Personas → el alumno, arriba de todo), él la ve en **Mis alumnos**.
 
 ## 6. La pantalla de práctica de Canciones
 

@@ -1,6 +1,8 @@
 // Las claves con que se guarda algo en el teléfono (localStorage). Un solo dueño: acá se declaran y de acá se importan.
 // Las que todavía están escritas a mano en App.jsx pasan acá a medida que sus áreas salgan de ese archivo.
 export const CLAVES = {
+  visita: "bandomaps_visita",           // entrada-1: está probando sin cuenta ({nivel}); vive sólo en este aparato
+  conCuenta: "bandomaps_con_cuenta",    // entrada-1: acá ya entró alguien con su cuenta → se abre directo en «Entrar»
   idioma: "bandomaps_idioma",   // «es» | «en» (idioma-1): la misma clave que usa public/idioma/idioma.js
   estiloCifrado: "bandomaps_estilo_cifrado",
   nombresAcordes: "bandomaps_nombres_acordes",

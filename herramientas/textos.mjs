@@ -43,7 +43,7 @@ export function textosDeHtml(h) {
 /** { archivo: [textos] } de src/ y de lo que public/ sirve a la gente. */
 export function textos(raiz = RAIZ) {
   const r = createRequire(path.join(raiz, "package.json")), out = {};
-  const fs_ = [...anda(raiz + "/src"), ...["cuenta", "codigo", "gestos"].flatMap((d) => anda(raiz + "/public/" + d)), ...["registro", "usuarios", "practica", "gestos", "codigo"].map((f) => raiz + "/public/" + f + ".html")];
+  const fs_ = [...anda(raiz + "/src"), ...["cuenta", "codigo", "gestos"].flatMap((d) => anda(raiz + "/public/" + d)), ...["registro", "usuarios", "practica", "gestos", "codigo", "privacidad"].map((f) => raiz + "/public/" + f + ".html")];
   for (const f of fs_) {
     const t = fs.readFileSync(f, "utf8"), s = new Set();
     if (/pestanas\.js$/.test(f)) continue;   // nombres de componentes, no textos

@@ -57,7 +57,7 @@
     <label for="clave">Contraseña</label>
     <input id="clave" type="password" autocomplete="current-password">
     <button id="bEntrar" class="ancho" type="submit">Entrar</button>
-    <p class="nota">¿Todavía no tenés cuenta? <a href="./registro.html" style="color:var(--tx)">Registrate acá</a> con el mail de tu invitación.</p>
+    <p class="nota">¿Todavía no tenés cuenta? <a href="./registro.html" style="color:var(--tx)">Registrate acá</a>.</p>
   </form>
 
   <!-- Sin permiso -->
@@ -93,8 +93,10 @@
       <input id="iMail" type="email" autocapitalize="none" autocorrect="off">
       <label for="iRol">Rol</label>
       <select id="iRol"></select>
+      <div id="dProfe" class="oculto"><label for="iProfe">Profesor</label>
+      <select id="iProfe"></select></div>
       <button id="bInvitar" class="ancho" type="submit">Invitar</button>
-      <p class="nota">La invitación no manda ningún mail sola: después tocá «Copiar mensaje» y mandáselo vos (WhatsApp o mail).</p>
+      <p class="nota">La invitación no manda ningún mail sola: después tocá «Copiar mensaje» y mandáselo vos (WhatsApp o mail).<span id="nSuyo" class="oculto"> Cuando se registre, queda como alumno tuyo.</span></p>
     </form>
 
     <!-- Invitar varios -->
@@ -133,7 +135,7 @@ import { causa, limpiarMail, VERSION as VR } from "./cuenta/registro.js";
 import { etiquetaNivel, nivelValido } from "./cuenta/niveles.js";
 import { puedeVer, puedeEditar, rolesQueInvita, dejaSinAdmin, validarInvitacion, invitacionNueva,
          pendientes, ordenar, mensajeInvitacion, leerLista, NOMBRE_ROL, ROLES, VERSION as VU,
-         esPendiente, puedeAprobar, ROLES_APROBACION, aprobacion, rechazo, mensajeLink } from "./cuenta/usuarios.js";
+         esPendiente, profesores, puedeAprobar, ROLES_APROBACION, aprobacion, rechazo, mensajeLink } from "./cuenta/usuarios.js";
 
 import("https://maurogasta-crypto.github.io/datos/ojos.js").catch(() => {});
 
@@ -171,7 +173,9 @@ function pintar() {
   $("iRol").innerHTML = rolesQueInvita(yo).map((r) => `<option value="${r}"${r === "alumno" ? " selected" : ""}>${NOMBRE_ROL[r]}</option>`).join("");
 
   const admin = puedeAprobar(yo);
-  $("cLinks").classList.toggle("oculto", !admin);
+  const opProfes = `<option value="">Elegir después</option>` + profesores(usuarios).map((p) => `<option value="${esc(p.id)}">${esc(p.nombre || p.mail)}</option>`).join("");
+  $("iProfe").innerHTML = opProfes; verProfe();
+  $("cLinks").classList.toggle("oculto", !admin); $("nSuyo").classList.toggle("oculto", yo.rol !== "docente");
   $("cEsp").classList.toggle("oculto", !admin);
   const esp = usuarios.filter(esPendiente).sort((a, b) => (a.creado || 0) - (b.creado || 0));
   $("nEsp").textContent = esp.length;
@@ -181,6 +185,7 @@ function pintar() {
       <div class="mail">${esc(u.mail)}</div>
       <div class="controles">
         <select data-rolap="${esc(u.id)}">${ROLES_APROBACION.map((r) => `<option value="${r}"${u.pidio === r ? " selected" : ""}>${NOMBRE_ROL[r]}</option>`).join("")}</select>
+        <select data-profeap="${esc(u.id)}" aria-label="Profesor">${opProfes}</select>
         <button data-aprobar="${esc(u.id)}" type="button">Aprobar</button>
         <button class="peligro" data-rechazar="${esc(u.id)}" type="button">Rechazar</button>
       </div>
@@ -219,6 +224,9 @@ function pintar() {
   }).join("");
 }
 
+function verProfe() { $("dProfe").classList.toggle("oculto", !(puedeAprobar(yo) && $("iRol").value === "alumno")); }
+$("iRol").onchange = verProfe;
+
 async function cambiar(id, cambio, texto) {
   const u = usuarios.find((x) => x.id === id);
   if (!puedeEditar(yo, u)) return decir("No podés cambiar esa cuenta.", "mal");
@@ -248,8 +256,8 @@ $("bLinkDoc").onclick = () => copiar(mensajeLink("docente"));
 $("lEsp").addEventListener("click", (e) => {
   const a = e.target.dataset.aprobar, r = e.target.dataset.rechazar;
   if (a) {
-    const sel = $("lEsp").querySelector(`select[data-rolap="${a}"]`), rol = sel ? sel.value : "alumno";
-    conEspera(() => cambiar(a, aprobacion(rol), `Aprobado como ${NOMBRE_ROL[rol].toLowerCase()}. Ya puede entrar.`));
+    const sel = $("lEsp").querySelector(`select[data-rolap="${a}"]`), rol = sel ? sel.value : "alumno", pr = $("lEsp").querySelector(`select[data-profeap="${a}"]`);
+    conEspera(() => cambiar(a, aprobacion(rol, pr ? pr.value : ""), `Aprobado como ${NOMBRE_ROL[rol].toLowerCase()}. Ya puede entrar.`));
   }
   if (r) {
     const u = usuarios.find((x) => x.id === r);
@@ -272,7 +280,7 @@ $("lPend").addEventListener("click", (e) => {
   }
 });
 $("fInvitar").onsubmit = (e) => { e.preventDefault(); conEspera(async () => {
-  const datos = { mail: $("iMail").value, rol: $("iRol").value };
+  const datos = { mail: $("iMail").value, rol: $("iRol").value, docente: $("iProfe").value };
   const falta = validarInvitacion(datos, yo, usuarios, invitaciones);
   if (falta) return decir(falta, "mal");
   const m = limpiarMail(datos.mail);

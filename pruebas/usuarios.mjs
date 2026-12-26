@@ -1,6 +1,6 @@
 // pruebas/usuarios.mjs — la lógica de la pantalla de Usuarios (public/cuenta/usuarios.js), con node a secas.
 import assert from "node:assert/strict";
-import { puedeVer, puedeEditar, rolesQueInvita, dejaSinAdmin, validarInvitacion, invitacionNueva, pendientes, ordenar, mensajeInvitacion, leerLista, LINK_REGISTRO } from "../public/cuenta/usuarios.js";
+import { puedeVer, puedeEditar, rolesQueInvita, dejaSinAdmin, validarInvitacion, invitacionNueva, pendientes, ordenar, aprobacion, profesores, mensajeInvitacion, leerLista, LINK_REGISTRO } from "../public/cuenta/usuarios.js";
 let ok = 0, mal = 0;
 const t = (n, f) => { try { f(); ok++; } catch (e) { mal++; console.log("✖", n, e.message); } };
 const admin = { id: "a", rol: "admin", activo: true, nombre: "Mauro", mail: "m@x.com" };
@@ -55,5 +55,19 @@ t("invitar varios: lo que no sirve queda aparte con su motivo, y nada se repite"
 });
 t("invitar varios: un docente no invita docentes de a muchos tampoco", () => {
   const r = leerLista("x@x.com", "docente", doc, [], []); assert.equal(r.ok.length, 0); assert.match(r.mal[0].motivo, /sólo alumnos/);
+});
+t("usuarios-5: el profesor invita para sí; el administrador elige; un docente invitado no lleva profesor", () => {
+  assert.equal(invitacionNueva({ rol: "alumno", docente: "otro" }, doc).docente, "d");
+  assert.equal(invitacionNueva({ rol: "alumno", docente: "d" }, admin).docente, "d");
+  assert.ok(!("docente" in invitacionNueva({ rol: "alumno" }, admin)) && !("docente" in invitacionNueva({ rol: "docente", docente: "d" }, admin)));
+});
+t("usuarios-5: aprobar con profesor; un profesor aprobado no tiene profesor", () => {
+  assert.deepEqual(aprobacion("alumno", "d"), { activo: true, rol: "alumno", pidio: "", docente: "d" });
+  assert.deepEqual(aprobacion("docente", "d"), { activo: true, rol: "docente", pidio: "" });
+  assert.equal(aprobacion("admin").rol, "alumno");
+  assert.deepEqual(profesores([admin, doc, alu, { ...doc, id: "x", activo: false }]).map((p) => p.id), ["a", "d"]);
+});
+t("usuarios-5: a quien ya pidió entrar, el profesor no lo invita: lo asigna el administrador", () => {
+  assert.match(validarInvitacion({ mail: "b@x.com", rol: "alumno" }, doc, [{ ...baja, pidio: "alumno" }]), /pedile al administrador/);
 });
 console.log(`${ok} pasadas, ${mal} fallidas`); process.exit(mal ? 1 : 0);

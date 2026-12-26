@@ -1,4 +1,4 @@
-// InicioAlumno-5 (26-dic-2026: la «i» que explica cada botón, shared/ui/Explica.jsx) · InicioAlumno-4 (22-dic-2026, interfaz-1, Mauro: «más agradable, intuitiva y minimalista… un alumno que pueda, tocando pocos botones, comenzar a practicar directamente,
+// InicioAlumno-6 (26-dic-2026: `pie`, la invitación a quien está probando) · InicioAlumno-5 (26-dic-2026: la «i» que explica cada botón, shared/ui/Explica.jsx) · InicioAlumno-4 (22-dic-2026, interfaz-1, Mauro: «más agradable, intuitiva y minimalista… un alumno que pueda, tocando pocos botones, comenzar a practicar directamente,
 // y si quiere extenderse a la comprensión de los fundamentos… que sea a partir de un botón»): UN botón grande que ya arranca el ejercicio donde se había dejado, Canciones,
 // y «Explorar» para todo lo demás. Los accesos chicos (mensajes, tareas, calibrar) van en una línea. Es el mismo inicio para las tres vistas.
 // No decide nada: recibe `irA` y `practicar` de App.jsx; qué pestañas hay lo dice shared/roles.js.
@@ -12,7 +12,7 @@ function ultimoEjercicio() {
   try { return String((JSON.parse(localStorage.getItem(CLAVES.guiada) || "{}")).ultimoTitulo || ""); } catch (e) { return ""; }
 }
 
-export function InicioAlumno({ irA, practicar, accesos, nombre = "", nivel = "", sinLeer = false }) {
+export function InicioAlumno({ irA, practicar, accesos, nombre = "", nivel = "", sinLeer = false, pie = null }) {
   const ultimo = ultimoEjercicio();
   return (
     <div data-inicio className="stagger" style={{ fontFamily: UI_FONT, maxWidth: 520, margin: "0 auto", paddingTop: "min(5vh,40px)" }}>
@@ -56,6 +56,7 @@ export function InicioAlumno({ irA, practicar, accesos, nombre = "", nivel = "",
           ))}
         </div>
       )}
+      {pie}
     </div>
   );
 }

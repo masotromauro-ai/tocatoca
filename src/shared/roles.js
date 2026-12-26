@@ -24,6 +24,10 @@ export const ACCESOS_ALUMNO = ["mensajes", "tareas", "calibrar"];   // los acces
 export const ACCESOS_EQUIPO = ["calibrar", "afinador"];   // los del profesor y el administrador (Mauro, 22-dic: «fueron muy ocultos y no los encontró»)
 export const CONSULTA_ALUMNO = [...ACCESOS_ALUMNO, "colors", "circle"];   // lo que un alumno abre siempre; Colores y Quintas viven en «Explorar»
 
+/** entrada-1 (26-dic-2026): lo de una cuenta no se le ofrece a quien todavía no la tiene. `recorre`: "visita" (sin cuenta) | "pendiente" (pidió ser alumno) | "" (alumno).
+ *  `charla`: la conversación con los administradores ya se puede usar (quien pidió). */
+export const accesosDe = (recorre, charla) => ACCESOS_ALUMNO.filter((id) => !recorre || id === "calibrar" || (id === "mensajes" && recorre === "pendiente" && charla));
+
 // Etapa 3: las pestañas que se pueden HABILITAR a un alumno (el mismo catálogo que public/cuenta/habilitaciones.js y las reglas; el banco los compara).
 // Aunque un documento dijera otra cosa, un alumno nunca abre algo que no esté acá.
 export const HABILITABLES = ["teoria", "codigo", "bandoneon", "entrenador", "chord", "prog", "biblioteca", "modos", "acordeon"];   // roles-6: el acordeón a piano (experimental); roles-7 (8-dic-2026): 🎓 Mi clase, mandar la clase a la escuela de los chicos

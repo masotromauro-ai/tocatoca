@@ -4,7 +4,7 @@ import { UI_FONT, TONO } from "../../shared/ui/tema.js";
 import { PESTANAS } from "../../shared/catalogo.js";
 import { Explica } from "../../shared/ui/Explica.jsx";
 
-export function Explorar({ grupos, irA, textos = {}, faltan = [], enDesarrollo = [], escribir = null }) {
+export function Explorar({ grupos, irA, textos = {}, faltan = [], enDesarrollo = [], escribir = null, pedir = "" }) {
   return (
     <div data-explorar style={{ fontFamily: UI_FONT, maxWidth: 760, margin: "0 auto" }}>
       <h2 style={{ fontSize: 24, fontWeight: 750, letterSpacing: "-0.02em", color: TONO.texto, margin: "0 0 4px" }}>Explorar</h2>
@@ -31,6 +31,7 @@ export function Explorar({ grupos, irA, textos = {}, faltan = [], enDesarrollo =
       {faltan.length > 0 && (
         <p data-faltan style={{ fontSize: 13.5, color: TONO.suave, lineHeight: 1.6, margin: "28px 0 0", paddingTop: 16, borderTop: `1px solid ${TONO.linea}` }}>
           <span>Tu profesor puede sumarte más cuando quieras avanzar:</span> {faltan.map((id, i) => <span key={id}><span>{PESTANAS[id].label}</span>{i < faltan.length - 1 ? ", " : "."}</span>)}
+          {pedir && <> <a href={pedir} style={{ color: TONO.acento }}>Pedí ser alumno</a></>}
           {escribir && <> <button onClick={escribir} style={{ background: "none", border: 0, padding: 0, color: TONO.acento, font: "inherit", textDecoration: "underline", cursor: "pointer" }}>Pedíselo por mensaje</button></>}
         </p>
       )}

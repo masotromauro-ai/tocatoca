@@ -1,13 +1,16 @@
-// Puerta-11 (23-dic-2026): «Cargando…» tiene límite y «Reintentar» (shared/espera.js), y al volver después de un rato se busca una versión nueva. Puerta-10 (22-dic-2026): la cuenta y el idioma, en un solo botón para todos. Puerta-9 (11-dic-2026): sin la escuela —se sacó 🎓 Mi clase y la clase en curso que se le mandaba—. Puerta-8 (10-dic-2026): niveles (el paquete de cada nivel se suma a lo propio del alumno) y el límite del profesor. Puerta-7 (8-dic-2026, sacado el 11-dic): la clase en curso para la escuela. Puerta-6 (8-dic-2026): deja `window.__PROG` (el avance del acordeón en la cuenta). Puerta-5 (7-dic-2026): carga también las habilitaciones (etapa 3: window.__HAB / window.__EXTRAS), las estadísticas (etapa 4: window.__EST) y el contenido editable (etapa 5: window.__CONT).
+// Puerta-12 (26-dic-2026): quien llega sin cuenta ve la presentación y prueba el sitio; quien pidió ser alumno sigue probando y conversa con los administradores (features/entrada/). Puerta-11 (23-dic-2026): «Cargando…» tiene límite y «Reintentar» (shared/espera.js), y al volver después de un rato se busca una versión nueva. Puerta-10 (22-dic-2026): la cuenta y el idioma, en un solo botón para todos. Puerta-9 (11-dic-2026): sin la escuela —se sacó 🎓 Mi clase y la clase en curso que se le mandaba—. Puerta-8 (10-dic-2026): niveles (el paquete de cada nivel se suma a lo propio del alumno) y el límite del profesor. Puerta-7 (8-dic-2026, sacado el 11-dic): la clase en curso para la escuela. Puerta-6 (8-dic-2026): deja `window.__PROG` (el avance del acordeón en la cuenta). Puerta-5 (7-dic-2026): carga también las habilitaciones (etapa 3: window.__HAB / window.__EXTRAS), las estadísticas (etapa 4: window.__EST) y el contenido editable (etapa 5: window.__CONT).
 // src/Puerta.jsx — la entrada a la app con la cuenta de BandoMaps (8-nov-2026).
 // Cableado: lo que se decide está en public/cuenta/puerta.js (pruebas/puerta.mjs).
 // El SDK de Firebase se pide a public/cuenta/firebase.js, el ÚNICO contacto con
 // el SDK del proyecto: se importa en tiempo de ejecución (no lo empaqueta Vite),
 // así la app y las páginas de public/ comparten una sola configuración y una
 // sola sesión.
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Idioma } from "./shared/ui/Idioma.jsx";
 import { Espera } from "./shared/ui/Espera.jsx";
+import { Presentacion } from "./features/entrada/Presentacion.jsx";
+import { CuentaVisita, PEDIR } from "./features/entrada/Visita.jsx";
+import { CLAVES } from "./shared/claves.js";
 import { miraAlVolver, recargarSiHayNueva } from "./shared/espera.js";
 
 const cargar = (ruta) => import(/* @vite-ignore */ ruta);
@@ -31,6 +34,12 @@ function Caja({ children }) {
 const Nota = ({ children, color }) => <p style={{ fontSize: 13, color: color || G.mu, lineHeight: 1.5, margin: "12px 0 0" }}>{children}</p>;
 const Enlace = ({ href, children }) => <a href={href} style={{ color: G.tx }}>{children}</a>;
 
+/** Lo que dejó en este aparato quien prueba sin cuenta ({nivel}), o null. */
+const visitaGuardada = () => { try { return JSON.parse(localStorage.getItem(CLAVES.visita) || "null"); } catch (e) { return null; } };
+const anotar = (clave, v) => { try { if (v) localStorage.setItem(clave, JSON.stringify(v)); else localStorage.removeItem(clave); } catch (e) {} };
+/** Acá ya entró alguien con su cuenta (o el link pide entrar): se abre directo en el formulario. */
+const directoAEntrar = () => { try { return !!localStorage.getItem(CLAVES.conCuenta) || /[?&](entrar|responder)\b/.test(location.search); } catch (e) { return false; } };
+
 export default function Puerta({ children }) {
   const [m, setM] = useState(null);            // los módulos: { fb, pu }
   const [est, setEst] = useState({ listo: false });
@@ -39,6 +48,7 @@ export default function Puerta({ children }) {
   const [cuenta, setCuenta] = useState(false);   // Puerta-9: el menú de la cuenta del alumno (arriba a la derecha)
   const [msg, setMsg] = useState({ t: "", ok: false });
   const [ocupado, setOcupado] = useState(false);
+  const [visita, setVisita] = useState(visitaGuardada), [formulario, setFormulario] = useState(directoAEntrar);   // Puerta-12
   const vaciarRef = useRef(null);   // manda lo medido ANTES de cerrar la sesión (después la base ya no deja)
 
   useEffect(() => {
@@ -54,8 +64,8 @@ export default function Puerta({ children }) {
       try { cal = await cargar("/cuenta/calibraciones.js"); } catch (e) { cal = null; }   // calibracion-nube-1: aparte, si no baja la app anda igual
       const ok = !!fb && (await fb.cargarFirebase());
       if (!vivo) return;
+      if (fb && pu) setM({ fb, pu, me, hab, cal, msg, cla });
       if (!ok) { setEst({ listo: true, firebase: false }); return; }
-      setM({ fb, pu, me, hab, cal, msg, cla });
       import("https://maurogasta-crypto.github.io/datos/ojos.js").catch(() => {});
       desAuth = fb.A.onAuthStateChanged(fb.auth, (u) => {
         desFicha();
@@ -70,8 +80,20 @@ export default function Puerta({ children }) {
     return () => { vivo = false; desFicha(); desAuth(); };
   }, []);
 
-  const fase = m ? m.pu.fase(est) : (est.listo ? "sin-firebase" : "cargando");
+  const fase = m ? m.pu.fase({ ...est, visita }) : (est.listo ? "sin-firebase" : "cargando");
   const uid = fase === "app" && est.usuario ? est.usuario.uid : null;
+
+  // Puerta-12: quien recorre el sitio sin ser alumno todavía ("visita" | "pendiente"). Nada se mide ni se guarda en la base; lo que ve sale del paquete de base de su nivel.
+  const recorre = m ? m.pu.recorre(fase) : "", nivelVisita = (visita && visita.nivel) || (est.ficha && est.ficha.nivel) || "inicial";
+  const elegirNivel = (nivel) => { const v = { nivel }; if (recorre === "visita") anotar(CLAVES.visita, v); setVisita(v); };
+  useEffect(() => { if (uid) { anotar(CLAVES.conCuenta, 1); anotar(CLAVES.visita, null); setVisita(null); setFormulario(true); } }, [uid]);
+  useEffect(() => {
+    if (!recorre || !m || !m.hab) return undefined;
+    const { H, N } = m.hab;
+    window.__HAB = { api: null, H, N }; window.__EXTRAS = N.extrasDe(nivelVisita, [], null); window.__NIVEL = { id: nivelVisita, series: N.seriesDe(nivelVisita, null) };
+    window.dispatchEvent(new Event("bm-hab"));
+    return () => { delete window.__HAB; delete window.__EXTRAS; delete window.__NIVEL; };
+  }, [recorre, m, nivelVisita]);
 
   // espera-1: una app que quedó abierta de fondo no sigue con la versión vieja. Al volver, si pasó un rato y no se corta nada, se mira si hay otra publicada.
   const dentro = !!uid;
@@ -132,12 +154,16 @@ export default function Puerta({ children }) {
 
   // chat-1 (22-dic-2026, reglas v20): el chat de un alumno con su profesor y los administradores. `window.__MSG` = { M (las cuentas), api (la base), alumno (si quien mira es alumno) }.
   useEffect(() => {
-    if (!uid || !m || !m.msg || !est.ficha || est.ficha.activo !== true) return undefined;
-    const f = est.ficha, yo = { id: uid, rol: f.rol, nombre: f.nombre || "", docente: f.docente || "" };
-    window.__MSG = { M: m.msg.M, S: m.msg.S, api: m.msg.D.crearApi(m.fb, yo), alumno: f.rol === "alumno" ? { id: uid, nombre: f.nombre || "", docente: f.docente || "" } : null };
-    window.dispatchEvent(new Event("bm-msg"));
-    return () => { delete window.__MSG; window.dispatchEvent(new Event("bm-msg")); };
-  }, [uid, m, est.ficha && est.ficha.rol, est.ficha && est.ficha.nombre, est.ficha && est.ficha.docente, est.ficha && est.ficha.activo]);   // eslint-disable-line react-hooks/exhaustive-deps
+    const pide = recorre === "pendiente" && est.usuario ? est.usuario.uid : null, id = uid || pide;
+    if (!id || !m || !m.msg || !est.ficha || (est.ficha.activo !== true && !pide)) return undefined;
+    const f = est.ficha, yo = { id, rol: f.rol, nombre: f.nombre || "", docente: f.docente || "" };
+    let vivo = true;
+    const poner = () => { if (!vivo) return; window.__MSG = { M: m.msg.M, S: m.msg.S, api: m.msg.D.crearApi(m.fb, yo), alumno: f.rol === "alumno" ? { id, nombre: f.nombre || "", docente: f.docente || "" } : null };
+      window.dispatchEvent(new Event("bm-msg")); };
+    if (pide) m.fb.F.getDoc(m.fb.F.doc(m.fb.db, "chats", id)).then(poner).catch(() => {});   // quien espera: la charla se ofrece sólo si la base ya se la permite (reglas v23)
+    else poner();
+    return () => { vivo = false; delete window.__MSG; window.dispatchEvent(new Event("bm-msg")); };
+  }, [uid, recorre, m, est.ficha && est.ficha.rol, est.ficha && est.ficha.nombre, est.ficha && est.ficha.docente, est.ficha && est.ficha.activo]);   // eslint-disable-line react-hooks/exhaustive-deps
   // ── Habilitaciones (etapa 3): el acceso a la base de quien mira (`window.__HAB`) y, si es alumno, sus herramientas vigentes (`window.__EXTRAS`).
   // niveles-1 (10-dic-2026, reglas v17): el alumno ve lo de su NIVEL (el paquete de `config/niveles`, una lectura al entrar) + lo suyo; `window.__NIVEL`
   // dice su nivel y qué series de la Práctica guiada se le ofrecen. El profesor escucha su LÍMITE (`window.__LIMITE`: null = sin límite).
@@ -187,6 +213,9 @@ export default function Puerta({ children }) {
     window.__ROL = per.rol;
   }
 
+  if (recorre) { window.__ALUMNO = true; window.__USUARIO = recorre === "pendiente" ? m.pu.usuarioDe(est.ficha) : ""; window.__ROL = "alumno"; }
+  window.__VISITA = recorre ? { recorre, nivel: nivelVisita, elegir: elegirNivel, niveles: m.hab ? m.hab.N.NIVELES : [] } : null;
+
   const conEspera = async (f) => {
     if (ocupado) return; setOcupado(true); setMsg({ t: "", ok: false });
     try { await f(); } catch (e) { setMsg({ t: m.pu.causa(e), ok: false }); } finally { setOcupado(false); }
@@ -210,6 +239,8 @@ export default function Puerta({ children }) {
   if (fase === "cargando") return <Caja><Espera key="carga" boton={btn(true)} /></Caja>;
   if (fase === "sin-firebase") return <Caja><Espera key="fallo" fallo boton={btn(true)} /></Caja>;
 
+  if (fase === "entrar" && !formulario) return <Presentacion probar={() => { const v = { nivel: "inicial" }; anotar(CLAVES.visita, v); setVisita(v); }} entrar={() => setFormulario(true)} />;
+
   if (fase === "entrar") return (
     <Caja>
       <form onSubmit={entrar}>
@@ -220,7 +251,7 @@ export default function Puerta({ children }) {
         <button id="pEntrar" type="submit" style={{ ...btn(true), width: "100%" }} disabled={ocupado}>{ocupado ? "Entrando…" : "Entrar"}</button>
         <button type="button" onClick={olvide} style={{ background: "none", border: "none", color: G.mu, fontSize: 13, textDecoration: "underline", cursor: "pointer", padding: "12px 0 0", fontFamily: ui }}>Olvidé la contraseña</button>
         {msg.t && <Nota color={msg.ok ? G.ok : G.mal}>{msg.t}</Nota>}
-        <Nota>¿Primera vez? <Enlace href="/registro.html">Registrate con el mail de tu invitación</Enlace>. Sin invitación no se puede entrar: pedísela a tu profesor.</Nota>
+        <Nota>¿Todavía no tenés cuenta? <button type="button" data-volver-presentacion onClick={() => { setMsg({ t: "", ok: false }); setFormulario(false); }} style={{ background: "none", border: 0, padding: 0, color: G.tx, font: "inherit", textDecoration: "underline", cursor: "pointer" }}>Probá el sitio</button> o <Enlace href={PEDIR}>pedí ser alumno</Enlace>. Si te invitó tu profesor, <Enlace href="/registro.html">registrate con ese mail</Enlace>.</Nota>
         <div style={{ marginTop: 18 }}><Idioma /></div>
       </form>
     </Caja>
@@ -229,7 +260,7 @@ export default function Puerta({ children }) {
   if (fase === "verificar" || fase === "sin-ficha") return (
     <Caja>
       <Nota color={G.tx}>{fase === "verificar" ? "Te falta confirmar tu mail." : "Tu cuenta todavía no terminó el registro."}</Nota>
-      <Nota>Seguí en la página de registro: ahí se confirma el mail y se crea tu acceso con el papel de tu invitación.</Nota>
+      <Nota>Seguí en la página de registro: ahí se confirma el mail y se termina de crear tu cuenta.</Nota>
       <p style={{ margin: "16px 0 0", display: "flex", gap: 8 }}>
         <a href="/registro.html" style={{ ...btn(true), textDecoration: "none", flex: 1, textAlign: "center" }}>Ir al registro</a>
         <button type="button" style={btn(false)} onClick={salir}>Salir</button>
@@ -237,12 +268,12 @@ export default function Puerta({ children }) {
     </Caja>
   );
 
-  if (fase === "pendiente") return (
-    <Caja>
-      <Nota color={G.tx}>Tu solicitud está esperando aprobación.</Nota>
-      <Nota>Cuando el administrador la apruebe, vas a poder entrar con este mail y tu contraseña. Podés cerrar esta página y volver más tarde.</Nota>
-      <p style={{ margin: "16px 0 0" }}><button type="button" style={btn(false)} onClick={salir}>Salir</button></p>
-    </Caja>
+  if (recorre) return (
+    <>
+      <Fragment key={recorre}>{children}</Fragment>
+      <CuentaVisita recorre={recorre} entrar={() => { anotar(CLAVES.visita, null); setVisita(null); setFormulario(true); }}
+        salir={() => { anotar(CLAVES.visita, null); setVisita(null); setFormulario(false); if (est.usuario) salir(); }} />
+    </>
   );
 
   if (fase === "suspendido") return (
@@ -255,7 +286,7 @@ export default function Puerta({ children }) {
 
   return (
     <>
-      {children}
+      <Fragment key="cuenta">{children}</Fragment>
       {traer && (
         <div id="pTraer" style={{ position: "fixed", left: 10, right: 10, top: "calc(64px + env(safe-area-inset-top,0px))", zIndex: 1100, maxWidth: 420, margin: "0 auto", background: "#131315", border: `1px solid ${G.line}`, borderRadius: 12, padding: 14, color: G.tx, fontFamily: ui, fontSize: 14, boxShadow: "0 8px 24px rgba(0,0,0,.6)" }}>
           {traer === "listo"

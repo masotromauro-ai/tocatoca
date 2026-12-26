@@ -9,7 +9,7 @@
    va a rechazar, y para que nadie se quede afuera por un toque.
    ═══════════════════════════════════════════════════════════ */
 import { limpiarMail } from "./registro.js";
-export const VERSION = "usuarios-4";   // usuarios-4 (10-dic-2026, niveles-1): el link de alumnos pide elegir el nivel
+export const VERSION = "usuarios-5";   // usuarios-5 (26-dic-2026): el alumno queda con el profesor que lo invita o que elige el administrador ·   // usuarios-4 (10-dic-2026, niveles-1): el link de alumnos pide elegir el nivel
 
 export const ROLES = ["admin", "docente", "alumno"];
 export const NOMBRE_ROL = { admin: "Administrador", docente: "Docente", alumno: "Alumno" };
@@ -32,7 +32,10 @@ export const esPendiente = (u) => !!u && u.activo !== true && !!u.pidio && !u.re
 export const puedeAprobar = (yo) => !!yo && yo.rol === "admin" && yo.activo === true;
 
 /** Los cambios de la ficha al aprobar (con el rol elegido) o rechazar. */
-export const aprobacion = (rol) => ({ activo: true, rol: ROLES_APROBACION.includes(rol) ? rol : "alumno", pidio: "" });
+export function aprobacion(rol, docente = "") {
+  const r = ROLES_APROBACION.includes(rol) ? rol : "alumno";
+  return { activo: true, rol: r, pidio: "", ...(r === "alumno" && docente ? { docente } : {}) };
+}
 export const rechazo = () => ({ rechazado: true });
 
 /** Los roles que yo puedo dar en una invitación. */
@@ -50,18 +53,23 @@ export function validarInvitacion({ mail, rol, usuario }, yo, usuarios = [], inv
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)) return "Revisá el mail: no parece una dirección válida.";
   if (!rolesQueInvita(yo).includes(rol)) return yo && yo.rol === "docente" ? "Un docente invita sólo alumnos." : "No podés invitar con ese rol.";
   const ya = usuarios.find((u) => limpiarMail(u.mail) === m);
-  if (ya) return esPendiente(ya) ? "Esa persona ya pidió acceso: aprobala en «Esperando aprobación»." : "Esa persona ya tiene cuenta: cambiale el rol en la lista de abajo.";
+  if (ya) return esPendiente(ya) ? (yo && yo.rol === "docente" ? "Esa persona ya pidió ser alumno: pedile al administrador que te la asigne." : "Esa persona ya pidió acceso: aprobala en «Esperando aprobación».") : "Esa persona ya tiene cuenta: cambiale el rol en la lista de abajo.";
   if (invitaciones.some((i) => i.id === m)) return "Ya hay una invitación para ese mail.";
   if (usuario && !/^[A-Za-z0-9._-]{2,30}$/.test(String(usuario).trim())) return "El usuario viejo va sin espacios (letras, números, punto, guion).";
   return "";
 }
 
 /** El documento de la invitación, con lo que leen las reglas y el registro. */
-export function invitacionNueva({ rol, usuario }, yo) {
+export function invitacionNueva({ rol, usuario, docente }, yo) {
   const i = { rol, por: (yo && (yo.nombre || yo.mail)) || "", creado: Date.now() };
+  const profe = rol !== "alumno" ? "" : yo && yo.rol === "docente" ? yo.id : docente;   // el profesor invita para sí; el administrador elige
+  if (profe) i.docente = profe;
   if (usuario && String(usuario).trim()) i.usuario = String(usuario).trim();
   return i;
 }
+
+/** A quiénes se les puede asignar un alumno: los profesores y los administradores activos. */
+export const profesores = (usuarios) => usuarios.filter((u) => u.activo === true && (u.rol === "docente" || u.rol === "admin"));
 
 /** Las invitaciones que todavía nadie usó (no hay ficha con ese mail). */
 export const pendientes = (invitaciones, usuarios) => {

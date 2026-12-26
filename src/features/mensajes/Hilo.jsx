@@ -9,7 +9,7 @@ import { useHilo } from "./useMensajes.js";
 const boton = { fontFamily: UI_FONT, fontSize: 15, fontWeight: 700, minHeight: 46, padding: "0 18px", borderRadius: 12, cursor: "pointer", border: "1px solid #2a2a2e", background: "#ececec", color: "#101012" };
 const chico = { fontFamily: UI_FONT, fontSize: 20, minHeight: 46, minWidth: 46, borderRadius: 12, cursor: "pointer", border: "1px solid #2a2a2e", background: "#121214", color: "#ececec" };
 
-export function Hilo({ msg, alumno, previa = false, aviso = "" }) {
+export function Hilo({ msg, alumno, previa = false, aviso = "", soloTexto = false }) {
   const { M, api } = msg, yoId = api.yo.id;
   const { mensajes, error, enviar } = useHilo(msg, alumno, previa);
   const [texto, setTexto] = useState(""), [pend, setPend] = useState(null), [aviso2, setAviso2] = useState(""), [grabando, setGrabando] = useState(null), [mandando, setMandando] = useState(false);
@@ -82,8 +82,8 @@ export function Hilo({ msg, alumno, previa = false, aviso = "" }) {
       )}
       <div style={{ display: "flex", gap: 8, alignItems: "flex-end", padding: "8px 12px calc(10px + env(safe-area-inset-bottom))", borderTop: "1px solid #1f1f22", background: "rgba(10,10,11,.95)" }}>
         <input ref={archivo} type="file" accept="image/*" onChange={elegirFoto} style={{ display: "none" }} data-hilo-archivo />
-        <button data-hilo-foto onClick={() => archivo.current && archivo.current.click()} disabled={previa || !!pend || grabando !== null} aria-label="Mandar una foto" style={{ ...chico, opacity: previa || pend || grabando !== null ? 0.4 : 1 }}>📷</button>
-        {puedeGrabar() && <button data-hilo-grabar onClick={grabar} disabled={previa || !!pend || grabando !== null} aria-label="Grabar una nota de voz" style={{ ...chico, opacity: previa || pend || grabando !== null ? 0.4 : 1 }}>🎤</button>}
+        {!soloTexto && <button data-hilo-foto onClick={() => archivo.current && archivo.current.click()} disabled={previa || !!pend || grabando !== null} aria-label="Mandar una foto" style={{ ...chico, opacity: previa || pend || grabando !== null ? 0.4 : 1 }}>📷</button>}
+        {!soloTexto && puedeGrabar() && <button data-hilo-grabar onClick={grabar} disabled={previa || !!pend || grabando !== null} aria-label="Grabar una nota de voz" style={{ ...chico, opacity: previa || pend || grabando !== null ? 0.4 : 1 }}>🎤</button>}
         <textarea data-hilo-texto value={texto} onChange={(e) => setTexto(e.target.value)} rows={2} maxLength={M.MAX_TEXTO} disabled={previa}
           placeholder={previa ? "Vista previa: no se manda nada" : "Escribí tu mensaje…"} aria-label="Mensaje"
           onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); mandar(); } }}

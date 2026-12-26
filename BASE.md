@@ -9,7 +9,7 @@ UID del agente como marcador) y se prueban con `pruebas/reglas.mjs` en el emulad
 
 | Colección | Qué es | Quién escribe |
 |---|---|---|
-| `usuarios/{uid}` | la ficha: `nombre`, `mail`, `rol` (admin · docente · alumno), `activo`, `usuario` (el de la planilla vieja), `prefs`, y desde v2 `docente` (el uid de su docente); desde **v3** (20-nov, Mariano) `pidio` (alumno · docente: lo que pidió por el link abierto `registro.html?rol=…`) y `rechazado` | el admin; cada uno sólo su `nombre` y sus `prefs`. **Nadie se cambia su propio rol**. **v3:** sin invitación, quien confirmó su mail deja una SOLICITUD (inactiva, rol alumno, con `pidio`) que sólo un admin aprueba o rechaza; mientras tanto no lee nada más que su ficha (21 casos en `pruebas/reglas.mjs`) |
+| `usuarios/{uid}` | la ficha: `nombre`, `mail`, `rol` (admin · docente · alumno), `activo`, `usuario` (el de la planilla vieja), `prefs`, y desde v2 `docente` (el uid de su docente); desde **v3** (20-nov, Mariano) `pidio` (alumno · docente: lo que pidió por el link abierto `registro.html?rol=…`) y `rechazado` | el admin; cada uno sólo su `nombre` y sus `prefs`. **Nadie se cambia su propio rol**. **v3:** sin invitación, quien confirmó su mail deja una SOLICITUD (inactiva, rol alumno, con `pidio`) que sólo un admin aprueba o rechaza; mientras tanto sólo lee su ficha y, desde **v23**, su propia conversación. **v23:** `acepto` (cuándo aceptó qué datos se guardan) y `docente` al registrarse, sólo si es el de su invitación |
 | `invitaciones/{mail}` | el alta: `rol` | admin (cualquier rol) · docente (sólo alumnos) · agente (migración) |
 | `config/{doc}` | parámetros del sitio (`config/sitio`: registro, aviso inicial, `esquema`) | admin |
 | `clases/{id}` | una clase: `docente`, `alumnos` (uids), ejercicios | el docente que la creó |
@@ -83,8 +83,13 @@ cada vez que algo pasa a estable, que es justo lo que se quiere evitar.
 
 `/registro.html` (7-nov-2026): la persona crea su cuenta con su mail y una
 contraseña que elige ella, confirma el mail con el enlace que manda Firebase, y
-al volver se crea su ficha con el rol de su invitación. Sin invitación, la cuenta
-queda creada pero sin ficha (y sin acceso a nada).
+al volver se crea su ficha con el rol de su invitación. Si la invitó un
+profesor, queda como alumno suyo (v23). Sin invitación queda un **pedido de alumno**:
+una ficha inactiva con `pidio`, que un administrador aprueba. Mientras espera sigue
+probando y puede escribirles a los administradores, sólo texto (v23). La casilla de
+`privacidad.html` es obligatoria; `acepto` guarda cuándo la marcó.
+
+Quien prueba **sin cuenta** no deja nada en la base: su nivel vive en el aparato.
 
 ## Usuarios
 

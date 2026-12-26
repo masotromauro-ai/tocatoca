@@ -10,7 +10,7 @@
    y la contraseña de /registro.html; el ROL de la ficha decide qué se ve
    (BASE.md, «La migración», paso 5).
    ═══════════════════════════════════════════════════════════ */
-export const VERSION = "puerta-2";
+export const VERSION = "puerta-3";   // puerta-3 (26-dic-2026): el visitante (prueba sin cuenta) y quien espera la aprobación recorren el sitio mientras tanto
 
 /** Una solicitud que espera al admin: ficha inactiva con «pidio» y sin rechazar.
     (Al aprobarla, el admin deja activo=true y pidio vacío.) */
@@ -20,13 +20,15 @@ export const esperando = (ficha) => !!ficha && ficha.activo !== true && !!ficha.
     · cargando      todavía no se sabe
     · sin-firebase  el SDK no bajó (sin conexión): no se puede comprobar nada
     · entrar        sin sesión
+    · visita        sin sesión, probando el sitio (cuenta provisoria: vive en el aparato, no toca la base)
     · verificar     con sesión pero el mail sin confirmar
     · sin-ficha     mail confirmado y sin ficha: falta pasar por el registro
     · pendiente     pidió acceso con el link de alumnos o de profesores y espera al admin
     · suspendido    ficha con activo != true (o solicitud rechazada)
     · app           adentro */
-export function fase({ listo, firebase, usuario, verificado, ficha }) {
+export function fase({ listo, firebase, usuario, verificado, ficha, visita }) {
   if (!listo) return "cargando";
+  if (visita && !usuario) return "visita";   // también sin conexión: no usa la base
   if (!firebase) return "sin-firebase";
   if (!usuario) return "entrar";
   if (ficha && ficha.activo === true) return "app";
@@ -34,6 +36,9 @@ export function fase({ listo, firebase, usuario, verificado, ficha }) {
   if (!verificado) return "verificar";
   return "sin-ficha";
 }
+
+/** Con qué se entra a recorrer el sitio sin ser todavía alumno: «visita», «pendiente» o "". */
+export const recorre = (f) => (f === "visita" || f === "pendiente" ? f : "");
 
 /** Lo que ve cada rol. Rol desconocido = alumno: ve lo menos. */
 export function permisos(ficha) {
@@ -53,7 +58,7 @@ export const usuarioDe = (ficha) => String((ficha && (ficha.usuario || ficha.nom
 const CAUSAS = {
   "auth/invalid-credential": "Mail o contraseña incorrectos.",
   "auth/wrong-password": "Mail o contraseña incorrectos.",
-  "auth/user-not-found": "No hay una cuenta con ese mail: registrate primero con tu invitación.",
+  "auth/user-not-found": "No hay una cuenta con ese mail: probá el sitio sin cuenta o pedí ser alumno.",
   "auth/invalid-email": "Revisá el mail: no parece una dirección válida.",
   "auth/missing-email": "Escribí tu mail.",
   "auth/too-many-requests": "Demasiados intentos. Esperá unos minutos y volvé a probar.",

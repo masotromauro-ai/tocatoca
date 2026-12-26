@@ -1,13 +1,13 @@
 /* ═══════════════════════════════════════════════════════════
    cuenta/registro.js — la lógica del registro, sin pantalla ni Firebase.
-   Sello: registro-6 (10-dic-2026, niveles-1: el alumno elige su NIVEL al registrarse; reglas v17) · registro-1 (7-nov-2026)
+   Sello: registro-7 (26-dic-2026: la invitación de un profesor deja al alumno con él; `acepto`, el aviso de privacidad; sin link de rol se pide ser alumno; reglas v23) · registro-6 (10-dic-2026, niveles-1: el alumno elige su NIVEL al registrarse; reglas v17) · registro-1 (7-nov-2026)
 
    registro.html es cableado: lo que se decide (si los datos sirven, qué paso
    sigue, qué dice un error, qué ficha se crea) vive acá y lo prueba
    pruebas/registro.mjs con node a secas.
    ═══════════════════════════════════════════════════════════ */
 import { nivelValido } from "./niveles.js";
-export const VERSION = "registro-6";
+export const VERSION = "registro-7";
 
 /** El mail de Firebase suele caer en SPAM (pasó con el de Mauro, 7-nov-2026):
     se dice a la vista cada vez que se manda uno. */
@@ -51,6 +51,7 @@ export function paso({ usuario, verificado, tieneFicha, invitacion, pedido }) {
 export function fichaNueva(mail, nombre, invitacion, nivel) {
   const f = { nombre: String(nombre || "").trim().slice(0, 60) || limpiarMail(mail).split("@")[0],
     mail: limpiarMail(mail), rol: invitacion.rol, activo: true, creado: Date.now() };
+  if (invitacion.rol === "alumno" && invitacion.docente) f.docente = String(invitacion.docente);   // registro-7: con el profesor que lo invitó
   if (invitacion.usuario) f.usuario = String(invitacion.usuario);
   if (invitacion.rol === "alumno" && nivelValido(nivel)) f.nivel = nivel;   // registro-6: sólo un alumno trae nivel
   return f;
@@ -64,6 +65,12 @@ export function fichaPendiente(mail, nombre, pedido, nivel) {
     mail: limpiarMail(mail), rol: "alumno", activo: false, pidio: pedido === "docente" ? "docente" : "alumno", creado: Date.now() };
   if (f.pidio === "alumno" && nivelValido(nivel)) f.nivel = nivel;   // registro-6
   return f;
+}
+
+/** registro-7: la ficha con lo que piden las reglas v23 (cuándo aceptó el aviso) y la misma sin eso, por si la base todavía tiene las reglas anteriores. */
+export function intentos(ficha, acepto) {
+  const { docente, ...vieja } = ficha;
+  return [{ ...ficha, ...(acepto > 0 ? { acepto } : {}) }, vieja];
 }
 
 const CAUSAS = {

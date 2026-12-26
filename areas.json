@@ -476,6 +476,8 @@
       "archivos": [
         "src/features/alumno/InicioAlumno.jsx",
         "src/features/alumno/Explorar.jsx",
+        "src/features/entrada/Presentacion.jsx",
+        "src/features/entrada/Visita.jsx",
         "src/shared/catalogo.js",
         "src/shared/explicaciones.js",
         "src/shared/ui/Explica.jsx"
@@ -526,6 +528,7 @@
       "movida": "7-dic-2026 (se suma al mapa)",
       "archivos": [
         "src/features/habilitaciones/MisAlumnosTab.jsx",
+        "src/features/habilitaciones/Pedidos.jsx",
         "src/features/habilitaciones/FichaAlumno.jsx",
         "src/features/habilitaciones/HabilitacionesTab.jsx",
         "src/features/habilitaciones/ProfesoresTab.jsx",

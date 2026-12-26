@@ -57,10 +57,11 @@
       <legend style="font-size:12px;color:var(--mu)">¿Cómo tocás hoy? (lo podés cambiar después con tu profesor)</legend>
       <div class="niveles" id="niveles"></div>
     </fieldset>
+    <label id="soloAcepto" class="nivel" style="margin-top:16px;font-size:13.5px;line-height:1.5"><input id="acepto" type="checkbox"><span>Leí <a href="./privacidad.html" target="_blank" rel="noopener" style="color:var(--tx)">qué datos se guardan</a> y estoy de acuerdo. Si quien va a usar la cuenta es menor de 18, la autorizo como adulto responsable.</span></label>
     <button id="bCuenta" type="submit">Crear mi cuenta</button>
     <button id="bModo" class="link" type="button">Ya tengo cuenta</button>
     <button id="bOlvide" class="link oculto" type="button">Olvidé mi contraseña</button>
-    <p id="nPedido" class="oculto" style="font-size:13px;color:var(--mu)">Después de registrarte, el administrador tiene que aprobar tu cuenta antes de que puedas entrar. Si te invitaron por mail, entrás directo.</p>
+    <p id="nPedido" class="oculto" style="font-size:13px;color:var(--mu)">Si te invitó un profesor, entrás directo. Si no, un administrador recibe tu pedido y mientras tanto podés seguir probando.</p>
   </form>
 
   <!-- Verificar el mail -->
@@ -97,7 +98,7 @@
 <script type="module">
 import { cargarFirebase, auth, db, A, F, VERSION as VI } from "./cuenta/firebase.js";
 import { NIVELES, nivelValido } from "./cuenta/niveles.js";
-import { validar, paso, fichaNueva, fichaPendiente, rolPedido, NOMBRE_PEDIDO, causa, limpiarMail, AVISO_SPAM, VERSION as VR } from "./cuenta/registro.js";
+import { validar, paso, fichaNueva, fichaPendiente, intentos, rolPedido, NOMBRE_PEDIDO, causa, limpiarMail, AVISO_SPAM, VERSION as VR } from "./cuenta/registro.js";
 
 // El ojo 👁 de las contraseñas: la copia común del panel, diferida y con catch.
 import("https://maurogasta-crypto.github.io/datos/ojos.js").catch(() => {});
@@ -115,13 +116,16 @@ const pedido = (() => {
   try { if (p) localStorage.setItem("bm_pedido", p); else p = rolPedido("?rol=" + (localStorage.getItem("bm_pedido") || "")); } catch (e) {}
   return p;
 })();
+const quiere = pedido || "alumno";   // registro-7: sin link de rol, y sin invitación, se pide ser alumno
+$("nPedido").classList.remove("oculto");
 if (pedido) {
   $("sub").textContent = "Registro de " + NOMBRE_PEDIDO[pedido];
-  $("nPedido").classList.remove("oculto");
 }
 
 // registro-6 (niveles-1): el alumno elige su nivel; queda en el navegador hasta crear la ficha (después de confirmar el mail).
-$("niveles").innerHTML = NIVELES.map((n, i) => `<label class="nivel"><input type="radio" name="nivel" value="${n.id}"${i ? "" : " checked"}><span><b>${n.etiqueta}</b><small>${n.texto}</small></span></label>`).join("");
+let visto = ""; try { visto = JSON.parse(localStorage.getItem("bandomaps_visita") || "{}").nivel || ""; } catch (e) {}   // el nivel que eligió mientras probaba
+if (!nivelValido(visto)) visto = NIVELES[0].id;
+$("niveles").innerHTML = NIVELES.map((n) => `<label class="nivel"><input type="radio" name="nivel" value="${n.id}"${n.id === visto ? " checked" : ""}><span><b>${n.etiqueta}</b><small>${n.texto}</small></span></label>`).join("");
 const nivelGuardado = () => { try { const n = localStorage.getItem("bm_nivel"); return nivelValido(n) ? n : ""; } catch (e) { return ""; } };
 const decir = (t, tipo = "") => { $("msg").textContent = t; $("msg").className = "msg " + tipo; };
 const mostrar = (cual) => {
@@ -132,6 +136,7 @@ const modo = (n) => {
   nueva = n;
   $("soloNueva").classList.toggle("oculto", !n);
   $("soloNueva2").classList.toggle("oculto", !n);
+  $("soloAcepto").classList.toggle("oculto", !n);
   $("soloNivel").classList.toggle("oculto", !n || pedido === "docente");
   $("bCuenta").textContent = n ? "Crear mi cuenta" : "Entrar";
   $("bModo").textContent = n ? "Ya tengo cuenta" : "Todavía no tengo cuenta";
@@ -155,19 +160,22 @@ async function evaluar(u) {
     const s = await F.getDoc(F.doc(db, "invitaciones", mail)).catch(() => null);
     invitacion = s && s.exists() ? s.data() : null;
   }
-  const p = paso({ usuario: u, verificado: u.emailVerified, tieneFicha, invitacion, pedido });
+  const p = paso({ usuario: u, verificado: u.emailVerified, tieneFicha, invitacion, pedido: quiere });
   if (p === "verificar") { $("vMail").textContent = mail; mostrar("sVerificar"); return; }
   if (p === "sin-invitacion") { mostrar("sSinInv"); return; }
   if (p === "crear-ficha" || p === "crear-pendiente") {
     const nombre = u.displayName || sessionStorage.getItem("bm_nombre") || "";
-    await F.setDoc(F.doc(db, "usuarios", u.uid), p === "crear-ficha" ? fichaNueva(mail, nombre, invitacion, nivelGuardado()) : fichaPendiente(mail, nombre, pedido, nivelGuardado()));
-    try { localStorage.removeItem("bm_pedido"); localStorage.removeItem("bm_nivel"); } catch (e) {}
+    const ficha = p === "crear-ficha" ? fichaNueva(mail, nombre, invitacion, nivelGuardado()) : fichaPendiente(mail, nombre, quiere, nivelGuardado());
+    let acepto = 0; try { acepto = Number(localStorage.getItem("bm_acepto")) || 0; } catch (e) {}
+    const [primero, segundo] = intentos(ficha, acepto), ref = F.doc(db, "usuarios", u.uid);
+    await F.setDoc(ref, primero).catch((e) => { if (e && e.code === "permission-denied") return F.setDoc(ref, segundo); throw e; });
+    try { localStorage.removeItem("bm_acepto"); localStorage.removeItem("bm_pedido"); localStorage.removeItem("bm_nivel"); } catch (e) {}
   }
   const f = await F.getDoc(F.doc(db, "usuarios", u.uid));
   const d = f.exists() ? f.data() : {};
   if (d.activo !== true) {   // solicitud esperando al administrador, o cuenta no activa
     $("pTexto").textContent = d.pidio && !d.rechazado
-      ? `Listo: tu solicitud como ${NOMBRE_PEDIDO[d.pidio] || d.pidio} quedó enviada con ${mail}. Cuando el administrador la apruebe, vas a poder entrar con tu mail y tu contraseña.`
+      ? `Listo: tu solicitud como ${NOMBRE_PEDIDO[d.pidio] || d.pidio} quedó enviada con ${mail}. Un administrador la va a aprobar. Mientras tanto podés seguir probando BandoMaps.`
       : "Tu cuenta no está activa por ahora. Hablalo con el administrador.";
     mostrar("sPendiente"); decir(""); return;
   }
@@ -182,10 +190,12 @@ $("bModo").onclick = () => modo(!nueva);
 $("fCuenta").onsubmit = (e) => { e.preventDefault(); conEspera($("bCuenta"), async () => {
   const datos = { mail: $("mail").value, clave: $("clave").value, clave2: $("clave2").value, nombre: $("nombre").value };
   const falta = validar(datos, nueva); if (falta) return decir(falta, "mal");
+  if (nueva && !$("acepto").checked) return decir("Falta marcar que estás de acuerdo con los datos que se guardan.", "mal");
   decir("Un momento…");
   if (nueva) {
     sessionStorage.setItem("bm_nombre", datos.nombre.trim());
     const nv = (document.querySelector('input[name="nivel"]:checked') || {}).value;
+    try { localStorage.setItem("bm_acepto", String(Date.now())); } catch (e) {}
     try { if (pedido !== "docente" && nivelValido(nv)) localStorage.setItem("bm_nivel", nv); } catch (e) {}
     const c = await A.createUserWithEmailAndPassword(auth, limpiarMail(datos.mail), datos.clave);
     await A.updateProfile(c.user, { displayName: datos.nombre.trim() }).catch(() => {});

@@ -1,6 +1,6 @@
 // pruebas/puerta.mjs — la puerta de la app (public/cuenta/puerta.js), con node a secas.
 import assert from "node:assert/strict";
-import { fase, permisos, usuarioDe, causa } from "../public/cuenta/puerta.js";
+import { fase, recorre, permisos, usuarioDe, causa } from "../public/cuenta/puerta.js";
 let ok = 0, mal = 0;
 const t = (n, f) => { try { f(); ok++; } catch (e) { mal++; console.log("✖", n, e.message); } };
 const u = { uid: "x" };
@@ -37,5 +37,16 @@ t("el nombre para la app vieja: usuario de la planilla, si no el nombre, si no e
 t("los errores se dicen en castellano", () => {
   assert.match(causa({ code: "auth/invalid-credential" }), /incorrectos/);
   assert.match(causa({ code: "auth/raro" }), /auth\/raro/);
+});
+t("puerta-3: el visitante prueba sin cuenta, aun sin conexión; con sesión manda la cuenta", () => {
+  assert.equal(fase({ listo: true, firebase: true, visita: { nivel: "inicial" } }), "visita");
+  assert.equal(fase({ listo: true, firebase: false, visita: { nivel: "inicial" } }), "visita");
+  assert.equal(fase({ listo: false, visita: {} }), "cargando");
+  assert.equal(fase({ listo: true, firebase: true, usuario: u, ficha: { activo: true }, visita: {} }), "app");
+  assert.equal(fase({ listo: true, firebase: true, usuario: u, ficha: { activo: false }, visita: {} }), "suspendido");
+});
+t("puerta-3: recorren el sitio el visitante y quien espera la aprobación, nadie más", () => {
+  assert.equal(fase({ listo: true, firebase: true, usuario: u, ficha: { activo: false, pidio: "alumno" } }), "pendiente");
+  assert.deepEqual(["visita", "pendiente", "suspendido", "app", "entrar", "sin-ficha"].map(recorre), ["visita", "pendiente", "", "", "", ""]);
 });
 console.log(`${ok} pasadas, ${mal} fallidas`); process.exit(mal ? 1 : 0);

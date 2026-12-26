@@ -34,6 +34,7 @@ import { PanelConstruir } from "./features/entrenador/paneles/construir.jsx";
 import { PanelLineas } from "./features/entrenador/paneles/lineas.jsx";
 import { usePiezasEntrenador, usePanelesAcordes } from "./features/entrenador/piezas.jsx";
 import { InicioAlumno } from "./features/alumno/InicioAlumno.jsx";
+import { Invitacion, PEDIR } from "./features/entrada/Visita.jsx";
 import { Explorar } from "./features/alumno/Explorar.jsx";
 import { Franja, ESTILO_FRANJA } from "./features/administracion/Franja.jsx";
 import { BannerVerComo } from "./features/habilitaciones/BannerVerComo.jsx";
@@ -45,12 +46,12 @@ import { Diferida } from "./shared/ui/Diferida.jsx";
 import { BotonesVerComo } from "./features/habilitaciones/BotonesVerComo.jsx";
 import { useExtras, useLimite, useNivel, niveles, herramientasDelInicio } from "./shared/useHabilitaciones.js";
 import { useSinLeer, useChats, useMsg } from "./features/mensajes/useMensajes.js";
-import { vistaDe, tabSegura, salaDe, SALAS, SALAS_DE, TAB_DE_SALA, FRANJA, ENTRADA, ACCESOS_ALUMNO, ACCESOS_EQUIPO, HABILITABLES, modosDelEntrenador, puedeVerTab, EN_DESARROLLO, ICONO } from "./shared/roles.js";
+import { vistaDe, tabSegura, salaDe, SALAS, SALAS_DE, TAB_DE_SALA, FRANJA, ENTRADA, accesosDe, ACCESOS_EQUIPO, HABILITABLES, modosDelEntrenador, puedeVerTab, EN_DESARROLLO, ICONO } from "./shared/roles.js";
 
 export default function BandoMapsApp(){
   // Aviso inicial (solo en la versión de alumnos): se cuenta cada ingreso; desde el cuarto se puede ocultar
   const avisoN = useRef((()=>{ try{ const n=parseInt(localStorage.getItem("bandomaps_aviso_vistas")||"0",10)||0; return n+1; }catch(e){ return 1; } })());
-  const [aviso,setAviso]=useState(()=>{ if(!window.__ALUMNO) return false; try{ if(localStorage.getItem("bandomaps_aviso_no")==="1") return false; }catch(e){} return true; });
+  const [aviso,setAviso]=useState(()=>{ if(!window.__ALUMNO||window.__VISITA) return false; try{ if(localStorage.getItem("bandomaps_aviso_no")==="1") return false; }catch(e){} return true; });
   const [avisoManual,setAvisoManual]=useState(false);
   useEffect(()=>{ if(aviso&&!avisoManual){ try{ localStorage.setItem("bandomaps_aviso_vistas",String(avisoN.current)); }catch(e){} } },[]);
 
@@ -60,6 +61,7 @@ export default function BandoMapsApp(){
   window.__CAL_PREVIA=!!verComo;   // en «Ver como» la calibración no se manda a la base
   const vista=verComo?(verComo.vista||"alumno"):vistaDe(window.__ROL||(window.__ALUMNO?"alumno":"admin"));
   const esAlumno=vista==="alumno";
+  const visita=window.__VISITA||null, recorre=visita?visita.recorre:"";   // entrada-1: quien prueba sin ser alumno todavía (Puerta.jsx)
   const sinLeerMsg=useSinLeer(esAlumno&&!verComo);   // chat-1: ¿le escribió su profesor?
   const misExtras=useExtras(), extras=verComo?verComo.extras:(esAlumno?misExtras:[]);
   // niveles-1 (10-dic-2026): el profesor ve sólo lo de su límite (si el administrador le puso uno); el alumno, las series de la Práctica guiada de su nivel.
@@ -211,9 +213,9 @@ export default function BandoMapsApp(){
 
             <Diferida key={tab}>
             {/* ══ INICIO DEL ALUMNO (lanzamiento básico) ══ */}
-            {tab==="inicio"&&<InicioAlumno irA={(id)=>abrirDesde(id,false)} practicar={practicarYa} sinLeer={sinLeerMsg} accesos={esAlumno?ACCESOS_ALUMNO:ACCESOS_EQUIPO} nombre={verComo?"":(window.__USUARIO||"")} nivel={verComo?(verComo.nivel?verComo.perfil:""):(miNivel&&niveles()&&niveles().nivelValido(miNivel.id)?niveles().etiquetaNivel(miNivel.id):"")}/>}
+            {tab==="inicio"&&<InicioAlumno irA={(id)=>abrirDesde(id,false)} practicar={practicarYa} sinLeer={sinLeerMsg} accesos={esAlumno?accesosDe(recorre,!!msg):ACCESOS_EQUIPO} pie={visita&&<Invitacion visita={visita} charla={!!msg} escribir={()=>setTab("mensajes")}/>} nombre={verComo?"":(window.__USUARIO||"")} nivel={verComo?(verComo.nivel?verComo.perfil:""):(miNivel&&niveles()&&niveles().nivelValido(miNivel.id)?niveles().etiquetaNivel(miNivel.id):"")}/>}
             {tab==="explorar"&&<Explorar grupos={gruposPara(id=>ve(id)&&id!=="guiada"&&id!=="cancion")} irA={(id)=>abrirDesde(id,true)} textos={esAlumno?Object.fromEntries(herramientasDelInicio(extras).map(h=>[h.id,h.texto])):{}} enDesarrollo={esAlumno?[]:EN_DESARROLLO}
-              faltan={esAlumno?GRUPOS.flatMap(g=>g.tabs).filter(id=>HABILITABLES.includes(id)&&!ve(id)):[]} escribir={esAlumno?()=>setTab("mensajes"):null}/>}
+              faltan={esAlumno?GRUPOS.flatMap(g=>g.tabs).filter(id=>HABILITABLES.includes(id)&&!ve(id)):[]} escribir={esAlumno&&!recorre?()=>setTab("mensajes"):null} pedir={recorre==="visita"?PEDIR:""}/>}
 
             {/* ══ ADMINISTRACIÓN (sólo administrador) ══ */}
             {tab==="admin"&&<AdministracionTab irA={setTab} acciones={botonesVerComo}/>}
@@ -225,7 +227,7 @@ export default function BandoMapsApp(){
             {tab==="contenido"&&<ContenidoTab/>}
             {(tab==="alumnos"||tab==="profesores"||tab==="clases")&&!window.__ALUMNO&&<MisAlumnosTab key={vista+(tab==="clases"?"-clases":"")} inicial={tab==="alumnos"?"":tab} verComo={verComoAlumno} verComoNivel={(n)=>verComoRol("alumno",{nivel:n,volverA:"alumnos"})} verComoProfesor={(p)=>verComoRol("profesor",{...p,volverA:"profesores"})}
               organizador={(alumnos)=><Diferida><OrganizadorTab alumnos={alumnos} previa={!!verComo} onProbar={(c,e,k)=>abrirEjercicio(c,e,k,{onGuiada:practicarGuiada,onCancion:practicarCancion})}/></Diferida>} chats={chats.lista} previa={!!(verComo&&verComo.previa)}
-              hilo={msg?(a)=><Diferida><Hilo key={a.id} msg={msg} alumno={a} previa={!!verComo} aviso={a.equipo?"La ven el profesor y los administradores.":"La ven el alumno, su profesor y los administradores."}/></Diferida>:null}
+              hilo={msg?(a)=><Diferida><Hilo key={a.id} msg={msg} alumno={a} previa={!!verComo} soloTexto={!!a.pendiente} aviso={a.pendiente?"La ven quien pidió entrar, los administradores y el profesor que le asignes.":a.equipo?"La ven el profesor y los administradores.":"La ven el alumno, su profesor y los administradores."}/></Diferida>:null}
               avance={(fila)=><Diferida><AvanceAlumno fila={fila}/></Diferida>}/>}
 
             {/* ══ EL CÓDIGO ══ */}
@@ -270,7 +272,7 @@ export default function BandoMapsApp(){
             {tab==="guiada"&&<PracticaGuiadaTab tareasDe={tareasDe} arrancar={arranque} seriesNivel={seriesNivel} pedido={pedidoGuiada} onTerminada={marcarHecha} onVolverTareas={()=>{ setPedidoGuiada(null); setTab(volverTareas); }} onSalir={()=>{ const v=!!pedidoGuiada; setPedidoGuiada(null); setArranque(0); setTab(v?volverTareas:(desdeExplorar?"explorar":"inicio")); }}/>}
             {tab==="cancion"&&<PracticaCancionTab onAcordeon={alAcordeon} onCalibrar={()=>{ setCalDesde("cancion"); setTab("calibrar"); }} pedido={pedidoCancion} onTerminada={marcarHecha} onVolverTareas={()=>{ setPedidoCancion(null); setTab(volverTareas); }} onSalir={()=>{ const v=!!pedidoCancion; setPedidoCancion(null); setTab(v?volverTareas:(desdeExplorar?"explorar":"inicio")); }}/>}
             {tab==="afinador"&&<AfinadorTab/>}
-            {tab==="mensajes"&&<MensajesTab sala0={salaMsg} previa={!!verComo} comoAlumno={!!verComo&&esAlumno} chats={chats} onSalir={()=>setTab("inicio")}/>}
+            {tab==="mensajes"&&<MensajesTab sala0={salaMsg} previa={!!verComo} comoAlumno={!!verComo&&esAlumno} espera={recorre==="pendiente"} chats={chats} onSalir={()=>setTab("inicio")}/>}
             {tab==="calibrar"&&<CalibrarTab onSalir={()=>{ const d=calDesde; setCalDesde(null); setTab(d==="cancion"?"cancion":(desdeExplorar?"explorar":"inicio")); }}/>}
             {tab==="acordeon"&&<AcordeonTab previa={!!verComo} pedido={pedidoAcordeon} onBandoneon={pedidoAcordeon?(()=>{ setPedidoAcordeon(null); setTab("cancion"); }):null}/>}
 

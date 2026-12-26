@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="/fuelle-96.png">
+<title>BandoMaps · Qué datos se guardan</title>
+<style>
+  body { margin:0; background:#0b0b0c; color:#d6d6da; font-family:Inter,system-ui,sans-serif; font-size:16px; line-height:1.6; }
+  main { max-width:640px; margin:0 auto; padding:28px 20px 60px; }
+  h1 { color:#f0f0f2; font-size:29px; line-height:1.15; letter-spacing:-.02em; margin:18px 0 8px; }
+  h2 { color:#f0f0f2; font-size:18px; margin:30px 0 6px; }
+  p { margin:0 0 10px; } ul { margin:0 0 10px; padding-left:20px; } li { margin:5px 0; }
+  a { color:#2dd4bf; } .suave { color:#9c9ca3; font-size:14px; }
+</style>
+</head>
+<body>
+<main>
+  <a href="/">‹ BandoMaps</a>
+  <!-- privacidad-1 (26-dic-2026). Lo que dice acá tiene que ser cierto: si cambia qué se guarda o quién lo ve (firestore.rules, BASE.md), cambia este texto en la misma tanda. -->
+  <h1>Qué datos se guardan</h1>
+  <p class="suave">Actualizado el 26 de diciembre de 2026</p>
+
+  <h2>Si estás probando sin cuenta</h2>
+  <p>No te pedimos ningún dato. Lo que elegís y practicás queda en tu aparato y no lo recibimos.</p>
+
+  <h2>Si pedís ser alumno</h2>
+  <ul>
+    <li>Tu nombre, tu mail y tu nivel.</li>
+    <li>Cuánto practicás por día, en qué, y tus aciertos y errores.</li>
+    <li>Las tareas que marcás como hechas y las canciones que cargás.</li>
+    <li>Los mensajes que escribís, con las fotos y notas de voz que mandes.</li>
+    <li>Si calibrás tu bandoneón, la afinación de cada tecla y qué tipo de aparato usás.</li>
+  </ul>
+  <p>Tu contraseña la guarda el servicio de cuentas de Google: nosotros no la vemos.</p>
+
+  <h2>El micrófono</h2>
+  <p>Cuando practicás con tu instrumento, el sonido se analiza en tu aparato y no se graba ni se envía. Sólo se envía una nota de voz si la grabás en Mensajes y tocás «Enviar».</p>
+
+  <h2>Para qué se usan y quién los ve</h2>
+  <p>Se usan para acompañar tu avance y mejorar el sitio. Los ven tu profesor y los administradores de BandoMaps. El asistente de inteligencia artificial que usamos para mantener el sitio puede leer tu ficha y tu avance, pero no tus conversaciones.</p>
+  <p>No hay publicidad y no vendemos tus datos. Se guardan en Firebase, un servicio de Google, y el sitio se publica con Vercel.</p>
+
+  <h2>Menores de 18 años</h2>
+  <p>La cuenta la tiene que autorizar la madre, el padre o el adulto responsable, que también puede pedir ver o borrar los datos.</p>
+
+  <h2>Ver o borrar tus datos</h2>
+  <p>Pedilo desde Mensajes, dentro de BandoMaps, o a tu profesor.</p>
+</main>
+<script type="module" src="./idioma/pagina.js"></script>
+</body>
+</html>

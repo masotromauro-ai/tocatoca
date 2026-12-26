@@ -7,8 +7,9 @@
    Colecciones: habilitaciones/{uid} (lo vigente + el pedido) y habilitaciones/{uid}/registro/{id} (quién, cuándo y qué).
    ═══════════════════════════════════════════════════════════ */
 import { vigente, pendiente, comoActua, docVigente, docPedido, docRechazo, lineaRegistro, sinCambios, diferencia, limpiar } from "./habilitaciones.js";
+import { aprobacion, rechazo } from "./usuarios.js";
 import { dentroDelLimite, limiteDe, docNiveles, nivelValido, ajusteDe, limpiarAjuste } from "./niveles.js";
-export const VERSION = "habilitaciones-datos-3";   // -3 (21-dic-2026, reglas v19): el ajuste por alumno (agregar o quitar ejercicios y herramientas)
+export const VERSION = "habilitaciones-datos-4";   // -4 (26-dic-2026): aprobar o rechazar un pedido, con su profesor, desde Personas ·   // -3 (21-dic-2026, reglas v19): el ajuste por alumno (agregar o quitar ejercicios y herramientas)
 
 export function crearApi(fb, yo, ahora = () => Date.now()) {
   const { F, db } = fb;
@@ -115,6 +116,26 @@ export function crearApi(fb, yo, ahora = () => Date.now()) {
     async asignarProfesor(alumnoId, profesorId) {
       if (yo.rol !== "admin" || yo.activo !== true) throw Object.assign(new Error("Sólo el administrador asigna profesores."), { code: "permission-denied" });
       await F.updateDoc(F.doc(db, "usuarios", alumnoId), { docente: profesorId || "" });
+      await this.pasarCharla(alumnoId, profesorId || "");
+    },
+    /** La conversación que ya había pasa a verla su profesor (el resumen lleva quién es; las reglas lo comparan con la ficha). Si no hay conversación, nada. */
+    async pasarCharla(alumnoId, profesorId) {
+      try {
+        const r = F.doc(db, "chats", alumnoId), d = await F.getDoc(r);
+        if (d.exists() && d.data().docente !== profesorId) await F.updateDoc(r, { docente: profesorId });
+      } catch (e) { /* no impide asignar: el próximo mensaje lo corrige */ }
+    },
+
+    /** Quien pidió entrar: el administrador lo aprueba (con su rol y su profesor) o lo rechaza. */
+    async aprobar(persona, { rol = "alumno", docente = "" } = {}) {
+      if (yo.rol !== "admin" || yo.activo !== true) throw Object.assign(new Error("Sólo el administrador aprueba pedidos."), { code: "permission-denied" });
+      const c = aprobacion(rol, docente);
+      await F.updateDoc(F.doc(db, "usuarios", persona.id), { ...c, actualizado: ahora() });
+      if (c.docente) await this.pasarCharla(persona.id, c.docente);
+    },
+    async rechazar(persona) {
+      if (yo.rol !== "admin" || yo.activo !== true) throw Object.assign(new Error("Sólo el administrador rechaza pedidos."), { code: "permission-denied" });
+      await F.updateDoc(F.doc(db, "usuarios", persona.id), { ...rechazo(), actualizado: ahora() });
     },
 
     /** v17: el administrador pone (lista) o saca (null) el límite de un profesor: lo que ese profesor usa y puede dar. Queda en el registro. */

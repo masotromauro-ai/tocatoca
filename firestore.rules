@@ -1,5 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // firestore.rules — Reglas de la base de BandoMaps (proyecto tocatoca-621a5). v6: el Entrenador modo por modo.
+// Versión v23 (26-dic-2026, Mauro: quien llega por un link prueba el sitio, después pide ser alumno, «y en ese momento se charla con él… se le asigna al profesor… o un profesor puede invitar directamente a sus alumnos»): (1) quien pidió ser alumno y espera la aprobación conversa con los administradores en chats/{su uid}, sólo por TEXTO (sin fotos ni audio hasta que lo aprueben); no lee ni escribe nada más. (2) La invitación de un profesor lleva `docente` = su uid y la ficha nace con ese profesor; el administrador puede invitar para cualquier profesor. (3) La ficha admite `acepto` (cuándo aceptó el aviso de privacidad). Nada más cambia.
 // Versión v22 (incluye la v20 y la v21, que no llegaron a publicarse: soporte/ —lo que el administrador y los profesores le dejan al chat de programación—; 22-dic-2026, Mauro: «un espacio de comunicación dentro de la APK que permite al usuario mandar mensaje… al administrador o profesor y tener un chat»): chats/{uid del alumno} (la conversación de ese alumno con su equipo: resumen, quién la leyó hasta cuándo) y chats/{uid}/mensajes/{id} (cada mensaje de TEXTO, hasta 1000 caracteres). Participan el alumno, SU profesor (usuarios/{uid}.docente) y los administradores; el agente NO (son conversaciones privadas). Un mensaje no se edita; lo borra un administrador. v21 (22-dic-2026, «las dos cosas»: imágenes y sonidos en el chat): cada mensaje puede traer una foto o una nota de voz (chats/{uid}/adjuntos/{id}, base64 hasta 300.000 caracteres, creada en el mismo lote que el mensaje). Nada más cambia.
 // Versión v19 (21-dic-2026, Mauro: «pasemos a la versión simplificada para todos los alumnos dando al profesor o administrador la capacidad de agregar o quitar funcionalidades al alumno: herramientas, ejercicios»): habilitaciones/{uid} admite `series` (ejercicios que se le agregan) y `sacar` (ejercicios o herramientas que se le quitan de lo que trae su nivel), hasta 80 ids cada uno. Los escribe el administrador, el agente o el profesor del alumno (sólo esos dos campos, a su alumno); lo demás no cambia. Versión v18 (14-dic-2026, Mauro: «que las calibraciones del teclado… se quede registrado en la base de datos, la información que detecta el micrófono, para que eso nos sirva de dato estadístico»): calibraciones/{uid} (lo vigente de cada persona: por tecla, la nota que oyó el micrófono y sus cents; el modo; el origen; una clase gruesa de aparato) y calibraciones/{uid}/eventos/{id} (cada vez que se guardó). Sólo números: nunca audio. Lo escribe su dueño; lo leen él, su docente, los admin y el agente. Nada más cambia.
 // v17 también (11-dic-2026, Mauro: «quita toda integración… con la aplicación de la escuela»): `extras` ya NO admite "escuela" (🎓 Mi clase se sacó de BandoMaps; lo que se había habilitado queda en la base pero la app lo descarta al leer y al guardar).
@@ -34,7 +35,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // ── SONDA (datos: reglas-sonda.js): dice desde afuera qué versión está publicada y si el agente entra. No hay documentos ni datos.
-    match /_reglas/{v} { allow get: if v == "v22-ad0151ea" || (v == "agente" && request.auth != null && request.auth.uid == "UID-DEL-AGENTE"); }
+    match /_reglas/{v} { allow get: if v == "v23-ed33d6f3" || (v == "agente" && request.auth != null && request.auth.uid == "UID-DEL-AGENTE"); }
 
 
     function logueado()  { return request.auth != null; }
@@ -52,6 +53,12 @@ service cloud.firestore {
     function rolValido(r) { return r in ["admin", "docente", "alumno"]; }
     // v17: el nivel del alumno (public/cuenta/niveles.js, IDS_NIVEL). Ausente = sin nivel (las cuentas de antes).
     function nivelOk(d) { return !("nivel" in d) || d.nivel in ["inicial", "intermedio", "avanzado"]; }
+    function aceptoOk(d) { return !("acepto" in d) || d.acepto is number; }   // v23
+    // v23: pidió entrar y espera al administrador (la ficha inactiva con «pidio» y sin rechazar)
+    function esperando() {
+      return logueado() && exists(rutaFicha()) && ficha().activo == false
+        && ficha().get("pidio", "") in ["alumno", "docente"] && ficha().get("rechazado", false) != true;
+    }
     // v2: el docente de un alumno es el uid que el admin pone en su ficha
     // (usuarios/{uid}.docente). Un docente ve el avance sólo de los suyos.
     function esSuDocente(uid) {
@@ -72,7 +79,11 @@ service cloud.firestore {
         || (request.auth.uid == uid
             && request.auth.token.email_verified == true
             && exists(/databases/$(database)/documents/invitaciones/$(miMail()))
-            && request.resource.data.keys().hasOnly(["nombre", "mail", "rol", "activo", "usuario", "creado", "nivel"])
+            && request.resource.data.keys().hasOnly(["nombre", "mail", "rol", "activo", "usuario", "creado", "nivel", "docente", "acepto"])
+            && aceptoOk(request.resource.data)
+            // v23: el profesor sale de la invitación, no de lo que diga la persona
+            && (!("docente" in request.resource.data)
+                || request.resource.data.docente == get(/databases/$(database)/documents/invitaciones/$(miMail())).data.get("docente", ""))
             && nivelOk(request.resource.data)
             && request.resource.data.rol == get(/databases/$(database)/documents/invitaciones/$(miMail())).data.rol
             && request.resource.data.activo == true
@@ -83,7 +94,8 @@ service cloud.firestore {
         || (request.auth.uid == uid
             && request.auth.token.email_verified == true
             && !exists(/databases/$(database)/documents/invitaciones/$(miMail()))
-            && request.resource.data.keys().hasOnly(["nombre", "mail", "rol", "activo", "pidio", "creado", "nivel"])
+            && request.resource.data.keys().hasOnly(["nombre", "mail", "rol", "activo", "pidio", "creado", "nivel", "acepto"])
+            && aceptoOk(request.resource.data)
             && nivelOk(request.resource.data)
             && request.resource.data.nombre is string && request.resource.data.nombre.size() <= 60
             && request.resource.data.rol == "alumno"
@@ -105,7 +117,8 @@ service cloud.firestore {
       allow list: if esDocente() || esAgente();
       // Un docente invita sólo alumnos; un admin (o el agente, en la migración), a cualquiera.
       allow create, update: if (esAdmin() || (esAgente() && request.resource.data.rol != "admin")) && rolValido(request.resource.data.rol)
-        || (esDocente() && request.resource.data.rol == "alumno");
+        || (esDocente() && request.resource.data.rol == "alumno"
+            && request.resource.data.get("docente", request.auth.uid) == request.auth.uid);   // v23: un profesor invita para sí
       allow delete: if esDocente() || esAgente();
     }
 
@@ -170,7 +183,8 @@ service cloud.firestore {
     }
 
     // v20 — Los mensajes (public/cuenta/mensajes.js): el chat de un alumno con su equipo. Participan el alumno, su profesor y los administradores; el agente no.
-    function chatDe(uid) { return activo() && (request.auth.uid == uid || esAdmin() || esSuDocente(uid)); }
+    // v23: también quien espera la aprobación, en la suya y sólo con texto.
+    function chatDe(uid) { return (activo() && (request.auth.uid == uid || esAdmin() || esSuDocente(uid))) || (logueado() && request.auth.uid == uid && esperando()); }
     function chatOk(uid, d) {
       return d.keys().hasOnly(["alumno", "nombre", "docente", "ultimo", "ultimoDe", "ultimoEn", "leidoAlumno", "leidoEquipo"])
         && d.alumno == uid
@@ -193,6 +207,7 @@ service cloud.firestore {
       // v21: un mensaje es texto (1 a 1000) o, con un adjunto (foto o nota de voz), texto de 0 a 1000. El adjunto (`adj`: tipo, id, mime, dur) apunta a
       // chats/{uid}/adjuntos/{id}, que tiene que crearse en el MISMO lote (existsAfter): no queda un mensaje que apunta a la nada.
       allow create: if chatDe(uid)
+        && (!("adj" in request.resource.data) || activo())   // v23: quien espera la aprobación, sólo texto
         && request.resource.data.keys().hasOnly(["de", "deNombre", "texto", "en", "adj"])
         && request.resource.data.keys().hasAll(["de", "deNombre", "texto", "en"])
         && request.resource.data.de == request.auth.uid
@@ -214,7 +229,7 @@ service cloud.firestore {
     // Lo ven los mismos que ven la conversación; lo crea quien lo manda (de = su uid); no se edita; lo borra un administrador.
     match /chats/{uid}/adjuntos/{id} {
       allow read: if chatDe(uid);
-      allow create: if chatDe(uid)
+      allow create: if chatDe(uid) && activo()
         && request.resource.data.keys().hasOnly(["de", "tipo", "mime", "datos", "en"])
         && request.resource.data.de == request.auth.uid
         && request.resource.data.tipo in ["imagen", "audio"]

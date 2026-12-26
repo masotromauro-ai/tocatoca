@@ -1,4 +1,4 @@
-// MisAlumnosTab-4 (22-dic-2026, interfaz-1, Mauro: «una visualización clara de cada uno de los alumnos que tiene a cargo, y el administrador lo mismo con los alumnos y los
+// MisAlumnosTab-5 (26-dic-2026): arriba, quién pide entrar (Pedidos.jsx); el profesor invita a los suyos · MisAlumnosTab-4 (22-dic-2026, interfaz-1, Mauro: «una visualización clara de cada uno de los alumnos que tiene a cargo, y el administrador lo mismo con los alumnos y los
 // profesores, pudiendo diferenciarlo»): la entrada del equipo. Una tarjeta por persona con lo que hay que saber de un vistazo (cuándo practicó, cuánto, qué mirar, si escribió, si hay
 // un pedido) y UNA página por persona con todo lo suyo (PersonaAlumno.jsx). El administrador tiene además «Profesores» (ProfesoresTab.jsx); sus alumnos van agrupados por profesor.
 // El profesor ve sólo a SUS alumnos (`usuarios/{uid}.docente`). «Clases y tareas», la conversación y el avance llegan de App.jsx: un feature no importa de otro.
@@ -8,6 +8,7 @@ import { useAvanceDe } from "../../shared/useAvance.js";
 import { propuestas } from "../../shared/propuestas.js";
 import { COLOR_ROL, TONO } from "../../shared/ui/tema.js";
 import { PersonaAlumno } from "./PersonaAlumno.jsx";
+import { Pedidos } from "./Pedidos.jsx";
 import { ProfesoresTab } from "./ProfesoresTab.jsx";
 import { F, tarjeta, boton, nombreDe, Titulo, Chip, Aviso, Cara, Segmentos } from "./habUi.jsx";
 
@@ -64,8 +65,9 @@ export function MisAlumnosTab({ organizador, verComo, verComoNivel, verComoProfe
         : g.error ? <Aviso mal>{g.error}</Aviso>
         : sec === "clases" ? organizador(admin ? activos : mios)
         : sec === "profesores" ? <ProfesoresTab g={g} filas={av.filas} chats={chats} hilo={hilo} verComoProfesor={verComoProfesor} abrirAlumno={(id) => { setSec("alumnos"); setAbierto(id); }} />
-        : !alumnos.length ? <Aviso>{admin ? "Todavía no hay alumnos activos." : "Todavía no tenés alumnos asignados: te los asigna el administrador."}</Aviso>
         : (<>
+          {tituloAdmin && <Pedidos personas={g.personas} profes={profes} chats={chats} hilo={hilo} recargar={g.recargar} />}
+          {!alumnos.length ? <Aviso>{admin ? "Todavía no hay alumnos activos." : "Todavía no tenés alumnos."}</Aviso> : <>
           <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", margin: "0 0 12px" }}>
             <p data-resumen-alumnos style={{ margin: 0, fontSize: 13.5, color: TONO.suave, flex: "1 1 180px" }}>{av.cargando ? "Cargando…" : av.error ? av.error : `Practicaron esta semana: ${practicaron} de ${alumnos.length}`}</p>
             {conMios && <button className="mios-todos" aria-pressed={soloMios} onClick={() => setSoloMios((x) => !x)} style={{ ...boton(), ...(soloMios ? { borderColor: "#ececec", color: "#ececec" } : {}) }}>Sólo los míos</button>}
@@ -81,6 +83,8 @@ export function MisAlumnosTab({ organizador, verComo, verComoNivel, verComoProfe
           ))}
           {!visibles.length && <Aviso>Ningún alumno con ese nombre.</Aviso>}
           {av.fallaron.length > 0 && <Aviso mal>No se pudo leer el avance de {av.fallaron.length} {av.fallaron.length === 1 ? "alumno" : "alumnos"}.</Aviso>}
+          </>}
+          {!previa && <p style={{ margin: "18px 0 0" }}><a data-invitar href="/usuarios.html" style={{ ...boton(), display: "inline-block", textDecoration: "none" }}>＋ Invitar a un alumno</a></p>}
           {N && verComoNivel && !previa && !admin && (
             <div data-ver-niveles style={{ display: "flex", gap: 6, marginTop: 24, flexWrap: "wrap", alignItems: "center", fontSize: 13, color: TONO.suave }}>
               <span>Ver el sitio como un alumno:</span>
