@@ -17,7 +17,7 @@ export const VERSION = "habilitaciones-5";   // habilitaciones-5 (11-dic-2026): 
 export const CATALOGO = [
   { id: "teoria", etiqueta: "Teoría", icono: "♩", texto: "El manual de teoría paso a paso." },
   { id: "codigo", etiqueta: "El Código", icono: "◐", texto: "El sistema de colores explicado." },
-  { id: "bandoneon", etiqueta: "Bandoneón", icono: "♬", texto: "El teclado completo para tocar y escuchar." },
+  { id: "bandoneon", etiqueta: "Bandoneón", icono: "♬", texto: "El teclado completo, con el Estudio diario." },
   { id: "entrenador", etiqueta: "Entrenador", icono: "◎", texto: "Los ejercicios de improvisación." },
   { id: "chord", etiqueta: "Acorde", icono: "♪", texto: "Analiza un acorde." },
   { id: "prog", etiqueta: "Progresión", icono: "→", texto: "Analiza una progresión." },

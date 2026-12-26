@@ -9,7 +9,7 @@
 import { vigente, pendiente, comoActua, docVigente, docPedido, docRechazo, lineaRegistro, sinCambios, diferencia, limpiar } from "./habilitaciones.js";
 import { aprobacion, rechazo } from "./usuarios.js";
 import { dentroDelLimite, limiteDe, docNiveles, nivelValido, ajusteDe, limpiarAjuste } from "./niveles.js";
-export const VERSION = "habilitaciones-datos-4";   // -4 (26-dic-2026): aprobar o rechazar un pedido, con su profesor, desde Personas ·   // -3 (21-dic-2026, reglas v19): el ajuste por alumno (agregar o quitar ejercicios y herramientas)
+export const VERSION = "habilitaciones-datos-5";   // -5 (26-dic-2026): `guardarAcceso`, todo lo tildado de un alumno de una vez · -4 (26-dic-2026): aprobar o rechazar un pedido, con su profesor, desde Personas ·   // -3 (21-dic-2026, reglas v19): el ajuste por alumno (agregar o quitar ejercicios y herramientas)
 
 export function crearApi(fb, yo, ahora = () => Date.now()) {
   const { F, db } = fb;
@@ -85,6 +85,15 @@ export function crearApi(fb, yo, ahora = () => Date.now()) {
       anotar(lote, alumno.id, lineaRegistro("habilito", { yo, extras: vig, antes: vig, nota: dif.join(" · "), ahora: t }));
       await lote.commit();
       return true;
+    },
+
+    /** niveles-6: guarda todo lo tildado de un alumno: `series` y `sacar` valen al instante; las herramientas de más (`extras`), como en `guardar`: directo o, fuera del límite del profesor, como pedido.
+     *  Devuelve «directo», «propone» o "" (nada cambió). */
+    async guardarAcceso(alumno, doc, acceso) {
+      const cambio = await this.guardarAjuste(alumno, doc, acceso), ahoraDoc = cambio ? { ...(doc || {}), ...ajusteDe(acceso) } : doc;
+      const base = pendiente(doc) ? limpiar(pendiente(doc).extras) : vigente(doc).extras, quiere = limpiar(acceso.extras);
+      if (base.join() === quiere.join() && !(pendiente(doc) && yo.rol === "admin")) return cambio ? "directo" : "";
+      return this.guardar(alumno, ahoraDoc, quiere);
     },
 
     /** El administrador resuelve el pedido de un profesor: aprueba (pasa a vigente) o rechaza (con una nota que ve el profesor). */

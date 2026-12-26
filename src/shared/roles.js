@@ -85,7 +85,7 @@ export const FRANJA = {
 /** ¿Puede esta vista abrir esta pestaña? El profesor y el administrador, todas. El alumno, sólo las de arriba, y el Entrenador
  *  únicamente cuando viene de una tarea que le dejó su profesor (`desdeTarea`): ahí se abre ese ejercicio y no el menú de modos.
  *  Además, desde la etapa 3, las pestañas que figuran en `extras` (las herramientas habilitadas al alumno; para el Entrenador alcanza con estar habilitado). */
-export function puedeVerTab(vista, tab, { desdeTarea = false, extras = [], limite = null } = {}) {
+export function puedeVerTab(vista, tab, { desdeTarea = false, extras = [], limite = null, ocultas = [] } = {}) {
   if (SOLO_ADMIN.includes(tab)) return vista === "admin";   // ni el profesor ni el alumno
   if (vista === "profesor" && Array.isArray(limite)) {   // roles-8: lo habilitable, sólo lo de su límite; lo demás (salas, práctica básica, Ejecución…) igual que siempre
     if (tab === "entrenador") return !!desdeTarea || limite.includes("entrenador") || limite.some((x) => x.startsWith("entrenador:"));
@@ -93,6 +93,7 @@ export function puedeVerTab(vista, tab, { desdeTarea = false, extras = [], limit
   }
   if (vista !== "alumno") return true;
   if (tab === "inicio" || tab === "explorar") return true;
+  if (ocultas.includes(tab)) return false;   // niveles-6: Canciones, Colores o Quintas, si se las destildaron
   if (tab === "entrenador") return !!desdeTarea || extras.includes("entrenador") || extras.some((x) => x.startsWith("entrenador:"));   // etapa 7: alcanza con un modo habilitado
   if (INICIO_ALUMNO.includes(tab) || CONSULTA_ALUMNO.includes(tab)) return true;
   return HABILITABLES.includes(tab) && extras.includes(tab);   // etapa 3: lo que el administrador le habilitó (ids de pestaña; sin pedido aprobado, nada)

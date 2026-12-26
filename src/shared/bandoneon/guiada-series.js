@@ -10,10 +10,10 @@ import { ACORDE_INI } from "./acordes-base.js";
 import { calcAcorde, sugerirVoicing } from "./acorde.js";
 import { lineasDe, LIN_TIPOS } from "./lineas.js";
 import { PATRONES, RAICES_MAYOR, RAICES_MENOR, contexto, ejercicioEscala, ejercicioGrados, itemDe, nombreMano, nombreOct, nota } from "./guiada.js";
-import { ejercicioTodo } from "./recorrido.js";
+import { ejercicioMelodia, ejercicioTodo } from "./recorrido.js";
 import { ejercicioEstudio, raicesDe, soloEscala } from "./estudio.js";
 
-export const GRUPOS = [["escalas", "Escalas"], ["penta", "Pentatónicas"], ["grados", "Grados"], ["arpegios", "Arpegios"], ["acordes", "Acordes"], ["estudio", "Escala y acordes"], ["lineas", "Líneas del teclado"], ["profesor", "Tareas del profesor"]];
+export const GRUPOS = [["escalas", "Escalas"], ["penta", "Pentatónicas"], ["grados", "Grados"], ["arpegios", "Arpegios"], ["acordes", "Acordes"], ["estudio", "Escala y acordes"], ["melodias", "Melodías"], ["lineas", "Líneas del teclado"], ["profesor", "Tareas del profesor"]];
 const escDef = (id) => ESC_ENT.find((e) => e.id === id) || ESC_ENT[0];
 
 // Las octavas que tiene una mano con el fuelle del contexto
@@ -101,6 +101,8 @@ function lineas(ctx, { tipo, mano }) {
   }).filter(Boolean);
 }
 
+const diaDe = (d) => (d.getFullYear() * 12 + d.getMonth()) * 31 + d.getDate();   // el día de la persona, como número: la semilla de las melodías
+
 // ─── El catálogo ───
 // opc: {mano:"L"|"R", dir:"sube"|"baja"|"ida"}. armar(ctx, opc) devuelve los ejercicios de la serie, sin los que esa mano no puede tocar.
 export function catalogo(seriesProfesor = []) {
@@ -124,6 +126,9 @@ export function catalogo(seriesProfesor = []) {
   // estudio-1 (Mariano): la escala con la mano elegida y sus acordes con la otra. Es un estudio avanzado: a un alumno sólo se le ofrece si se lo habilitan (niveles.js, OPTATIVOS)
   [["mayor", "Escalas mayores"], ["menor", "Escalas menores naturales"], ["menorA", "Escalas menores armónicas"], ["menorM", "Escalas menores melódicas"]].forEach(([tipo, titulo]) => [false, true].forEach((sept) =>
     def(`est-${tipo}-${sept ? 7 : 3}`, "estudio", sept ? `${titulo} con acordes de séptima` : `${titulo} con tríadas`, "La escala con la mano elegida y, en cada nota, su acorde con la otra. Con «Mano que practica» se cambian.", (ctx, o) => raicesDe(tipo).map((root) => ejercicioEstudio(ctx, { tipo, root, mano: o.mano, dir: o.dir, sept })))));
+  // niveles-6: las melodías del «Estudio diario», acá sin apuro (espera cada toque). Cambian todos los días. Optativas: se las tilda el profesor o el administrador
+  [["mayor", "Melodías en mayor"], ["menor", "Melodías en menor"], ["pentaM", "Melodías pentatónicas mayores"], ["pentam", "Melodías pentatónicas menores"], ["mayor", "Melodías en mayor con notas de paso", true], ["menor", "Melodías en menor con notas de paso", true]].forEach(([tipo, titulo, paso]) =>
+    def(`mel-${tipo}${paso ? "-paso" : ""}`, "melodias", titulo, paso ? "Con algunas notas de afuera de la escala, que la adornan. Cambian cada día." : "Una melodía distinta en cada tonalidad. Cambian cada día.", (ctx, o) => roots(tipo).map((root) => ejercicioMelodia(ctx, { tipo, root, mano: o.mano, paso, semilla: o.dia ?? diaDe(new Date()) }))));
   LIN_TIPOS.forEach(([tipo, titulo]) => def("lin-" + tipo, "lineas", titulo, "Ubicar los botones recorriendo el teclado línea por línea.", (ctx, o) => lineas(ctx, { tipo, mano: o.mano })));
   return [...S, ...seriesProfesor];
 }

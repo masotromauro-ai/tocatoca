@@ -5,21 +5,22 @@
 
 ## 1. La idea en una frase
 
-**Lo que ve un alumno se arma con tres capas que se suman, y nunca se restan:**
+**Hay una sola lista con todo lo que tiene la app, ordenada por secciones, y se tilda en dos lugares:**
 
-| Capa | Qué trae | Quién la decide | Dónde |
+| | Para quién | Quién la tilda | Dónde |
 |---|---|---|---|
-| 1. Lo básico | Práctica guiada, Canciones, Mis tareas, Colores y Quintas | nadie: lo tiene todo alumno | — |
-| 2. El paquete de su nivel | herramientas y qué ejercicios de la Práctica guiada se le ofrecen | el **administrador**, una vez por nivel | Administración → **Niveles** |
-| 3. Lo suyo | herramientas que se le suman a él solo, y las tareas que se le dejan | su **profesor** (o el administrador) | Mis alumnos → el alumno |
+| Lo que viene de entrada | todos los alumnos, o los de un nivel | el **administrador** | Administración → **Niveles** |
+| Lo de cada uno | ese alumno solo | su **profesor** o el administrador | Mis alumnos (o Personas) → el alumno → **Herramientas** |
 
-Si un alumno tiene algo por su nivel y algo por su profesor, ve las dos cosas. **Las tareas se abren siempre**, aunque el ejercicio no esté en su nivel.
+La lista del alumno ya viene tildada con lo de su nivel: se le agrega o se le quita lo que haga falta, y cada cosa distinta dice «Agregado a este alumno» o «Quitado a este alumno». **Práctica guiada, Mis tareas, Mensajes y Calibrar van siempre**, y **una tarea se abre siempre**, aunque el ejercicio no esté tildado.
 
 ## 2. Los niveles
 
 Hay tres: **Principiante**, **Intermedio** y **Avanzado**. La persona elige el suyo **al registrarse** («¿Cómo tocás hoy?») y después lo pueden cambiar el administrador o su profesor, en la ficha del alumno.
 
-El paquete de cada nivel lo arma el administrador en **Administración → Niveles**: se elige el nivel arriba, se prenden o apagan las herramientas y se eligen los ejercicios de la Práctica guiada (todos, o por grupo —escalas, grados, arpegios, acordes, líneas del teclado— o de a uno). Se toca **«Guardar los niveles»** y vale para todos los alumnos de ese nivel al instante. «Escala y acordes (avanzado)» no viene en ningún nivel, ni con «Todos los ejercicios»: se prende a propósito, a un nivel o a un alumno en su ficha.
+En **Administración → Niveles** se elige arriba para quién: **Todos los alumnos** (cambia los tres niveles a la vez) o un nivel. Tildar una sección o un grupo tilda todo lo de adentro; con el botón de la derecha («2 de 7 ▾») se elige de a uno. Un guion quiere decir «una parte», y en «Todos» dice qué niveles lo tienen. Se toca **«Guardar los niveles»** y vale al instante.
+
+«Escala y acordes (avanzado)» y las **Melodías** no vienen tildadas en ningún nivel: se prenden cuando el equipo decide que están listas.
 
 Mientras nadie arme otro, cada nivel trae un **paquete de base** (para empezar a probar):
 
@@ -29,9 +30,9 @@ Mientras nadie arme otro, cada nivel trae un **paquete de base** (para empezar a
 
 **Ningún nivel trae de base una herramienta** (Teoría, El Código, el Entrenador, el Bandoneón, el Acordeón…): todas están **en desarrollo** (en el menú del profesor y del administrador llevan un punto dorado). Se suman a mano en Niveles, o el profesor a cada alumno, para quien las vaya a probar.
 
-«Volver al paquete de base» deja un nivel como venía.
+«Volver a como venía» deja un nivel con lo de fábrica.
 
-Un alumno **sin nivel** (las cuentas de antes del 10-dic) cuenta como **Principiante** (desde el 21-dic): todos los alumnos arrancan con la versión simple. Después, en la ficha de cada uno («Agregarle o quitarle ejercicios y herramientas»), el profesor o el administrador le **prende** un ejercicio que su nivel no trae o le **apaga** uno que sí trae; sólo cambia a ese alumno y queda anotado. Las tareas que deja el profesor se abren siempre.
+Un alumno **sin nivel** (las cuentas de antes del 10-dic) cuenta como **Principiante** (desde el 21-dic): todos los alumnos arrancan con la versión simple. Después, en la ficha de cada uno, se le tilda o destilda lo que haga falta; sólo cambia a ese alumno y queda anotado.
 
 ## 3. Los profesores
 

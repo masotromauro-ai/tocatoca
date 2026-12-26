@@ -71,7 +71,9 @@ export default function BandoMapsApp(){
   const [preset,setPreset]=useState(null);
   const[tabPedida,setTab]=useState(vista==="admin"&&/[?&]responder=/.test(location.search)?"desarrollo":ENTRADA[vista]);   // «responder»: contestar una pregunta con un toque desde un mensaje (cuenta/preguntas.js)
   const msg=useMsg(), chats=useChats(!esAlumno&&!verComo);   // interfaz-1: las conversaciones del equipo (una sola escucha), para marcar lo no leído en la navegación y en cada persona
-  const tab=tabSegura(vista,tabPedida,{desdeTarea:!!preset,extras,limite});   // un alumno nunca llega a una pestaña que no le toca
+  const [pedidoCancion,setPedidoCancion]=useState(null);   // una tarea con una canción se abre siempre
+  const ocultas=verComo?(verComo.ocultas||[]):((esAlumno&&miNivel&&miNivel.ocultas)||[]);   // niveles-6: lo básico que le destildaron
+  const tab=tabSegura(vista,tabPedida,{desdeTarea:!!preset,extras,limite,ocultas:pedidoCancion?ocultas.filter(x=>x!=="cancion"):ocultas});   // un alumno nunca llega a una pestaña que no le toca
   // Profesor y administrador: la navegación ofrece sus salas; «Practicar» vuelve a donde se estaba (la primera vez, al mismo inicio que ve el alumno).
   const ultimaPractica=useRef("inicio");
   useEffect(()=>{ if(salaDe(tab)==="practicar"&&!["guiada","cancion","ejecucion","calibrar"].includes(tab)) ultimaPractica.current=tab; },[tab]);
@@ -87,7 +89,7 @@ export default function BandoMapsApp(){
   // Los botones grandes del administrador: ver todo como un alumno cualquiera (con el perfil que se elija) o como un profesor (vista previa: nada se guarda).
   // niveles-1: «como alumno» arranca en Principiante y la franja deja pasar a Intermedio o Avanzado (lo que ve con el paquete de cada nivel); «como profesor», sin límite
   // o con el de un profesor puntual (Administración → Profesores).
-  const comoNivel=(n,volverA)=>{ const N=niveles(), c=window.__NIVELES_CFG||null; return {vista:"alumno",nombre:"un alumno",nivel:n,perfil:N?N.etiquetaNivel(n):n,extras:N?N.extrasDe(n,[],c):[],series:N?N.seriesDe(n,c):null,generico:true,volverA}; };
+  const comoNivel=(n,volverA)=>{ const N=niveles(), c=window.__NIVELES_CFG||null; return {vista:"alumno",nombre:"un alumno",nivel:n,perfil:N?N.etiquetaNivel(n):n,extras:N?N.extrasDe(n,[],c):[],series:N?N.seriesDe(n,c):null,ocultas:N?N.ocultasDe(n,c):[],generico:true,volverA}; };
   const verComoRol=(r,extra={})=>{ ultimaPractica.current="inicio"; setVerComo(r==="alumno"?comoNivel(extra.nivel||"inicial",extra.volverA||"admin"):{vista:"profesor",nombre:extra.nombre||"un profesor",perfil:extra.limite?"con límite":"",limite:extra.limite||null,previa:true,volverA:extra.volverA||"admin"}); setPreset(null); setTab(ENTRADA[r==="alumno"?"alumno":"profesor"]); };
   const salirDeVerComo=()=>{ setTab(verComo.volverA||"alumnos"); setVerComo(null); };
   const botonesVerComo=<BotonesVerComo grande alumno={()=>verComoRol("alumno")} profesor={()=>verComoRol("profesor")}/>;
@@ -129,11 +131,11 @@ export default function BandoMapsApp(){
   const toggleFn=useCallback(i=>setOpenFns(p=>p.includes(i)?p.filter(x=>x!==i):[...p,i]),[]);
 
   // Qué pestañas hay, cómo se llaman y en qué grupo van: shared/catalogo.js. Qué ve cada vista: shared/roles.js.
-  const ve=(id)=>puedeVerTab(vista,id,{extras,limite});
+  const ve=(id)=>puedeVerTab(vista,id,{extras,limite,ocultas});
   const grupos=gruposPara(ve);
   const enPractica=salaDe(tab)==="practicar", anchas=tab==="bandoneon"||tab==="entrenador";
   // Etapa 6: una tarea abre ESE ejercicio (Práctica guiada) o ESA canción; al terminarla se marca hecha en Mis tareas
-  const [pedidoGuiada,setPedidoGuiada]=useState(null), [pedidoCancion,setPedidoCancion]=useState(null), [pedidoAcordeon,setPedidoAcordeon]=useState(null);
+  const [pedidoGuiada,setPedidoGuiada]=useState(null), [pedidoAcordeon,setPedidoAcordeon]=useState(null);
   // acordeon-4: de Canciones al acordeón con la misma canción y parte (sólo si puede ver la pestaña Acordeón)
   const alAcordeon=puedeVerTab(vista,"acordeon",{extras,limite})?(p)=>{ setPedidoAcordeon({...p,nonce:Date.now()}); setTab("acordeon"); }:null;
   const [calDesde,setCalDesde]=useState(null);   // calib-6: de dónde se abrió «Calibrar mi bandoneón» (volver ahí)
@@ -213,7 +215,7 @@ export default function BandoMapsApp(){
 
             <Diferida key={tab}>
             {/* ══ INICIO DEL ALUMNO (lanzamiento básico) ══ */}
-            {tab==="inicio"&&<InicioAlumno irA={(id)=>abrirDesde(id,false)} practicar={practicarYa} sinLeer={sinLeerMsg} accesos={esAlumno?accesosDe(recorre,!!msg):ACCESOS_EQUIPO} pie={visita&&<Invitacion visita={visita} charla={!!msg} escribir={()=>setTab("mensajes")}/>} nombre={verComo?"":(window.__USUARIO||"")} nivel={verComo?(verComo.nivel?verComo.perfil:""):(miNivel&&niveles()&&niveles().nivelValido(miNivel.id)?niveles().etiquetaNivel(miNivel.id):"")}/>}
+            {tab==="inicio"&&<InicioAlumno canciones={ve("cancion")} irA={(id)=>abrirDesde(id,false)} practicar={practicarYa} sinLeer={sinLeerMsg} accesos={esAlumno?accesosDe(recorre,!!msg):ACCESOS_EQUIPO} pie={visita&&<Invitacion visita={visita} charla={!!msg} escribir={()=>setTab("mensajes")}/>} nombre={verComo?"":(window.__USUARIO||"")} nivel={verComo?(verComo.nivel?verComo.perfil:""):(miNivel&&niveles()&&niveles().nivelValido(miNivel.id)?niveles().etiquetaNivel(miNivel.id):"")}/>}
             {tab==="explorar"&&<Explorar grupos={gruposPara(id=>ve(id)&&id!=="guiada"&&id!=="cancion")} irA={(id)=>abrirDesde(id,true)} textos={esAlumno?Object.fromEntries(herramientasDelInicio(extras).map(h=>[h.id,h.texto])):{}} enDesarrollo={esAlumno?[]:EN_DESARROLLO}
               faltan={esAlumno?GRUPOS.flatMap(g=>g.tabs).filter(id=>HABILITABLES.includes(id)&&!ve(id)):[]} escribir={esAlumno&&!recorre?()=>setTab("mensajes"):null} pedir={recorre==="visita"?PEDIR:""}/>}
 

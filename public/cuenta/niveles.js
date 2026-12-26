@@ -19,7 +19,7 @@
    límite, puede todo. Dentro de su límite, el profesor habilita directo a sus alumnos; lo que pide fuera de él queda como pedido para el administrador.
    ═══════════════════════════════════════════════════════════ */
 import { limpiar, estaOn, alternar } from "./habilitaciones.js";
-export const VERSION = "niveles-5";   // niveles-5 (25-dic-2026): las pentatónicas, en su propio grupo (`g:penta`; Intermedio lo trae, como antes) · niveles-4 (22-dic-2026): «Escala y acordes» es optativo · // niveles-3 (21-dic-2026): sin nivel = Principiante; el ajuste por alumno (agregar o quitar) ·   // niveles-2 (11-dic-2026): los paquetes de base no traen herramientas en desarrollo; sólo cambian los ejercicios
+export const VERSION = "niveles-6";   // niveles-6 (26-dic-2026, Mauro: «tildando una lista de las disponibles… por la categoría… y cada alumno en particular»): también se quitan y se devuelven Canciones, Colores y Quintas (`sacar` del paquete); las melodías, optativas · niveles-5 (25-dic-2026): las pentatónicas, en su propio grupo (`g:penta`; Intermedio lo trae, como antes) · niveles-4 (22-dic-2026): «Escala y acordes» es optativo · // niveles-3 (21-dic-2026): sin nivel = Principiante; el ajuste por alumno (agregar o quitar) ·   // niveles-2 (11-dic-2026): los paquetes de base no traen herramientas en desarrollo; sólo cambian los ejercicios
 
 export const NIVELES = [
   { id: "inicial", etiqueta: "Principiante", texto: "Recién empiezo o toco hace poco: quiero conocer el teclado y mis primeras canciones." },
@@ -33,10 +33,14 @@ export const nivelEfectivo = (n) => (nivelValido(n) ? n : "inicial");
 export const etiquetaNivel = (n) => (NIVELES.find((x) => x.id === n) || { etiqueta: "Sin nivel" }).etiqueta;
 
 /** Los grupos de la Práctica guiada (guiada-series.js). Una entrada `g:<grupo>` del paquete vale por todas las series de ese grupo. */
-export const GRUPOS_GUIADA = [["escalas", "Escalas"], ["penta", "Pentatónicas"], ["grados", "Grados de la escala"], ["arpegios", "Arpegios"], ["acordes", "Acordes con las dos manos"], ["estudio", "Escala y acordes (avanzado)"], ["lineas", "Líneas del teclado"]];
+export const GRUPOS_GUIADA = [["escalas", "Escalas"], ["penta", "Pentatónicas"], ["grados", "Grados de la escala"], ["arpegios", "Arpegios"], ["acordes", "Acordes con las dos manos"], ["estudio", "Escala y acordes (avanzado)"], ["melodias", "Melodías"], ["lineas", "Líneas del teclado"]];
 
 /** niveles-4 (22-dic-2026, pedido de Mariano): grupos que NINGÚN alumno recibe con «todas»: hay que prenderlos a propósito, por nivel o a un alumno. */
-export const OPTATIVOS = ["estudio"];
+export const OPTATIVOS = ["estudio", "melodias"];
+
+/** niveles-6: lo que tiene todo alumno salvo que se lo destilden (a un nivel o a él). Práctica guiada, Mis tareas, Mensajes y Calibrar van siempre: sin ellas la app no funciona. */
+export const BASICAS = ["cancion", "colors", "circle"];
+const limpiarBasicas = (l) => BASICAS.filter((b) => Array.isArray(l) && l.includes(b));
 
 /** El paquete de cada nivel si el administrador todavía no armó otro. `series: []` = todas (menos los OPTATIVOS).
  *  niveles-2 (11-dic-2026, Mauro: «la aplicación para alumnos es la versión más simplificada… los ejercicios que ha estado desarrollando Mariano… siguen
@@ -56,7 +60,7 @@ export function paquetes(config) {
   const r = {};
   for (const n of IDS_NIVEL) {
     const g = c[n] && typeof c[n] === "object" ? c[n] : null;
-    r[n] = g ? { extras: limpiar(g.extras), series: limpiarSeries(g.series) } : { extras: limpiar(PAQUETES_BASE[n].extras), series: [...PAQUETES_BASE[n].series] };
+    r[n] = g ? { extras: limpiar(g.extras), series: limpiarSeries(g.series), sacar: limpiarBasicas(g.sacar) } : { extras: limpiar(PAQUETES_BASE[n].extras), series: [...PAQUETES_BASE[n].series], sacar: [] };
   }
   return r;
 }
@@ -70,6 +74,11 @@ export const ajusteDe = (doc) => ({ series: limpiarAjuste(doc && doc.series), sa
 export function extrasDe(nivel, propias, config, sacar = []) {
   const e = limpiar([...paquetes(config)[nivelEfectivo(nivel)].extras, ...(Array.isArray(propias) ? propias : [])]);
   return sacarHerramientas(e, sacar);
+}
+/** niveles-6: cuáles de las BÁSICAS no ve este alumno: las que le faltan a su nivel (salvo que a él se las hayan devuelto) y las que le quitaron a él. */
+export function ocultasDe(nivel, config, propias = [], sacar = []) {
+  const de = paquetes(config)[nivelEfectivo(nivel)].sacar;
+  return BASICAS.filter((b) => (sacar || []).includes(b) || (de.includes(b) && !(propias || []).includes(b)));
 }
 /** Saca de una lista de herramientas las que figuren en `sacar` (sacar «entrenador» saca el Entrenador entero; sacar un modo deja los otros). */
 export function sacarHerramientas(extras, sacar) {
@@ -101,7 +110,7 @@ export function ajusteDeVisibles(nivel, config, visibles, todas) {
 /** El documento `config/niveles` que escribe el administrador. */
 export function docNiveles(paq, yo, ahora) {
   const d = { por: yo.id, en: ahora };
-  for (const n of IDS_NIVEL) d[n] = { extras: limpiar(paq[n] && paq[n].extras), series: limpiarSeries(paq[n] && paq[n].series) };
+  for (const n of IDS_NIVEL) { const s = limpiarBasicas(paq[n] && paq[n].sacar); d[n] = { extras: limpiar(paq[n] && paq[n].extras), series: limpiarSeries(paq[n] && paq[n].series), ...(s.length ? { sacar: s } : {}) }; }
   return d;
 }
 

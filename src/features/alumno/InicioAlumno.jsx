@@ -12,7 +12,7 @@ function ultimoEjercicio() {
   try { return String((JSON.parse(localStorage.getItem(CLAVES.guiada) || "{}")).ultimoTitulo || ""); } catch (e) { return ""; }
 }
 
-export function InicioAlumno({ irA, practicar, accesos, nombre = "", nivel = "", sinLeer = false, pie = null }) {
+export function InicioAlumno({ irA, practicar, accesos, nombre = "", nivel = "", sinLeer = false, pie = null, canciones = true }) {
   const ultimo = ultimoEjercicio();
   return (
     <div data-inicio className="stagger" style={{ fontFamily: UI_FONT, maxWidth: 520, margin: "0 auto", paddingTop: "min(5vh,40px)" }}>
@@ -30,8 +30,8 @@ export function InicioAlumno({ irA, practicar, accesos, nombre = "", nivel = "",
       </button>
       <Explica id="guiada" titulo="Practicar" abrir={practicar} color="#04211c" style={{ position: "absolute", top: 6, right: 6 }} />
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 12 }}>
-        {[["cancion", "Las notas caen sobre el teclado."], ["explorar", "Entender la música, a tu ritmo."]].map(([id, texto]) => (
+      <div style={{ display: "grid", gridTemplateColumns: canciones ? "1fr 1fr" : "1fr", gap: 12, marginTop: 12 }}>
+        {[["cancion", "Las notas caen sobre el teclado."], ["explorar", "Entender la música, a tu ritmo."]].filter(([id]) => canciones || id !== "cancion").map(([id, texto]) => (
           <div key={id} style={{ position: "relative", display: "flex" }}>
           <button className={id === "explorar" ? "inicio-explorar" : "inicio-tarjeta"} data-ir={id} onClick={() => irA(id)}
             style={{ flex: 1, textAlign: "left", background: TONO.carta, border: `1px solid ${TONO.linea}`, borderRadius: 20, padding: "20px 18px", color: TONO.texto, cursor: "pointer", fontFamily: UI_FONT, minHeight: 128, display: "flex", flexDirection: "column" }}>

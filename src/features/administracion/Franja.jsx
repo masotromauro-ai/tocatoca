@@ -8,6 +8,7 @@ export const ESTILO_FRANJA = `
   .franja-rol button[aria-current]{background:#1c1c20;color:#f2f2f4}
   .franja-rol .icono{font-size:15px;line-height:1}
   @media(max-width:767px){
+    [data-barra-guardar=flota]{bottom:calc(62px + env(safe-area-inset-bottom,0px)) !important}
     .franja-rol{position:fixed;left:0;right:0;bottom:0;z-index:50;background:#0e0e10;border-top:1px solid #232327;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
     .franja-rol button{flex:1 1 0;min-width:0;flex-direction:column;gap:4px;font-size:11px;padding:7px 2px;min-height:48px}
     .franja-rol button[aria-current]{background:transparent;color:var(--rol)}

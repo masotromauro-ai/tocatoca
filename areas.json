@@ -535,10 +535,11 @@
         "src/features/habilitaciones/BotonesVerComo.jsx",
         "src/features/habilitaciones/BannerVerComo.jsx",
         "src/features/habilitaciones/habUi.jsx",
-        "src/features/habilitaciones/AjusteAlumno.jsx",
+        "src/features/habilitaciones/ListaAccesos.jsx",
         "src/features/habilitaciones/NivelesTab.jsx",
         "src/features/habilitaciones/PersonaAlumno.jsx",
-        "src/shared/propuestas.js"
+        "src/shared/propuestas.js",
+        "src/shared/accesos.js"
       ],
       "nota": "El acceso a la base (public/cuenta/habilitaciones*.js) y las reglas no viajan: se piden en el panel."
     },

@@ -180,7 +180,7 @@ export default function Puerta({ children }) {
     let des = () => {}, vivo = true, cfg = null, propias = [], ajuste = { series: [], sacar: [] };   // simple-1: ajuste = lo que su profesor o el administrador le agregó o le quitó
     const avisar = () => window.dispatchEvent(new Event("bm-hab"));
     const nivel = ficha.nivel || "";
-    const ponerAlumno = () => { window.__EXTRAS = N.extrasDe(nivel, propias, cfg, ajuste.sacar); window.__NIVEL = { id: nivel, series: N.seriesDe(nivel, cfg, ajuste.series, ajuste.sacar) }; avisar(); };
+    const ponerAlumno = () => { window.__EXTRAS = N.extrasDe(nivel, propias, cfg, ajuste.sacar); window.__NIVEL = { id: nivel, series: N.seriesDe(nivel, cfg, ajuste.series, ajuste.sacar), ocultas: N.ocultasDe(nivel, cfg, ajuste.series, ajuste.sacar) }; avisar(); };
     window.__HAB.api.niveles().then((c) => { if (!vivo) return; cfg = c; window.__NIVELES_CFG = c; if (ficha.rol === "alumno") ponerAlumno(); else avisar(); }).catch(() => {});
     if (ficha.rol === "admin") { window.__EXTRAS = H.IDS; window.__LIMITE = null; avisar(); }
     else if (ficha.rol === "docente") des = window.__HAB.api.escuchar(uid, (d) => { window.__LIMITE = N.limiteDe(d); window.__EXTRAS = window.__LIMITE || H.IDS; avisar(); },

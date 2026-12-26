@@ -123,3 +123,9 @@ export function ejercicioTodo(ctx, { tipo, root, mano, dir }) {
   return r && { id: ["todo", tipo, root, mano, dir].join("-"), titulo: `Escala ${escDef(tipo).nombre.toLowerCase()} de ${nombreLat(root)}, todo el teclado`, detalle: `Mano ${nombreMano[mano]}, ${dir === "baja" ? "baja" : dir === "ida" ? "sube y baja" : "sube"}`, mano, fuelle: ctx.fuelle,
     pasos: r.pasos.map((p) => ({ notas: [p.esc] })) };
 }
+
+/** Una melodía como ejercicio de la Práctica guiada (espera cada toque, así que no lleva el ritmo). La misma semilla da siempre la misma; va en el id, para que los dedos anotados no pasen a otra. */
+export function ejercicioMelodia(ctx, { tipo, root, mano, paso = false, semilla = 1 }) {
+  const r = recorrido(ctx, { tipo, root, mano, orden: paso ? "paso" : "melodia", semilla: semilla * 12 + noteIdx(root) });
+  return r && { id: ["mel", tipo + (paso ? "P" : ""), root, mano, semilla].join("-"), titulo: `Melodía en ${nombreLat(root)}, ${escDef(tipo).nombre.toLowerCase()}`, detalle: `Mano ${nombreMano[mano]}`, mano, fuelle: ctx.fuelle, pasos: r.pasos.map((p) => ({ notas: [p.esc] })) };
+}

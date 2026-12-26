@@ -6,7 +6,8 @@ Etapa 3 de `PROPUESTA-ALUMNO-ADMIN.md` (6-dic-2026). **Lo avanzado de un alumno 
 |---|---|
 | `MisAlumnosTab.jsx` | la entrada del equipo (interfaz-1): «Mis alumnos» o, para el administrador, «Personas». Una tarjeta por alumno (cuándo practicó, cuánto, qué mirar, si escribió, si hay un pedido); el administrador los ve agrupados por profesor. Solapas: Alumnos, Profesores (sólo administrador), Clases y tareas |
 | `PersonaAlumno.jsx` | todo lo de UN alumno: **Cómo viene** (qué proponerle, de `shared/propuestas.js`, y su avance), **Conversación** y **Herramientas** (`FichaAlumno`). El administrador le elige el profesor acá. El hilo y el avance llegan por propiedades desde `App.jsx` |
-| `FichaAlumno.jsx` | la ficha de uno: perfil (Básico · Con teoría · Completo) e interruptores por herramienta; «Guardar» (administrador) o «Proponer al administrador» (profesor); «Ver como este alumno» |
+| `FichaAlumno.jsx` | la ficha de uno: su nivel y la lista para tildar qué puede usar; «Guardar», o «Proponer al administrador» si el profesor tilda una herramienta que no puede dar; «Ver como este alumno» |
+| `ListaAccesos.jsx` | **la lista para tildar** (accesos-1, 26-dic-2026), por sección de la app, y la barra de «Guardar». La usan la ficha y `NivelesTab`; qué hay y qué se guarda: `shared/accesos.js` |
 | `HabilitacionesTab.jsx` | Administración → Habilitaciones: pedidos pendientes (aprobar, rechazar con nota, aprobar todos) y lo vigente por profesor con su historial |
 | `ProfesoresTab.jsx` | Personas → Profesores: cada profesor con sus alumnos, su conversación con la administración, **qué puede dar** (su límite, niveles-1) y «Ver como este profesor» |
 | `NivelesTab.jsx` | (niveles-1, 10-dic) Administración → **Niveles**: el paquete de cada nivel (herramientas y series de la Práctica guiada), «Volver al paquete de base» y «👁 Ver el sitio como un alumno ‹nivel›» |
@@ -28,4 +29,4 @@ Etapa 3 de `PROPUESTA-ALUMNO-ADMIN.md` (6-dic-2026). **Lo avanzado de un alumno 
 
 **11-dic-2026 (pestanas-1 / niveles-2):** estas pantallas se bajan a pedido (`src/pestanas.js`). Las herramientas del catálogo están todas en desarrollo: Niveles y la ficha lo avisan, y los paquetes de base de los niveles no traen ninguna. 🎓 Mi clase (la escuela) se sacó.
 
-**simple-1 (21-dic-2026, reglas v19):** `AjusteAlumno.jsx` (en la ficha): agregar o quitar ejercicios y herramientas de un alumno sobre lo que trae su nivel; guarda `series` y `sacar` en `habilitaciones/{uid}` por `guardarAjuste`. Un alumno sin nivel cuenta como Principiante.
+**simple-1 (21-dic-2026, reglas v19; desde el 26-dic la pantalla es `ListaAccesos.jsx`):** `AjusteAlumno.jsx` (en la ficha): agregar o quitar ejercicios y herramientas de un alumno sobre lo que trae su nivel; guarda `series` y `sacar` en `habilitaciones/{uid}` por `guardarAjuste`. Un alumno sin nivel cuenta como Principiante.
