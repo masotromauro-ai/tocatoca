@@ -1,9 +1,10 @@
-// ManualTab-1 (26-dic-2026, Mauro: «un breve manual… cómo se pretende que funcione cada parte de la aplicación y cómo se gestionan los alumnos»): Administración → Manual. Se lee por partes (cada una se
+// ManualTab-2 (26-dic-2026, Mauro: «un breve manual… cómo se pretende que funcione cada parte de la aplicación y cómo se gestionan los alumnos»): Administración → Manual. Se lee por partes (cada una se
 // abre sola) y cada parte lleva a donde se hace. El texto: shared/manual.js; qué hace cada pantalla: shared/explicaciones.js, el mismo de la «i».
 import { UI_FONT, TONO } from "../../shared/ui/tema.js";
 import { GRUPOS, PESTANAS } from "../../shared/catalogo.js";
 import { EXPLICACIONES } from "../../shared/explicaciones.js";
 import { MANUAL, QUIEN } from "../../shared/manual.js";
+import { InstalarManual } from "./InstalarManual.jsx";
 
 const letra = { fontSize: 15, lineHeight: 1.55, color: "#d0d0d6", margin: "0 0 10px" };
 const celda = { padding: "9px 8px 9px 0", borderTop: `1px solid ${TONO.linea}`, fontSize: 14, textAlign: "left", verticalAlign: "top", lineHeight: 1.4 };
@@ -26,6 +27,7 @@ export function ManualTab({ irA }) {
         <Parte key={m.id} id={m.id} titulo={m.titulo} abierta={!k}>
           {m.parrafos && m.parrafos.map((p) => <p key={p} style={letra}>{p}</p>)}
           {m.pasos && <ol style={{ listStyle: "decimal", margin: 0, paddingLeft: 22 }}>{m.pasos.map((p) => <li key={p} style={{ ...letra, paddingLeft: 4 }}>{p}</li>)}</ol>}
+          {m.instalar && <InstalarManual />}
           {m.ir && <button data-manual-ir={m.ir[0]} onClick={() => irA(m.ir[0])} style={{ fontFamily: UI_FONT, fontSize: 14, fontWeight: 650, minHeight: 44, padding: "9px 16px", borderRadius: 11, border: `1px solid ${TONO.linea}`, background: "transparent", color: TONO.texto, cursor: "pointer" }}>{m.ir[1]}</button>}
         </Parte>
       ))}

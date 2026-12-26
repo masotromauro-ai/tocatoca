@@ -214,6 +214,12 @@ for (const rol of ["admin", "docente"]) {
     await pag.click('button.puerta-admin:has(span:text-is("Manual"))'); await pag.waitForSelector("[data-manual-todo]");
     ok((await pag.$$("[data-manual]")).length === 10 && /practica con un solo toque/.test(await pag.innerText('[data-manual="idea"]')) && !(await pag.isVisible('[data-manual="lista"] ol')), "el Manual abre con la idea y el resto se abre de a una parte");
     await pag.click('[data-manual="partes"] summary'); ok((await pag.$$("[data-manual-parte]")).length === 16 && await pag.isVisible('[data-manual-parte="cancion"]'), "y dice para qué sirve cada parte de la app");
+    await pag.click('[data-manual="instalar"] summary'); const enl = await pag.$$eval("[data-instalar] a", (l) => l.map((a) => a.href)), msj = await pag.innerText('[data-mensaje="apple"]');
+    ok(enl.length === 4 && enl.filter((u) => /\.apk$/.test(u)).length === 2 && enl.some((u) => /\/alumno\.html$/.test(u)) && enl.some((u) => /\/administrador\.html$/.test(u)), "el Manual trae los pasos y los enlaces para instalar en Android, iPhone y iPad");
+    await pag.evaluate(() => { window.__copiado = ""; Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (x) => { window.__copiado = x; } } }); });
+    if (process.env.CAPTURA_MANUAL) await pag.screenshot({ path: process.env.CAPTURA_MANUAL, fullPage: true });
+    await pag.click('[data-copiar="apple"]'); await pag.waitForSelector('[data-copiar="apple"]:has-text("Copiado")');
+    const cop = await pag.evaluate(() => window.__copiado); ok(cop === msj.trim() && /https?:\/\/\S+\/registro\.html/.test(cop) && /https?:\/\/\S+\/alumno\.html/.test(cop) && /5\. /.test(cop) && !/administrador/.test(cop), "y el mensaje para el alumno se copia entero, con sus enlaces: " + cop);
     await pag.click('[data-manual="lista"] summary'); await pag.click('[data-manual-ir="niveles"]'); await pag.waitForSelector("[data-lista-accesos]"); ok(true, "cada parte lleva a donde se hace");
     await sala(pag, "admin"); await pag.waitForSelector(".puerta-admin");
     await (await pag.$('button.puerta-admin:has-text("Lo técnico")')).click(); await pag.waitForTimeout(400);

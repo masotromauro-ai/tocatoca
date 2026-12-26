@@ -516,6 +516,7 @@
         "src/features/administracion/AvanzadoTab.jsx",
         "src/features/administracion/DesarrolloTab.jsx",
         "src/features/administracion/ManualTab.jsx",
+        "src/features/administracion/InstalarManual.jsx",
         "src/shared/manual.js"
       ]
     },

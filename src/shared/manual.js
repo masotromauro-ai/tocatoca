@@ -14,6 +14,7 @@ export const MANUAL = [
     "O lo invitás vos o su profesor, con «Invitar a un alumno». Hay que avisarle: la invitación no manda ningún mensaje.",
     "Abrí al alumno y revisá su nivel: Principiante, Intermedio o Avanzado. Sin nivel, ve lo de Principiante.",
   ], ir: ["alumnos", "Ir a Personas"] },
+  { id: "instalar", titulo: "Instalar la app en el teléfono o la tablet", instalar: true },
   { id: "lista", titulo: "Elegir qué puede usar", pasos: [
     "En Niveles se tilda lo que viene de entrada, para todos los alumnos o para un nivel.",
     "En la página del alumno, en «Herramientas», está la misma lista ya tildada. Ahí le agregás o le quitás cosas a él solo.",
@@ -37,17 +38,36 @@ export const MANUAL = [
     "En Personas, «Profesores», podés ponerle un límite: qué herramientas usa y puede dar. Sin límite, puede dar todas.",
     "Si quiere dar algo fuera de su límite, te llega un pedido a Habilitaciones. Hasta que lo apruebes, el alumno no lo ve.",
   ], ir: ["habilitaciones", "Ver los pedidos"] },
-  { id: "iconos", titulo: "Los dos íconos en tu teléfono", pasos: [
-    "Podés tener dos íconos: uno rojo que abre como alumno y uno azul que abre como administrador.",
-    "En Safari, abrí la dirección de BandoMaps terminada en /alumno.html. Ahí están los pasos para agregarlo.",
-    "Hacé lo mismo con /administrador.html para el otro.",
-    "En los dos entrás con tu misma cuenta, la primera vez. Después abren solos.",
-  ] },
   { id: "canciones", titulo: "Las canciones", pasos: [
     "Una canción nueva es privada: la ven quien la cargó y los administradores.",
     "En Contenido decidís con qué personas se comparte, o si la ven todos.",
     "Antes de compartirla o publicarla, comprobá que haya permiso para usarla.",
   ], ir: ["contenido", "Ir a Contenido"] },
+];
+
+const APK_ALUMNO = "https://github.com/maurogasta-crypto/bandomaps-alumno-apk/releases/download/ultimo/BandoMaps.apk";
+const APK_PROFESOR = "https://github.com/maurogasta-crypto/bandomaps-docente-apk/releases/download/ultimo/BandoMapsProfesor.apk";
+
+/** Cómo se instala en cada aparato (lo dibuja InstalarManual.jsx). Un enlace que empieza con «/» es de este mismo sitio. */
+export const INSTALAR = [
+  { id: "android", titulo: "Android (teléfono o tablet)", enlaces: [["Descargar la de alumno", APK_ALUMNO], ["Descargar la de profesor y administrador", APK_PROFESOR]], pasos: [
+    "Tocá el enlace desde el teléfono o la tablet.",
+    "Abrí el archivo que se bajó.",
+    "Aceptá el permiso para instalar.",
+  ] },
+  { id: "apple", titulo: "iPhone y iPad", enlaces: [["Ícono rojo: abre como alumno", "/alumno.html"], ["Ícono azul: abre como administrador", "/administrador.html"]], pasos: [
+    "Abrí el enlace en Safari.",
+    "Tocá Compartir (el cuadrado con la flecha).",
+    "Tocá «Agregar a inicio» y después «Agregar».",
+    "Cerrá Safari y entrá desde el ícono.",
+  ], nota: "Podés tener los dos íconos, con tu misma cuenta. Desde el ícono no se ven las barras del navegador." },
+];
+
+const CUENTA = ["Si no tenés cuenta, creala acá:", "/registro.html"], ENTRAR = "Abrí BandoMaps desde su ícono y entrá con tu mail y tu contraseña.";
+/** El mensaje listo para un alumno: pasos [texto, enlace]. */
+export const MENSAJES_INSTALAR = [
+  { id: "android", boton: "Copiar el mensaje para Android", titulo: "Instalar BandoMaps en Android", pasos: [CUENTA, ["Tocá este enlace:", APK_ALUMNO], ["Abrí el archivo que se bajó y aceptá el permiso para instalar."], [ENTRAR]] },
+  { id: "apple", boton: "Copiar el mensaje para iPhone o iPad", titulo: "Instalar BandoMaps en iPhone o iPad", pasos: [CUENTA, ["Abrí este enlace en Safari:", "/alumno.html"], ["Tocá Compartir (el cuadrado con la flecha)."], ["Tocá «Agregar a inicio» y después «Agregar»."], [ENTRAR]] },
 ];
 
 /** Quién puede hacer qué: [qué, administrador, profesor]. */
