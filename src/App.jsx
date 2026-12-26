@@ -66,7 +66,7 @@ export default function BandoMapsApp(){
   const limite=verComo?(verComo.limite||null):(vista==="profesor"?miLimite:null);
   const seriesNivel=verComo?(verComo.series||null):(esAlumno&&miNivel?miNivel.series:null);
   const [preset,setPreset]=useState(null);
-  const[tabPedida,setTab]=useState(ENTRADA[vista]);
+  const[tabPedida,setTab]=useState(vista==="admin"&&/[?&]responder=/.test(location.search)?"desarrollo":ENTRADA[vista]);   // «responder»: contestar una pregunta con un toque desde un mensaje (cuenta/preguntas.js)
   const msg=useMsg(), chats=useChats(!esAlumno&&!verComo);   // interfaz-1: las conversaciones del equipo (una sola escucha), para marcar lo no leído en la navegación y en cada persona
   const tab=tabSegura(vista,tabPedida,{desdeTarea:!!preset,extras,limite});   // un alumno nunca llega a una pestaña que no le toca
   // Profesor y administrador: la navegación ofrece sus salas; «Practicar» vuelve a donde se estaba (la primera vez, al mismo inicio que ve el alumno).

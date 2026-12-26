@@ -7,7 +7,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
-import { textoDeRespuesta, leerRespuesta, unir } from "../public/cuenta/preguntas.js";
+import { textoDeRespuesta, leerRespuesta, unir, enlaceDe, leerEnlace, resolver } from "../public/cuenta/preguntas.js";
 import { partesDe, bajar } from "../public/desarrollo/paquete.js";
 
 const raiz = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -23,6 +23,11 @@ ok(leerRespuesta(av("s", textoDeRespuesta("C1", "", "sólo texto"), 1)).texto ==
 ok(leerRespuesta(av("s", "¿Cómo invito a alguien?", 1)) === null && leerRespuesta(av("s", "Respuesta a C1: x", 1, "pedido")) === null, "una consulta común no es una respuesta");
 const u = unir([{ clave: "A" }, { clave: "B" }], [av("1", "Respuesta a A: vieja", 1), av("2", "Respuesta a A: nueva", 2)]);
 ok(u[0].clave === "B" && u[1].respuesta.opcion === "nueva", "primero lo que falta; de lo contestado, lo último");
+// el enlace de un mensaje: la opción va por su texto, no por su número
+const Q = [{ clave: "C1", opciones: [{ t: "Anda bien" }, { t: "No, falla" }] }], busca = (o, c = "C1") => leerEnlace(new URL(enlaceDe("https://ejemplo.invalid/", c, o)).search);
+ok(resolver(Q, busca("No, falla")).i === 1 && resolver([{ ...Q[0], opciones: [...Q[0].opciones].reverse() }], busca("No, falla")).i === 0, "el enlace encuentra su opción aunque cambie el orden");
+ok(resolver(Q, busca("Otra")) === null && resolver(Q, busca("Anda bien", "C9")) === null && ["", "?responder=", "?responder=C1", "?responder=C1.<x>"].every((x) => leerEnlace(x) === null), "si la opción o la pregunta no están más, no contesta otra cosa");
+ok(resolver([{ ...Q[0], respuesta: { opcion: "Anda bien" } }], busca("Anda bien")).ya && !resolver([{ ...Q[0], respuesta: { opcion: "Anda bien" } }], busca("No, falla")).ya, "sabe si eso ya estaba contestado");
 const partes = partesDe(JSON.parse(fs.readFileSync(path.join(raiz, "areas.json"), "utf8")));
 ok(partes.every((p) => p.archivos.length && p.archivos.every((f) => fs.existsSync(path.join(raiz, f)))), "cada parte trae archivos que existen");
 const disco = async (url) => ({ ok: true, text: async () => fs.readFileSync(delRepo(url), "utf8") });
@@ -108,6 +113,17 @@ sinRed = true; await pag.click("[data-bajar]"); await pag.waitForSelector("[data
 ok(/Reintentar/.test(await pag.innerText("[data-partes] [role=alert]")), "sin red lo dice y deja reintentar");
 ok(await pag.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "entra en el ancho del teléfono");
 await pag.click("[data-dejar-pedido]"); await pag.waitForSelector("[data-soporte-texto]"); ok(true, "«Dejar un pedido» abre Programación");
+// ── un toque en el mensaje ──
+const enSoporte = async () => Object.entries(await pag.evaluate(() => window.__BASE)).filter(([k]) => k.startsWith("soporte/")).map(([, v]) => v.texto);
+await pag.goto(enlaceDe(origen, "C1", "Tiene problemas")); await pag.waitForSelector('[data-toque="ok"]');
+ok((await enSoporte()).join("|") === "Respuesta a C1: Tiene problemas", "abrir el enlace registra esa opción, sin tocar nada más"); await foto(3);
+ok(!/responder/.test(pag.url()) && await pag.getAttribute('[data-pregunta="C1"] [data-opcion="1"]', "aria-checked") === "true", "recargar no la repite, y queda abierta con esa opción marcada");
+await pag.fill('[data-pregunta="C1"] textarea', "En el La"); await pag.click("[data-responder]"); await pag.waitForFunction(() => Object.keys(window.__BASE).filter((k) => k.startsWith("soporte/")).length === 2);
+ok((await enSoporte())[1] === "Respuesta a C1: Tiene problemas\nEn el La", "se le puede agregar algo sin perder la opción");
+await pag.goto(enlaceDe(origen, "C1", "Una opción que ya no está")); await pag.waitForSelector('[data-toque="cambio"]'); ok(!(await enSoporte()).length, "un enlace viejo lo dice y no registra nada");
+const otro = await nav.newContext({ serviceWorkers: "block" }); await otro.route("**/*", (r) => { const x = new URL(r.request().url()); return x.origin !== origen ? r.abort() : x.pathname === "/cuenta/firebase.js" ? r.fulfill({ contentType: "text/javascript", body: firebaseFalso.replace('rol: "admin"', 'rol: "alumno"') }) : r.continue(); });
+const alu = await otro.newPage(); await alu.goto(enlaceDe(origen, "C1", "Anda bien")); await alu.waitForSelector("[data-ir], [data-practicar], h1"); await alu.waitForTimeout(800);
+ok(!(await alu.$("[data-desarrollo]")) && !(await alu.evaluate(() => Object.keys(window.__BASE).some((k) => k.startsWith("soporte/")))), "a un alumno el enlace no le abre ni le registra nada");
 ok(!errores.length, "sin errores: " + errores.join(" | "));
 await nav.close(); server.close();
 console.log(`\n${pasadas} pasadas, ${fallidas} fallidas`); process.exit(fallidas ? 1 : 0);

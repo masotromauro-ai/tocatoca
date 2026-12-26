@@ -1,13 +1,15 @@
-// DesarrolloTab-1 (25-dic-2026, Mauro: «las funciones de preguntas y la parte del desarrollo bajando las partes del repositorio… podría tenerlo directamente desde la página de
+// DesarrolloTab-2 (26-dic-2026: un enlace de un mensaje contesta con un toque) · DesarrolloTab-1 (25-dic-2026, Mauro: «las funciones de preguntas y la parte del desarrollo bajando las partes del repositorio… podría tenerlo directamente desde la página de
 // administrador»): lo que antes obligaba a entrar al panel de invitados. Arriba, las preguntas por contestar; abajo, bajar una parte para trabajarla con un chat de Claude.
 // Las preguntas: public/cuenta/preguntas.js (las trae y las contesta `window.__MSG.api`). El .zip: public/desarrollo/paquete.js, que se baja recién al abrir esta pantalla.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { UI_FONT, TONO, inpS } from "../../shared/ui/tema.js";
 
 const carta = { background: TONO.carta, border: `1px solid ${TONO.linea}`, borderRadius: 14, padding: 14, marginBottom: 10 };
 const texto = { fontSize: 14.5, color: TONO.suave, lineHeight: 1.55, margin: "0 0 12px", whiteSpace: "pre-line" }, h3 = { fontSize: 17, fontWeight: 700, margin: "28px 0 6px", color: TONO.texto };
 const boton = (lleno, extra = {}) => ({ fontFamily: UI_FONT, fontSize: 14, fontWeight: 650, minHeight: 44, padding: "9px 15px", borderRadius: 11, cursor: "pointer", textDecoration: "none", display: "inline-flex", alignItems: "center",
   background: lleno ? TONO.texto : "transparent", color: lleno ? "#101012" : TONO.texto, border: `1px solid ${lleno ? TONO.texto : TONO.linea}`, ...extra });
+
+const cargarPreguntas = () => import(/* @vite-ignore */ new URL("/cuenta/preguntas.js", location.href).href);
 
 export function DesarrolloTab({ onPedido }) {
   return (
@@ -24,34 +26,57 @@ export function DesarrolloTab({ onPedido }) {
 
 function Preguntas() {
   const api = window.__MSG ? window.__MSG.api : null;
-  const [lista, setLista] = useState(null), [mal, setMal] = useState(!api), [abierta, setAbierta] = useState("");
-  const traer = () => { if (!api) return; setMal(false); api.preguntas().then(setLista).catch(() => setMal(true)); };
+  const [lista, setLista] = useState(null), [mal, setMal] = useState(!api), [abierta, setAbierta] = useState(""), [toque, setToque] = useState(null);   // toque: lo contestado desde un mensaje {clave, i, estado}
+  const enlace = useRef(location.search);
+  const traer = () => { if (!api) return; setMal(false); api.preguntas().then((l) => { setLista(l); return contestar(l); }).catch(() => setMal(true)); };
+  // El enlace de un mensaje: registra esa opción, una sola vez (recargar no la repite), y deja la pregunta abierta para agregar algo o cambiarla
+  const contestar = async (l) => {
+    const busqueda = enlace.current; if (!/[?&]responder=/.test(busqueda)) return;
+    enlace.current = "";
+    const { leerEnlace, resolver, textoDeRespuesta } = await cargarPreguntas(), e = leerEnlace(busqueda), r = resolver(l, e);
+    const limpiar = () => { const u = new URL(location.href); u.searchParams.delete("responder"); history.replaceState(null, "", u.pathname + u.search + u.hash); };
+    if (!r) { limpiar(); setToque({ estado: "cambio" }); setAbierta(e && l.some((p) => p.clave === e.clave) ? e.clave : ""); return; }
+    const t = r.p.opciones[r.i].t, hecho = { clave: r.p.clave, i: r.i, titulo: r.p.titulo, opcion: t };
+    setToque({ ...hecho, estado: "va" });
+    try {
+      if (!r.ya) await api.soporte.enviar("consulta", textoDeRespuesta(r.p.clave, t, ""));
+      limpiar(); setToque({ ...hecho, estado: "ok" }); setAbierta(r.p.clave);
+      if (!r.ya) setLista((x) => x.map((q) => (q.clave === r.p.clave ? { ...q, respuesta: { clave: q.clave, opcion: t, texto: "", deNombre: api.yo.nombre || "" } } : q)));
+    } catch (x) { enlace.current = busqueda; setToque({ ...hecho, estado: "mal" }); }
+  };
   useEffect(traer, [api]);
   const faltan = (lista || []).filter((p) => !p.respuesta), hechas = (lista || []).filter((p) => p.respuesta);
-  const lista1 = (l) => l.map((p) => <Pregunta key={p.clave} p={p} abierta={abierta === p.clave} abrir={() => setAbierta(abierta === p.clave ? "" : p.clave)}
+  const lista1 = (l) => l.map((p) => <Pregunta key={p.clave + (toque && toque.clave === p.clave ? toque.estado : "")} p={p} elegida={toque && toque.clave === p.clave ? toque.i : null} abierta={abierta === p.clave} abrir={() => setAbierta(abierta === p.clave ? "" : p.clave)}
     onLista={(r) => { setLista((x) => x.map((q) => (q.clave === p.clave ? { ...q, respuesta: r } : q))); setAbierta(""); }} api={api} />);
   return (
     <section data-preguntas>
       <h3 style={{ ...h3, marginTop: 18 }}>Preguntas</h3>
+      {toque && <div data-toque={toque.estado} role={toque.estado === "mal" ? "alert" : "status"} style={{ ...carta, borderColor: toque.estado === "ok" ? TONO.acento : TONO.linea }}>
+        {toque.titulo && <b data-no-traducir style={{ display: "block", fontSize: 15, lineHeight: 1.35, marginBottom: 6 }}>{toque.titulo}</b>}
+        {toque.estado === "va" ? <p style={{ ...texto, margin: 0 }}>Registrando tu respuesta…</p>
+          : toque.estado === "ok" ? <><p style={{ ...texto, margin: "0 0 4px", color: TONO.acento, fontWeight: 650 }}>✓ <span>Tu respuesta quedó registrada:</span> <span data-no-traducir>{toque.opcion}</span></p><p style={{ ...texto, margin: 0 }}>Si querés agregar algo o cambiarla, está abierta acá abajo.</p></>
+            : toque.estado === "mal" ? <p style={{ ...texto, margin: 0, color: TONO.mal }}>No se pudo registrar. Revisá la conexión. <button onClick={traer} style={boton(false)}>Reintentar</button></p>
+              : <p style={{ ...texto, margin: 0 }}>Esa pregunta cambió o ya se cerró, así que no se registró nada.</p>}
+      </div>}
       {mal ? <p role="alert" style={{ ...texto, color: TONO.mal }}>No se pudieron traer las preguntas. Revisá la conexión. <button onClick={traer} style={boton(false)}>Reintentar</button></p>
         : !lista ? <p style={texto}>Cargando…</p>
           : <p style={texto}>{faltan.length ? "Con tu respuesta seguimos. Podés elegir una opción o escribir." : "No hay preguntas esperando respuesta."}</p>}
       {lista1(faltan)}
-      {hechas.length > 0 && <details data-contestadas><summary style={{ cursor: "pointer", fontSize: 14, fontWeight: 600, color: TONO.suave, padding: "10px 0" }}>Contestadas</summary>{lista1(hechas)}</details>}
+      {hechas.length > 0 && <details data-contestadas open={!!(toque && toque.estado === "ok") || undefined}><summary style={{ cursor: "pointer", fontSize: 14, fontWeight: 600, color: TONO.suave, padding: "10px 0" }}>Contestadas</summary>{lista1(hechas)}</details>}
     </section>
   );
 }
 
-function Pregunta({ p, abierta, abrir, onLista, api }) {
-  const [op, setOp] = useState(null), [nota, setNota] = useState(""), [estado, setEstado] = useState("");
+function Pregunta({ p, elegida, abierta, abrir, onLista, api }) {
+  const [op, setOp] = useState(elegida), [nota, setNota] = useState(""), [estado, setEstado] = useState("");
   const r = p.respuesta;
   const mandar = async () => {
     setEstado("va");
     try {
-      const { textoDeRespuesta } = await import(/* @vite-ignore */ new URL("/cuenta/preguntas.js", location.href).href);
-      const elegida = op === null ? "" : p.opciones[op].t;
-      await api.soporte.enviar("consulta", textoDeRespuesta(p.clave, elegida, nota)); setEstado(""); setOp(null); setNota("");
-      onLista({ clave: p.clave, opcion: elegida, texto: nota.trim(), deNombre: api.yo.nombre || "" });
+      const { textoDeRespuesta } = await cargarPreguntas();
+      const opcion = op === null ? "" : p.opciones[op].t;
+      await api.soporte.enviar("consulta", textoDeRespuesta(p.clave, opcion, nota)); setEstado(""); setOp(null); setNota("");
+      onLista({ clave: p.clave, opcion, texto: nota.trim(), deNombre: api.yo.nombre || "" });
     } catch (e) { setEstado("mal"); }
   };
   return (
