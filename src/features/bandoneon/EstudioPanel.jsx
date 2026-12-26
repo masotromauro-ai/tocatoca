@@ -2,7 +2,7 @@
 // y la armonía en shared/bandoneon/estudio.js.
 
 import { ESC_ENT } from "../../shared/bandoneon/camino.js";
-import { ESTUDIOS, FORMAS, FUELLES, faltaParaCambiar, grados, raicesDe, soloEscala } from "../../shared/bandoneon/estudio.js";
+import { ESTUDIOS, FORMAS, FUELLES, ORDENES, ORDENES_PENTA, alAzar, esMelodia, faltaParaCambiar, grados, raicesDe, soloEscala } from "../../shared/bandoneon/estudio.js";
 import { nombreLat, noteIdx, CHROMATIC } from "../../shared/teoria/notas.js";
 import { nc } from "../../shared/teoria/color.js";
 import { txtSobre } from "../../shared/teoria/etiquetas.js";
@@ -46,14 +46,16 @@ export function EstudioTira({ e }) {
     <div style={{ display: "flex", alignItems: "center", gap: 4, minHeight: 40, marginBottom: 4, fontFamily: UI_FONT }}>
       <button onClick={e.corre ? e.parar : e.empezar} disabled={!e.est} style={uiPlay(e.corre, { padding: "8px 14px" })}>{e.corre ? "■ Parar" : "▶ Empezar"}</button>
       <button aria-label="Paso anterior" disabled={!e.est || e.pos === 0} onClick={() => e.ir(e.pos - 1)} style={b}>‹</button>
-      <span style={{ flex: "1 1 0", minWidth: 0, textAlign: "center", fontSize: 18, fontWeight: 800, color: "#fff" }}>{e.cuenta ? e.cuenta : paso ? `${paso.romano} · ${paso.nombre}` : ""}</span>
+      <span style={{ flex: "1 1 0", minWidth: 0, textAlign: "center", fontSize: 18, fontWeight: 800, color: "#fff" }}>{e.cuenta ? e.cuenta : paso ? `${paso.romano} · ${paso.nombre}` : ""}
+        {e.est && esMelodia(e.est.orden) && <span data-estudio-paso={paso.fuera ? "fuera" : "escala"} style={{ display: "block", fontSize: 12, fontWeight: 600, color: paso.fuera ? COLOR_ESTUDIO : "#9a9aa0" }}>{paso.fuera ? "Nota de paso" : "De la escala"}</span>}
+      </span>
       <button aria-label="Paso siguiente" disabled={!e.est || e.pos >= e.est.pasos.length - 1} onClick={() => e.ir(e.pos + 1)} style={b}>›</button>
     </div>
     <Fuelle e={e} />
     <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
       <AlTerminar e={e} />
       <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: 6, marginLeft: "auto" }}>
-        {e.est && e.prefs.saltos && e.est.forma === "nota" && <button data-otra-melodia="" onClick={e.otraMelodia} style={{ ...t, color: COLOR_ESTUDIO }}>↻ Otra melodía</button>}
+        {e.est && alAzar(e.est.orden) && <button data-otra-melodia="" onClick={e.otraMelodia} style={{ ...t, color: COLOR_ESTUDIO }}>↻ Otra melodía</button>}
         <button onClick={() => e.poner("mano", e.prefs.mano === "R" ? "L" : "R")} title="Cambiar de mano la escala y los acordes" style={{ ...t, color: COLOR_ESTUDIO }}>⇄ Cambiar de mano</button>
         <button onClick={e.cerrar} style={t}>✕ Sacar del teclado</button>
       </span>
@@ -66,7 +68,8 @@ export function EstudioPanel({ e }) {
   const { prefs: p, poner, est, pos, corre } = e, der = p.mano === "R", penta = soloEscala(p.tipo), sola = penta || p.sin, vuelta = p.forma === "vuelta" && !sola;   // sola: sin acordes (las pentatónicas, siempre)
   const paso = est && est.pasos[pos];
   // Un botón por acorde (en «vuelta», cada uno abarca su escala entera). En los estudios largos, uno por cada nota de la escala: lleva a la próxima vez que aparece
-  const largo = !!est && (!!est.mapas || (est.fue === "dos" && !vuelta)), acordes = !est ? [] : largo ? grados(est) : est.pasos.map((x, i) => ({ x, i })).filter(({ x }) => x.ataca);
+  const mel = !!est && esMelodia(est.orden), largo = !!est && !(mel && !sola) && (!!est.mapas || (est.fue === "dos" && !vuelta)), acordes = !est ? [] : largo ? grados(est) : est.pasos.map((x, i) => ({ x, i })).filter(({ x }) => x.ataca);
+  const pide = !vuelta && esMelodia(p.orden);   // la melodía trae su ritmo y no tiene sentido
   const igual = (a, b) => a.tipo === b.tipo && a.esc.midi % 12 === b.esc.midi % 12;
   const actual = largo ? acordes.findIndex(({ x }) => igual(x, paso)) : acordes.reduce((a, c, k) => (c.i <= pos ? k : a), 0);
   const saltarA = (x, i) => { if (!largo) return e.ir(i); const k = est.pasos.findIndex((q, j) => j > pos && igual(q, x)); e.ir(k < 0 ? i : k); };
@@ -77,7 +80,7 @@ export function EstudioPanel({ e }) {
         {ESTUDIOS.map(([id, t], k) => { const on = (k === 1) === penta; return <button key={id} data-estudio-cual={id} aria-pressed={on} onClick={() => e.cambiarEstudio(id)}
           style={{ ...uiGhost, flex: "1 1 0", minWidth: 0, minHeight: 42, fontSize: 13.5, fontWeight: 650, padding: "8px 6px", color: on ? "#101012" : "#cfcfd4", background: on ? COLOR_ESTUDIO : "transparent", borderColor: on ? COLOR_ESTUDIO : "#3a3a40" }}>{t}</button>; })}
       </div>
-      <p style={{ margin: "0 0 8px", fontSize: 12, color: "#9a9aa0", lineHeight: 1.45 }}>{sola ? "La escala sola, sin acordes. Con ⇄ cambia de mano." : "Una mano toca la escala y la otra, al mismo tiempo, los acordes que salen de ella."}</p>
+      <p style={{ margin: "0 0 8px", fontSize: 12, color: "#9a9aa0", lineHeight: 1.45 }}>{sola ? "Toca una sola mano, sin acordes. Con ⇄ cambia de mano." : "Una mano toca la escala y la otra, al mismo tiempo, los acordes que salen de ella."}</p>
       <button data-estudio-cambiar="" onClick={() => poner("mano", der ? "L" : "R")} title="Cambiar de mano la escala y los acordes"
         style={{ width: "100%", display: "flex", alignItems: "center", gap: 8, padding: "8px 10px", borderRadius: 10, cursor: "pointer", background: "#0e0e10", border: `1px solid ${COLOR_ESTUDIO}66`, fontFamily: UI_FONT }}>
         {mano("Mano izquierda", der ? (sola ? "—" : "Acordes") : "Escala")}<span aria-hidden="true" style={{ fontSize: 18, color: COLOR_ESTUDIO }}>⇄</span>{mano("Mano derecha", der ? "Escala" : sola ? "—" : "Acordes")}
@@ -87,13 +90,14 @@ export function EstudioPanel({ e }) {
         <Desplegable etiqueta="Tonalidad" valor={p.root} opciones={raicesDe(p.tipo).map((r) => [r, nombreLat(r)])} onChange={(v) => poner("root", v)} />
         <Desplegable etiqueta="Escala" valor={p.tipo} opciones={ESTUDIOS[penta ? 1 : 0][2].map((t) => [t, ESC_ENT.find((x) => x.id === t).nombre])} onChange={(v) => poner("tipo", v)} />
         {!penta && <Desplegable etiqueta="Acordes" valor={p.sin ? "no" : p.sept ? "7" : "3"} opciones={[["3", "Tríadas"], ["7", "Con séptima"], ["no", "Sin acordes"]]} onChange={(v) => { if (v !== "no") poner("sept", v === "7"); poner("sin", v === "no"); }} />}
-        {!vuelta && <Desplegable etiqueta="Orden" valor={p.saltos ? "saltos" : "escala"} opciones={[["escala", "La escala"], ["saltos", "A saltos"]]} onChange={(v) => poner("saltos", v === "saltos")} />}
+        {!vuelta && <Desplegable etiqueta="Orden" valor={p.orden} opciones={penta ? ORDENES_PENTA : ORDENES} onChange={(v) => poner("orden", v)} />}
         {!vuelta && <Desplegable etiqueta="Recorrido" valor={p.todo ? "todo" : "una"} opciones={[["todo", "Todo el teclado"], ["una", "Una octava"]]} onChange={(v) => poner("todo", v === "todo")} />}
-        {(vuelta || !p.saltos) && <Desplegable etiqueta="Sentido" valor={p.dir} opciones={[["ida", "↑↓ Sube y baja"], ["sube", "↑ Sube"], ["baja", "↓ Baja"]]} onChange={(v) => poner("dir", v)} />}
-        <div style={{ gridColumn: "span 2" }}><Desplegable etiqueta="Fuelle" valor={vuelta && p.fue === "cuatro" ? "dos" : p.fue} opciones={vuelta ? FUELLES.filter((f) => f[0] !== "cuatro") : FUELLES} onChange={(v) => poner("fue", v)} /></div>
+        {(vuelta || !alAzar(p.orden)) && <Desplegable etiqueta="Sentido" valor={p.dir} opciones={[["ida", "↑↓ Sube y baja"], ["sube", "↑ Sube"], ["baja", "↓ Baja"]]} onChange={(v) => poner("dir", v)} />}
+        <div style={{ gridColumn: "span 2" }}><Desplegable etiqueta="Fuelle" valor={vuelta && p.fue === "cuatro" ? "dos" : p.fue} opciones={vuelta ? FUELLES.filter((f) => f[0] !== "cuatro") : pide ? FUELLES.map((f) => (f[0] === "cuatro" ? ["cuatro", "Cambia en cada compás"] : f)) : FUELLES} onChange={(v) => poner("fue", v)} /></div>
         {!sola && <div style={{ gridColumn: "span 2" }}><Desplegable etiqueta="Cómo" valor={p.forma} opciones={FORMAS} onChange={(v) => poner("forma", v)} /></div>}
-        <Desplegable etiqueta="Cada nota" valor={p.fig} opciones={FIGS} onChange={(v) => poner("fig", v)} />
+        {!pide && <Desplegable etiqueta="Cada nota" valor={p.fig} opciones={FIGS} onChange={(v) => poner("fig", v)} />}
       </div>
+      {pide && <p data-estudio-melodia="" style={{ margin: "10px 0 0", fontSize: 12, color: "#9a9aa0", lineHeight: 1.45 }}>{p.orden === "paso" ? "Ocho compases distintos cada vez. Algunas notas están fuera de la escala: van en un tiempo débil y resuelven a medio tono." : "Ocho compases distintos cada vez, con notas de la escala. Con «Otra melodía» sale una nueva."}</p>}
 
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
         <button data-estudio-tocar="" disabled={!est} onClick={corre ? e.parar : e.empezar} style={uiPlay(corre, { padding: "9px 20px", fontSize: 14 })}>{corre ? "■ Parar" : "▶ Empezar"}</button>

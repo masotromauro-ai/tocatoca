@@ -7,13 +7,13 @@ import { CLAVES } from "../../shared/claves.js";
 import { CHROMATIC } from "../../shared/teoria/notas.js";
 import { contexto } from "../../shared/bandoneon/guiada.js";
 import { getCtx, playBandDur, playClick } from "../../shared/audio/audio.js";
-import { ESTUDIOS, FUELLES, TIPOS_ESTUDIO, duraciones, encendidos, estudio, raizEn, siguienteRaiz, sostenido } from "../../shared/bandoneon/estudio.js";
+import { ESTUDIOS, FUELLES, ORDENES, TIPOS_ESTUDIO, alAzar, duraciones, encendidos, estudio, raizEn, siguienteRaiz, sostenido } from "../../shared/bandoneon/estudio.js";
 
 export const FIGS = [["4", "Redonda"], ["2", "Blanca"], ["1", "Negra"], ["0.5", "Corchea"], ["0.25", "Semicorchea"]];
 export const BPM_MIN = 30, BPM_MAX = 220;
-const PREFS0 = { tipo: "mayor", otra: "pentam", root: "C", mano: "R", dir: "ida", sept: false, sin: false, todo: true, saltos: false, fue: "dos", forma: "nota", fig: "1", bpm: 80, metro: true, suena: "las2", fin: "para", v: 3 };
+const PREFS0 = { tipo: "mayor", otra: "pentam", root: "C", mano: "R", dir: "ida", sept: false, sin: false, todo: true, orden: "escala", fue: "dos", forma: "nota", fig: "1", bpm: 80, metro: true, suena: "las2", fin: "para", v: 3 };
 const otraSemilla = () => 1 + Math.floor(Math.random() * 1e6);
-const pedir = (p) => ({ tipo: p.tipo, root: p.root, mano: p.mano, dir: p.dir, sept: p.sept, sin: p.sin, todo: p.todo, saltos: p.saltos, fue: p.fue, forma: p.forma });
+const pedir = (p) => ({ tipo: p.tipo, root: p.root, mano: p.mano, dir: p.dir, sept: p.sept, sin: p.sin, todo: p.todo, orden: p.orden, fue: p.fue, forma: p.forma });
 const uno = (v, l, d) => (l.includes(v) ? v : d);
 function leerPrefs() {
   try {
@@ -21,22 +21,22 @@ function leerPrefs() {
     // estudio-4 (Mariano, 25-dic: «recorrer todo el teclado, ida y vuelta, completo abriendo y completo cerrando»): es lo de entrada, también para quien ya tenía algo guardado de antes
     const largo = a.v === 3 ? { dir: uno(a.dir, ["sube", "baja", "ida"], "ida"), todo: a.todo !== false, fue: uno(a.fue, FUELLES.map((f) => f[0]), "dos") } : { dir: "ida", todo: true, fue: "dos" };
     const otra = ESTUDIOS.find(([, , l]) => !l.includes(tipo))[2];   // la última escala del otro estudio: al volver, está donde quedó
-    return { tipo, otra: uno(a.otra, otra, otra[0]), root: raizEn(tipo, typeof a.root === "string" ? a.root : "C"), mano: uno(a.mano, ["L", "R"], "R"), ...largo, saltos: a.saltos === true, sin: a.sin === true, sept: a.sept === true, forma: uno(a.forma, ["nota", "vuelta"], "nota"),
+    return { tipo, otra: uno(a.otra, otra, otra[0]), root: raizEn(tipo, typeof a.root === "string" ? a.root : "C"), mano: uno(a.mano, ["L", "R"], "R"), ...largo, orden: uno(a.orden, ORDENES.map((o) => o[0]), a.saltos === true ? "saltos" : "escala"), sin: a.sin === true, sept: a.sept === true, forma: uno(a.forma, ["nota", "vuelta"], "nota"),
       fig: uno(a.fig, FIGS.map((f) => f[0]), "1"), bpm: Number.isFinite(a.bpm) ? Math.max(BPM_MIN, Math.min(BPM_MAX, Math.round(a.bpm))) : 80, metro: a.metro !== false, suena: uno(a.suena, ["las2", "escala", "acordes"], "las2"), v: 3,
       // estudio-3 (Mariano: «hago que haga la escala de Do y después salta… no para»): de entrada para al terminar. Lo guardado antes traía «sigue» sin que nadie lo eligiera: pasa a «para»
       fin: a.v >= 2 ? uno(a.fin, ["sigue", "repite", "para"], "para") : a.fin === "repite" ? "repite" : "para" };
   } catch (e) { return { ...PREFS0 }; }
 }
-const ESTRUCTURA = ["tipo", "root", "mano", "dir", "sept", "sin", "todo", "saltos", "fue", "forma", "fig"];   // cambiar esto mientras corre lo para: es otro estudio
+const ESTRUCTURA = ["tipo", "root", "mano", "dir", "sept", "sin", "todo", "orden", "fue", "forma", "fig"];   // cambiar esto mientras corre lo para: es otro estudio
 
 export function useEstudio({ leftBtns, rightBtns, bellows, setBellows, antes }) {
   const [prefs, setPrefs] = useState(leerPrefs);
   useEffect(() => { try { localStorage.setItem(CLAVES.estudio, JSON.stringify(prefs)); } catch (e) {} }, [prefs]);
   const [abierto, setAbierto] = useState(false), [corre, setCorre] = useState(false), [pos, setPos] = useState(0), [cuenta, setCuenta] = useState(0);   // cuenta: 4, 3, 2, 1 antes de arrancar
-  const [semilla, setSemilla] = useState(otraSemilla);   // qué melodía a saltos toca
-  const { tipo, root, mano, dir, sept, sin, todo, saltos, fue, forma } = prefs, fijo = fue === "uno" ? bellows : "abre";   // con los dos fuelles, el estudio no depende del que está puesto
+  const [semilla, setSemilla] = useState(otraSemilla);   // qué melodía toca
+  const { tipo, root, mano, dir, sept, sin, todo, orden, fue, forma } = prefs, fijo = fue === "uno" ? bellows : "abre";   // con los dos fuelles, el estudio no depende del que está puesto
   const ctx = useMemo(() => (leftBtns.length ? contexto(leftBtns, rightBtns, fijo) : null), [leftBtns, rightBtns, fijo]);
-  const est = useMemo(() => (ctx ? estudio(ctx, { ...pedir({ tipo, root, mano, dir, sept, sin, todo, saltos, fue, forma }), semilla }) : null), [ctx, tipo, root, mano, dir, sept, sin, todo, saltos, fue, forma, semilla]);
+  const est = useMemo(() => (ctx ? estudio(ctx, { ...pedir({ tipo, root, mano, dir, sept, sin, todo, orden, fue, forma }), semilla }) : null), [ctx, tipo, root, mano, dir, sept, sin, todo, orden, fue, forma, semilla]);
   const viva = useRef({}); viva.current = { prefs, ctx, est, pos, semilla };
   const run = useRef(null);
 
@@ -75,7 +75,7 @@ export function useEstudio({ leftBtns, rightBtns, bellows, setBellows, antes }) 
       if (r.i >= r.est.pasos.length) {
         if (p.fin === "para") { r.cerrada = true; r.cola.push({ t: r.t, f: () => { setPos(0); parar(); } }); return; }
         let raiz = p.fin === "sigue" ? siguienteRaiz(r.est.tipo, r.est.root) : r.est.root;
-        if (p.fin === "sigue" && p.saltos) r.semilla = otraSemilla();   // en otra tonalidad, otra melodía; «Repetir» repite la misma
+        if (p.fin === "sigue" && alAzar(p.orden)) r.semilla = otraSemilla();   // en otra tonalidad, otra melodía; «Repetir» repite la misma
         const sem = r.semilla, sig = estudio(viva.current.ctx, { ...pedir(p), root: raiz, semilla: sem });
         if (sig) r.est = sig; else raiz = r.est.root;
         r.dur = duraciones(r.est, Number(p.fig)); r.i = 0; r.bt = 0;
@@ -106,7 +106,7 @@ export function useEstudio({ leftBtns, rightBtns, bellows, setBellows, antes }) 
     if (ESTUDIOS.find((x) => x[0] === id)[2].includes(viva.current.prefs.tipo)) return;
     parar(); setPos(0); setPrefs((p) => ({ ...p, tipo: p.otra, otra: p.tipo, root: raizEn(p.otra, p.root) }));
   }, [parar]);
-  /** Otra melodía a saltos, en la misma tonalidad. */
+  /** Otra melodía, en la misma tonalidad. */
   const otraMelodia = useCallback(() => { parar(); setPos(0); setAbierto(true); setSemilla(otraSemilla()); }, [parar]);
   /** Ir a un paso y oírlo (sin tempo): para estudiar de a una posición. */
   const ir = useCallback((i) => {

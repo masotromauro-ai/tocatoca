@@ -14,7 +14,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-export const BANCOS = ["indefinidos", "acordeon", "afinacion", "calibraciones", "cancion", "clases", "codigo", "contenido", "estadisticas", "estudio", "gestos", "guiada", "habilitaciones",
+export const BANCOS = ["indefinidos", "acordeon", "afinacion", "calibraciones", "cancion", "clases", "codigo", "contenido", "estadisticas", "estudio", "gestos", "guiada", "habilitaciones", "melodia",
   "latencia", "lenguetas", "medir", "mensajes", "muestras", "niveles", "plataforma", "probar", "puerta", "registro", "teoria", "timbre", "usuarios", "voicings"];
 
 const correr = (args, raiz) => new Promise((ok) => execFile(process.execPath, args, { cwd: raiz, timeout: 120000, maxBuffer: 2e7 }, (e, sal, err) => ok({ mal: !!e, texto: `${sal}\n${err}`.trim() })));

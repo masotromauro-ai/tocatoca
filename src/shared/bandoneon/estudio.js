@@ -9,12 +9,18 @@ import { ESC_ENT, rutaEscala } from "./camino.js";
 import { ACORDE_INI } from "./acordes-base.js";
 import { calcAcorde, sugerirVoicing } from "./acorde.js";
 import { RAICES_MAYOR, RAICES_MENOR, ejercicioEscala, itemDe, nombreMano, nota } from "./guiada.js";
-import { conFuelle, recorrido } from "./recorrido.js";
+import { conFuelle, esMelodia, recorrido } from "./recorrido.js";
 
 export const TIPOS_ESTUDIO = ["mayor", "menor", "menorA", "menorM", "pentaM", "pentam"];
 export const FORMAS = [["nota", "Un acorde en cada nota"], ["vuelta", "Una escala sobre cada acorde"]];
 /** El fuelle del estudio (estudio-4, Mariano: «completo abriendo y completo cerrando»; «cada 4 notas abra, cada 4 notas cierra»). "uno" es el que está puesto en el teclado. */
 export const FUELLES = [["dos", "Todo abriendo, después cerrando"], ["cuatro", "Cambia cada 4 notas"], ["uno", "Sólo el que está puesto"]];
+/** En qué orden van las notas (melodia-1). Las dos melodías traen su propio ritmo. */
+export const ORDENES = [["escala", "La escala"], ["tercera", "Por terceras"], ["cuarta", "Por cuartas"], ["melodia", "Una melodía"], ["paso", "Melodía con notas de paso"], ["saltos", "A saltos"]];
+/** Los nombres para una pentatónica: al saltear una nota no siempre sale una tercera. */
+export const ORDENES_PENTA = ORDENES.map(([v, t]) => [v, v === "tercera" ? "Salteando una nota" : v === "cuarta" ? "Salteando dos notas" : t]);
+export { esMelodia };
+export const alAzar = (orden) => orden === "saltos" || esMelodia(orden);
 /** Los dos estudios del panel, separados (25-dic-2026): cada uno con sus escalas. */
 export const ESTUDIOS = [["acordes", "Escalas", TIPOS_ESTUDIO.slice(0, 4)], ["penta", "Pentatónicas", TIPOS_ESTUDIO.slice(4)]];
 /** Las pentatónicas van SÓLO como escala, sin acordes (Mariano, 22-dic-2026: «sólo como escala, no hace falta que las armonicemos»). */
@@ -69,17 +75,17 @@ function modoDesde(ctx, mano, ivs, nom, k, dir, cerca) {
 /** Un estudio en una tonalidad. `mano` es la que toca la ESCALA; la otra toca los acordes.
  *  forma "nota": en cada nota de la escala, el acorde de ese grado. forma "vuelta": un acorde por vez, sostenido, y arriba la escala entera desde ese grado (siempre una octava).
  *  Una pentatónica no lleva acordes, y con `sin` tampoco las otras: cada paso es su nota (acorde vacío, romano = el grado).
- *  `todo`, `saltos`, `fue` y `semilla` son los de recorrido.js (en «vuelta» no hay saltos, y «cuatro» es «dos»).
+ *  `todo`, `orden`, `fue` y `semilla` son los de recorrido.js (en «vuelta» no hay orden, y «cuatro» es «dos»). En una melodía hay UN acorde por compás, sostenido.
  *  pasos: [{ esc: nota, acorde: [notas], ataca (el acorde se toca en este paso; si no, viene sostenido), romano, nombre, fue, tipo }]. null si el teclado no lo tiene entero. */
-export function estudio(ctx, { tipo = "mayor", root = "C", mano = "R", dir = "sube", sept = false, forma = "nota", todo = false, saltos = false, fue = "uno", sin = false, semilla = 1 } = {}) {
+export function estudio(ctx, { tipo = "mayor", root = "C", mano = "R", dir = "sube", sept = false, forma = "nota", todo = false, saltos = false, orden = saltos ? "saltos" : "escala", fue = "uno", sin = false, semilla = 1 } = {}) {
   const om = otraMano(mano), n = def(tipo).ivs.length, sola = sin || soloEscala(tipo), vuelta = forma === "vuelta" && !sola, armados = new Map();
   const acordeDe = (c, t, pc) => {
     const x = acordesDeEscala(t, root, sept).find((a) => noteIdx(a.ac.root) === pc), k = c.fuelle + t + pc;
     if (!armados.has(k)) armados.set(k, notasAcorde(c, om, x.ac));
     return armados.get(k) && { acorde: armados.get(k), romano: x.romano, nombre: x.nombre };
   };
-  const extra = [...(todo && !vuelta ? ["todo"] : []), ...(saltos && !vuelta ? ["saltos", semilla] : []), ...(fue !== "uno" ? [fue] : [])];
-  const est = { id: ["est", tipo, ...(sola ? [] : [sept ? "7" : "3", forma]), root, mano, dir, ...extra].join("-"), tipo, root, mano, dir, forma: vuelta ? "vuelta" : "nota", fuelle: ctx.fuelle, fue: vuelta && fue === "cuatro" ? "dos" : fue, mapas: null };
+  const extra = [...(todo && !vuelta ? ["todo"] : []), ...(orden !== "escala" && !vuelta ? [orden, ...(alAzar(orden) ? [semilla] : [])] : []), ...(fue !== "uno" ? [fue] : [])];
+  const est = { id: ["est", tipo, ...(sola ? [] : [sept ? "7" : "3", forma]), root, mano, dir, ...extra].join("-"), tipo, root, mano, dir, forma: vuelta ? "vuelta" : "nota", fuelle: ctx.fuelle, orden: vuelta ? "escala" : orden, fue: vuelta && fue === "cuatro" ? "dos" : fue, mapas: null };
   const partes = est.fue === "dos" ? ["abre", "cierra"].map((f) => conFuelle(ctx, f)) : [ctx], pasos = [];
   if (vuelta) {
     const ivs = def(tipo).ivs, nom = buildScale(root, ivs);
@@ -93,8 +99,8 @@ export function estudio(ctx, { tipo = "mayor", root = "C", mano = "R", dir = "su
     return { ...est, pasos };
   }
   let notas = [];
-  if (todo || saltos || fue === "cuatro") {
-    const r = recorrido(ctx, { tipo, root, mano, dir, todo, saltos, fue, semilla });
+  if (todo || orden !== "escala" || fue === "cuatro") {
+    const r = recorrido(ctx, { tipo, root, mano, dir, todo, orden, fue, semilla });
     if (!r) return null;
     notas = r.pasos; est.mapas = r.mapas;
   } else for (const c of partes) {   // la escala de siempre, en una octava. La melódica baja como la natural: también sus acordes
@@ -102,7 +108,9 @@ export function estudio(ctx, { tipo = "mayor", root = "C", mano = "R", dir = "su
     if (!e) return null;
     e.pasos.forEach(({ notas: [esc] }, i) => notas.push({ esc, fue: c.fuelle, tipo: tipo === "menorM" && (dir === "baja" || i > n) ? "menor" : tipo }));
   }
+  const mel = esMelodia(orden), nom = buildScale(root, def(tipo).ivs);
   for (const x of notas) {
+    if (mel && !sola) { const a = acordeDe(conFuelle(ctx, x.fue), tipo, noteIdx(nom[x.g])); if (!a) return null; pasos.push({ ...x, ...a, ataca: x.inicio }); continue; }
     const a = sola ? { acorde: [], romano: x.esc.rot, nombre: x.esc.sub } : acordeDe(conFuelle(ctx, x.fue), x.tipo, x.esc.midi % 12);
     if (!a) return null;
     pasos.push({ ...x, ...a, ataca: true });
@@ -112,6 +120,7 @@ export function estudio(ctx, { tipo = "mayor", root = "C", mano = "R", dir = "su
 
 /** Lo que dura cada paso, en tiempos (la negra vale 1): la figura elegida; la última nota de cada acorde o de la vuelta completa el compás, para que el metrónomo no se corra. También la última antes de dar vuelta el fuelle (no cuando cambia cada cuatro). */
 export function duraciones(est, figura) {
+  if (esMelodia(est.orden)) return est.pasos.map((p) => p.d);   // la melodía trae su ritmo, en compases enteros
   const compas = figura < 0.5 ? 2 : 4, d = est.pasos.map(() => figura);
   const cerrar = (ini, fin) => { const largo = (fin - ini) * figura; d[fin - 1] += (compas - (largo % compas)) % compas; };
   let ini = 0;
@@ -126,7 +135,7 @@ export const sostenido = (est, dur, i) => { let s = dur[i]; for (let k = i + 1; 
 export function faltaParaCambiar(est, i) { const k = est.pasos.findIndex((p, j) => j > i && p.fue !== est.pasos[i].fue); return k < 0 ? 0 : k - i; }
 
 /** Lo que hay para elegir en un estudio largo: un botón por nota (o acorde) de la escala y no uno por paso. [{ x: el paso, i }] */
-export function grados(est) { const v = new Set(); return est.pasos.map((x, i) => ({ x, i })).filter(({ x }) => { const k = x.tipo + (x.esc.midi % 12); return !v.has(k) && v.add(k); }).sort((a, b) => (a.x.tipo === b.x.tipo ? 0 : a.x.tipo === est.tipo ? -1 : 1) || orden(est, a.x) - orden(est, b.x)); }
+export function grados(est) { const v = new Set(); return est.pasos.map((x, i) => ({ x, i })).filter(({ x }) => !x.fuera).filter(({ x }) => { const k = x.tipo + (x.esc.midi % 12); return !v.has(k) && v.add(k); }).sort((a, b) => (a.x.tipo === b.x.tipo ? 0 : a.x.tipo === est.tipo ? -1 : 1) || orden(est, a.x) - orden(est, b.x)); }
 const orden = (est, x) => (x.esc.midi - noteIdx(est.root) + 120) % 12;
 
 /** Lo que se enciende en el teclado en el paso i: `ids` (el recorrido de la escala con sus grados, sólo los botones de ESE fuelle, y el acorde de ahora) y `ahora` (la nota de la escala que toca). */
@@ -136,6 +145,7 @@ export function encendidos(est, i) {
   if (est.forma === "vuelta") { ini = est.pasos.indexOf(p); while (!est.pasos[ini].ataca) ini--; fin = ini + 1; while (fin < est.pasos.length && !est.pasos[fin].ataca) fin++; }
   if (!est.mapas) est.pasos.slice(ini, fin).filter((x) => x.fue === p.fue).forEach((x) => { ids[x.esc.id] = x.esc.rot; });
   p.acorde.forEach((x) => { ids[x.id] = x.rot; });
+  ids[p.esc.id] = p.esc.rot;   // una nota de paso no está en la escala: se ve sólo cuando toca
   return { ids, ahora: { [p.esc.id]: p.esc.rot } };
 }
 

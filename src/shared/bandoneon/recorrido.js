@@ -2,12 +2,15 @@
 // cada 4 notas abra, cada 4 notas cierra… un estudio aleatorio, que te haga ir de una nota a otra»). Lógica pura, sin pantalla. Banco: pruebas/estudio.mjs.
 // Una nota del recorrido: {m: altura, deg: grado, tipo: de qué escala es (la melódica baja como la natural)}. Un paso: {esc: nota de guiada.js, fue: "abre"|"cierra", tipo}.
 
-import { buildScale, nombreLat, noteIdx } from "../teoria/notas.js";
+import { CHROMATIC, buildScale, nombreLat, noteIdx } from "../teoria/notas.js";
 import { GRADO_LABEL } from "../teoria/etiquetas.js";
 import { ESC_ENT } from "./camino.js";
 import { contexto, ejercicioEscala, nombreMano, nota } from "./guiada.js";
+import { conPaso, melodia } from "./melodia.js";
 
 export const LARGO_SALTOS = 32;   // notas de una melodía a saltos: ocho compases de cuatro
+/** Las dos que son una melodía con ritmo, compases y acordes. */
+export const esMelodia = (orden) => orden === "melodia" || orden === "paso";
 export const CADA = 4;            // «cambia cada 4 notas»
 const escDef = (id) => ESC_ENT.find((e) => e.id === id) || ESC_ENT[0];
 const comoBaja = (tipo) => (tipo === "menorM" ? "menor" : tipo);
@@ -38,6 +41,16 @@ export function ordenar(sube, baja, dir) {
   if (dir === "baja") return [...baja].reverse();
   const k = sube.findIndex((x) => x.deg === 0), t = sube[k], arriba = sube[sube.length - 1].m, vuelta = baja.filter((x) => x.m < arriba).reverse(), fondo = vuelta[vuelta.length - 1].m;
   return [...sube.slice(k), ...vuelta, ...(fondo > t.m ? [t] : sube.filter((x) => x.m > fondo && x.m <= t.m))];
+}
+
+/** Por terceras (d = 2) o por cuartas (d = 3): Do Mi, Re Fa, Mi Sol… subiendo, y al revés bajando (melodia-1, Mariano: «por segunda es la normal, por tercera, por cuartas»). Termina en la última nota de la escala. */
+export function saltear(l, d) { const r = []; for (let i = 0; i + d < l.length; i++) r.push(l[i], l[i + d]); return r; }
+function porIntervalos(sube, baja, dir, d) {
+  const bajando = (l) => saltear([...l].reverse(), d);
+  if (dir === "sube") return saltear(sube, d);
+  if (dir === "baja") return bajando(baja);
+  const k = sube.findIndex((x) => x.deg === 0), t = sube[k], ida = saltear(sube.slice(k), d), vuelta = bajando(baja), fondo = vuelta[vuelta.length - 1].m;
+  return [...ida, ...vuelta, ...(fondo > t.m ? [t] : sube.filter((x) => x.m > fondo && x.m <= t.m))].filter((x, i, l) => !i || x.m !== l[i - 1].m);   // arriba de todo la nota no se repite
 }
 
 // Un azar que se puede repetir: con la misma semilla sale la misma melodía
@@ -76,18 +89,31 @@ function botones(ctx, mano, notas, root) {
   return por;
 }
 
-/** El recorrido entero. `todo`: todo el teclado (si no, una octava). `saltos`: una melodía en vez de la escala. `fue`: "uno" (el fuelle de ctx), "dos" (completo abriendo y después completo cerrando)
+// Una nota de fuera de la escala: con sostenido si sube a la que sigue y con bemol si baja
+function deAfuera(ctx, mano, m, sigue, root) {
+  const it = ctx.items[mano].find((i) => i.midi === m), s = CHROMATIC[m % 12], b = { "C#": "Db", "D#": "Eb", "F#": "Gb", "G#": "Ab", "A#": "Bb" }[s];
+  return nota(ctx, mano, it, { rot: GRADO_LABEL[(m - noteIdx(root) + 120) % 12], sub: nombreLat(sigue < m && b ? b : s) + it.oct });
+}
+
+/** El recorrido entero. `todo`: todo el teclado (si no, una octava). `orden`: "escala", "tercera", "cuarta", "melodia", "paso" (la melodía con notas de paso) o "saltos". En una melodía los dos fuelles tocan la misma y «cuatro» cambia en cada compás. `fue`: "uno" (el fuelle de ctx), "dos" (completo abriendo y después completo cerrando)
  *  o "cuatro" (cambia cada cuatro notas: usa sólo las que están en los dos fuelles). Devuelve {pasos, mapas}; mapas["abre|mayor"] = {botón: grado}, todas las notas que se pueden usar. null si no se puede. */
-export function recorrido(ctx, { tipo, root, mano, dir = "sube", todo = false, saltos = false, fue = "uno", semilla = 1 }) {
-  const mapas = {}, tb = comoBaja(tipo);
+export function recorrido(ctx, { tipo, root, mano, dir = "sube", todo = false, orden = "escala", fue = "uno", semilla = 1 }) {
+  const saltos = orden === "saltos", mel = esMelodia(orden), mapas = {}, tb = mel ? tipo : comoBaja(tipo);   // una melodía en menor melódica no es una escala que baja: usa una sola
   const una = (ctxs, k) => {   // el mismo camino, con el botón de cada fuelle
     let sube = tramoDe(ctxs, mano, tipo, root), baja = tb === tipo ? sube : tramoDe(ctxs, mano, tb, root);
     if (sube.length <= escDef(tipo).ivs.length || baja.length <= escDef(tb).ivs.length) return null;
     if (!todo) { const corta = octavaDe(ctxs, mano, tipo, root, sube, baja); if (!corta) return null; sube = corta(sube); baja = corta(baja); }
     const de = {}; for (const c of ctxs) for (const l of tb === tipo ? [sube] : [sube, baja]) { const k2 = c.fuelle + "|" + l[0].tipo; de[k2] = botones(c, mano, l, root); mapas[k2] = Object.fromEntries([...de[k2].values()].map((n) => [n.id, n.rot])); }
-    return (saltos ? saltar(sube, semilla + k) : ordenar(sube, baja, dir)).map((x, i) => { const f = ctxs[Math.floor(i / CADA) % ctxs.length].fuelle; return { esc: de[f + "|" + x.tipo].get(x.m), fue: f, tipo: x.tipo }; });
+    if (mel) {
+      const r = azar(semilla * 7919 + 13), base = melodia(sube, r, { tipo, ancho: todo }), hay = (m) => ctxs.every((c) => c.items[mano].some((i) => i.midi === m));
+      const l = orden === "paso" ? conPaso(base, r, hay, escDef(tipo).ivs.map((i) => (i + noteIdx(root)) % 12)) : base;
+      return (fue === "dos" ? ctxs : [null]).flatMap((c0) => l.map((x, i) => { const c = c0 || ctxs[x.c % ctxs.length];
+        return { esc: x.fuera ? deAfuera(c, mano, x.m, l[i + 1].m, root) : de[c.fuelle + "|" + tipo].get(x.m), fue: c.fuelle, tipo, d: x.d, c: x.c, g: x.g, inicio: x.t === 0, fuera: x.fuera }; }));
+    }
+    const d = { tercera: 2, cuarta: 3 }[orden];
+    return (saltos ? saltar(sube, semilla + k) : d ? porIntervalos(sube, baja, dir, d) : ordenar(sube, baja, dir)).map((x, i) => { const f = ctxs[Math.floor(i / CADA) % ctxs.length].fuelle; return { esc: de[f + "|" + x.tipo].get(x.m), fue: f, tipo: x.tipo }; });
   };
-  const dos = ["abre", "cierra"].map((f) => conFuelle(ctx, f)), partes = fue === "uno" ? [una([ctx], 0)] : fue === "dos" ? dos.map((c, k) => una([c], k)) : [una(dos, 0)];
+  const dos = ["abre", "cierra"].map((f) => conFuelle(ctx, f)), partes = fue === "uno" ? [una([ctx], 0)] : fue === "dos" && !mel ? dos.map((c, k) => una([c], k)) : [una(dos, 0)];
   return partes.some((p) => !p) ? null : { pasos: partes.flat(), mapas };
 }
 
