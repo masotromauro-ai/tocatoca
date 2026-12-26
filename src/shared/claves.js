@@ -3,6 +3,8 @@
 export const CLAVES = {
   visita: "bandomaps_visita",           // entrada-1: está probando sin cuenta ({nivel}); vive sólo en este aparato
   conCuenta: "bandomaps_con_cuenta",    // entrada-1: acá ya entró alguien con su cuenta → se abre directo en «Entrar»
+  entra: "bandomaps_entra",             // iconos-1 (en sessionStorage): por qué ícono se abrió la app, «alumno» o «administrador» (shared/entrada.js)
+  nivelIcono: "bandomaps_nivel_icono",  // iconos-1: el nivel con que el equipo mira la app desde el ícono de alumno
   idioma: "bandomaps_idioma",   // «es» | «en» (idioma-1): la misma clave que usa public/idioma/idioma.js
   estiloCifrado: "bandomaps_estilo_cifrado",
   nombresAcordes: "bandomaps_nombres_acordes",

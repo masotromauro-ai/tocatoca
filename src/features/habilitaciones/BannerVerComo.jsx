@@ -9,7 +9,7 @@ export function BannerVerComo({ verComo, salir, cambiarNivel }) {
   const profesor = verComo.vista === "profesor";
   return (
     <div role="status" className="banner-ver-como" style={{ background: "#241a05", borderBottom: "1px solid #6b5a1f", padding: "9px 60px 9px 14px", display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", fontFamily: UI_FONT, fontSize: 12.5, color: "#f2d77a", position: "sticky", top: 0, zIndex: 40 }}>
-      <span>Estás viendo la app como <b {...(verComo.generico || verComo.nombre === "un profesor" ? {} : { "data-nombre": "" })}>{verComo.nombre}</b>{verComo.perfil ? ` (${verComo.perfil})` : ""}.{profesor ? " Vista previa: nada se guarda." : verComo.generico ? "" : " «Mis tareas» muestra las tuyas."}</span>
+      {verComo.fijo ? <span>Entraste como <b>alumno</b>.</span> : <span>Estás viendo la app como <b {...(verComo.generico || verComo.nombre === "un profesor" ? {} : { "data-nombre": "" })}>{verComo.nombre}</b>{verComo.perfil ? ` (${verComo.perfil})` : ""}.{profesor ? " Vista previa: nada se guarda." : verComo.generico ? "" : " «Mis tareas» muestra las tuyas."}</span>}
       {verComo.generico && N && (
         <span role="group" aria-label="Nivel" style={{ display: "flex", gap: 5 }}>
           {N.NIVELES.map((n) => (
@@ -18,7 +18,7 @@ export function BannerVerComo({ verComo, salir, cambiarNivel }) {
           ))}
         </span>
       )}
-      <button onClick={salir} style={{ marginLeft: "auto", fontFamily: UI_FONT, fontSize: 12, fontWeight: 700, padding: "5px 12px", borderRadius: 999, border: "1px solid #f2d77a", background: "#f2d77a", color: "#0a0a0b", cursor: "pointer" }}>Salir de esta vista</button>
+      {!verComo.fijo && <button onClick={salir} style={{ marginLeft: "auto", fontFamily: UI_FONT, fontSize: 12, fontWeight: 700, padding: "5px 12px", borderRadius: 999, border: "1px solid #f2d77a", background: "#f2d77a", color: "#0a0a0b", cursor: "pointer" }}>Salir de esta vista</button>}
     </div>
   );
 }

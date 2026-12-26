@@ -1,0 +1,30 @@
+{
+  "id": "/?entra=administrador",
+  "name": "BandoMaps Administrador",
+  "short_name": "Admin",
+  "description": "Aprendé bandoneón paso a paso, con un color para cada nota.",
+  "lang": "es",
+  "start_url": "/?entra=administrador",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#09090a",
+  "theme_color": "#09090a",
+  "icons": [
+    {
+      "src": "/icono-admin-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/icono-admin-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icono-admin-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -27,6 +27,8 @@ function useVentana(clave, inicial) {
 export const useLimite = () => useVentana("__LIMITE", null);
 /** El nivel del alumno que mira: {id, series} (series null = todas). */
 export const useNivel = () => useVentana("__NIVEL", null);
+/** Los paquetes de cada nivel (`config/niveles`), cuando terminan de bajar. */
+export const useNivelesCfg = () => useVentana("__NIVELES_CFG", null);
 /** La lógica de los niveles (public/cuenta/niveles.js), si ya bajó. */
 export const niveles = () => (window.__HAB && window.__HAB.N) || null;
 

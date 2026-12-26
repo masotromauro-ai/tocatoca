@@ -29,6 +29,15 @@ t("el manifest: nombre, pantalla completa y los íconos que existen", () => {
   assert.ok(man.icons.some((i) => i.sizes === "192x192") && man.icons.some((i) => i.sizes === "512x512"));
   assert.ok(man.icons.some((i) => i.purpose === "maskable"));
 });
+t("los dos íconos del teléfono: cada página con su manifest, su nombre y su dibujo, sin repetirse", () => {
+  const ms = ["alumno", "administrador"].map((q) => { const h = leer(`public/${q}.html`), m = JSON.parse(leer(`public/${q}.webmanifest`));
+    assert.ok(h.includes(`rel="manifest" href="/${q}.webmanifest"`) && h.includes(`location.replace("${m.start_url}")`));
+    assert.equal(m.start_url, "/?entra=" + q); assert.equal(m.id, m.start_url); assert.equal(m.display, "standalone");
+    for (const ic of m.icons) assert.ok(fs.existsSync(path.join(raiz, "public", ic.src)), ic.src);
+    const toque = /apple-touch-icon" href="([^"]+)"/.exec(h)[1]; assert.ok(fs.existsSync(path.join(raiz, "public", toque)));
+    return { ...m, toque }; });
+  for (const k of ["id", "name", "short_name", "toque"]) assert.notEqual(ms[0][k], ms[1][k], k);
+});
 t("index.html enlaza el manifest y los íconos", () => {
   const h = leer("index.html");
   assert.match(h, /<link rel="manifest" href="\/manifest\.webmanifest"/);

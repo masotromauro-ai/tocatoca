@@ -44,8 +44,9 @@ import { PESTANAS, GRUPOS, gruposPara } from "./shared/catalogo.js";
 import { ElCodigoTab, TeoriaTab, OrganizadorTab, ModosTab, AcordeTab, ProgresionTab, BibliotecaTab, BandoneonTab, CalibrarTab, AfinadorTab, MensajesTab, EjecucionTab, AcordeonTab, EntrenadorTab, AdministracionTab, AvanzadoTab, DesarrolloTab, ManualTab, MisAlumnosTab, HabilitacionesTab, NivelesTab, EstadisticasTab, ContenidoTab, Hilo, AvanceAlumno } from "./pestanas.js";
 import { Diferida } from "./shared/ui/Diferida.jsx";
 import { BotonesVerComo } from "./features/habilitaciones/BotonesVerComo.jsx";
-import { useExtras, useLimite, useNivel, niveles, herramientasDelInicio } from "./shared/useHabilitaciones.js";
+import { useExtras, useLimite, useNivelesCfg, useNivel, niveles, herramientasDelInicio } from "./shared/useHabilitaciones.js";
 import { useSinLeer, useChats, useMsg } from "./features/mensajes/useMensajes.js";
+import { entrada, nivelDelIcono, guardarNivelDelIcono } from "./shared/entrada.js";
 import { vistaDe, tabSegura, salaDe, SALAS, SALAS_DE, TAB_DE_SALA, FRANJA, ENTRADA, accesosDe, ACCESOS_EQUIPO, HABILITABLES, modosDelEntrenador, puedeVerTab, EN_DESARROLLO, ICONO } from "./shared/roles.js";
 
 export default function BandoMapsApp(){
@@ -57,7 +58,12 @@ export default function BandoMapsApp(){
 
   // Vista según el rol (shared/roles.js): el alumno ve el inicio simple; profesor y administrador, la app completa.
   // «Ver como este alumno» (etapa 3): la vista de un profesor o administrador pasa a ser la de ese alumno, con lo que tiene habilitado.
-  const [verComo,setVerComo]=useState(null);
+  // Desde el ícono de alumno (iconos-1, shared/entrada.js) el equipo entra directo a esa vista, y ahí se queda: para lo demás está el otro ícono.
+  const nivelesCfg=useNivelesCfg();
+  const comoNivel=(n,volverA)=>{ const N=niveles(), c=nivelesCfg; return {vista:"alumno",nombre:"un alumno",nivel:n,perfil:N?N.etiquetaNivel(n):n,extras:N?N.extrasDe(n,[],c):[],series:N?N.seriesDe(n,c):null,ocultas:N?N.ocultasDe(n,c):[],generico:true,volverA}; };
+  const [verComoPedido,setVerComo]=useState(null), [nivelIcono,setNivelIcono]=useState(nivelDelIcono);
+  const porIcono=entrada()==="alumno"&&vistaDe(window.__ROL||(window.__ALUMNO?"alumno":"admin"))!=="alumno";
+  const verComo=verComoPedido||(porIcono?{...comoNivel(nivelIcono,""),fijo:true}:null);
   window.__CAL_PREVIA=!!verComo;   // en «Ver como» la calibración no se manda a la base
   const vista=verComo?(verComo.vista||"alumno"):vistaDe(window.__ROL||(window.__ALUMNO?"alumno":"admin"));
   const esAlumno=vista==="alumno";
@@ -89,7 +95,6 @@ export default function BandoMapsApp(){
   // Los botones grandes del administrador: ver todo como un alumno cualquiera (con el perfil que se elija) o como un profesor (vista previa: nada se guarda).
   // niveles-1: «como alumno» arranca en Principiante y la franja deja pasar a Intermedio o Avanzado (lo que ve con el paquete de cada nivel); «como profesor», sin límite
   // o con el de un profesor puntual (Administración → Profesores).
-  const comoNivel=(n,volverA)=>{ const N=niveles(), c=window.__NIVELES_CFG||null; return {vista:"alumno",nombre:"un alumno",nivel:n,perfil:N?N.etiquetaNivel(n):n,extras:N?N.extrasDe(n,[],c):[],series:N?N.seriesDe(n,c):null,ocultas:N?N.ocultasDe(n,c):[],generico:true,volverA}; };
   const verComoRol=(r,extra={})=>{ ultimaPractica.current="inicio"; setVerComo(r==="alumno"?comoNivel(extra.nivel||"inicial",extra.volverA||"admin"):{vista:"profesor",nombre:extra.nombre||"un profesor",perfil:extra.limite?"con límite":"",limite:extra.limite||null,previa:true,volverA:extra.volverA||"admin"}); setPreset(null); setTab(ENTRADA[r==="alumno"?"alumno":"profesor"]); };
   const salirDeVerComo=()=>{ setTab(verComo.volverA||"alumnos"); setVerComo(null); };
   const botonesVerComo=<BotonesVerComo grande alumno={()=>verComoRol("alumno")} profesor={()=>verComoRol("profesor")}/>;
@@ -168,7 +173,7 @@ export default function BandoMapsApp(){
         ::-webkit-scrollbar-thumb{background:#2c2c30;border-radius:3px}::-webkit-scrollbar-thumb:hover{background:#3d3d42}
       `}</style>
 
-      {verComo&&<BannerVerComo verComo={verComo} salir={salirDeVerComo} cambiarNivel={(n)=>setVerComo(v=>({...comoNivel(n,v.volverA)}))}/>}
+      {verComo&&<BannerVerComo verComo={verComo} salir={salirDeVerComo} cambiarNivel={(n)=>verComo.fijo?(guardarNivelDelIcono(n),setNivelIcono(n)):setVerComo(v=>({...comoNivel(n,v.volverA)}))}/>}
       {/* ── ENCABEZADO: una sola fila (interfaz-1). El hueco de la derecha es del botón de la cuenta (Puerta.jsx). ── */}
       <header className="px-4 md:px-6 flex items-center gap-3 flex-shrink-0"
         style={{borderBottom:"1px solid #1c1c1f",background:"#0b0b0c",position:"sticky",top:verComo?undefined:0,zIndex:30,minHeight:52,paddingRight:58,fontFamily:UI_FONT}}>

@@ -35,9 +35,10 @@ function bandoneon({ cx, cy, r1, r2, a0, a1, pliegues, caja }) {
 }
 
 // r: las esquinas (0 = cuadrado entero, lo recorta el aparato); todo: cuánto se achica el dibujo para entrar en el círculo del medio
-export function svg({ color, r = 112, todo = 1 }, px) {
+// campo: [arriba, abajo], el fondo de color de los dos íconos separados (alumno.html y administrador.html); sin él, el cuero negro
+export function svg({ color, r = 112, todo = 1, campo = ["#2a282b", "#0c0b0d"] }, px) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 512 512"><defs>
-<radialGradient id="fondo" cx=".5" cy=".38" r=".8"><stop stop-color="#2a282b"/><stop offset="1" stop-color="#0c0b0d"/></radialGradient>
+<radialGradient id="fondo" cx=".5" cy=".38" r=".8"><stop stop-color="${campo[0]}"/><stop offset="1" stop-color="${campo[1]}"/></radialGradient>
 <linearGradient id="madera" x2="0" y2="1"><stop stop-color="#5b2a1a"/><stop offset=".45" stop-color="#3b170d"/><stop offset="1" stop-color="#200a06"/></linearGradient>
 <radialGradient id="vol" gradientUnits="userSpaceOnUse" cx="${F.cx}" cy="${F.cy}" r="${F.r2}"><stop offset=".36" stop-opacity=".6"/><stop offset=".72" stop-opacity=".08"/><stop offset=".9" stop-color="#fff" stop-opacity=".07"/><stop offset="1" stop-opacity=".25"/></radialGradient>
 <linearGradient id="g" x1=".2" x2=".8" y2="1"><stop stop-color="#fff" stop-opacity=".18"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-opacity=".28"/></linearGradient>
@@ -52,6 +53,9 @@ const SEGURO = { r: 0, todo: 0.82 }, SEGURO_APK = { r: 0, todo: 0.65 };   // And
 const lista = [["fuelle-96", { color: COLOR.alumno }, 96], ["fuelle-profesor-96", { color: COLOR.profesor }, 96], ["fuelle-admin-96", { color: COLOR.admin }, 96],
   ["fuelle-192", { color: COLOR.alumno }, 192], ["fuelle-512", { color: COLOR.alumno }, 512], ["fuelle-512-maskable", { color: COLOR.alumno, ...SEGURO }, 512],
   ["apple-touch-icon", { color: COLOR.alumno, r: 0 }, 180]].map(([f, o, px]) => [aca(`../../public/${f}.png`), o, px]);
+// iconos-1 (26-dic-2026): los dos íconos del teléfono, con el fondo entero de su color para que no se confundan
+for (const [quien, campo] of [["alumno", ["#f08a80", "#b3231c"]], ["admin", ["#7fa6ff", "#173c9c"]]])
+  for (const [f, o, px] of [["180", {}, 180], ["512", {}, 512], ["512-maskable", SEGURO, 512]]) lista.push([aca(`../../public/icono-${quien}-${f}.png`), { color: COLOR[quien], campo, ...o, r: 0 }, px]);
 const apk = process.argv[2];
 if (apk) for (const [quien, rol] of [["alumno", "alumno"], ["docente", "profesor"]]) lista.push([`${apk}/${quien}-lleno.png`, { color: COLOR[rol] }, 512], [`${apk}/${quien}-adaptable.png`, { color: COLOR[rol], ...SEGURO_APK }, 512]);
 const nav = await chromium.launch(), pag = await nav.newPage();

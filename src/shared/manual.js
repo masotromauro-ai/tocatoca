@@ -37,6 +37,12 @@ export const MANUAL = [
     "En Personas, «Profesores», podés ponerle un límite: qué herramientas usa y puede dar. Sin límite, puede dar todas.",
     "Si quiere dar algo fuera de su límite, te llega un pedido a Habilitaciones. Hasta que lo apruebes, el alumno no lo ve.",
   ], ir: ["habilitaciones", "Ver los pedidos"] },
+  { id: "iconos", titulo: "Los dos íconos en tu teléfono", pasos: [
+    "Podés tener dos íconos: uno rojo que abre como alumno y uno azul que abre como administrador.",
+    "En Safari, abrí la dirección de BandoMaps terminada en /alumno.html. Ahí están los pasos para agregarlo.",
+    "Hacé lo mismo con /administrador.html para el otro.",
+    "En los dos entrás con tu misma cuenta, la primera vez. Después abren solos.",
+  ] },
   { id: "canciones", titulo: "Las canciones", pasos: [
     "Una canción nueva es privada: la ven quien la cargó y los administradores.",
     "En Contenido decidís con qué personas se comparte, o si la ven todos.",

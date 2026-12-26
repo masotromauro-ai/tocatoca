@@ -495,6 +495,7 @@
       "movida": "7-dic-2026 (se suma al mapa)",
       "archivos": [
         "src/shared/roles.js",
+        "src/shared/entrada.js",
         "src/shared/useHabilitaciones.js"
       ],
       "nota": "Una herramienta nueva que se pueda habilitar entra en CATALOGO de public/cuenta/habilitaciones.js, en HABILITABLES de roles.js y en firestore.rules: esas dos últimas no las toca este chat (se piden en el panel)."

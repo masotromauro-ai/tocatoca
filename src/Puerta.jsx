@@ -10,6 +10,7 @@ import { Idioma } from "./shared/ui/Idioma.jsx";
 import { Espera } from "./shared/ui/Espera.jsx";
 import { Presentacion } from "./features/entrada/Presentacion.jsx";
 import { CuentaVisita, PEDIR } from "./features/entrada/Visita.jsx";
+import { entrada } from "./shared/entrada.js";
 import { CLAVES } from "./shared/claves.js";
 import { miraAlVolver, recargarSiHayNueva } from "./shared/espera.js";
 
@@ -19,13 +20,17 @@ const ui = "Inter,system-ui,sans-serif";
 const inp = { width: "100%", padding: "10px 12px", borderRadius: 10, border: `1px solid ${G.line}`, background: "#0e0e10", color: G.tx, fontSize: 15, boxSizing: "border-box", margin: "4px 0 12px", fontFamily: ui };
 const btn = (lleno) => ({ padding: "10px 14px", borderRadius: 10, border: `1px solid ${lleno ? G.tx : G.line}`, background: lleno ? G.tx : "transparent", color: lleno ? "#0a0a0b" : G.tx, fontWeight: 700, fontSize: 14, cursor: "pointer", fontFamily: ui });
 
+// iconos-1: si se entró por uno de los dos íconos del teléfono, la entrada dice cuál es
+const ICONO_DE = { alumno: "/icono-alumno-180.png", administrador: "/icono-admin-180.png" };
+
 function Caja({ children }) {
+  const por = entrada();
   return (
     <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 16, background: G.bg, fontFamily: ui }}>
       <div style={{ width: "100%", maxWidth: 380, background: G.card, border: `1px solid ${G.line}`, borderRadius: 16, padding: "26px 22px", color: G.tx }}>
-        <img src="/fuelle-192.png" alt="" width="84" height="84" style={{ display: "block", margin: "0 auto 14px" }} />
+        <img src={ICONO_DE[por] || "/fuelle-192.png"} alt="" width="84" height="84" style={{ display: "block", margin: "0 auto 14px", borderRadius: por ? 19 : 0 }} />
         <h1 style={{ fontFamily: "'Libre Baskerville',Georgia,serif", fontSize: 22, letterSpacing: "0.2em", textTransform: "uppercase", margin: 0, textAlign: "center" }}>BandoMaps</h1>
-        <p style={{ fontSize: 10, letterSpacing: "0.22em", textTransform: "uppercase", color: G.mu, textAlign: "center", margin: "6px 0 22px" }}>Bandoneón · Tango · Jazz</p>
+        <p style={{ fontSize: 10, letterSpacing: "0.22em", textTransform: "uppercase", color: G.mu, textAlign: "center", margin: "6px 0 22px" }}>{por === "alumno" ? "Alumno" : por ? "Administrador" : "Bandoneón · Tango · Jazz"}</p>
         {children}
       </div>
     </div>
@@ -38,7 +43,7 @@ const Enlace = ({ href, children }) => <a href={href} style={{ color: G.tx }}>{c
 const visitaGuardada = () => { try { return JSON.parse(localStorage.getItem(CLAVES.visita) || "null"); } catch (e) { return null; } };
 const anotar = (clave, v) => { try { if (v) localStorage.setItem(clave, JSON.stringify(v)); else localStorage.removeItem(clave); } catch (e) {} };
 /** Acá ya entró alguien con su cuenta (o el link pide entrar): se abre directo en el formulario. */
-const directoAEntrar = () => { try { return !!localStorage.getItem(CLAVES.conCuenta) || /[?&](entrar|responder)\b/.test(location.search); } catch (e) { return false; } };
+const directoAEntrar = () => { try { return !!entrada() || !!localStorage.getItem(CLAVES.conCuenta) || /[?&](entrar|responder)\b/.test(location.search); } catch (e) { return false; } };
 
 export default function Puerta({ children }) {
   const [m, setM] = useState(null);            // los módulos: { fb, pu }

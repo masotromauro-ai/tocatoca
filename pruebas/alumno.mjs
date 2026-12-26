@@ -104,7 +104,7 @@ const origen = `http://127.0.0.1:${server.address().port}`;
 const chromium = await cargarPlaywright();
 const nav = await chromium.launch();
 
-async function entrar(rol, semilla) {
+async function entrar(rol, semilla, ruta = "") {
   const ctx = await nav.newContext({ viewport: { width: 390, height: 800 } });
   await ctx.route("**/*", (ruta) => {
     const u = new URL(ruta.request().url());
@@ -115,7 +115,7 @@ async function entrar(rol, semilla) {
   const pag = await ctx.newPage(); const errores = [];
   pag.on("pageerror", (e) => errores.push(e.message));
   pag.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|net::ERR_FAILED/.test(m.text())) errores.push(m.text()); });
-  await pag.goto(origen, { waitUntil: "load" });
+  await pag.goto(origen + ruta, { waitUntil: "load" });
   return { ctx, pag, errores };
 }
 // interfaz-1: ir a una sala del equipo, a la página de una persona (y su solapa), o a una pestaña de la práctica
@@ -212,7 +212,7 @@ for (const rol of ["admin", "docente"]) {
     ok((await pag.$$(".nav-item")).length === 0, "en Administración no está el menú de la práctica");
     const cuentas = await pag.$('a.puerta-admin[href="/usuarios.html"]'); ok(!!cuentas, "la puerta «Cuentas» lleva a usuarios.html");
     await pag.click('button.puerta-admin:has(span:text-is("Manual"))'); await pag.waitForSelector("[data-manual-todo]");
-    ok((await pag.$$("[data-manual]")).length === 9 && /practica con un solo toque/.test(await pag.innerText('[data-manual="idea"]')) && !(await pag.isVisible('[data-manual="lista"] ol')), "el Manual abre con la idea y el resto se abre de a una parte");
+    ok((await pag.$$("[data-manual]")).length === 10 && /practica con un solo toque/.test(await pag.innerText('[data-manual="idea"]')) && !(await pag.isVisible('[data-manual="lista"] ol')), "el Manual abre con la idea y el resto se abre de a una parte");
     await pag.click('[data-manual="partes"] summary'); ok((await pag.$$("[data-manual-parte]")).length === 16 && await pag.isVisible('[data-manual-parte="cancion"]'), "y dice para qué sirve cada parte de la app");
     await pag.click('[data-manual="lista"] summary'); await pag.click('[data-manual-ir="niveles"]'); await pag.waitForSelector("[data-lista-accesos]"); ok(true, "cada parte lleva a donde se hace");
     await sala(pag, "admin"); await pag.waitForSelector(".puerta-admin");
@@ -614,6 +614,24 @@ const SEM_CONT = { "canciones/pend": cancionBD({ titulo: "De Ana" }), "canciones
   ok(!!(await pag.$('[aria-label="Volver a Explorar"]')) && (await pag.$$(".inicio-tarjeta")).length === 0, "abre la herramienta habilitada");
   ok(errores.length === 0, "sin errores en la consola del alumno con extras: " + errores.join(" | ").slice(0, 200));
   await ctx.close();
+}
+// ── iconos-1 (26-dic-2026): los dos íconos del teléfono ──
+{
+  const { ctx, pag, errores } = await entrar("admin", SEM_ADMIN, "/?entra=alumno");
+  await pag.waitForSelector("[data-practicar]", { timeout: 15000 }).catch(() => {});
+  const b = await pag.innerText(".banner-ver-como");
+  ok(/Entraste como alumno/.test(b) && !/Salir de esta vista/.test(b) && !(await pag.$(".franja-rol")) && !(await pag.$(".nav-item")), "el ícono de alumno abre directo como alumno, aunque la cuenta sea de administrador: " + b);
+  await pag.click('[data-nivel-previa="avanzado"]'); await pag.goto(origen + "/?entra=alumno"); await pag.waitForSelector("[data-practicar]");
+  ok(await pag.$eval('[data-nivel-previa="avanzado"]', (x) => x.getAttribute("aria-pressed") === "true"), "y recuerda el nivel elegido");
+  await pag.goto(origen + "/"); await pag.waitForSelector("[data-practicar]"); ok(!!(await pag.$(".banner-ver-como")), "pasar por otra página y volver no cambia de vista");
+  await pag.click("[data-practicar]"); await pag.waitForTimeout(700); await pag.screenshot({ path: path.join(os.tmpdir(), "icono-practica.png") });
+  const otra = await ctx.newPage(); await otra.goto(origen + "/?entra=administrador"); await otra.waitForSelector(".franja-rol", { timeout: 15000 });
+  ok(!(await otra.$(".banner-ver-como")) && /Administración/.test(await otra.innerText(".franja-rol")), "el ícono de administrador abre la administración, con el otro abierto al lado");
+  ok(errores.length === 0, "sin errores en la consola (íconos): " + errores.join(" | ").slice(0, 200));
+  for (const q of ["alumno", "administrador"]) { const p = await ctx.newPage(); await p.goto(`${origen}/${q}.html`); ok(/Agregar a inicio/.test(await p.innerText("main")) && p.url().endsWith(q + ".html") && await p.$eval("main img", (i) => i.complete && i.naturalWidth === 180), `la página del ícono de ${q} dice cómo agregarlo`); await p.screenshot({ path: path.join(os.tmpdir(), `icono-${q}.png`) }); }
+  await ctx.close();
+  const al = await entrar("alumno", {}, "/?entra=administrador"); await al.pag.waitForSelector("[data-practicar]", { timeout: 15000 });
+  ok(!(await al.pag.$(".franja-rol")), "un alumno con el ícono de administrador sigue viendo sólo lo suyo"); await al.ctx.close();
 }
 // ── niveles-1 (10-dic-2026, v17): Administración → Niveles, el límite del profesor y el profesor que habilita directo ──
 {
