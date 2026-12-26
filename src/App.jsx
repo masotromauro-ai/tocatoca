@@ -41,7 +41,7 @@ import { BannerVerComo } from "./features/habilitaciones/BannerVerComo.jsx";
 import { Explica } from "./shared/ui/Explica.jsx";
 import { PESTANAS, GRUPOS, gruposPara } from "./shared/catalogo.js";
 // pestanas-1 (11-dic-2026): lo que no es del alumno de todos los días se baja a pedido (src/pestanas.js) y se dibuja dentro de <Diferida>.
-import { ElCodigoTab, TeoriaTab, OrganizadorTab, ModosTab, AcordeTab, ProgresionTab, BibliotecaTab, BandoneonTab, CalibrarTab, AfinadorTab, MensajesTab, EjecucionTab, AcordeonTab, EntrenadorTab, AdministracionTab, AvanzadoTab, DesarrolloTab, MisAlumnosTab, HabilitacionesTab, NivelesTab, EstadisticasTab, ContenidoTab, Hilo, AvanceAlumno } from "./pestanas.js";
+import { ElCodigoTab, TeoriaTab, OrganizadorTab, ModosTab, AcordeTab, ProgresionTab, BibliotecaTab, BandoneonTab, CalibrarTab, AfinadorTab, MensajesTab, EjecucionTab, AcordeonTab, EntrenadorTab, AdministracionTab, AvanzadoTab, DesarrolloTab, ManualTab, MisAlumnosTab, HabilitacionesTab, NivelesTab, EstadisticasTab, ContenidoTab, Hilo, AvanceAlumno } from "./pestanas.js";
 import { Diferida } from "./shared/ui/Diferida.jsx";
 import { BotonesVerComo } from "./features/habilitaciones/BotonesVerComo.jsx";
 import { useExtras, useLimite, useNivel, niveles, herramientasDelInicio } from "./shared/useHabilitaciones.js";
@@ -221,6 +221,7 @@ export default function BandoMapsApp(){
 
             {/* ══ ADMINISTRACIÓN (sólo administrador) ══ */}
             {tab==="admin"&&<AdministracionTab irA={setTab} acciones={botonesVerComo}/>}
+            {tab==="manual"&&<ManualTab irA={setTab}/>}
             {tab==="desarrollo"&&<DesarrolloTab onPedido={()=>{ setSalaMsg("soporte"); setTab("mensajes"); }}/>}
             {tab==="avanzado"&&<AvanzadoTab irA={setTab}/>}
             {tab==="habilitaciones"&&<HabilitacionesTab/>}

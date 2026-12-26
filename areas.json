@@ -513,7 +513,9 @@
         "src/features/administracion/Franja.jsx",
         "src/features/administracion/AdministracionTab.jsx",
         "src/features/administracion/AvanzadoTab.jsx",
-        "src/features/administracion/DesarrolloTab.jsx"
+        "src/features/administracion/DesarrolloTab.jsx",
+        "src/features/administracion/ManualTab.jsx",
+        "src/shared/manual.js"
       ]
     },
     {

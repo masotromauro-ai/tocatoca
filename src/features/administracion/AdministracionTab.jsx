@@ -6,6 +6,7 @@ import { Explica } from "../../shared/ui/Explica.jsx";
 import { useGente } from "../../shared/useHabilitaciones.js";
 
 const PUERTAS = [
+  { id: "manual", icono: "📖", titulo: "Manual", texto: "Cómo se manejan los alumnos y para qué sirve cada parte.", tab: "manual" },
   { id: "cuentas", icono: "👥", titulo: "Cuentas", texto: "Invitar, activar o suspender, y cambiar el rol.", enlace: "/usuarios.html" },
   { id: "niveles", icono: "🪜", titulo: "Niveles", texto: "Qué ejercicios y herramientas trae cada nivel.", tab: "niveles" },
   { id: "habilitaciones", icono: "✔", titulo: "Habilitaciones", texto: "Lo que proponen los profesores, para aprobar.", tab: "habilitaciones" },

@@ -55,7 +55,7 @@ export function modosDelEntrenador(vista, extras = [], tipoTarea = "", limite = 
 }
 
 // Etapa 2: lo que es sólo del administrador (se abre desde la franja, no desde el menú de la práctica).
-export const SOLO_ADMIN = ["admin", "avanzado", "habilitaciones", "profesores", "estadisticas", "contenido", "niveles", "desarrollo"];   // niveles-1: los paquetes de cada nivel   // etapa 3: la aprobación de habilitaciones y la asignación de profesores
+export const SOLO_ADMIN = ["admin", "avanzado", "habilitaciones", "profesores", "estadisticas", "contenido", "niveles", "desarrollo", "manual"];   // niveles-1: los paquetes de cada nivel   // etapa 3: la aprobación de habilitaciones y la asignación de profesores
 // Las tres «salas» de quien enseña o administra. La franja de arriba las ofrece según la vista.
 //   practicar: la app de siempre (menú lateral) · alumnos: sus alumnos, con sus clases, tareas y avance · admin: la Administración.
 export const SALAS = {

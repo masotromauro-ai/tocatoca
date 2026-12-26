@@ -24,6 +24,7 @@ export const AcordeonTab = diferida(() => import("./features/acordeon/AcordeonTa
 export const EntrenadorTab = diferida(() => import("./features/entrenador/EntrenadorTab.jsx"), "EntrenadorTab");
 export const AdministracionTab = diferida(() => import("./features/administracion/AdministracionTab.jsx"), "AdministracionTab");
 export const AvanzadoTab = diferida(() => import("./features/administracion/AvanzadoTab.jsx"), "AvanzadoTab");
+export const ManualTab = diferida(() => import("./features/administracion/ManualTab.jsx"), "ManualTab");
 export const DesarrolloTab = diferida(() => import("./features/administracion/DesarrolloTab.jsx"), "DesarrolloTab");
 export const MisAlumnosTab = diferida(() => import("./features/habilitaciones/MisAlumnosTab.jsx"), "MisAlumnosTab");
 export const HabilitacionesTab = diferida(() => import("./features/habilitaciones/HabilitacionesTab.jsx"), "HabilitacionesTab");

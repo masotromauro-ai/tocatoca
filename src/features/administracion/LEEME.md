@@ -5,7 +5,8 @@ Etapa 2 de `PROPUESTA-ALUMNO-ADMIN.md` (6-dic-2026). Sólo se ve cuando entra un
 | Archivo | Qué es |
 |---|---|
 | `Franja.jsx` | la navegación del equipo, en una fila (en el teléfono, abajo): *Mis alumnos* / *Personas*, *Mensajes*, *Practicar* y, sólo el administrador, *Administración*. Un punto avisa si hay mensajes nuevos |
-| `AdministracionTab.jsx` | siete puertas: Cuentas, Niveles, Habilitaciones (con «N por aprobar»), Estadísticas, Contenido, Desarrollo y Avanzado; abajo, «Ver el sitio como…». Las personas (alumnos, profesores, clases) están en su sala |
+| `AdministracionTab.jsx` | ocho puertas: Manual, Cuentas, Niveles, Habilitaciones (con «N por aprobar»), Estadísticas, Contenido, Desarrollo y Avanzado; abajo, «Ver el sitio como…». Las personas (alumnos, profesores, clases) están en su sala |
+| `ManualTab.jsx` | «Manual» (26-dic-2026): cómo se gestionan los alumnos y para qué sirve cada parte. El texto está en `shared/manual.js`; lo de cada pantalla sale de `shared/explicaciones.js` |
 | `DesarrolloTab.jsx` | «Desarrollo» (25-dic-2026): las preguntas del desarrollo, para contestarlas acá (`public/cuenta/preguntas.js`), y bajar una parte en .zip para trabajarla con un chat (`public/desarrollo/paquete.js`, que lee `areas.json`). Banco `pruebas/desarrollo.mjs` |
 | `AvanzadoTab.jsx` | «Avanzado»: un índice de lo técnico que ya existe (Ejecución, editor del bandoneón, retraso de Canciones, series de la guiada, Manual completo); no copia nada |
 

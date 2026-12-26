@@ -22,7 +22,7 @@ await t("un archivo roto o un banco que falla frenan; uno sano, no", async () =>
 });
 await t("cada botón que abre una sección tiene su explicación", () => {
   const puertas = [...fs.readFileSync(path.join(raiz, "src/features/administracion/AdministracionTab.jsx"), "utf8").matchAll(/\{ id: "(\w+)", icono/g)].map((m) => m[1]);
-  assert.equal(puertas.length, 7);
+  assert.equal(puertas.length, 8);
   for (const id of ["explorar", ...GRUPOS.flatMap((g) => g.tabs), ...ACCESOS_ALUMNO, ...ACCESOS_EQUIPO, ...puertas]) assert.ok(EXPLICACIONES[id], id);
 });
 await t("son cortas: qué es y cómo se empieza", () => { for (const [id, x] of Object.entries(EXPLICACIONES)) for (const k of ["que", "como"]) assert.ok(x[k] && x[k].length <= 125 && /\.$/.test(x[k]), `${id}.${k}: ${(x[k] || "").length}`); });
