@@ -357,6 +357,9 @@ for (const rol of ["admin", "docente"]) {
 {
   const { ctx, pag, errores } = await entrar("docente", SEM_PROF);
   await pag.waitForSelector(".franja-rol", { timeout: 15000 });
+  await pag.click("[data-instalar-app] summary"); const inst = await pag.innerText("[data-instalar-app]");
+  ok(/Copiar el mensaje para Android/.test(inst) && /abre con tu cuenta de profesor/.test(inst) && !/abre como administrador/.test(inst), "el profesor también ve cómo se instala, con el mensaje para sus alumnos");
+  if (process.env.CAPTURA_PROFE) await pag.screenshot({ path: process.env.CAPTURA_PROFE });
   await persona(pag, "a1", "resumen");
   const t = (await pag.evaluate(() => document.body.innerText)).replace(/\s+/g, " ");
   ok(/13 de 20 respuestas/.test(t) && /Le cuestan: Fa♯/.test(t) && !/Beto/.test(t), "el profesor ve el avance de su alumna en la página de ella: " + t.slice(0, 260));

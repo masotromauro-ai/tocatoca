@@ -7,6 +7,7 @@ import { useGente, niveles } from "../../shared/useHabilitaciones.js";
 import { useAvanceDe } from "../../shared/useAvance.js";
 import { propuestas } from "../../shared/propuestas.js";
 import { COLOR_ROL, TONO } from "../../shared/ui/tema.js";
+import { Instalar } from "../../shared/ui/Instalar.jsx";
 import { PersonaAlumno } from "./PersonaAlumno.jsx";
 import { Pedidos } from "./Pedidos.jsx";
 import { ProfesoresTab } from "./ProfesoresTab.jsx";
@@ -85,6 +86,7 @@ export function MisAlumnosTab({ organizador, verComo, verComoNivel, verComoProfe
           {av.fallaron.length > 0 && <Aviso mal>No se pudo leer el avance de {av.fallaron.length} {av.fallaron.length === 1 ? "alumno" : "alumnos"}.</Aviso>}
           </>}
           {!previa && <p style={{ margin: "18px 0 0" }}><a data-invitar href="/usuarios.html" style={{ ...boton(), display: "inline-block", textDecoration: "none" }}>＋ Invitar a un alumno</a></p>}
+          {!tituloAdmin && <details data-instalar-app style={{ ...tarjeta, marginTop: 14 }}><summary style={{ cursor: "pointer", fontSize: 15, fontWeight: 650, minHeight: 28 }}>Instalar la app en el teléfono o la tablet</summary><Instalar profesor /></details>}
           {N && verComoNivel && !previa && !admin && (
             <div data-ver-niveles style={{ display: "flex", gap: 6, marginTop: 24, flexWrap: "wrap", alignItems: "center", fontSize: 13, color: TONO.suave }}>
               <span>Ver el sitio como un alumno:</span>

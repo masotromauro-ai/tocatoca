@@ -516,7 +516,6 @@
         "src/features/administracion/AvanzadoTab.jsx",
         "src/features/administracion/DesarrolloTab.jsx",
         "src/features/administracion/ManualTab.jsx",
-        "src/features/administracion/InstalarManual.jsx",
         "src/shared/manual.js"
       ]
     },
@@ -737,6 +736,7 @@
       "movida": "25-dic-2026 (se suma al mapa)",
       "archivos": [
         "src/shared/ui/Espera.jsx",
+        "src/shared/ui/Instalar.jsx",
         "src/shared/ui/Diferida.jsx",
         "src/shared/ui/Idioma.jsx",
         "src/shared/ui/AyudaTablet.jsx",

@@ -48,7 +48,7 @@ export const MANUAL = [
 const APK_ALUMNO = "https://github.com/maurogasta-crypto/bandomaps-alumno-apk/releases/download/ultimo/BandoMaps.apk";
 const APK_PROFESOR = "https://github.com/maurogasta-crypto/bandomaps-docente-apk/releases/download/ultimo/BandoMapsProfesor.apk";
 
-/** Cómo se instala en cada aparato (lo dibuja InstalarManual.jsx). Un enlace que empieza con «/» es de este mismo sitio. */
+/** Cómo se instala en cada aparato (lo dibuja shared/ui/Instalar.jsx). Un enlace que empieza con «/» es de este mismo sitio. */
 export const INSTALAR = [
   { id: "android", titulo: "Android (teléfono o tablet)", enlaces: [["Descargar la de alumno", APK_ALUMNO], ["Descargar la de profesor y administrador", APK_PROFESOR]], pasos: [
     "Tocá el enlace desde el teléfono o la tablet.",
@@ -63,6 +63,9 @@ export const INSTALAR = [
   ], nota: "Podés tener los dos íconos, con tu misma cuenta. Desde el ícono no se ven las barras del navegador." },
 ];
 
+/** El ícono azul, dicho para un profesor: es el mismo, y con su cuenta abre en sus alumnos. */
+export const AZUL_PROFESOR = "Ícono azul (dice «Admin»): abre con tu cuenta de profesor";
+
 const CUENTA = ["Si no tenés cuenta, creala acá:", "/registro.html"], ENTRAR = "Abrí BandoMaps desde su ícono y entrá con tu mail y tu contraseña.";
 /** El mensaje listo para un alumno: pasos [texto, enlace]. */
 export const MENSAJES_INSTALAR = [
@@ -74,6 +77,7 @@ export const MENSAJES_INSTALAR = [
 export const QUIEN = [
   ["Aprobar a quien pide entrar", "Sí", "No"],
   ["Invitar alumnos", "Sí", "Sí, los suyos"],
+  ["Ver cómo se instala la app", "Sí", "Sí"],
   ["Elegir el profesor de un alumno", "Sí", "No"],
   ["Cambiar el nivel de un alumno", "Sí", "A los suyos"],
   ["Tildar lo que viene en cada nivel", "Sí", "No"],

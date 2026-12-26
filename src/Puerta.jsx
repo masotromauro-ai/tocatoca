@@ -1,4 +1,4 @@
-// Puerta-12 (26-dic-2026): quien llega sin cuenta ve la presentación y prueba el sitio; quien pidió ser alumno sigue probando y conversa con los administradores (features/entrada/). Puerta-11 (23-dic-2026): «Cargando…» tiene límite y «Reintentar» (shared/espera.js), y al volver después de un rato se busca una versión nueva. Puerta-10 (22-dic-2026): la cuenta y el idioma, en un solo botón para todos. Puerta-9 (11-dic-2026): sin la escuela —se sacó 🎓 Mi clase y la clase en curso que se le mandaba—. Puerta-8 (10-dic-2026): niveles (el paquete de cada nivel se suma a lo propio del alumno) y el límite del profesor. Puerta-7 (8-dic-2026, sacado el 11-dic): la clase en curso para la escuela. Puerta-6 (8-dic-2026): deja `window.__PROG` (el avance del acordeón en la cuenta). Puerta-5 (7-dic-2026): carga también las habilitaciones (etapa 3: window.__HAB / window.__EXTRAS), las estadísticas (etapa 4: window.__EST) y el contenido editable (etapa 5: window.__CONT).
+// Puerta-13 (26-dic-2026): lo de la entrada se pide a la vez. Puerta-12 (26-dic-2026): quien llega sin cuenta ve la presentación y prueba el sitio; quien pidió ser alumno sigue probando y conversa con los administradores (features/entrada/). Puerta-11 (23-dic-2026): «Cargando…» tiene límite y «Reintentar» (shared/espera.js), y al volver después de un rato se busca una versión nueva. Puerta-10 (22-dic-2026): la cuenta y el idioma, en un solo botón para todos. Puerta-9 (11-dic-2026): sin la escuela —se sacó 🎓 Mi clase y la clase en curso que se le mandaba—. Puerta-8 (10-dic-2026): niveles (el paquete de cada nivel se suma a lo propio del alumno) y el límite del profesor. Puerta-7 (8-dic-2026, sacado el 11-dic): la clase en curso para la escuela. Puerta-6 (8-dic-2026): deja `window.__PROG` (el avance del acordeón en la cuenta). Puerta-5 (7-dic-2026): carga también las habilitaciones (etapa 3: window.__HAB / window.__EXTRAS), las estadísticas (etapa 4: window.__EST) y el contenido editable (etapa 5: window.__CONT).
 // src/Puerta.jsx — la entrada a la app con la cuenta de BandoMaps (8-nov-2026).
 // Cableado: lo que se decide está en public/cuenta/puerta.js (pruebas/puerta.mjs).
 // El SDK de Firebase se pide a public/cuenta/firebase.js, el ÚNICO contacto con
@@ -59,15 +59,16 @@ export default function Puerta({ children }) {
   useEffect(() => {
     let vivo = true, desFicha = () => {}, desAuth = () => {};
     (async () => {
-      let fb, pu;
-      let me, hab = null, cal = null, msg = null, cla = null;
-      try { [fb, pu, me] = await Promise.all([cargar("/cuenta/firebase.js"), cargar("/cuenta/puerta.js"), cargar("/cuenta/medir.js")]); } catch (e) { fb = null; }
-      // Las habilitaciones (etapa 3) van aparte: si no bajan, la app anda igual (el alumno ve lo básico).
-      try { const [H, D, E, C, N] = await Promise.all([cargar("/cuenta/habilitaciones.js"), cargar("/cuenta/habilitaciones-datos.js"), cargar("/cuenta/estadisticas.js"), cargar("/cuenta/contenido-datos.js"), cargar("/cuenta/niveles.js")]); hab = { H, D, E, C, N }; } catch (e) { hab = null; }
-      try { const [M, D, S] = await Promise.all([cargar("/cuenta/mensajes.js"), cargar("/cuenta/mensajes-datos.js"), cargar("/cuenta/soporte.js")]); msg = { M, D, S }; } catch (e) { msg = null; }   // chat-1: aparte; si no baja, la app anda igual
-      try { cla = await cargar("/cuenta/clases-datos.js"); } catch (e) { cla = null; }   // las clases y sus tareas (23-dic-2026): aparte, si no baja la app anda igual
-      try { cal = await cargar("/cuenta/calibraciones.js"); } catch (e) { cal = null; }   // calibracion-nube-1: aparte, si no baja la app anda igual
-      const ok = !!fb && (await fb.cargarFirebase());
+      // Puerta-13 (26-dic-2026): todo se pide A LA VEZ (antes, en cinco tandas, una detrás de otra: con internet lento pasaba los 10 s). Lo que no es la cuenta va aparte: si no baja, la app anda igual.
+      const aparte = (rutas, armar) => Promise.all(rutas.map((r) => cargar("/cuenta/" + r + ".js"))).then((l) => armar(...l)).catch(() => null);
+      const [base, hab, msg, cla, cal] = await Promise.all([
+        Promise.all([cargar("/cuenta/firebase.js").then((fb) => fb.cargarFirebase().then((ok) => [fb, ok])), cargar("/cuenta/puerta.js"), cargar("/cuenta/medir.js")]).catch(() => null),
+        aparte(["habilitaciones", "habilitaciones-datos", "estadisticas", "contenido-datos", "niveles"], (H, D, E, C, N) => ({ H, D, E, C, N })),
+        aparte(["mensajes", "mensajes-datos", "soporte"], (M, D, S) => ({ M, D, S })),
+        aparte(["clases-datos"], (c) => c),
+        aparte(["calibraciones"], (c) => c),
+      ]);
+      const [[fb, ok], pu, me] = base || [[null, false], null, null];
       if (!vivo) return;
       if (fb && pu) setM({ fb, pu, me, hab, cal, msg, cla });
       if (!ok) { setEst({ listo: true, firebase: false }); return; }

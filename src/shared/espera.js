@@ -18,8 +18,10 @@ const conLimite = async (ruta, opciones) => {
   const c = new AbortController(), t = setTimeout(() => c.abort(), RED_MS);
   try { return await fetch(ruta, { ...opciones, cache: "no-store", signal: c.signal }); } finally { clearTimeout(t); }
 };
-/** ¿Contesta el sitio? HEAD no pasa por el service worker, así que una copia guardada no engaña. */
-export const hayInternet = async () => { try { return (await conLimite("/", { method: "HEAD" })).ok; } catch (e) { return false; } };
+/** Cómo está la red: "si" | "lenta" (no llegó a contestar en RED_MS) | "no". HEAD no sale de la copia guardada, así que no engaña.
+    espera-2 (26-dic-2026): una red lenta se decía «no hay internet» (el iPad de Mariano). */
+export const leerRed = (e, conectado = true) => (!e ? "si" : e.name === "AbortError" && conectado ? "lenta" : "no");
+export const comoEstaLaRed = async () => { try { await conLimite("/", { method: "HEAD" }); return "si"; } catch (e) { return leerRed(e, navigator.onLine !== false); } };
 
 const mia = () => { const s = document.querySelector('script[type="module"][src*="/assets/"]'); return s ? new URL(s.src).pathname : ""; };
 /** Si hay una versión nueva publicada, recarga. Una sola vez por versión: si al volver sigue la vieja, no entra en un círculo. Devuelve si recargó. */
