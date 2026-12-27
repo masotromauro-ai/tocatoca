@@ -1,5 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // firestore.rules — Reglas de la base de BandoMaps (proyecto tocatoca-621a5). v6: el Entrenador modo por modo.
+// Versión v24 (27-dic-2026, Mauro: «una prueba aparte… para que solo quede accesible a los usuarios que vamos a ir probando»): codigo/, el código que se entrega desde la base sólo a quien está en la lista.
 // Versión v23 (26-dic-2026, Mauro: quien llega por un link prueba el sitio, después pide ser alumno, «y en ese momento se charla con él… se le asigna al profesor… o un profesor puede invitar directamente a sus alumnos»): (1) quien pidió ser alumno y espera la aprobación conversa con los administradores en chats/{su uid}, sólo por TEXTO (sin fotos ni audio hasta que lo aprueben); no lee ni escribe nada más. (2) La invitación de un profesor lleva `docente` = su uid y la ficha nace con ese profesor; el administrador puede invitar para cualquier profesor. (3) La ficha admite `acepto` (cuándo aceptó el aviso de privacidad). Nada más cambia.
 // Versión v22 (incluye la v20 y la v21, que no llegaron a publicarse: soporte/ —lo que el administrador y los profesores le dejan al chat de programación—; 22-dic-2026, Mauro: «un espacio de comunicación dentro de la APK que permite al usuario mandar mensaje… al administrador o profesor y tener un chat»): chats/{uid del alumno} (la conversación de ese alumno con su equipo: resumen, quién la leyó hasta cuándo) y chats/{uid}/mensajes/{id} (cada mensaje de TEXTO, hasta 1000 caracteres). Participan el alumno, SU profesor (usuarios/{uid}.docente) y los administradores; el agente NO (son conversaciones privadas). Un mensaje no se edita; lo borra un administrador. v21 (22-dic-2026, «las dos cosas»: imágenes y sonidos en el chat): cada mensaje puede traer una foto o una nota de voz (chats/{uid}/adjuntos/{id}, base64 hasta 300.000 caracteres, creada en el mismo lote que el mensaje). Nada más cambia.
 // Versión v19 (21-dic-2026, Mauro: «pasemos a la versión simplificada para todos los alumnos dando al profesor o administrador la capacidad de agregar o quitar funcionalidades al alumno: herramientas, ejercicios»): habilitaciones/{uid} admite `series` (ejercicios que se le agregan) y `sacar` (ejercicios o herramientas que se le quitan de lo que trae su nivel), hasta 80 ids cada uno. Los escribe el administrador, el agente o el profesor del alumno (sólo esos dos campos, a su alumno); lo demás no cambia. Versión v18 (14-dic-2026, Mauro: «que las calibraciones del teclado… se quede registrado en la base de datos, la información que detecta el micrófono, para que eso nos sirva de dato estadístico»): calibraciones/{uid} (lo vigente de cada persona: por tecla, la nota que oyó el micrófono y sus cents; el modo; el origen; una clase gruesa de aparato) y calibraciones/{uid}/eventos/{id} (cada vez que se guardó). Sólo números: nunca audio. Lo escribe su dueño; lo leen él, su docente, los admin y el agente. Nada más cambia.
@@ -35,7 +36,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // ── SONDA (datos: reglas-sonda.js): dice desde afuera qué versión está publicada y si el agente entra. No hay documentos ni datos.
-    match /_reglas/{v} { allow get: if v == "v23-ed33d6f3" || (v == "agente" && request.auth != null && request.auth.uid == "UID-DEL-AGENTE"); }
+    match /_reglas/{v} { allow get: if v == "v24-23bd3d50" || (v == "agente" && request.auth != null && request.auth.uid == "UID-DEL-AGENTE"); }
 
 
     function logueado()  { return request.auth != null; }
@@ -432,6 +433,24 @@ service cloud.firestore {
       allow create, update: if (esAdmin() || esAgente()) && request.resource.data.keys().hasOnly(["mapa", "por", "en"])
         && request.resource.data.mapa is map && request.resource.data.por == request.auth.uid && request.resource.data.en is number;
       allow delete: if esAdmin();
+    }
+
+    // ── v24: código que se entrega desde la base (prueba) ───────────────────
+    // codigo/{id} = { v, bytes, sha, para, en } y codigo/{id}/partes/{v} = { js }. Lo recibe SÓLO quien está en `para` con la cuenta activa
+    // (ni siquiera otro administrador); nadie lo puede listar. Lo escribe sólo el agente: es código que corre en el aparato de una persona.
+    match /codigo/{id} {
+      allow get: if esAgente() || (activo() && request.auth.uid in resource.data.para);
+      allow create, update: if esAgente() && request.resource.data.keys().hasOnly(["v", "bytes", "sha", "para", "en"])
+        && request.resource.data.v is string && request.resource.data.v.matches("^[a-z0-9-]{1,40}$")
+        && request.resource.data.bytes is number && request.resource.data.sha is string && request.resource.data.sha.size() == 64
+        && request.resource.data.para is list && request.resource.data.para.size() <= 50 && request.resource.data.en is number;
+      allow delete: if esAgente();
+      match /partes/{v} {
+        allow get: if esAgente() || (activo() && request.auth.uid in get(/databases/$(database)/documents/codigo/$(id)).data.para);
+        allow create, update: if esAgente() && request.resource.data.keys().hasOnly(["js"])
+          && request.resource.data.js is string && request.resource.data.js.size() <= 900000;
+        allow delete: if esAgente();
+      }
     }
 
     // ── Lo común del ecosistema ─────────────────────────────────────────────

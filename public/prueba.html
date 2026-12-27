@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="/fuelle-96.png">
+<title>BandoMaps · Prueba</title>
+<style>
+  :root { --bg:#0b0b0c; --card:#141416; --line:#2a2a2e; --tx:#f0f0f2; --mu:#a2a2aa; --ok:#2dd4bf; --mal:#e08a84; }
+  * { box-sizing:border-box; } [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--tx); font:16px/1.5 Inter,system-ui,sans-serif; padding:16px 14px 40px; -webkit-tap-highlight-color:transparent; }
+  main { max-width:620px; margin:0 auto; } h1 { font-size:22px; margin:6px 0; } p { margin:6px 0; } .mu { color:var(--mu); font-size:14px; } a { color:var(--tx); }
+  button, input { font:inherit; color:var(--tx); background:#0e0e10; border:1px solid var(--line); border-radius:10px; padding:11px 14px; min-height:44px; } button { cursor:pointer; font-weight:600; }
+  input { width:100%; margin:4px 0 12px; } .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin:16px 0; } .prin { background:var(--ok); color:#06201c; border-color:var(--ok); }
+  #msg.mal { color:var(--mal); }
+</style>
+</head>
+<body>
+<main>
+  <a href="/" class="mu">← BandoMaps</a>
+  <h1>Una prueba de BandoMaps</h1>
+  <p id="msg" aria-live="polite">Cargando…</p>
+  <form id="entrar" class="card" hidden>
+    <label for="mail">Mail</label><input id="mail" type="email" autocomplete="email" autocapitalize="none">
+    <label for="clave">Contraseña</label><input id="clave" type="password" autocomplete="current-password">
+    <button type="submit" class="prin">Entrar</button>
+  </form>
+  <button id="otra" hidden>Reintentar</button>
+  <div id="aca"></div>
+</main>
+<script type="module">
+// prueba-1 (27-dic-2026): la puerta de la prueba. Acá sólo está el ingreso; lo que se prueba llega desde la base a quien está en la lista (cuenta/codigo-base.js, reglas v24).
+import { cargarFirebase, auth, db, A, F } from "./cuenta/firebase.js";
+import { traer, abrir, olvidar } from "./cuenta/codigo-base.js";
+import { causa } from "./cuenta/registro.js";
+import { crearApi } from "./cuenta/mensajes-datos.js";
+const $ = (id) => document.getElementById(id), ID = "luz";
+const decir = (t, mal) => { $("msg").textContent = t; $("msg").className = mal ? "mal" : ""; };
+const conLimite = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(Object.assign(new Error("tarda"), { code: "unavailable" })), ms))]);
+const leer = async (ruta) => { const d = await conLimite(F.getDocFromServer(F.doc(db, ruta)), navigator.onLine === false ? 1500 : 12000); return d.exists() ? d.data() : null; };
+const TEXTO = { "no-autorizado": "Esta cuenta todavía no está en la prueba. Si te invitaron, avisale a Mauro.", "sin-red": "No hay conexión, y en este aparato todavía no quedó una copia. Probá de nuevo con internet.", incompleto: "La descarga llegó incompleta. Probá de nuevo." };
+
+async function empezar() {
+  $("otra").hidden = true; $("aca").textContent = ""; decir("Cargando…");
+  try {
+    if (!(await cargarFirebase())) throw Object.assign(new Error(), { code: "sin-red" });
+    await auth.authStateReady();
+    const u = auth.currentUser;
+    if (!u) { olvidar(ID, localStorage); $("entrar").hidden = false; decir("Entrá con tu cuenta de BandoMaps."); return; }
+    $("entrar").hidden = true;
+    const t0 = performance.now(), r = await traer({ id: ID, uid: u.uid, leer, guarda: localStorage }), t1 = performance.now(), m = await abrir(r.js);
+    const datos = { v: r.v, de: r.de, red: r.red, kb: Math.round(new Blob([r.js]).size / 1024), traer: Math.round(t1 - t0), abrir: Math.round(performance.now() - t1) };
+    decir("");
+    m.iniciar($("aca"), { datos, contar: async (tipo, texto) => { const f = await F.getDoc(F.doc(db, "usuarios", u.uid)); await crearApi({ F, db }, { id: u.uid, nombre: (f.exists() && f.data().nombre) || "" }).soporte.enviar(tipo, texto); },
+      salir: async () => { olvidar(ID, localStorage); await A.signOut(auth); location.reload(); } });
+  } catch (e) { console.warn("prueba:", e); decir(TEXTO[e.code] || "No se pudo abrir la prueba. Probá de nuevo.", true); $("otra").hidden = false; }
+}
+$("otra").onclick = empezar;
+$("entrar").addEventListener("submit", async (x) => { x.preventDefault(); decir("Entrando…"); try { await A.signInWithEmailAndPassword(auth, $("mail").value.trim(), $("clave").value); $("clave").value = ""; await empezar(); } catch (e) { decir(causa(e), true); } });
+empezar();
+// Para que abra sin conexión: el mismo guardado del sitio (sw.js)
+if ("serviceWorker" in navigator) addEventListener("load", () => { navigator.serviceWorker.register("/sw.js").catch(() => {});
+  navigator.serviceWorker.ready.then((g) => setTimeout(() => { if (g.active) g.active.postMessage({ tipo: "guardar", urls: [location.origin + "/prueba.html", ...performance.getEntriesByType("resource").map((e) => e.name)] }); }, 4000)).catch(() => {}); });
+</script>
+</body>
+</html>

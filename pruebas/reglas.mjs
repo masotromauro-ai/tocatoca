@@ -505,4 +505,27 @@ await t("v23: la app anterior (sin profesor en la ficha) sigue entrando", assert
 await t("v23: el pedido deja cuándo aceptó", assertSucceeds(setDoc(doc(db("q1","q1@x.com"),"usuarios/q1"),sol("q1@x.com",{acepto:5}))));
 await t("v23: `acepto` es un número", assertFails(setDoc(doc(db("q2","q2@x.com"),"usuarios/q2"),sol("q2@x.com",{acepto:"sí"}))));
 await t("v23: el pedido no trae profesor", assertFails(setDoc(doc(db("q3","q3@x.com"),"usuarios/q3"),sol("q3@x.com",{docente:"doc1"}))));
+// v24 (27-dic-2026): codigo/ — el código que se entrega desde la base, sólo a quien está en `para`
+await env.withSecurityRulesDisabled(async c => { const d=c.firestore();
+  await setDoc(doc(d,"codigo/luz"),{v:"luz-1",bytes:3,sha:"a".repeat(64),para:["doc1","susp"],en:1});
+  await setDoc(doc(d,"codigo/luz/partes/luz-1"),{js:"1"});
+});
+const cod=(mas={})=>({v:"luz-2",bytes:3,sha:"b".repeat(64),para:["doc1"],en:2,...mas});
+await t("v24: quien está en la lista lo recibe", assertSucceeds(getDoc(doc(db("doc1"),"codigo/luz"))));
+await t("v24: …y su parte", assertSucceeds(getDoc(doc(db("doc1"),"codigo/luz/partes/luz-1"))));
+await t("v24: sin sesión, no", assertFails(getDoc(doc(anon,"codigo/luz"))));
+await t("v24: sin sesión, la parte tampoco", assertFails(getDoc(doc(anon,"codigo/luz/partes/luz-1"))));
+await t("v24: con cuenta pero fuera de la lista, no", assertFails(getDoc(doc(db("alu1"),"codigo/luz/partes/luz-1"))));
+await t("v24: otro administrador fuera de la lista, no", assertFails(getDoc(doc(db("adm1"),"codigo/luz"))));
+await t("v24: en la lista pero suspendido, no", assertFails(getDoc(doc(db("susp","susp@x.com"),"codigo/luz/partes/luz-1"))));
+await t("v24: registrado sin ficha, no", assertFails(getDoc(doc(db("nadie"),"codigo/luz"))));
+await t("v24: nadie lo lista", assertFails(getDocs(collection(db("doc1"),"codigo"))));
+await t("v24: ni sus partes", assertFails(getDocs(collection(db("doc1"),"codigo/luz/partes"))));
+await t("v24: un administrador no escribe código", assertFails(setDoc(doc(db("adm1"),"codigo/luz"),cod())));
+await t("v24: quien lo recibe no lo cambia", assertFails(setDoc(doc(db("doc1"),"codigo/luz/partes/luz-1"),{js:"2"})));
+await t("v24: nadie se suma a la lista", assertFails(updateDoc(doc(db("doc1"),"codigo/luz"),{para:["doc1","alu1"]})));
+await t("v24: el agente lo publica", assertSucceeds(setDoc(doc(db("agente"),"codigo/luz/partes/luz-2"),{js:"2"})));
+await t("v24: …y cambia la versión", assertSucceeds(setDoc(doc(db("agente"),"codigo/luz"),cod())));
+await t("v24: con la forma exacta", assertFails(setDoc(doc(db("agente"),"codigo/luz"),cod({otro:1}))));
+await t("v24: quien salió de la lista deja de recibirlo", (async()=>{ await setDoc(doc(db("agente"),"codigo/luz"),cod({para:["alu3"]})); await assertFails(getDoc(doc(db("doc1"),"codigo/luz/partes/luz-2"))); })());
 console.log(`${ok} pasadas, ${mal} fallidas`); await env.cleanup(); process.exit(mal?1:0);
