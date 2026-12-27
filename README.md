@@ -278,3 +278,7 @@ Combinando:
 - análisis funcional
 
 *Versión MVP · Mayo 2026*
+
+## Derechos
+
+© 2026 Mauro y Mariano. **Todos los derechos reservados.** Que el código se pueda leer no autoriza a copiarlo ni a reutilizarlo. Detalle y material de terceros: [LICENSE](LICENSE).
