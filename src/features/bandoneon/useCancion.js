@@ -10,9 +10,11 @@ import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { LAT } from "../../shared/teoria/notas.js";
 import { loadBtns } from "../../shared/bandoneon/almacen.js";
 import { CLAVES } from "../../shared/claves.js";
-import { estadoInicial, tocar } from "../../shared/bandoneon/guiada.js";
+import { estadoInicial, luces, tocar } from "../../shared/bandoneon/guiada.js";
 import { CANCIONES } from "../../shared/bandoneon/canciones.js";
 import { VEL_MAX, VEL_MIN, ejercicioDeCancion, fuelleEn, partesDe, preparar, tramo, ritmoAvanza, ritmoInicial, ritmoResumen, ritmoTerminado, ritmoToque, velocidadSiguiente } from "../../shared/bandoneon/cancion.js";
+import { esDeDos, golpes, prepararDos, PRACTICAS, voltearFuelle } from "../../shared/bandoneon/dosmanos.js";
+import { playClick } from "../../shared/audio/audio.js";
 import { octDe } from "./EjecucionPiezas.jsx";
 import { useSonidoEjecucion, PRESION_INICIAL } from "./sonidoEjecucion.js";
 import { useAfinacion } from "./useAfinacion.js";
@@ -20,7 +22,7 @@ import { crearReproductor } from "../../shared/audio/acompanamiento.js";
 import { useAcompanamiento } from "../../shared/canciones/useAcompanamiento.js";
 
 export const CUENTA = 2;   // tiempos de cuenta previa
-const PREFS0 = { cancion: CANCIONES[0].id, modo: "espera", vel: 0.6, autoVel: true, nombres: false, ajusteMs: 0, silicona: false, parte: null, fuelle: "auto", escucha: false, fuelleFijos: {}, microMs: 0 };   // escucha: el micrófono en vez de la pantalla; fuelleFijos: {id de canción: {índice de nota: "abre"|"cierra"}} (fuelle-2); parte: {c: id de la canción, i: número de la parte} o null = la canción entera
+const PREFS0 = { cancion: CANCIONES[0].id, modo: "espera", vel: 0.6, autoVel: true, nombres: false, ajusteMs: 0, silicona: false, parte: null, fuelle: "auto", escucha: false, fuelleFijos: {}, microMs: 0, practica: "R", otraSuena: true, metro: null };   // escucha: el micrófono en vez de la pantalla; fuelleFijos: {id de canción: {índice de nota: "abre"|"cierra"}} (fuelle-2); parte: {c: id de la canción, i: número de la parte} o null = la canción entera; practica/otraSuena: qué mano se practica y si la otra suena (canciones a dos manos); metro: el metrónomo, null = prendido sólo a dos manos
 const limita = (v, a, b) => Math.max(a, Math.min(b, v));
 // Lo que alguien fijó a mano del fuelle, leído del aparato: sólo {canción: {índice: "abre"|"cierra"}} con índices enteros (nunca se confía en lo guardado)
 function fijosLimpios(f) {
@@ -28,7 +30,7 @@ function fijosLimpios(f) {
   if (!f || typeof f !== "object") return o;
   for (const [id, m] of Object.entries(f).slice(0, 60)) {
     if (!m || typeof m !== "object") continue;
-    const e = {}; for (const [i, v] of Object.entries(m).slice(0, 400)) if (/^\d{1,4}$/.test(i) && (v === "abre" || v === "cierra")) e[i] = v;
+    const e = {}; for (const [i, v] of Object.entries(m).slice(0, 1000)) if (/^\d{1,4}$/.test(i) && (v === "abre" || v === "cierra")) e[i] = v;
     if (Object.keys(e).length) o[id] = e;
   }
   return o;
@@ -43,6 +45,7 @@ function leerPrefs() {
       fuelle: ["auto", "abre", "cierra"].includes(a.fuelle) ? a.fuelle : "auto",
       escucha: a.escucha === true, fuelleFijos: fijosLimpios(a.fuelleFijos),
       microMs: Number.isFinite(a.microMs) ? limita(Math.round(a.microMs), 0, 400) : 0,   // latencia-1: la entrada del micrófono de este aparato, medida (MedirMicrofono.jsx)
+      practica: PRACTICAS.includes(a.practica) ? a.practica : "R", otraSuena: a.otraSuena !== false, metro: typeof a.metro === "boolean" ? a.metro : null,
       parte: a.parte && typeof a.parte.c === "string" && Number.isInteger(a.parte.i) ? { c: a.parte.c, i: a.parte.i } : null };
   } catch (e) { return { ...PREFS0 }; }
 }
@@ -65,8 +68,10 @@ export function useCancion(lista = CANCIONES, pedido = null, conGrab = false) {
   }, [pedidoNonce, pedidoId, pedidoModo, pedidoFuelle, lista]);
   const datos = useMemo(() => loadBtns(), []);
   // «Sólo abriendo» / «Sólo cerrando» (fuelle-1, 9-dic-2026, Mauro): todas las notas con una dirección del fuelle. Si la mano no tiene alguna nota así, esa opción no se ofrece y se toca como siempre.
-  const elegida = useMemo(() => preparar(cancion, datos.left, datos.right, { fijos: fijos || undefined, afinacion: afinacion || undefined }), [cancion, datos, fijos, afinacion]);
-  const soloFuelles = useMemo(() => ({ abre: preparar(cancion, datos.left, datos.right, { soloFuelle: "abre", afinacion: afinacion || undefined }), cierra: preparar(cancion, datos.left, datos.right, { soloFuelle: "cierra", afinacion: afinacion || undefined }) }), [cancion, datos, afinacion]);
+  const dos = esDeDos(cancion), practica = dos ? prefs.practica : cancion.mano === "L" ? "L" : "R";   // dosmanos-1: qué mano se practica
+  const arma = useCallback((op) => (dos ? prepararDos : preparar)(cancion, datos.left, datos.right, { ...op, practica, afinacion: afinacion || undefined }), [cancion, datos, afinacion, dos, practica]);
+  const elegida = useMemo(() => { const r = arma({ fijos: fijos || undefined }); return r.falta && fijos ? arma({}) : r; }, [arma, fijos]);   // si lo fijado ya no se puede tocar (la canción cambió), vale lo automático
+  const soloFuelles = useMemo(() => ({ abre: arma({ soloFuelle: "abre" }), cierra: arma({ soloFuelle: "cierra" }) }), [arma]);
   const faltaFuelle = { abre: (soloFuelles.abre.falta || []).length, cierra: (soloFuelles.cierra.falta || []).length };   // cuántas notas no se pueden así (0 = se puede)
   const fuelleModo = prefs.fuelle !== "auto" && !faltaFuelle[prefs.fuelle] ? prefs.fuelle : "auto";
   const { prep: prepTodo, falta } = fuelleModo === "auto" ? elegida : soloFuelles[fuelleModo];
@@ -78,18 +83,19 @@ export function useCancion(lista = CANCIONES, pedido = null, conGrab = false) {
   const bPorId = useMemo(() => new Map([...datos.left, ...datos.right].map((b) => [b.id, b])), [datos]);
 
   const [fase, setFase] = useState("listo");           // listo · va · pausa · fin
-  const [fuelle, setFuelle] = useState(prep ? prep.notas[0].fuelle : "abre");
+  const [fuelle, setFuelle] = useState(prep ? fuelleEn(prep, -1) : "abre");
   const [lit, setLit] = useState([]);                   // las notas que hay que tocar ahora (los botones se iluminan)
   const [flash, setFlash] = useState(null);             // {id, tipo:"hecha"|"mal"} un instante
   const [vista, setVista] = useState({ bt: -CUENTA, hechas: 0, errores: 0 });   // lo que muestra la barra de avance (unas 10 veces por segundo)
   const [resumen, setResumen] = useState(null);
 
   const sonido = useSonidoEjecucion({ bellows: fuelle });
-  const { startNote, stopNote, stopAllNotes, setPresion } = sonido;
+  const { girar, startNote, stopNote, stopAllNotes, setPresion } = sonido;
   useEffect(() => { setPresion(PRESION_INICIAL); }, [setPresion]);
 
-  const clk = useRef({ t0: 0, bt0: -CUENTA, bt: -CUENTA, esp: estadoInicial(), rit: null, iVer: 0, sonando: [], visto: 0, litKey: "" });
-  const viva = useRef({}); viva.current = { prep, ej, modo: prefs.modo, vel: prefs.vel, ajusteMs: prefs.ajusteMs, autoVel: prefs.autoVel, fase };
+  const metro = prefs.metro === null ? dos : prefs.metro;
+  const clk = useRef({ t0: 0, bt0: -CUENTA, bt: -CUENTA, esp: estadoInicial(), rit: null, iVer: 0, iOtra: 0, met: null, sonando: [], visto: 0, litKey: "" });
+  const viva = useRef({}); viva.current = { prep, ej, modo: prefs.modo, vel: prefs.vel, ajusteMs: prefs.ajusteMs, autoVel: prefs.autoVel, fase, otraSuena: prefs.otraSuena, metro };
   const tmFlash = useRef(null);
   const ac = useAcompanamiento(cancion && cancion.dbId);
   const gUrl = conGrab && ac.meta ? ac.url : null, gMeta = gUrl ? ac.meta : null;
@@ -102,9 +108,10 @@ export function useCancion(lista = CANCIONES, pedido = null, conGrab = false) {
 
   const reiniciar = useCallback(() => {
     const c = clk.current; clearTimeout(tmGrab.current); if (rep.current) rep.current.parar(); c.bt0 = -CUENTA; c.bt = -CUENTA; c.esp = estadoInicial(); c.rit = prep ? ritmoInicial(prep) : null; c.iVer = 0; c.sonando = []; c.litKey = "";
-    stopAllNotes(); setLit([]); setFlash(null); setResumen(null); setVista({ bt: -CUENTA, hechas: 0, errores: 0 }); if (prep) setFuelle(prep.notas[0].fuelle);
+    stopAllNotes(); setLit([]); setFlash(null); setResumen(null); setVista({ bt: -CUENTA, hechas: 0, errores: 0 }); c.met = null; c.iOtra = 0; if (prep) setFuelle(fuelleEn(prep, -1));
   }, [prep, stopAllNotes]);
-  useEffect(() => { reiniciar(); setFase("listo"); }, [prep, prefs.modo, reiniciar, gUrl]);   // otra canción u otro modo: de vuelta al principio
+  const sigue = useRef(false);   // fuelle-4: la canción se volvió a preparar porque se dio vuelta el fuelle: no se empieza de nuevo
+  useEffect(() => { if (sigue.current) { sigue.current = false; return; } reiniciar(); setFase("listo"); }, [prep, prefs.modo, reiniciar, gUrl]);   // otra canción u otro modo: de vuelta al principio
 
   const empezar = useCallback(() => {
     reiniciar(); clk.current.t0 = performance.now(); setFase("va");
@@ -126,12 +133,12 @@ export function useCancion(lista = CANCIONES, pedido = null, conGrab = false) {
     if (v.modo === "ritmo") {
       const r = ritmoResumen(c.rit), nueva = v.autoVel ? velocidadSiguiente(v.vel, r.pct) : v.vel;
       setResumen({ modo: "ritmo", ...r, velAntes: v.vel, velNueva: nueva }); if (nueva !== v.vel) setPrefs((p) => ({ ...p, vel: nueva }));
-    } else if (v.modo === "espera") setResumen({ modo: "espera", errores: c.esp.errores, total: v.prep.notas.length });
+    } else if (v.modo === "espera") setResumen({ modo: "espera", errores: c.esp.errores, total: v.ej.pasos.length });
     else setResumen({ modo: "ver" });
     setFase("fin");
   }, [stopAllNotes]);
 
-  const sonarNota = useCallback((n) => { const b = bPorId.get(n.id); startNote(n.id, LAT[n.lat] || n.lat, octDe(b, n.fuelle)); }, [bPorId, startNote]);
+  const sonarNota = useCallback((n) => { const b = bPorId.get(n.id); startNote(n.id, LAT[n.lat] || n.lat, octDe(b, n.fuelle), n.fuelle); }, [bPorId, startNote]);
 
   // El reloj: corre sólo mientras se practica
   useEffect(() => {
@@ -144,29 +151,40 @@ export function useCancion(lista = CANCIONES, pedido = null, conGrab = false) {
       let b = g ? g.tiempo(ahora) - (p.desde || 0) : c.bt0 + (ahora - c.t0) / 1000 * rate;
       if (g) { c.bt0 = b; c.t0 = ahora; }
       if (v.modo === "espera" && !c.esp.fin) {   // espera el toque (con la grabación, la música también espera)
-        const tp = p.notas[c.esp.paso].t;
+        const tp = v.ej.pasos[c.esp.paso].notas[0].t;
         if (b > tp) { b = tp; c.bt0 = tp; c.t0 = ahora; if (g) g.esperar(); } else if (g && g.esperando) g.soltar();
       }
       c.bt = b;
+      // El metrónomo: los golpes se programan un instante antes, en el reloj del audio. En Espera no (la canción se detiene) y con la grabación tampoco (el pulso es el de la música)
+      if (v.metro && !g && v.modo !== "espera") {
+        const hasta = b + 0.12 * rate;
+        for (const x of golpes(p.compas, c.met === null ? b : c.met, hasta, p.desde || 0)) playClick(Math.max(0, (x.t - b) / rate - (performance.now() - ahora) / 1000), x.fuerte);   // se descuenta lo que tardó en correr este cuadro: el pulso no tiembla
+        c.met = hasta;
+      } else c.met = null;
+      // Lo que suena solo: en Ver, todo; en los otros modos, la otra mano de una canción a dos manos.
+      // Primero se apagan las que terminaron (y sólo si no queda otra sonando en el mismo botón); después arrancan las nuevas. Al revés, una nota
+      // repetida en el mismo botón no arrancaba (el botón ya sonaba) y el apagado de la anterior la cortaba al empezar (Mauro, 8-dic-2026: «en escuchar se está cortando»).
+      const quedan = c.sonando.filter((n) => n.t + n.d > b);
+      for (const n of c.sonando) if (n.t + n.d <= b && !quedan.some((q) => q.id === n.id)) stopNote(n.id);
+      c.sonando = quedan;
+      const arranca = (l, k, suena) => {
+        while (c[k] < l.length && l[c[k]].t <= b) {
+          const n = l[c[k]++]; if (n.t + n.d <= b) continue;
+          if (c.sonando.some((q) => q.id === n.id)) { stopNote(n.id); c.sonando = c.sonando.filter((q) => q.id !== n.id); }   // el mismo botón otra vez: se vuelve a pulsar
+          if (suena) sonarNota(n); c.sonando.push(n);
+        }
+      };
+      if (v.modo === "ver") arranca(p.notas, "iVer", !g);
+      if (p.otras) arranca(p.otras, "iOtra", !g && v.otraSuena);
       let encendidas = [];
       if (v.modo === "ver") {
-        // Primero se apagan las que terminaron (y sólo si no queda otra sonando en el mismo botón); después arrancan las nuevas. Al revés, una nota
-        // repetida en el mismo botón no arrancaba (el botón ya sonaba) y el apagado de la anterior la cortaba al empezar (Mauro, 8-dic-2026: «en escuchar se está cortando»).
-        const quedan = c.sonando.filter((n) => n.t + n.d > b);
-        for (const n of c.sonando) if (n.t + n.d <= b && !quedan.some((q) => q.id === n.id)) stopNote(n.id);
-        c.sonando = quedan;
-        while (c.iVer < p.notas.length && p.notas[c.iVer].t <= b) {
-          const n = p.notas[c.iVer++];
-          if (c.sonando.some((q) => q.id === n.id)) { stopNote(n.id); c.sonando = c.sonando.filter((q) => q.id !== n.id); }   // el mismo botón otra vez: se vuelve a pulsar
-          if (!g) sonarNota(n); c.sonando.push(n);
-        }
         encendidas = c.sonando;
         if (b > p.fin + 0.5) { terminar(); return; }
       } else if (v.modo === "ritmo") {
         const a = ritmoAvanza(p, c.rit, b, 1000 / rate); if (a.perdidas.length) c.rit = a.st;
-        encendidas = p.notas.filter((n, i) => c.rit.res[i] === 0 && b >= n.t - 0.35).slice(0, 2);
-        if (ritmoTerminado(c.rit) && b > p.notas[p.notas.length - 1].t + 1) { terminar(); return; }
-      } else if (!c.esp.fin) { const n = p.notas[c.esp.paso]; if (b >= n.t - 0.35) encendidas = [n]; }
+        encendidas = p.notas.filter((n, i) => c.rit.res[i] === 0 && b >= n.t - 0.35).slice(0, p.eventos ? 10 : 2);
+        if (ritmoTerminado(c.rit) && b > Math.max(p.notas[p.notas.length - 1].t + 1, p.otras && p.otras.length ? p.fin + 0.2 : 0)) { terminar(); return; }
+      } else if (!c.esp.fin) { const pide = luces(v.ej, c.esp).pide; if (b >= pide[0].t - 0.35) encendidas = pide; }
       const key = encendidas.map((n) => n.id).join();
       if (key !== c.litKey) { c.litKey = key; setLit(encendidas); }
       const f = fuelleEn(p, b); setFuelle((x) => (x === f ? x : f));
@@ -193,7 +211,7 @@ export function useCancion(lista = CANCIONES, pedido = null, conGrab = false) {
       return r.res;
     }
     if (v.modo === "espera") {
-      const e = c.esp; if (e.fin || c.bt < p.notas[e.paso].t - 1.5) return null;   // muy temprano: todavía no llegó
+      const e = c.esp; if (e.fin || c.bt < v.ej.pasos[e.paso].notas[0].t - 1.5) return null;   // muy temprano: todavía no llegó
       const r = tocar(v.ej, e, id); c.esp = r.st;
       if (r.res === "mal") flashea(id, "mal"); else { flashea(id, "hecha"); if (r.res === "fin") setTimeout(terminar, 500); }
       return r.res;
@@ -202,6 +220,21 @@ export function useCancion(lista = CANCIONES, pedido = null, conGrab = false) {
   }, [flashea, terminar]);
 
   const cambiarVel = useCallback((d) => setPrefs((p) => ({ ...p, vel: limita(Math.round((p.vel + d) * 20) / 20, VEL_MIN, VEL_MAX) })), []);
-  const probarFijos = useCallback((m) => preparar(cancion, datos.left, datos.right, { fijos: m, afinacion: afinacion || undefined }), [cancion, datos, afinacion]);   // ¿se puede tocar así? ({prep} o {falta}); lo usa el editor del fuelle
-  return { ac, afin, setAfin, fijos, fijar, probarFijos, prepElegida: elegida.prep || null, alPrincipio, faltaFuelle, fuelleModo, cambiarVel, cancion, clk, elegirParte, iParte, partes, datos, ej, empezar, falta, fase, flash, fuelle, lit, pausar, prefs, prep, resumen, seguir, setPref, sonido, toque, viva, vista };
+  const probarFijos = useCallback((m) => arma({ fijos: m }), [arma]);   // ¿se puede tocar así? ({prep} o {falta}); lo usa el editor del fuelle
+  const paraEditar = useMemo(() => (elegida.prep && elegida.prep.eventos ? { ...elegida.prep, notas: elegida.prep.eventos } : elegida.prep || null), [elegida]);   // a dos manos se fija momento por momento
+  // fuelle-4: tocar el cartel da vuelta el fuelle desde lo que suena hasta el próximo cambio, sin parar la canción. Devuelve "" o por qué no se puede.
+  const voltear = useCallback(() => {
+    const c = clk.current; let cambio = null, a = "";
+    if (fuelleModo !== "auto") {
+      const otro = fuelleModo === "abre" ? "cierra" : "abre"; if (faltaFuelle[otro]) return otro;
+      a = otro; cambio = () => setPrefs((p) => ({ ...p, fuelle: otro }));
+    } else {
+      const r = voltearFuelle(paraEditar.notas, Math.max(0, c.bt) + (prep.desde || 0), probarFijos); if (r.no !== undefined) return r.a;
+      a = r.a; cambio = () => fijar(r.fijos);
+    }
+    sigue.current = true; c.sonando.forEach((n) => stopNote(n.id)); c.sonando = []; c.iVer = 0; c.iOtra = 0; c.litKey = "?"; cambio(); setFuelle(a);   // lo que sonaba solo vuelve a arrancar con sus botones nuevos
+    girar(a, (id) => { const x = bPorId.get(id), n = x && (a === "abre" ? x.abre : x.cierra); return x ? { eng: LAT[n] || n, oct: octDe(x, a) } : null; });   // y las teclas apretadas siguen, con su otra nota
+    return "";
+  }, [fuelleModo, faltaFuelle.abre, faltaFuelle.cierra, paraEditar, prep, probarFijos, fijar, stopNote, girar, bPorId]);   // eslint-disable-line react-hooks/exhaustive-deps
+  return { dos, metro, practica, voltear, ac, afin, setAfin, fijos, fijar, probarFijos, prepElegida: paraEditar, alPrincipio, faltaFuelle, fuelleModo, cambiarVel, cancion, clk, elegirParte, iParte, partes, datos, ej, empezar, falta, fase, flash, fuelle, lit, pausar, prefs, prep, resumen, seguir, setPref, sonido, toque, viva, vista };
 }

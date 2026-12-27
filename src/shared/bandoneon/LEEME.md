@@ -14,6 +14,7 @@
 | `Editor.jsx` | el editor para mover botones |
 | `acordes-base.js` | las piezas con que se arma un acorde en el teclado |
 | `guiada.js` | los ejercicios de la Práctica guiada como **pasos** (un paso = lo que se ilumina de una vez): `ejercicioEscala`, `ejercicioGrados`, `PATRONES`, y la máquina `tocar`/`luces`/`estadoInicial` que decide cuándo se avanza. Lógica pura, sin pantalla |
+| `dosmanos.js` | dosmanos-1: una canción con `izq` (la mano izquierda): `prepararDos` elige UN fuelle para las dos manos y el botón de cada nota; `voltearFuelle` (el toque en el cartel) y `golpes` (el metrónomo). Banco `pruebas/dosmanos.mjs` |
 | `cancion.js` | las canciones como **notas en el tiempo** (negra = 1): `validar`, `preparar` (botón y fuelle de cada nota por el camino que menos mueve la mano), `fuelleEn`, `ejercicioDeCancion` (modo Espera, con el motor de `guiada.js`), la cuenta del modo Ritmo (`ritmoToque`, `ritmoAvanza`, `ritmoResumen`), `velocidadSiguiente` y `retrasoMedido` |
 | `canciones.js` | las canciones de la pestaña Canciones, cada una con su crédito (la primera: La Cumparsita, borrador a corregir por el profesor) |
 | `guiada-series.js` | el catálogo de series de la Práctica guiada (`catalogo`: escalas, grados, arpegios, acordes —con el círculo de quintas en menor, `quin-m`—, líneas) y las tareas del profesor (`seriesDeTareas`, desde `clases/` (la base)) |

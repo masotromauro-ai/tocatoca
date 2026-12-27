@@ -53,7 +53,7 @@ export function useSonidoEjecucion({ bellows }) {
     } catch (e) {}
   }, []);
 
-  const startNote = useCallback((id, eng, oct) => {
+  const startNote = useCallback((id, eng, oct, fuelle) => {   // `fuelle`: el de esa nota, si no es el de ahora (una canción que suena sola justo en el cambio)
     try {
       const b = bus(); if (!b) return;
       const ctx = b.ctx;
@@ -65,7 +65,7 @@ export function useSonidoEjecucion({ bellows }) {
       gainMain.gain.setValueAtTime(0, ctx.currentTime);
       gainMain.gain.linearRampToValueAtTime(1, ctx.currentTime + ataqueDePresion(presionRef.current));
       gainMain.connect(b.entrada);
-      const propia = buscarMuestra(id.startsWith("L") ? "izq" : "der", fuelleRef.current, id);
+      const propia = buscarMuestra(id.startsWith("L") ? "izq" : "der", fuelle || fuelleRef.current, id);
       const muestra = muestraVale(propia, midi) ? propia : muestraPorAltura(midi);
       if (muestra) {
         const src = fuenteMuestra(ctx, muestra); src.connect(gainMain);
@@ -100,6 +100,12 @@ export function useSonidoEjecucion({ bellows }) {
 
   const stopAllNotes = useCallback(() => { Object.keys(activasRef.current).forEach(stopNote); }, [stopNote]);
 
+  // fuelle-4: el fuelle se da vuelta con teclas apretadas: cada una sigue sonando, con la nota de la otra dirección (`notaDe(id)` → {eng, oct})
+  const girar = useCallback((f, notaDe) => {
+    fuelleRef.current = f;
+    Object.keys(activasRef.current).forEach((id) => { stopNote(id); const n = notaDe(id); if (n) startNote(id, n.eng, n.oct); });
+  }, [startNote, stopNote]);
+
   // Al salir de la pestaña se corta todo y se desarma el fuelle
   useEffect(() => () => {
     stopAllNotes();
@@ -107,5 +113,5 @@ export function useSonidoEjecucion({ bellows }) {
     if (b) setTimeout(() => { try { b.entrada.disconnect(); b.filtro.disconnect(); b.limitador.disconnect(); } catch (e) {} }, 300);
   }, [stopAllNotes]);
 
-  return { startNote, stopNote, stopAllNotes, setPresion };
+  return { girar, startNote, stopNote, stopAllNotes, setPresion };
 }

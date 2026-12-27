@@ -23,6 +23,9 @@ import { useEscuchaCancion } from "./useEscuchaCancion.js";
 import { EditorCancion } from "../../shared/canciones/EditorCancion.jsx";
 import { ESTILO_TOQUE, useToqueLimpio } from "../../shared/ui/toqueLimpio.js";
 import { lugarCartel, Esquinas, Hoja, Seccion, FuelleGrande, PlayGrande, ESTILO_MANDOS } from "./CancionMandos.jsx";
+import { QueMano, TecladosDos } from "./DosManos.jsx";
+import { eventosDe } from "../../shared/bandoneon/dosmanos.js";
+import { validar } from "../../shared/bandoneon/cancion.js";
 import { AyudaTablet } from "../../shared/ui/AyudaTablet.jsx";
 import { ofrecerCompleta } from "../../shared/ui/aparato.js";
 
@@ -44,6 +47,9 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
   const esc = useEscuchaCancion({ activo: prefs.escucha, g });   // escucha-1: el micrófono como entrada (la calibración, tecla por tecla, vive en su pantalla: CalibrarTab, calib-6)
   const proximo = fase === "va" && prep && vista.bt > -0.5 ? proximoCambio(prep, vista.bt) : null, aviso = proximo && proximo.t - vista.bt <= 2.5 ? { en: Math.max(1, Math.ceil(proximo.t - vista.bt)), a: proximo.a } : null;
   const [hoja, setHoja] = useState(null);   // mandos-1: «config» (⚙, izquierda) o «tiempo» (⏱, derecha); el resto del tiempo sólo el teclado y las barras
+  const [noVuelta, setNoVuelta] = useState(""), tmVuelta = useRef(null);   // fuelle-4: por qué no se dio vuelta el fuelle (un instante)
+  const darVuelta = () => { const no = g.voltear(); clearTimeout(tmVuelta.current); setNoVuelta(no); if (no) tmVuelta.current = setTimeout(() => setNoVuelta(""), 2200); };
+  useEffect(() => () => clearTimeout(tmVuelta.current), []);
   const [menu, setMenu] = useState(false), [calibrando, setCalibrando] = useState(false), [midiendo, setMidiendo] = useState(false);
   const completaSi = ofrecerCompleta();   // aparato-1: en el iPad no se pide la pantalla completa de Safari (se interrumpe sola): se ofrece abrirla como app
   const [area, setArea] = useState({ w: 0, h: 0 });
@@ -95,7 +101,7 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
   // ── El teclado de la mano de la canción, a toda la pantalla (o las dos manos, a tamaño real, sobre la silicona) ──
   const ejec = useMemo(leerEjecucion, [prefs.silicona, hoja]);
   const enReal = prefs.silicona && !!ejec;
-  const mano = cancion.mano === "L" ? "izq" : "der";
+  const mano = g.practica === "L" ? "izq" : "der", dosSueltas = g.dos && !enReal;
   const manos = enReal ? ["izq", "der"] : [mano];
   const forma = enReal ? ejec.forma : (pantalla.w >= pantalla.h ? "piano" : "real");   // una sola mano: la forma que mejor llena la pantalla
   const datos = useMemo(() => ({ izq: conMedidas(g.datos.left, "izq"), der: conMedidas(g.datos.right, "der") }), [g.datos]);
@@ -112,7 +118,7 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
   useLayoutEffect(() => {
     const raiz = raizRef.current; if (!raiz) return;
     const rr = raiz.getBoundingClientRect(), m = new Map();
-    raiz.querySelectorAll("[data-btn]").forEach((el) => { const r = el.getBoundingClientRect(); m.set(el.getAttribute("data-btn"), { x: r.left - rr.left + r.width / 2, y: r.top - rr.top + r.height / 2, r: Math.min(r.width, r.height) / 2 }); });
+    raiz.querySelectorAll("[data-btn]").forEach((el) => { const r = el.getBoundingClientRect(); const t = el.closest("[data-techo]"); m.set(el.getAttribute("data-btn"), { ...(t ? { techo: t.getBoundingClientRect().top - rr.top } : {}), x: r.left - rr.left + r.width / 2, y: r.top - rr.top + r.height / 2, r: Math.min(r.width, r.height) / 2 }); });
     pos.current = m;
   }, [k, area, pantalla, forma, enReal, colocados, extra, prep, fase]);
 
@@ -120,15 +126,16 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
   const litMap = useMemo(() => new Map(lit.map((n) => [n.id, { rot: "", sub: n.sub, ...(n.dedo ? { dedo: n.dedo } : {}) }])), [lit]);
   const estadoDe = (id) => (flash && flash.id === id && flash.tipo === "mal") ? "mal" : litMap.has(id) ? "pide" : (flash && flash.id === id) ? "hecha" : "";
   const notaDe = (id) => litMap.get(id) || null;
-  const abajo = useCallback((b, lat, oct, ts) => { if (prefs.escucha) return; startNote(b.id, LAT[lat] || lat, oct); g.toque(b.id, ts); }, [startNote, g.toque, prefs.escucha]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const arriba = useCallback((id) => { stopNote(id); }, [stopNote]);
-  const pintar = (it) => <TeclaGuiada key={it.b.id} it={it} fuelle={fuelle} estado={estadoDe(it.b.id)} nota={notaDe(it.b.id)} nombres={prefs.nombres} abajo={abajo} arriba={arriba} extra={extra} />;
+  const mia = (id) => g.practica === "dos" || (id[0] === "L") === (g.practica === "L");   // a dos manos, la que suena sola no se toca
+  const abajo = useCallback((b, lat, oct, ts) => { if (prefs.escucha || !mia(b.id)) return; startNote(b.id, LAT[lat] || lat, oct); g.toque(b.id, ts); }, [startNote, g.toque, g.practica, prefs.escucha]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const arriba = useCallback((id) => { if (mia(id)) stopNote(id); }, [stopNote, g.practica]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const pintar = (it, ex = extra) => <TeclaGuiada key={it.b.id} it={it} fuelle={fuelle} estado={estadoDe(it.b.id)} nota={notaDe(it.b.id)} nombres={prefs.nombres} abajo={abajo} arriba={arriba} extra={ex} />;
 
   const boton = { fontFamily: UI_FONT, fontSize: 14, fontWeight: 600, minHeight: 44, padding: "0 14px", borderRadius: 10, cursor: "pointer", background: "#121214", border: "1px solid #2a2a2e", color: "#d6d6da" };
   const claro = { ...boton, background: "#ececec", color: "#101012" };
   const etq = { fontFamily: UI_FONT, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", color: "#7c7c82", fontWeight: 600 };
   const estilo = { boton, etq };
-  const total = prep ? prep.notas.length : 0, hechas = Math.min(vista.hechas, total);
+  const total = prep ? (prefs.modo === "espera" ? g.ej.pasos.length : prep.notas.length) : 0, hechas = Math.min(vista.hechas, total);
   const pct = (v) => `${Math.round(v * 100)} %`;
 
   // Cargar o corregir una canción (la propia; el administrador, cualquiera de la base)
@@ -162,7 +169,8 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
   if (!prep) return (
     <div style={{ position: "fixed", inset: 0, zIndex: 2147483000, background: "#0b0b0c", color: "#ececec", fontFamily: UI_FONT, padding: 24 }}>
       <button onClick={onSalir} style={boton}>✕ Salir</button>
-      <p style={{ marginTop: 20 }}>Esta canción tiene notas que la mano {cancion.mano === "L" ? "izquierda" : "derecha"} no puede tocar (notas {(falta || []).map((i) => i + 1).join(", ")}).</p>
+      {g.dos ? <p style={{ marginTop: 20 }}>Hay momentos de esta canción que no se pueden tocar con las dos manos en la misma dirección del fuelle, o con notas que no están en el teclado (compases {[...new Set((falta || []).map((i) => 1 + Math.floor(eventosDe(cancion)[i].t / (cancion.compas[0] * 4 / cancion.compas[1]) + 1e-6)))].join(", ")}).</p>
+        : <p style={{ marginTop: 20 }}>Esta canción tiene notas que la mano {cancion.mano === "L" ? "izquierda" : "derecha"} no puede tocar (notas {(falta || []).map((i) => i + 1).join(", ")}).</p>}
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         {cancion.origen === "base" && (cancion.dueno === bd.yoId || bd.esAdmin) && <button onClick={() => setEditor({ previa: cancion })} style={boton}>✎ Corregirla</button>}
         <button onClick={() => setPref("cancion", bd.canciones[0].id)} style={boton}>♫ Volver a la primera canción</button>
@@ -171,6 +179,8 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
     </div>
   );
 
+  const manoSig = g.dos && prefs.modo !== "ver" ? { R: "L", L: "dos" }[g.practica] || null : null;   // primero una mano, después la otra y después se juntan
+  const enAcordeon = !g.dos || !validar({ ...cancion, izq: undefined }).length;   // el acordeón toca la melodía: tiene que ser de a una nota
   const play = () => (fase === "va" ? g.pausar() : fase === "pausa" ? g.seguir() : g.empezar());
   const abrirHoja = (h) => { g.pausar(); setMenu(false); setHoja((x) => (x === h ? null : h)); };
   const elegirFuelle = (v) => { g.pausar(); setPref("fuelle", v); };
@@ -188,24 +198,27 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
         {fase === "va" ? "" : `♫ ${cancion.titulo}${g.iParte >= 0 && g.partes[g.iParte] ? " · " + g.partes[g.iParte].nombre : ""} · `}{hechas} de {total}{vista.errores ? ` · ✖ ${vista.errores}` : ""}{fase === "va" ? "" : ` · ${pct(prefs.vel)}`}</p>
       {<Esquinas tenue={fase === "va" && !hoja} fase={fase} hoja={hoja} onAtras={onSalir} onConfig={() => abrirHoja("config")} onTiempo={() => abrirHoja("tiempo")} onPlay={() => { setHoja(null); play(); }} />}
 
-      <div ref={escenaRef} data-escena style={{ flex: 1, minHeight: 0, minWidth: 0, display: "flex", position: "relative", overflow: "hidden", touchAction: "none", paddingTop: 64, paddingBottom: "calc(18px + env(safe-area-inset-bottom))" }}>
-        {!enReal && (
+      <div ref={escenaRef} data-escena style={{ flex: 1, minHeight: 0, minWidth: 0, display: "flex", position: "relative", overflow: "hidden", touchAction: "none", paddingTop: pantalla.w < 720 ? 122 : 64, paddingBottom: "calc(18px + env(safe-area-inset-bottom))" }}>
+        {dosSueltas && <TecladosDos datos={datos} area={area} practica={g.practica} pintar={pintar} libre={pantalla.w < 720 ? 140 : 82} />}
+        {!enReal && !g.dos && (
           <div style={{ margin: "auto", display: "flex", gap: GAP * k, padding: 12, alignItems: "center" }}>
             {G.map((x, i) => (
               <div key={manos[i]} style={{ width: Math.ceil(x.W * k), height: Math.ceil(x.H * k), flexShrink: 0 }}>
                 <div style={{ position: "relative", width: x.W, height: x.H, transform: `scale(${k})`, transformOrigin: "top left", background: "linear-gradient(145deg,#1d1d1d,#101010)", borderRadius: 16, boxShadow: "0 14px 22px -10px rgba(0,0,0,.95)", touchAction: "none" }}>
-                  {x.items.map(pintar)}
+                  {x.items.map((it) => pintar(it))}
                 </div>
               </div>
             ))}
           </div>
         )}
-        <CartelFuelle fuelle={fuelle} aviso={aviso} {...lugarCartel(pantalla.w, fase === "va" && !hoja)} />
+        <CartelFuelle fuelle={fuelle} aviso={aviso} {...lugarCartel(pantalla.w, fase === "va" && !hoja)} onCambia={darVuelta} />
+        {noVuelta && <p role="alert" data-no-vuelta="" style={{ position: "absolute", left: "50%", top: 124, transform: "translateX(-50%)", margin: 0, zIndex: 9, fontSize: 14, fontWeight: 700, color: "#fff", background: "#3a1512f2", borderRadius: 10, padding: "8px 14px", pointerEvents: "none", maxWidth: "80vw", textAlign: "center" }}>
+          {noVuelta === "abre" ? "Esta nota no está abriendo: el fuelle sigue como estaba." : "Esta nota no está cerrando: el fuelle sigue como estaba."}</p>}
         {prefs.escucha && <ReferenciaLa general={generalDe(g.afin.reg)} />}
         {prefs.escucha && <p data-escucha-estado="" style={{ position: "absolute", left: 10, bottom: 24, margin: 0, zIndex: 6, fontSize: 13, color: esc.error ? "#ff8a80" : "#9fe0b0", background: "#000a", borderRadius: 8, padding: "2px 8px", pointerEvents: "none" }}>
           {esc.error || (esc.lista ? `🎤 ${esc.oyendo.length ? esc.oyendo.map((o) => nombreMidi(o.midi)).join(" · ") : "escuchando…"}` : "🎤 abriendo el micrófono…")}</p>}
         {fase === "va" && vista.bt < 0 && <p data-cuenta style={{ position: "absolute", left: 0, right: 0, top: "30%", textAlign: "center", margin: 0, fontSize: 40, fontWeight: 800, color: "#ffd400", pointerEvents: "none" }}>{Math.ceil(-vista.bt)}</p>}
-        {fase === "fin" && <ResumenCancion r={resumen} onSiguiente={g.iParte >= 0 && g.iParte + 1 < g.partes.length ? () => g.elegirParte(g.iParte + 1) : null} siguienteNombre={g.iParte >= 0 && g.partes[g.iParte + 1] ? g.partes[g.iParte + 1].nombre : ""} onRepetir={g.empezar} onCerrar={g.alPrincipio} onVolver={tareaFin && onVolverTareas ? onVolverTareas : null} estilo={estilo} />}
+        {fase === "fin" && <ResumenCancion r={resumen} onSiguiente={g.iParte >= 0 && g.iParte + 1 < g.partes.length ? () => g.elegirParte(g.iParte + 1) : null} siguienteNombre={g.iParte >= 0 && g.partes[g.iParte + 1] ? g.partes[g.iParte + 1].nombre : ""} onMano={manoSig ? () => setPref("practica", manoSig) : null} manoNombre={manoSig === "L" ? "Ahora la izquierda ▶" : "Ahora las dos juntas ▶"} onRepetir={g.empezar} onCerrar={g.alPrincipio} onVolver={tareaFin && onVolverTareas ? onVolverTareas : null} estilo={estilo} />}
       </div>
 
       {enReal && (
@@ -213,7 +226,7 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
           {colocados.map((c) => (
             <div key={c.mano} style={{ position: "absolute", left: c.left, top: c.top, width: c.w, height: c.h, transformOrigin: "50% 50%", pointerEvents: "none", transform: `translate(${c.tx}px, ${c.ty}px) rotate(${c.rot}deg)` }}>
               <div style={{ position: "relative", width: c.g.W, height: c.g.H, transform: `scale(${kReal})`, transformOrigin: "top left", borderRadius: 16, pointerEvents: "none", background: "linear-gradient(145deg,#1d1d1d,#101010)" }}>
-                {c.g.items.map((it) => (c.mano === mano ? pintar(it) : null))}
+                {c.g.items.map((it) => (g.dos || c.mano === mano ? pintar(it) : null))}
               </div>
             </div>
           ))}
@@ -221,7 +234,7 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
       )}
 
       <Cascada viva={g.viva} clk={g.clk} activa={fase !== "fin"} pos={pos} escenaRef={escenaRef} raizRef={raizRef} />
-      {!hoja && !menu && !editor && <PlayGrande fase={fase} onPlay={play} modoTexto={`${MODOS.find(([m]) => m === prefs.modo)[1]}: ${AYUDA[prefs.modo]}`} />}
+      {!hoja && !menu && !editor && <PlayGrande fase={fase} onPlay={play} modoTexto={`${MODOS.find(([m]) => m === prefs.modo)[1]}: ${AYUDA[prefs.modo]}`} arriba={g.dos ? (pantalla.w < 720 ? 120 : 84) : null}>{g.dos ? <QueMano g={g} boton={boton} claro={claro} corta /> : null}</PlayGrande>}
 
       {hoja === "config" && (
         <Hoja lado="izq" id="config" titulo="Configuración" onCerrar={() => setHoja(null)}>
@@ -235,7 +248,7 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
                 ))}
               </div>
             )}
-            {onAcordeon && <button onClick={() => { g.pausar(); stopAllNotes(); onAcordeon({ cancion: String(cancion.id), parte: g.iParte >= 0 && g.partes[g.iParte] ? g.partes[g.iParte].nombre : null }); }} style={boton} aria-label="Tocar esta canción en el acordeón">🪗 Tocarla en el acordeón</button>}
+            {onAcordeon && enAcordeon && <button onClick={() => { g.pausar(); stopAllNotes(); onAcordeon({ cancion: String(cancion.id), parte: g.iParte >= 0 && g.partes[g.iParte] ? g.partes[g.iParte].nombre : null }); }} style={boton} aria-label="Tocar esta canción en el acordeón">🪗 Tocarla en el acordeón</button>}
           </Seccion>
           <Seccion titulo="Fuelle">
             <FuelleGrande modo={g.fuelleModo} falta={g.faltaFuelle} onElegir={elegirFuelle} detalle={detalleFuelle} />
@@ -261,6 +274,7 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
                 style={{ ...(prefs.modo === m ? claro : boton), textAlign: "left", minHeight: 56, padding: "8px 14px" }}><b style={{ fontSize: 16 }}>{t}</b><span style={{ display: "block", fontSize: 12, fontWeight: 500, opacity: 0.8 }}>{AYUDA[m]}</span></button>)}
             </div>
           </Seccion>
+          <Seccion titulo={g.dos ? "Qué mano practico" : "Metrónomo"}><QueMano g={g} boton={boton} claro={claro} /></Seccion>
           <Seccion titulo="Velocidad">
             <div role="group" aria-label="Velocidad" style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <button onClick={() => g.cambiarVel(-0.05)} style={{ ...boton, padding: 0, minWidth: 56, fontSize: 22 }} aria-label="Más despacio">−</button>

@@ -23,4 +23,24 @@ export const CANCIONES = [
       [28, 1, 67],                                                                                              // 15: Sol
     ]),
   },
+  {
+    // dosmanos-1 (27-dic-2026): un estudio propio, para practicar una mano mientras suena la otra. Es de BandoMaps (no sale de ninguna partitura); borrador a corregir por el profesor.
+    id: "estudio-dos-manos",
+    titulo: "Estudio a dos manos",
+    autor: "BandoMaps",
+    credito: "Estudio propio de BandoMaps para practicar las manos por separado y después juntas.",
+    tempo: 84, compas: [3, 4], mano: "R", tonalidad: "La menor",
+    partes: [{ nombre: "Primera parte", t: 0 }, { nombre: "Segunda parte", t: 24 }],
+    notas: n([
+      [0, 2, 69], [2, 1, 71], [3, 3, 72], [6, 2, 71], [8, 1, 69], [9, 3, 71], [12, 2, 72], [14, 1, 74], [15, 3, 76], [18, 2, 74], [20, 1, 72], [21, 3, 71],
+      [24, 2, 76], [26, 1, 74], [27, 3, 72], [30, 2, 74], [32, 1, 72], [33, 3, 71], [36, 2, 72], [38, 1, 69], [39, 2, 71], [41, 1, 68, "Sol#"], [42, 3, 69], [45, 3, 69],
+    ]),
+    izq: n([   // vals: el bajo en el primer tiempo y el acorde en los otros dos
+      ["Am"], ["Am"], ["E7"], ["E7"], ["Am"], ["Am"], ["E7"], ["E7"], ["Am"], ["Am"], ["E7"], ["E7"], ["Am"], ["E7"], ["Am"], ["fin"],
+    ].flatMap(([a], c) => {
+      const t = c * 3, B = a === "E7" ? 40 : 45, ac = a === "E7" ? [[50], [56, "Sol#"]] : [[48], [52]];
+      if (a === "fin") return [[t, 3, 45], [t, 3, 52]];
+      return [[t, 1, B], ...[1, 2].flatMap((k) => ac.map(([m, nom]) => [t + k, 1, m, nom]))];
+    })),
+  },
 ];

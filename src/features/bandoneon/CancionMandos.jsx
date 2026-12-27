@@ -95,12 +95,13 @@ export function FuelleGrande({ modo, falta, onElegir, detalle }) {
 }
 
 /** El botón grande del medio cuando la canción no está andando: Empezar o Seguir, con lo que hay en cada esquina. */
-export function PlayGrande({ fase, onPlay, modoTexto }) {
+export function PlayGrande({ fase, onPlay, modoTexto, children = null, arriba = null }) {
   if (fase !== "listo" && fase !== "pausa") return null;
   return (
-    <div style={{ position: "absolute", left: "50%", top: "28%", transform: "translate(-50%,-50%)", zIndex: 8, display: "grid", justifyItems: "center", gap: 10, width: "min(420px, 86vw)", pointerEvents: "none" }}>
+    <div style={{ position: "absolute", left: "50%", top: arriba ?? "28%", transform: arriba === null ? "translate(-50%,-50%)" : "translateX(-50%)", zIndex: 8, display: "grid", justifyItems: "center", gap: 10, width: "min(420px, 86vw)", pointerEvents: "none" }}>
       <button type="button" data-play-grande={fase} onClick={onPlay} style={{ pointerEvents: "auto", fontFamily: UI_FONT, fontSize: 22, fontWeight: 800, padding: "16px 34px", borderRadius: 999,
         border: 0, background: "#ececec", color: "#101012", cursor: "pointer", boxShadow: "0 14px 34px rgba(0,0,0,.6)" }}>{fase === "pausa" ? "▶ Seguir" : "▶ Empezar"}</button>
+      {children && <div style={{ pointerEvents: "auto", background: "rgba(10,10,11,.85)", borderRadius: 14, padding: 10, width: "100%", boxSizing: "border-box" }}>{children}</div>}
       <p style={{ margin: 0, textAlign: "center", fontFamily: UI_FONT, fontSize: 13, color: "#c8c8cc", background: "rgba(10,10,11,.7)", borderRadius: 10, padding: "6px 12px", lineHeight: 1.45 }}>
         {modoTexto}<br /><span style={{ color: "#8a8a90" }}>⚙ Canción: elegirla, sus partes, el fuelle y el micrófono · ⏱ Modo: velocidad y grabación</span></p>
     </div>

@@ -28,27 +28,30 @@ export function Cascada({ viva, clk, activa, pos, escenaRef, raizRef }) {
       const p = viva.current.prep, esc = escenaRef.current;
       if (!p || !esc || !activa) { raf = requestAnimationFrame(pinta); return; }
       const rr = raiz.getBoundingClientRect(), er = esc.getBoundingClientRect();
-      const x0 = er.left - rr.left, y0 = er.top - rr.top, rate = p.tempo * viva.current.vel / 60, lead = LEAD_SEG * rate, bt = clk.current.bt, ani = ANILLO_SEG * rate;
-      ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, er.width, er.height); ctx.clip();
-      for (const n of p.notas) {
-        const b = pos.current.get(n.id); if (!b) continue;
+      const x0 = er.left - rr.left, techo = er.top - rr.top, rate = p.tempo * viva.current.vel / 60, lead = LEAD_SEG * rate, bt = clk.current.bt, ani = ANILLO_SEG * rate;
+      ctx.save(); ctx.beginPath(); ctx.rect(x0, techo, er.width, er.height); ctx.clip();
+      const una = (n, otra) => {   // `otra`: la mano que suena sola en una canción a dos manos (dosmanos-1): su barra va en gris claro, sin anillo
+        const b = pos.current.get(n.id); if (!b) return;
+        const y0 = b.techo ?? techo;
         // Mauro, 8-dic-2026: «la barra tiene que mantener su duración visible»: llegada al botón, la barra no desaparece; se va consumiendo
         // contra el borde del botón mientras la nota dura (en Espera el reloj se queda en la nota que sigue, así que dura lo que se la sostiene).
-        const dt = n.t - bt; if (dt + n.d <= 1e-6 || dt > lead) continue;
-        const col = nc(LAT[n.lat] || n.lat), llega = b.y - b.r - 3, largo = llega - y0, suena = dt < 0;
+        const dt = n.t - bt; if (dt + n.d <= 1e-6 || dt > lead) return;
+        const col = otra ? "#b9bcc4" : nc(LAT[n.lat] || n.lat), llega = b.y - b.r - 3, largo = llega - y0, suena = dt < 0;
         const cabeza = llega - Math.max(0, Math.min(1, dt / lead)) * largo, cola = Math.max(y0, llega - Math.min(1, (dt + n.d) / lead) * largo);
-        if (suena && cabeza - cola < 2) continue;
+        if (suena && cabeza - cola < 2) return;
         const ancho = Math.max(14, b.r * 1.15), alto = suena ? cabeza - cola : Math.max(10, cabeza - cola);
-        ctx.globalAlpha = suena ? 0.95 : 0.55 + 0.4 * (1 - dt / lead);
+        ctx.globalAlpha = (suena ? 0.95 : 0.55 + 0.4 * (1 - dt / lead)) * (otra ? 0.6 : 1);
         ctx.fillStyle = col; ctx.strokeStyle = "#ffffffcc"; ctx.lineWidth = 1.5;
         ctx.beginPath(); (ctx.roundRect ? ctx.roundRect(b.x - ancho / 2, cabeza - alto, ancho, alto, Math.min(10, ancho / 2)) : ctx.rect(b.x - ancho / 2, cabeza - alto, ancho, alto)); ctx.fill(); ctx.stroke();
         if (alto > 24 && n.sub) { ctx.globalAlpha = 1; ctx.fillStyle = "#fff"; ctx.font = "700 11px sans-serif"; ctx.textAlign = "center"; ctx.fillText(n.dedo ? n.sub + " ☝" + n.dedo : n.sub, b.x, cabeza - alto + 14); }
-        if (!suena && dt <= ani) {   // anillo que se cierra
+        if (!otra && !suena && dt <= ani) {   // anillo que se cierra
           const f = 1 - Math.max(0, dt) / ani;
           ctx.globalAlpha = 0.35 + 0.65 * f; ctx.strokeStyle = COL_PIDE; ctx.lineWidth = 3;
           ctx.beginPath(); ctx.arc(b.x, b.y, b.r * (1.1 + 0.9 * (1 - f)), 0, Math.PI * 2); ctx.stroke();
         }
-      }
+      };
+      for (const n of p.otras || []) una(n, true);
+      for (const n of p.notas) una(n, false);
       ctx.restore(); ctx.globalAlpha = 1;
       raf = requestAnimationFrame(pinta);
     };
@@ -75,7 +78,7 @@ export function MenuCanciones({ lista, actual, onElegir, onCerrar, onNueva, onEd
               style={{ flex: 1, display: "block", textAlign: "left", fontFamily: UI_FONT, padding: "9px 12px", minHeight: 44, borderRadius: 10, cursor: "pointer",
                 border: "1px solid " + (c.id === actual ? "#ececec" : "#2a2a2e"), background: c.id === actual ? "#ececec" : "#161618", color: c.id === actual ? "#101012" : "#d6d6da" }}>
               <span style={{ display: "block", fontSize: 14, fontWeight: 700 }}>{c.titulo}</span>
-              <span style={{ display: "block", fontSize: 12, opacity: .75, marginTop: 2 }}>{[c.autor, c.tonalidad, c.notas.length + " notas"].filter(Boolean).join(" · ")}{mia ? (c.publicada ? " · tuya, publicada" : c.para && c.para.length ? ` · tuya, compartida con ${c.para.length}` : " · tuya, sin publicar") : c.origen === "base" && !c.publicada ? " · 🔒 compartida con vos" : ""}</span>
+              <span style={{ display: "block", fontSize: 12, opacity: .75, marginTop: 2 }}>{[c.autor, c.tonalidad, c.notas.length + (c.izq ? c.izq.length : 0) + " notas", c.izq && c.izq.length ? "a dos manos" : ""].filter(Boolean).join(" · ")}{mia ? (c.publicada ? " · tuya, publicada" : c.para && c.para.length ? ` · tuya, compartida con ${c.para.length}` : " · tuya, sin publicar") : c.origen === "base" && !c.publicada ? " · 🔒 compartida con vos" : ""}</span>
             </button>
             {puedeEditar && <button onClick={() => onEditar(c)} style={{ ...estilo.boton, padding: "0 12px" }} aria-label={"Corregir " + c.titulo}>✎</button>}
           </div>
@@ -87,7 +90,7 @@ export function MenuCanciones({ lista, actual, onElegir, onCerrar, onNueva, onEd
 }
 
 // ── El cierre de una vuelta ──
-export function ResumenCancion({ r, onRepetir, onCerrar, onVolver, onSiguiente = null, siguienteNombre = "", estilo }) {
+export function ResumenCancion({ r, onRepetir, onCerrar, onVolver, onSiguiente = null, siguienteNombre = "", onMano = null, manoNombre = "", estilo }) {
   if (!r) return null;
   const caja = { position: "absolute", left: "50%", top: "50%", transform: "translate(-50%,-50%)", zIndex: 9, boxSizing: "border-box", width: 400, maxWidth: "calc(100vw - 32px)", textAlign: "center",
     background: "#101012ee", border: `2px solid ${COL_HECHA}`, borderRadius: 18, padding: "20px 18px", boxShadow: "0 22px 50px rgba(0,0,0,.8)" };
@@ -108,6 +111,7 @@ export function ResumenCancion({ r, onRepetir, onCerrar, onVolver, onSiguiente =
       <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
         <button onClick={onRepetir} style={{ ...estilo.boton, background: "#ececec", color: "#101012" }}>↺ Otra vuelta</button>
         {onSiguiente && <button onClick={onSiguiente} data-parte-siguiente style={{ ...estilo.boton, background: "#ececec", color: "#101012" }}>Siguiente: {siguienteNombre} ▶</button>}
+        {onMano && <button onClick={onMano} data-mano-siguiente style={{ ...estilo.boton, background: "#ececec", color: "#101012" }}>{manoNombre}</button>}
         {onVolver && <button onClick={onVolver} style={{ ...estilo.boton, background: "#ececec", color: "#101012" }}>✓ Volver a mis tareas</button>}
         <button onClick={onCerrar} style={estilo.boton}>Cerrar</button>
       </div>

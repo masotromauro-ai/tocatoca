@@ -20,6 +20,7 @@ import { Desplegable } from "../../shared/ui/ayudas.jsx";
 import { txtSobre } from "../../shared/teoria/etiquetas.js";
 import { useRomanos } from "../../shared/almacen/romanos.js";
 import { useSonidoBandoneon, useEscuchaBandoneon, useMarcasBandoneon } from "./hooks.jsx";
+import { LetreroFuelle, useAlApoyar } from "./CambioFuelle.jsx";
 import { ProbarBotones } from "./ProbarBotones.jsx";
 import { useEstudio } from "./useEstudio.js";
 import { COLOR_ESTUDIO, EstudioPanel, EstudioTira } from "./EstudioPanel.jsx";
@@ -127,9 +128,15 @@ function BandoneonTabInner() {
   // juntas hasta que se sueltan. Acá guardamos los nodos de audio activos por
   // botón (id) en un ref: se crean al presionar y se apagan (con una rampa
   // corta para evitar clicks) al soltar.
-  const { startNote, stopAllNotes, stopNote } = useSonidoBandoneon({ bellows });   // el fuelle elige la grabación de cada botón (faltaba desde el 14-nov: sonaba la más cercana por altura)
+  const { girar, startNote, stopAllNotes, stopNote } = useSonidoBandoneon({ bellows });   // el fuelle elige la grabación de cada botón (faltaba desde el 14-nov: sonaba la más cercana por altura)
   // El selector cosido/original se sacó: queda siempre la grabación cosida (si alguna vez quedó guardada la original, se vuelve a la cosida)
   useEffect(()=>{ if(getFuenteMuestras()!=="cosidas") setFuenteMuestras("cosidas"); },[]);
+
+  // fuelle-4: dar vuelta el fuelle mientras se toca: lo que está apretado sigue sonando con su otra nota
+  const alApoyar = useAlApoyar();
+  const cambiarFuelle = (f)=>{ if(f===bellows) return;
+    girar(f,id=>{ const b=[...leftBtns,...rightBtns].find(x=>x.id===id), n=b&&(f==="abre"?b.abre:b.cierra); return b?{eng:LAT[n]||n,oct:getOct(b,f)}:null; });
+    setBellows(f); };
 
   // ─── Escucha física: varias notas a la vez, acotadas a lo que el teclado puede producir ───
   const { heardAcorde, heardIdsL, heardIdsR, heardNotas, heardTxt } = useEscuchaBandoneon({ LAT, bellows, getOct, heardMidis, isListening, leftBtns, micExacta, micMano, micModo, micOct, noteIdxB, rightBtns, setErrorAudio, setHeardMidis, setIsListening });
@@ -292,7 +299,8 @@ function BandoneonTabInner() {
       </div>
       </div>
   );
-  const bTeclados = (
+  const bTeclados = (<>
+    <LetreroFuelle fuelle={bellows} onCambia={cambiarFuelle} estilo={{width:"100%",marginBottom:8}}/>
     <div style={{display:"flex",flexDirection:an.fila?"row":(disp.invertir?"column-reverse":"column"),gap:an.gap,alignItems:an.fila?"flex-start":"center",paddingBottom:4,userSelect:"none",WebkitUserSelect:"none",WebkitTouchCallout:"none"}}>
         {(view==="ambas"||view==="izquierda")&&(
           <div style={{width: an.aL, flexShrink:0}}>
@@ -320,7 +328,7 @@ function BandoneonTabInner() {
               octMap={bellows==="abre" ? OCT_R_OPEN : OCT_R_CLOSE}/>
           </div>
         )}
-    </div>
+    </div></>
   );
   const pad=isMobile?"4px 8px":"4px 11px";
   const barra = (
@@ -329,7 +337,7 @@ function BandoneonTabInner() {
         <div style={segS}>
           {[["abre","◀ ▶","Abre"],["cierra","▶ ◀","Cierra"]].map(([b,l,n])=>(
             <button key={b} aria-label={n} title={n} style={acento(uiVista(bellows===b,{padding:isMobile?"3px 12px":"3px 16px",fontSize:14,letterSpacing:"0.12em"}),COLORES.fuelle,bellows===b)}
-              onClick={()=>{stopAllNotes();setBellows(b);setPressedL([]);setPressedR([]);}}>{l}</button>
+              {...alApoyar(()=>cambiarFuelle(b))}>{l}</button>
           ))}
         </div>
       </GrupoColor>

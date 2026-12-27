@@ -12,7 +12,8 @@ import { loadBtns } from "../../shared/bandoneon/almacen.js";
 import { CLAVES } from "../../shared/claves.js";
 import { useSonidoEjecucion, PRESION_INICIAL } from "./sonidoEjecucion.js";
 import { U, GAP, CERO, geometria, conMedidas, colocar, clavePos, estirar, extension, ajusteTeclado, ESQUINAS, CONTORNO } from "./ejecucionGeometria.js";
-import { Tecla, Disco, Contorno, Opciones, FranjaFuelle, PanelAlinear } from "./EjecucionPiezas.jsx";
+import { LetreroFuelle } from "./CambioFuelle.jsx";
+import { Tecla, Disco, Contorno, Opciones, FranjaFuelle, PanelAlinear, octDe } from "./EjecucionPiezas.jsx";
 
 const MAX_ESCALA = 3.2;  // tope al ajustar a la pantalla
 const CLAVE = CLAVES.ejecucion;   // ajustes de esta pestaña en el aparato (se declara en shared/claves.js: regla 4)
@@ -88,7 +89,7 @@ export function EjecucionTab({ onSalir }) {
   const [barraH, setBarraH] = useState(58);        // alto de la barra de arriba (en pantallas angostas ocupa dos filas): los paneles se ponen debajo
   const [orientBloq, setOrientBloq] = useState(null);   // orientación del aparato al entrar al tamaño real: si cambia, se avisa
   const raizRef = useRef(null), barraRef = useRef(null), escenaRef = useRef(null), arrastre = useRef(null);
-  const { startNote, stopNote, stopAllNotes, setPresion: aplicarPresion } = useSonidoEjecucion({ bellows: fuelle });
+  const { girar, startNote, stopNote, stopAllNotes, setPresion: aplicarPresion } = useSonidoEjecucion({ bellows: fuelle });
   useEffect(() => { aplicarPresion(presion); }, [presion, aplicarPresion]);
 
   // Guarda los ajustes de la pestaña
@@ -131,8 +132,13 @@ export function EjecucionTab({ onSalir }) {
     };
   }, [stopAllNotes]);
 
-  // Cambiar fuelle, mano, forma o entrar a alinear corta lo que esté sonando; los toques anotados ya no valen si el teclado se movió
-  useEffect(() => { stopAllNotes(); setPulsadas([]); }, [fuelle, mano, forma, alinear, stopAllNotes]);
+  // fuelle-4: el fuelle se da vuelta con el letrero, sin cortar: lo que está apretado sigue sonando con su otra nota
+  const cambiarFuelle = (f) => {
+    girar(f, (id) => { const it = [...datos.izq, ...datos.der].find((x) => x.id === id), n = it && (f === "abre" ? it.abre : it.cierra); return it ? { eng: LAT[n] || n, oct: octDe(it, f) } : null; });
+    setFuelle(f);
+  };
+  // Cambiar mano, forma o entrar a alinear corta lo que esté sonando; los toques anotados ya no valen si el teclado se movió
+  useEffect(() => { stopAllNotes(); setPulsadas([]); }, [mano, forma, alinear, stopAllNotes]);
   useEffect(() => { setToques([]); }, [pos, sel, mano, forma, pxcm, alinear, pantallaCompleta]);
   useEffect(() => { if (!avisoFS) return; const t = setTimeout(() => setAvisoFS(false), 9000); return () => clearTimeout(t); }, [avisoFS]);
 
@@ -236,7 +242,7 @@ export function EjecucionTab({ onSalir }) {
           <>
             <button onClick={salirTamanoReal} style={{ ...boton, background: "#ececec", color: "#101012" }} aria-label="Salir del tamaño real">✕ Salir del tamaño real</button>
             <span style={{ ...etq, letterSpacing: "0.08em" }} aria-label="Teclado bloqueado">🔒 {forma === "real" ? "Real" : "Piano"} · {mano === "izq" ? "Izquierda" : mano === "der" ? "Derecha" : "Ambas"}</span>
-            <Opciones etiqueta="Fuelle" valor={fuelle} onCambia={setFuelle} opciones={[["abre", "Abre"], ["cierra", "Cierra"]]} />
+            <LetreroFuelle fuelle={fuelle} onCambia={cambiarFuelle} estilo={{ minWidth: 230 }} />
             <div style={{ marginLeft: "auto", display: "flex", gap: 8 }}>
               <button onClick={() => { setAlinear(a => !a); setCalib(false); }} style={activo(alinear)} aria-pressed={alinear}>◎ Alinear</button>
               <button onClick={() => setPanel(v => !v)} style={activo(panel)} aria-expanded={panel}>⚙ Calibrar</button>
@@ -248,7 +254,7 @@ export function EjecucionTab({ onSalir }) {
             <button onClick={onSalir} style={boton} aria-label="Salir de la ejecución">✕ Salir</button>
             <Opciones etiqueta="Forma del teclado" valor={forma} onCambia={setForma} opciones={[["piano", "Piano"], ["real", "Real"]]} />
             <Opciones etiqueta="Mano" valor={mano} onCambia={setMano} opciones={[["izq", "Izquierda"], ["der", "Derecha"], ["ambas", "Ambas"]]} />
-            <Opciones etiqueta="Fuelle" valor={fuelle} onCambia={setFuelle} opciones={[["abre", "Abre"], ["cierra", "Cierra"]]} />
+            <LetreroFuelle fuelle={fuelle} onCambia={cambiarFuelle} estilo={{ minWidth: 230 }} />
             <div style={{ marginLeft: "auto", display: "flex", gap: 8 }}>
               <button onClick={() => { setAlinear(a => !a); setCalib(false); }} style={activo(alinear)} aria-pressed={alinear}>◎ Alinear</button>
               <button onClick={() => setPanel(v => !v)} style={activo(panel)} aria-expanded={panel}>⚙ Tamaño</button>

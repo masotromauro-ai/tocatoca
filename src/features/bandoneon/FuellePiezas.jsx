@@ -6,7 +6,8 @@ import { useState } from "react";
 import { UI_FONT } from "../../shared/ui/tema.js";
 import { FUELLE_MAXIMO, FUELLE_COMODO, corridaMaxima } from "../../shared/bandoneon/cancion.js";
 
-export const COL_ABRE = "#4aa3ff", COL_CIERRA = "#ff8a3d";
+import { COL_ABRE, COL_CIERRA, FlechaFuelle, useAlApoyar } from "./CambioFuelle.jsx";
+
 const TXT = { abre: "ABRE", cierra: "CIERRA" };
 
 export const ESTILO_FUELLE = `
@@ -14,21 +15,18 @@ export const ESTILO_FUELLE = `
 @keyframes fuelle-aviso { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { [data-cartel-fuelle], [data-aviso-fuelle] { animation: none !important; } }`;
 
-/** El cartel. `fuelle`: la dirección de ahora. `aviso`: {en: tiempos que faltan, a: dirección a la que cambia} si el cambio está cerca (o null). `arriba`: píxeles que baja desde el borde de arriba. */
-export function CartelFuelle({ fuelle, aviso = null, arriba = 6, grande = true, costado = 8 }) {   // `costado`: cuánto se aparta del borde (mandos-1: deja libres los botones de la esquina)
-  const FT = grande ? "clamp(26px, 8.5vw, 64px)" : "clamp(20px, 5.5vw, 40px)", FL = grande ? "clamp(46px, 12vw, 92px)" : "clamp(32px, 8vw, 56px)";
+/** El cartel. `fuelle`: la dirección de ahora. `aviso`: {en: tiempos que faltan, a: dirección a la que cambia} si el cambio está cerca (o null). `onCambia`: tocarlo da vuelta el fuelle ahí mismo (fuelle-4). `arriba`: píxeles que baja desde el borde de arriba. */
+export function CartelFuelle({ fuelle, aviso = null, arriba = 6, grande = true, costado = 8, onCambia = null }) {   // `costado`: cuánto se aparta del borde (mandos-1: deja libres los botones de la esquina)
+  const FT = grande ? "clamp(26px, min(8.5vw, 11vh), 64px)" : "clamp(20px, 5.5vw, 40px)", FL = grande ? "clamp(46px, min(12vw, 14vh), 92px)" : "clamp(32px, 8vw, 56px)";
   const abre = fuelle === "abre", col = abre ? COL_ABRE : COL_CIERRA, lado = abre ? "left" : "right";
-  const flecha = (
-    <svg viewBox="0 0 120 80" aria-hidden="true" style={{ width: FL, height: "auto", flexShrink: 0, transform: abre ? "none" : "scaleX(-1)" }}>
-      <path d="M8 40 L52 6 L52 26 L112 26 L112 54 L52 54 L52 74 Z" fill="#fff" />
-    </svg>);
+  const alApoyar = useAlApoyar();
   return (
     <div aria-live="polite" style={{ position: "absolute", top: arriba, [lado]: costado, [abre ? "right" : "left"]: "auto", zIndex: 7, pointerEvents: "none", maxWidth: `calc(100% - ${2 * costado}px)`, fontFamily: UI_FONT }}>
-      <div key={fuelle} data-cartel-fuelle={fuelle} style={{ display: "flex", flexDirection: abre ? "row" : "row-reverse", alignItems: "center", gap: 10, padding: "6px 18px 6px 12px", borderRadius: 16, background: col,
+      <button type="button" key={fuelle} data-cartel-fuelle={fuelle} aria-label={abre ? "Fuelle abriendo: tocar para cerrar" : "Fuelle cerrando: tocar para abrir"} {...alApoyar(() => onCambia && onCambia())} style={{ border: 0, cursor: "pointer", fontFamily: UI_FONT, pointerEvents: onCambia ? "auto" : "none", touchAction: "manipulation", display: "flex", flexDirection: abre ? "row" : "row-reverse", alignItems: "center", gap: 10, padding: "6px 18px 6px 12px", borderRadius: 16, background: col,
         color: "#fff", boxShadow: "0 10px 30px rgba(0,0,0,.6), 0 0 0 3px #ffffff55", animation: "fuelle-latido .7s ease-out", transformOrigin: abre ? "left top" : "right top" }}>
-        {flecha}
+        <FlechaFuelle fuelle={fuelle} ancho={FL} />
         <span style={{ fontSize: FT, fontWeight: 900, letterSpacing: ".04em", lineHeight: 1, textShadow: "0 2px 6px rgba(0,0,0,.5)" }}>{abre ? "ABRIENDO" : "CERRANDO"}</span>
-      </div>
+      </button>
       {aviso && (
         <div data-aviso-fuelle={aviso.a} style={{ marginTop: 6, textAlign: abre ? "left" : "right", animation: "fuelle-aviso .6s ease-in-out infinite" }}>
           <span style={{ display: "inline-block", padding: "4px 12px", borderRadius: 12, background: "#000b", border: `3px solid ${aviso.a === "abre" ? COL_ABRE : COL_CIERRA}`, color: "#fff", fontWeight: 800, fontSize: "clamp(15px, 4.4vw, 26px)" }}>

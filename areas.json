@@ -417,9 +417,9 @@
         "src/features/bandoneon/PracticaCancionTab.jsx",
         "src/features/bandoneon/CancionPiezas.jsx",
         "src/features/bandoneon/useCancion.js",
-        "src/shared/bandoneon/cancion.js",
+        "src/shared/bandoneon/cancion.js", "src/shared/bandoneon/dosmanos.js",
         "src/shared/bandoneon/canciones.js",
-        "src/features/bandoneon/FuellePiezas.jsx",
+        "src/features/bandoneon/FuellePiezas.jsx", "src/features/bandoneon/CambioFuelle.jsx", "src/features/bandoneon/DosManos.jsx",
         "src/features/bandoneon/CancionMandos.jsx"
       ],
       "nota": "Cada canción lleva su crédito. El toque se juzga con event.timeStamp y el retraso del aparato se mide, no se adivina."

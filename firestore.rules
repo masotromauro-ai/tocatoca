@@ -1,5 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // firestore.rules — Reglas de la base de BandoMaps (proyecto tocatoca-621a5). v6: el Entrenador modo por modo.
+// Versión v25 (27-dic-2026, Mariano: «todos los arreglos tienen clave de fa, clave de sol, a dos manos… fundamental es practicar a una mano»): una canción admite `izq`, lo que toca la mano izquierda (hasta 600 notas). Nada más cambia.
 // Versión v24 (27-dic-2026, Mauro: «una prueba aparte… para que solo quede accesible a los usuarios que vamos a ir probando»): codigo/, el código que se entrega desde la base sólo a quien está en la lista.
 // Versión v23 (26-dic-2026, Mauro: quien llega por un link prueba el sitio, después pide ser alumno, «y en ese momento se charla con él… se le asigna al profesor… o un profesor puede invitar directamente a sus alumnos»): (1) quien pidió ser alumno y espera la aprobación conversa con los administradores en chats/{su uid}, sólo por TEXTO (sin fotos ni audio hasta que lo aprueben); no lee ni escribe nada más. (2) La invitación de un profesor lleva `docente` = su uid y la ficha nace con ese profesor; el administrador puede invitar para cualquier profesor. (3) La ficha admite `acepto` (cuándo aceptó el aviso de privacidad). Nada más cambia.
 // Versión v22 (incluye la v20 y la v21, que no llegaron a publicarse: soporte/ —lo que el administrador y los profesores le dejan al chat de programación—; 22-dic-2026, Mauro: «un espacio de comunicación dentro de la APK que permite al usuario mandar mensaje… al administrador o profesor y tener un chat»): chats/{uid del alumno} (la conversación de ese alumno con su equipo: resumen, quién la leyó hasta cuándo) y chats/{uid}/mensajes/{id} (cada mensaje de TEXTO, hasta 1000 caracteres). Participan el alumno, SU profesor (usuarios/{uid}.docente) y los administradores; el agente NO (son conversaciones privadas). Un mensaje no se edita; lo borra un administrador. v21 (22-dic-2026, «las dos cosas»: imágenes y sonidos en el chat): cada mensaje puede traer una foto o una nota de voz (chats/{uid}/adjuntos/{id}, base64 hasta 300.000 caracteres, creada en el mismo lote que el mensaje). Nada más cambia.
@@ -36,7 +37,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // ── SONDA (datos: reglas-sonda.js): dice desde afuera qué versión está publicada y si el agente entra. No hay documentos ni datos.
-    match /_reglas/{v} { allow get: if v == "v24-23bd3d50" || (v == "agente" && request.auth != null && request.auth.uid == "UID-DEL-AGENTE"); }
+    match /_reglas/{v} { allow get: if v == "v25-b712aef7" || (v == "agente" && request.auth != null && request.auth.uid == "UID-DEL-AGENTE"); }
 
 
     function logueado()  { return request.auth != null; }
@@ -373,7 +374,7 @@ service cloud.firestore {
     // v7: `para` = los uid con quienes el administrador la comparte (los ve además de su dueño). Una canción con `para` no puede estar publicada; el dueño no cambia `para`.
     // Las notas viajan como lista ({t, d, midi, nom?, dedo?}); la forma fina la valida la app (cancion.js) y acá se acota el tamaño.
     function cancionOk(c) {
-      return c.keys().hasOnly(["titulo", "autor", "credito", "tempo", "compas", "mano", "tonalidad", "notas", "partes", "acordes", "publicada", "para", "dueno", "duenoNombre", "creada", "editada"])
+      return c.keys().hasOnly(["titulo", "autor", "credito", "tempo", "compas", "mano", "tonalidad", "notas", "izq", "partes", "acordes", "publicada", "para", "dueno", "duenoNombre", "creada", "editada"])
         && c.titulo is string && c.titulo.size() > 0 && c.titulo.size() <= 120
         && c.get("autor", "") is string && c.get("autor", "").size() <= 120
         && c.get("credito", "") is string && c.get("credito", "").size() <= 400
@@ -383,6 +384,7 @@ service cloud.firestore {
         && c.compas is list && c.compas.size() == 2
         && c.mano in ["L", "R"]
         && c.notas is list && c.notas.size() >= 1 && c.notas.size() <= 400
+        && c.get("izq", []) is list && c.get("izq", []).size() <= 600   // v25 (27-dic-2026): la mano izquierda, en una canción a dos manos
         && c.get("partes", []) is list && c.get("partes", []).size() <= 40
         && c.get("acordes", []) is list && c.get("acordes", []).size() <= 200
         && c.get("para", []) is list && c.get("para", []).size() <= 30

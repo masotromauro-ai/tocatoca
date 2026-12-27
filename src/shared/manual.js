@@ -41,6 +41,7 @@ export const MANUAL = [
   { id: "canciones", titulo: "Las canciones", pasos: [
     "Una canción nueva es privada: la ven quien la cargó y los administradores.",
     "En Contenido decidís con qué personas se comparte, o si la ven todos.",
+    "Si es a dos manos, elegí «Las dos manos» al cargarla. El alumno practica una mano mientras suena la otra, y después las dos juntas.",
     "Antes de compartirla o publicarla, comprobá que haya permiso para usarla.",
   ], ir: ["contenido", "Ir a Contenido"] },
 ];

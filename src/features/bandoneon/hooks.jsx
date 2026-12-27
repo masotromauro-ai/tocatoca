@@ -68,9 +68,15 @@ export function useSonidoBandoneon({ bellows }) {
     Object.keys(activeAudioRef.current).forEach(stopNote);
   },[stopNote]);
 
+  // fuelle-4: el fuelle se da vuelta con teclas apretadas: cada una sigue sonando, con la nota de la otra dirección (`notaDe(id)` → {eng, oct})
+  const girar = useCallback((f, notaDe)=>{
+    fuelleRef.current=f;
+    Object.keys(activeAudioRef.current).forEach(id=>{ stopNote(id); const n=notaDe(id); if(n) startNote(id,n.eng,n.oct); });
+  },[startNote,stopNote]);
+
   // Corta todo lo que esté sonando si el componente se desmonta
   useEffect(()=>()=>stopAllNotes(),[stopAllNotes]);
-  return { startNote, stopAllNotes, stopNote };
+  return { girar, startNote, stopAllNotes, stopNote };
 }
 
 export function useEscuchaBandoneon({ LAT, bellows, getOct, heardMidis, isListening, leftBtns, micExacta, micMano, micModo, micOct, noteIdxB, rightBtns, setErrorAudio, setHeardMidis, setIsListening }) {

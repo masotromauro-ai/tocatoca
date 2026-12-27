@@ -5,6 +5,7 @@
 //   t y d van en TIEMPOS (la negra vale 1; una corchea, 0,5; una semicorchea, 0,25). Las ligaduras ya vienen sumadas en una sola nota.
 //   nom es opcional: cómo se escribe la nota en la partitura («Mib», «Fa#»); si falta se usa la ortografía por defecto del sitio.
 //   dedo es opcional: la digitación sugerida («2», o «1/2» si vale uno u otro); se muestra sobre el botón y en la barra.
+//   izq es opcional (dosmanos-1, 27-dic-2026): lo que toca la mano izquierda, en una canción A DOS MANOS; ahí `notas` es la derecha y cada mano puede llevar acordes. Se prepara con dosmanos.js.
 //   boton / fuelle son opcionales: si el profesor los fija se respetan; si no, `preparar` elige el botón y el fuelle que menos mueven la mano.
 // Una canción preparada: lo mismo pero cada nota lleva {id (el botón), fuelle, oks (los que suenan igual), lat (nombre de la nota para el color), sub}.
 
@@ -12,7 +13,7 @@ import { contexto, nota, nombreOct } from "./guiada.js";
 import { BTN_SIZE } from "./layouts.js";
 import { ajustarContexto } from "./afinacion.js";
 
-const FUELLES = ["abre", "cierra"];
+export const FUELLES = ["abre", "cierra"];
 const MANOS = ["L", "R"];
 
 // Problemas de una canción escrita a mano (lista vacía = está bien)
@@ -24,10 +25,12 @@ export function validar(c) {
   if (!MANOS.includes(c.mano)) mal.push("la mano tiene que ser L o R");
   if (c.partes !== undefined && (!Array.isArray(c.partes) || c.partes.length > 40 || c.partes.some((p) => !p || typeof p.nombre !== "string" || !p.nombre || p.nombre.length > 40 || !Number.isFinite(p.t) || p.t < 0))) mal.push("las partes están mal escritas");
   if (!Array.isArray(c.notas) || !c.notas.length) { mal.push("no tiene notas"); return mal; }
-  let fin = -Infinity;
+  if (c.izq !== undefined && !Array.isArray(c.izq)) { mal.push("la mano izquierda está mal escrita"); return mal; }
+  const dos = !!(c.izq && c.izq.length); let fin = -Infinity;
+  if (dos) c.izq.forEach((n, i) => { if (!Number.isFinite(n.t) || n.t < 0 || !Number.isFinite(n.d) || n.d <= 0 || !Number.isInteger(n.midi) || n.midi < 24 || n.midi > 108 || (n.fuelle && !FUELLES.includes(n.fuelle))) mal.push(`izquierda, nota ${i + 1}: mal escrita`); });
   c.notas.forEach((n, i) => {
     if (!Number.isFinite(n.t) || !Number.isFinite(n.d) || n.d <= 0) mal.push(`nota ${i + 1}: tiempo o duración inválidos`);
-    else if (n.t < fin - 1e-9) mal.push(`nota ${i + 1}: empieza antes de que termine la anterior (una sola voz)`);
+    else if (!dos && n.t < fin - 1e-9) mal.push(`nota ${i + 1}: empieza antes de que termine la anterior (una sola voz)`);
     if (!Number.isInteger(n.midi) || n.midi < 24 || n.midi > 108) mal.push(`nota ${i + 1}: altura inválida`);
     if (n.fuelle && !FUELLES.includes(n.fuelle)) mal.push(`nota ${i + 1}: fuelle inválido`);
     fin = Math.max(fin, n.t + n.d);
@@ -43,8 +46,8 @@ export function validar(c) {
 //     acento: se cae en el tiempo fuerte); a contratiempo, en medio de una frase, es lo más caro.
 // Los tres números son una estimación para tango a tempo de estudio: el profesor los ajusta aquí (y el banco los compara).
 export const FUELLE_COMODO = 3, FUELLE_MAXIMO = 5;   // segundos seguidos en una misma dirección (fuelle-3, 22-dic-2026, Mauro: «están muy distanciados… por lo menos tendrían que reducirse a la mitad»: antes 6 y 10)
-const costoCambio = (gap, enTiempoFuerte) => (gap >= 1 ? 1 : gap >= 0.5 ? 3 : enTiempoFuerte ? 3 : 8);
-const penaCorrida = (seg) => Math.max(0, seg - FUELLE_COMODO) * 0.8 + Math.max(0, seg - FUELLE_MAXIMO) * 40;
+export const costoCambio = (gap, enTiempoFuerte) => (gap >= 1 ? 1 : gap >= 0.5 ? 3 : enTiempoFuerte ? 3 : 8);
+export const penaCorrida = (seg) => Math.max(0, seg - FUELLE_COMODO) * 0.8 + Math.max(0, seg - FUELLE_MAXIMO) * 40;
 
 // Elige botón y fuelle para cada nota: el camino que menos mueve la mano y mejor reparte el fuelle (criterios arriba).
 // `opciones.soloFuelle` = "abre" | "cierra": todas las notas con ese fuelle (para estudiar sólo abriendo o sólo cerrando; si la mano no tiene alguna nota así, vuelve en `falta`).
@@ -124,25 +127,31 @@ export function partesDe(c) {
 export function tramo(prep, p) {
   const notas = prep.notas.filter((n) => n.t >= p.desde - 1e-6 && n.t < p.hasta - 1e-6).map((n) => ({ ...n, t: r4(n.t - p.desde) }));
   if (!notas.length) return null;
+  const corta = (l) => l.filter((n) => n.t >= p.desde - 1e-6 && n.t < p.hasta - 1e-6).map((n) => ({ ...n, t: r4(n.t - p.desde) }));
+  if (prep.eventos) {   // a dos manos: la otra mano y el fuelle se recortan igual
+    const otras = corta(prep.otras), eventos = corta(prep.eventos);
+    return { ...prep, titulo: `${prep.titulo} · ${p.nombre}`, desde: (prep.desde || 0) + p.desde, notas, otras, eventos, fin: Math.max(...[...notas, ...otras].map((n) => n.t + n.d)), cambios: eventos.filter((n, i) => i && n.fuelle !== eventos[i - 1].fuelle).length };
+  }
   return { ...prep, titulo: `${prep.titulo} · ${p.nombre}`, desde: (prep.desde || 0) + p.desde, notas, fin: Math.max(...notas.map((n) => n.t + n.d)), cambios: notas.filter((n, i) => i && n.fuelle !== notas[i - 1].fuelle).length };
 }
 
 // El fuelle que hay que tener en el tiempo bt: el de la nota que suena o la que viene (en una pausa ya se ve el del próximo)
 export function fuelleEn(prep, bt) {
-  const n = prep.notas.find((x) => x.t + x.d > bt + 1e-9) || prep.notas[prep.notas.length - 1];
+  const l = prep.eventos || prep.notas, n = l.find((x) => x.t + x.d > bt + 1e-9) || l[l.length - 1];
   return n.fuelle;
 }
 
 /** El próximo cambio de dirección del fuelle después del tiempo bt: {t, a} (cuándo y a qué dirección) o null si no hay más. Es lo que avisa el cartel grande antes de que cambie. */
 export function proximoCambio(prep, bt) {
-  const actual = fuelleEn(prep, bt), n = prep.notas.find((x) => x.t > bt + 1e-9 && x.fuelle !== actual);
+  const actual = fuelleEn(prep, bt), n = (prep.eventos || prep.notas).find((x) => x.t > bt + 1e-9 && x.fuelle !== actual);
   return n ? { t: n.t, a: n.fuelle } : null;
 }
 
-// ─── Modo Espera: el motor de la Práctica guiada, un paso por nota ───
+// ─── Modo Espera: el motor de la Práctica guiada, un paso por nota (o por acorde: lo que arranca junto) ───
+const pasosDe = (notas) => notas.reduce((o, n) => { const u = o[o.length - 1]; if (u && Math.abs(u.t - n.t) < 1e-6) u.notas.push(n); else o.push({ t: n.t, notas: [n] }); return o; }, []);
 export const ejercicioDeCancion = (prep) => ({
   id: prep.id, titulo: prep.titulo, detalle: "Esperamos a que toques cada botón", mano: prep.mano, fuelle: prep.notas[0].fuelle,
-  pasos: prep.notas.map((n) => ({ notas: [n] })),
+  pasos: pasosDe(prep.notas),
 });
 
 // ─── Modo Ritmo: a tiempo, casi, perdida ───

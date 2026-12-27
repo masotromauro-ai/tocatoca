@@ -8,7 +8,7 @@ import { nc } from "../../shared/teoria/color.js";
 import { txtSobre } from "../../shared/teoria/etiquetas.js";
 import { UI_FONT, uiGhost, uiLabel, uiPlay } from "../../shared/ui/tema.js";
 import { Desplegable } from "../../shared/ui/ayudas.jsx";
-import { COL_ABRE, COL_CIERRA } from "./FuellePiezas.jsx";
+import { COL_ABRE, COL_CIERRA } from "./CambioFuelle.jsx";
 import { BPM_MAX, BPM_MIN, FIGS } from "./useEstudio.js";
 
 export const COLOR_ESTUDIO = "#fb923c";

@@ -32,7 +32,7 @@ export function useEscuchaCancion({ activo, g }) {
   const cands = useMemo(() => candidatas(g.prep, g.afin.reg), [g.prep, g.afin.reg]);
   const idPorMidi = useMemo(() => {
     const m = new Map(); if (!g.prep) return m;
-    for (const f of ["abre", "cierra"]) { const c = contexto(g.datos.left, g.datos.right, f); for (const [mi, ids] of c.porMidi[g.prep.mano]) if (!m.has(mi)) m.set(mi, ids[0]); }
+    for (const f of ["abre", "cierra"]) { const c = contexto(g.datos.left, g.datos.right, f); for (const h of g.prep.practica === "dos" ? ["R", "L"] : [g.prep.mano]) for (const [mi, ids] of c.porMidi[h]) if (!m.has(mi)) m.set(mi, ids[0]); }
     return m;
   }, [g.prep, g.datos]);
   const idRef = useRef(idPorMidi); idRef.current = idPorMidi;
@@ -64,11 +64,11 @@ export function useEscuchaCancion({ activo, g }) {
         if (r) setEst((s) => ({ ...s, ultimo: { midi: o.midi, res: r, id } }));
       }
     };
-    crearEscucha({ alOir, alOirRapido, cands: [...cands], maxN: 2 })
+    crearEscucha({ alOir, alOirRapido, cands: [...cands], maxN: g.prep && g.prep.eventos ? 5 : 2 })
       .then((e) => { if (!vivo) { e.parar(); return; } esc.current = e; setEst((s) => ({ ...s, lista: true, error: "" })); })
       .catch((e) => { if (vivo) setEst({ oyendo: [], error: "No se pudo usar el micrófono: " + ((e && e.message) || "no hay permiso"), lista: false, ultimo: null }); });
     return () => { vivo = false; previo.current = new Set(); previoR.current = new Set(); tomadas.current = new Map(); if (esc.current) { esc.current.parar(); esc.current = null; } };
   }, [activo]);   // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (esc.current) esc.current.poner({ cands: [...cands], maxN: 2 }); }, [cands]);
+  useEffect(() => { if (esc.current) esc.current.poner({ cands: [...cands], maxN: g.prep && g.prep.eventos ? 5 : 2 }); }, [cands]);
   return est;
 }
