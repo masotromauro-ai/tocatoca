@@ -1361,10 +1361,10 @@
    "nota_app": "RE♯2",
    "midi_referencia": 51,
    "archivo": "bando-izq-abre-51.wav",
-   "duracion": 1.48,
-   "loopStart": 0.30644,
-   "loopEnd": 1.058254,
-   "centesimas": 13.2,
+   "duracion": 1.166,
+   "loopStart": 0.41644,
+   "loopEnd": 1.010454,
+   "centesimas": 0.0,
    "grabacion": "RE#3 izq"
   },
   {
@@ -1376,10 +1376,10 @@
    "nota_app": "MI2",
    "midi_referencia": 52,
    "archivo": "bando-izq-abre-52.wav",
-   "duracion": 1.56,
-   "loopStart": 0.60644,
-   "loopEnd": 1.37839,
-   "centesimas": 11.1,
+   "duracion": 1.211,
+   "loopStart": 0.46644,
+   "loopEnd": 1.06322,
+   "centesimas": 0.0,
    "grabacion": "RE#3 izq, ajustada +1 semitono(s)"
   },
   {
@@ -1436,10 +1436,10 @@
    "nota_app": "SOL♯2",
    "midi_referencia": 56,
    "archivo": "bando-izq-abre-56.wav",
-   "duracion": 3.25,
-   "loopStart": 0.79644,
-   "loopEnd": 1.393968,
-   "centesimas": 11.0,
+   "duracion": 1.164,
+   "loopStart": 0.42644,
+   "loopEnd": 1.019909,
+   "centesimas": 0.0,
    "grabacion": "LA3 izq, ajustada -1 semitono(s)"
   },
   {
@@ -1451,10 +1451,10 @@
    "nota_app": "LA2",
    "midi_referencia": 57,
    "archivo": "bando-izq-abre-57.wav",
-   "duracion": 1.819,
-   "loopStart": 0.55644,
-   "loopEnd": 1.572313,
-   "centesimas": 12.2,
+   "duracion": 1.193,
+   "loopStart": 0.47644,
+   "loopEnd": 1.032041,
+   "centesimas": 0.0,
    "grabacion": "LA3 izq"
   },
   {
@@ -1466,10 +1466,10 @@
    "nota_app": "LA♯2",
    "midi_referencia": 58,
    "archivo": "bando-izq-abre-58.wav",
-   "duracion": 1.54,
-   "loopStart": 0.36644,
-   "loopEnd": 1.171769,
-   "centesimas": 11.8,
+   "duracion": 1.164,
+   "loopStart": 0.48644,
+   "loopEnd": 1.032177,
+   "centesimas": 0.0,
    "grabacion": "LA3 izq, ajustada +1 semitono(s)"
   },
   {
@@ -1841,10 +1841,10 @@
    "nota_app": "RE♯2",
    "midi_referencia": 51,
    "archivo": "bando-izq-abre-51.wav",
-   "duracion": 1.48,
-   "loopStart": 0.30644,
-   "loopEnd": 1.058254,
-   "centesimas": 13.2,
+   "duracion": 1.166,
+   "loopStart": 0.41644,
+   "loopEnd": 1.010454,
+   "centesimas": 0.0,
    "grabacion": "RE#3 izq"
   },
   {
@@ -1856,10 +1856,10 @@
    "nota_app": "MI2",
    "midi_referencia": 52,
    "archivo": "bando-izq-abre-52.wav",
-   "duracion": 1.56,
-   "loopStart": 0.60644,
-   "loopEnd": 1.37839,
-   "centesimas": 11.1,
+   "duracion": 1.211,
+   "loopStart": 0.46644,
+   "loopEnd": 1.06322,
+   "centesimas": 0.0,
    "grabacion": "RE#3 izq, ajustada +1 semitono(s)"
   },
   {
@@ -1871,10 +1871,10 @@
    "nota_app": "MI2",
    "midi_referencia": 52,
    "archivo": "bando-izq-abre-52.wav",
-   "duracion": 1.56,
-   "loopStart": 0.60644,
-   "loopEnd": 1.37839,
-   "centesimas": 11.1,
+   "duracion": 1.211,
+   "loopStart": 0.46644,
+   "loopEnd": 1.06322,
+   "centesimas": 0.0,
    "grabacion": "RE#3 izq, ajustada +1 semitono(s)"
   },
   {
@@ -1931,10 +1931,10 @@
    "nota_app": "SOL♯2",
    "midi_referencia": 56,
    "archivo": "bando-izq-abre-56.wav",
-   "duracion": 3.25,
-   "loopStart": 0.79644,
-   "loopEnd": 1.393968,
-   "centesimas": 11.0,
+   "duracion": 1.164,
+   "loopStart": 0.42644,
+   "loopEnd": 1.019909,
+   "centesimas": 0.0,
    "grabacion": "LA3 izq, ajustada -1 semitono(s)"
   },
   {
@@ -1946,10 +1946,10 @@
    "nota_app": "LA2",
    "midi_referencia": 57,
    "archivo": "bando-izq-abre-57.wav",
-   "duracion": 1.819,
-   "loopStart": 0.55644,
-   "loopEnd": 1.572313,
-   "centesimas": 12.2,
+   "duracion": 1.193,
+   "loopStart": 0.47644,
+   "loopEnd": 1.032041,
+   "centesimas": 0.0,
    "grabacion": "LA3 izq"
   },
   {
@@ -1961,10 +1961,10 @@
    "nota_app": "LA♯2",
    "midi_referencia": 58,
    "archivo": "bando-izq-abre-58.wav",
-   "duracion": 1.54,
-   "loopStart": 0.36644,
-   "loopEnd": 1.171769,
-   "centesimas": 11.8,
+   "duracion": 1.164,
+   "loopStart": 0.48644,
+   "loopEnd": 1.032177,
+   "centesimas": 0.0,
    "grabacion": "LA3 izq, ajustada +1 semitono(s)"
   },
   {

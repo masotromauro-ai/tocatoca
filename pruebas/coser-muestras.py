@@ -28,7 +28,7 @@
 #   python3 -I pruebas/coser-muestras.py --solo <archivo.wav> --aplicar
 #        cose esa una: escribe public/muestras/<archivo.wav> y su loopStart/loopEnd (y duracion/centesimas si faltan)
 #        en public/muestras/indice.json. Sin --aplicar no escribe nada.
-#   Opcionales: --originales <carpeta> (public/muestras-originales) · --destino <carpeta> (public/muestras) · --informe <x.json>
+#   Opcionales: --originales <carpeta> (public/muestras-originales) · --destino <carpeta> (public/muestras) · --informe <x.json> · --corta (la grabación dura entre 1,1 y 1,2 s)
 # Se cose SIEMPRE desde la grabación original (public/muestras-originales/<archivo>), nunca sobre una ya cosida.
 # Una nota nueva: su grabación va a public/muestras-originales/ y su ficha a public/muestras/indice.json (ver MUESTRAS.md):
 # lo que falte de la ficha (duracion, centesimas, loopStart, loopEnd) lo calcula esto.
@@ -42,14 +42,15 @@ destino = opcion("--destino", "public/muestras")
 informe = opcion("--informe")
 solo = opcion("--solo")
 aplicar = "--aplicar" in sys.argv
+corta = "--corta" in sys.argv     # una grabación de 1,1 a 1,2 s (27-dic-2026): el tramo puede ser de 0,50 s, el mínimo que admite pruebas/muestras.mjs
 idx = json.load(open(destino + "/indice.json"))
 orig = {o["archivo"]: o for o in json.load(open(origen + "/indice.json"))["muestras"]}
 
 FUNDIDO = 0.080      # s, como mínimo (ver el fundido, abajo)
 DESDE = 0.100        # s: desde dónde se empareja el volumen (antes, el arranque tal cual)
 COMIENZO = (0.30, 0.80)   # s: dónde puede empezar el tramo
-LARGO_MIN = 0.55     # s: un tramo más corto se oye como zumbido
-COLA = 0.09          # s: lo último de la grabación es un fundido de salida, no se usa
+LARGO_MIN = 0.505 if corta else 0.55     # s: un tramo más corto se oye como zumbido
+COLA = 0.05 if corta else 0.09          # s: lo último de la grabación es un fundido de salida, no se usa
 PASO = 0.010         # s: resolución del perfil de armónicos
 ARM = 10             # armónicos que se miran
 NIVEL = -21.0        # dB: el volumen percibido al que se llevan TODAS las notas (nivel_percibido del tramo que se repite).
@@ -263,7 +264,7 @@ for a, ms in sorted(archivos.items()):
     x, sr = leer(origen, a)
     # la grabación original: si es nueva (no está en el índice de originales) se mide con un tramo de prueba
     mo = orig.get(a) or {"loopStart": 0.35, "loopEnd": round(len(x) / sr - 0.2, 3)}
-    if len(x) / sr < 1.2:
+    if len(x) / sr < (1.1 if corta else 1.2):
         sys.exit(f"✗ {a}: dura {len(x) / sr:.2f} s; hace falta al menos 1,2 s de nota sostenida (ideal 1,5 a 3 s).")
     s0 = int(round(mo["loopStart"] * sr)); e0 = int(round(mo["loopEnd"] * sr))
     if "centesimas" not in m:                                   # nota nueva: se mide cuánto más alta que La 440 está

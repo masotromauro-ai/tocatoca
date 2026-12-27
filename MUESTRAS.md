@@ -207,3 +207,10 @@ Mauro autorizó seguir con lo que Mariano eligió en C5: quedan las muestras nue
 - **Cinco notas quedan con su grabación anterior** (`izq-abre-51`, `-52`, `-56`, `-57`, `-58`): la nueva dura 1,16 a 1,21 s y el programa pide 1,2 s de nota sostenida como mínimo. Si Mariano las vuelve a grabar más largas (1,5 a 3 s), se reemplaza el original y se vuelve a coser.
 - **`bando-der-abre-62` y `bando-izq-abre-61`** se cosieron con el comienzo del tramo entre 0,40 y 0,90 s (el programa estándar daba 1,31 y 0,99 dB de cambio de color en la medida del banco); el resto, con el programa tal cual.
 - `pruebas/muestras.mjs`: de 94 problemas a **0**. `sw.js` sube a `bandomaps-sw-3` para que los aparatos bajen las muestras nuevas.
+
+## Cinco notas de la izquierda, con la grabación que Mariano eligió (27-dic-2026)
+
+Lo oyó en el teclado: hasta el Sol3 bien, y el Sol♯3, el La3 y el Si♭3 de la izquierda con otro color, abriendo y cerrando. Eran tres de las cinco notas que el 21-dic
+habían quedado con la grabación anterior (`izq-abre-51`, `-52`, `-56`, `-57`, `-58`) porque la nueva dura 1,16 a 1,21 s. Ahora las cinco usan la nueva, la del 28-nov, y esto reemplaza lo que dice el cierre de H12.
+- `coser-muestras.py` tiene la opción **`--corta`**, para grabaciones de 1,1 a 1,2 s: el tramo que se repite puede ser de 0,505 s. Las demás siguen con la medida de siempre.
+- La parte aguda (arriba de 1 kHz) del Sol♯3 pasó de −23 a −7 dB y la del La3 de −20 a −7; el Sol3 está en −15 y el Si3 en −10. `pruebas/muestras.mjs`: 0 problemas. **La última palabra es del oído de Mariano.**
