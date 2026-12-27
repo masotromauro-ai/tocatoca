@@ -30,7 +30,7 @@
   <div id="aca"></div>
 </main>
 <script type="module">
-// prueba-2 (27-dic-2026; ?parte=… elige cuál y la pantalla puede leer los avisos que esa cuenta ya puede ver): la puerta de la prueba. Acá sólo está el ingreso; lo que se prueba llega desde la base a quien está en la lista (cuenta/codigo-base.js, reglas v24).
+// prueba-3 (27-dic-2026; ?parte=… elige cuál, puede traer algo más de esa misma parte y la pantalla puede leer los avisos que esa cuenta ya puede ver): la puerta de la prueba. Acá sólo está el ingreso; lo que se prueba llega desde la base a quien está en la lista (cuenta/codigo-base.js, reglas v24).
 import { cargarFirebase, auth, db, A, F } from "./cuenta/firebase.js";
 import { traer, abrir, olvidar } from "./cuenta/codigo-base.js";
 import { causa } from "./cuenta/registro.js";
@@ -54,6 +54,7 @@ async function empezar() {
     decir("");
     m.iniciar($("aca"), { datos, yo: u.uid, contar: async (tipo, texto) => { const f = await F.getDoc(F.doc(db, "usuarios", u.uid)), nombre = (f.exists() && f.data().nombre) || ""; await conLimite(crearApi({ F, db }, { id: u.uid, nombre }).soporte.enviar(tipo, texto), 15000); return nombre; },
       avisos: async () => { const l = []; (await conLimite(F.getDocs(F.query(F.collection(db, "soporte"), F.where("tipo", "==", "consulta"))), 12000)).forEach((d) => l.push(d.data())); return l; },
+      parte: async (v) => { if (!/^[a-z0-9-]{1,40}$/.test(v || "")) throw new Error("parte"); const d = await leer(`codigo/${ID}/partes/${v}`); if (!d) throw new Error("falta"); return d.js; },
       salir: async () => { olvidar(ID, localStorage); await A.signOut(auth); location.reload(); } });
   } catch (e) { console.warn("prueba:", e); decir(TEXTO[e.code] || "No se pudo abrir la prueba. Probá de nuevo.", true); $("otra").hidden = false; }
 }
