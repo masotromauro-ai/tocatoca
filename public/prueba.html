@@ -30,12 +30,12 @@
   <div id="aca"></div>
 </main>
 <script type="module">
-// prueba-1 (27-dic-2026): la puerta de la prueba. Acá sólo está el ingreso; lo que se prueba llega desde la base a quien está en la lista (cuenta/codigo-base.js, reglas v24).
+// prueba-2 (27-dic-2026; ?parte=… elige cuál y la pantalla puede leer los avisos que esa cuenta ya puede ver): la puerta de la prueba. Acá sólo está el ingreso; lo que se prueba llega desde la base a quien está en la lista (cuenta/codigo-base.js, reglas v24).
 import { cargarFirebase, auth, db, A, F } from "./cuenta/firebase.js";
 import { traer, abrir, olvidar } from "./cuenta/codigo-base.js";
 import { causa } from "./cuenta/registro.js";
 import { crearApi } from "./cuenta/mensajes-datos.js";
-const $ = (id) => document.getElementById(id), ID = "luz";
+const $ = (id) => document.getElementById(id), ID = (/^[a-z0-9-]{1,30}$/.exec(new URLSearchParams(location.search).get("parte") || "") || ["luz"])[0];
 const decir = (t, mal) => { $("msg").textContent = t; $("msg").className = mal ? "mal" : ""; };
 const conLimite = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(Object.assign(new Error("tarda"), { code: "unavailable" })), ms))]);
 const leer = async (ruta) => { const d = await conLimite(F.getDocFromServer(F.doc(db, ruta)), navigator.onLine === false ? 1500 : 12000); return d.exists() ? d.data() : null; };
@@ -52,7 +52,8 @@ async function empezar() {
     const t0 = performance.now(), r = await traer({ id: ID, uid: u.uid, leer, guarda: localStorage }), t1 = performance.now(), m = await abrir(r.js);
     const datos = { v: r.v, de: r.de, red: r.red, kb: Math.round(new Blob([r.js]).size / 1024), traer: Math.round(t1 - t0), abrir: Math.round(performance.now() - t1) };
     decir("");
-    m.iniciar($("aca"), { datos, contar: async (tipo, texto) => { const f = await F.getDoc(F.doc(db, "usuarios", u.uid)); await crearApi({ F, db }, { id: u.uid, nombre: (f.exists() && f.data().nombre) || "" }).soporte.enviar(tipo, texto); },
+    m.iniciar($("aca"), { datos, yo: u.uid, contar: async (tipo, texto) => { const f = await F.getDoc(F.doc(db, "usuarios", u.uid)), nombre = (f.exists() && f.data().nombre) || ""; await conLimite(crearApi({ F, db }, { id: u.uid, nombre }).soporte.enviar(tipo, texto), 15000); return nombre; },
+      avisos: async () => { const l = []; (await conLimite(F.getDocs(F.query(F.collection(db, "soporte"), F.where("tipo", "==", "consulta"))), 12000)).forEach((d) => l.push(d.data())); return l; },
       salir: async () => { olvidar(ID, localStorage); await A.signOut(auth); location.reload(); } });
   } catch (e) { console.warn("prueba:", e); decir(TEXTO[e.code] || "No se pudo abrir la prueba. Probá de nuevo.", true); $("otra").hidden = false; }
 }
