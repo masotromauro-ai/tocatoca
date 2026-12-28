@@ -3559,4 +3559,9 @@ export const EN = {
   "Crédito (quién hizo el arreglo; podés pegar un enlace)": "Credit (who made the arrangement; you can paste a link)",
   "Crédito": "Credit",
   "¿Falta una? Aparecen las que todos los alumnos de esta clase pueden abrir. Con quién se comparte lo elige un administrador.": "Missing one? Only the ones every student in this class can open are listed. An administrator chooses who each one is shared with.",
+  "¿Quién toca?": "Who's playing?",
+  "¿Qué instrumento vas a tocar?": "Which instrument are you going to play?",
+  "Toca otra persona": "Someone else is playing",
+  "Cambiar de persona o de instrumento": "Change player or instrument",
+  "{} min en 7 días": "{} min in 7 days",
 };

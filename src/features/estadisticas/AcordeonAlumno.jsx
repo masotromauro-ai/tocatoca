@@ -5,15 +5,27 @@
 import { useEffect, useState } from "react";
 import { tarjeta, Dato, Seccion } from "./estUi.jsx";
 import { resumen } from "../../shared/acordeon/acordeon.js";
+import { personasDe, leerDe, diasDe } from "../../shared/compartida.js";
 
-export function AcordeonAlumno({ uid, docs, hoy }) {
-  const [a, setA] = useState(undefined);   // undefined: cargando · null: no usa el Acordeón
+export function AcordeonAlumno({ alumno, docs, hoy }) {
+  const uid = alumno.id, personas = personasDe(alumno);
+  const [d, setD] = useState(null);
   useEffect(() => {
-    const x = window.__EST; if (!x || !x.leer.perfil) { setA(null); return; }
+    const x = window.__EST; if (!x || !x.leer.perfil) return;
     let vivo = true;
-    x.leer.perfil(uid).then((d) => { if (vivo) setA(d && d.acordeon ? d.acordeon : null); }).catch(() => { if (vivo) setA(null); });
+    x.leer.perfil(uid).then((d) => { if (vivo) setD(d || null); }).catch(() => {});
     return () => { vivo = false; };
   }, [uid]);
+  if (!d) return null;
+  if (!personas) return <Acordeon a={d.acordeon} docs={docs} hoy={hoy} />;
+  // compartida-1: una cuenta que usan dos personas, cada una por separado (los totales de arriba son de la cuenta entera)
+  return personas.map((p) => { const suyos = diasDe(d, p.id), n = resumir7(suyos, hoy);
+    return <div key={p.id} data-avance-persona={p.id} style={{ marginTop: 22 }}><h4 data-nombre style={{ margin: 0, fontSize: 16, color: "#ececec" }}>{p.nombre}</h4>
+      <p style={{ margin: "3px 0 0", fontSize: 12.5, color: "#9a9aa0" }}>{`${n} min en 7 días`}</p><Acordeon a={leerDe(d, personas, p.id).acordeon} docs={suyos} hoy={hoy} /></div>; });
+}
+const resumir7 = (docs, hoy) => Math.round(window.__EST.E.resumir(docs, hoy).min7);
+
+function Acordeon({ a, docs, hoy }) {
   if (!a) return null;
   const r = resumen(a, docs, hoy), c = r.cancion;
   return (

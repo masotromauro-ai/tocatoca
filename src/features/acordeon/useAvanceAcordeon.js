@@ -4,10 +4,11 @@
 // En «Ver como» (vista previa) no se guarda nada. La cuenta: shared/acordeon/acordeon.js.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CLAVES } from "../../shared/claves.js";
+import { sufijo } from "../../shared/compartida.js";
 import { normalizar, juntar, minutosPorDia } from "../../shared/acordeon/acordeon.js";
 
-const leerLocal = () => { try { return JSON.parse(localStorage.getItem(CLAVES.acordeon) || "{}") || {}; } catch (e) { return {}; } };
-const guardarLocal = (o) => { try { localStorage.setItem(CLAVES.acordeon, JSON.stringify(o)); } catch (e) { /* sin almacenamiento: sigue igual */ } };
+const leerLocal = () => { try { return JSON.parse(localStorage.getItem(CLAVES.acordeon + sufijo()) || "{}") || {}; } catch (e) { return {}; } };
+const guardarLocal = (o) => { try { localStorage.setItem(CLAVES.acordeon + sufijo(), JSON.stringify(o)); } catch (e) { /* sin almacenamiento: sigue igual */ } };
 export const hoyLocal = (t = new Date()) => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
 const haceDias = (n) => { const t = new Date(); t.setDate(t.getDate() - n); return hoyLocal(t); };
 

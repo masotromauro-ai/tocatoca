@@ -45,7 +45,7 @@ export function AvanceAlumno({ fila, volver }) {
           )}
         </>
       )}
-      <AcordeonAlumno uid={alumno.id} docs={fila.docs || []} hoy={window.__EST.E.hoyLocal()} />
+      <AcordeonAlumno alumno={alumno} docs={fila.docs || []} hoy={window.__EST.E.hoyLocal()} />
     </div>
   );
 }

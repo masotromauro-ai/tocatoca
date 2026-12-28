@@ -80,7 +80,7 @@ export const F = {
   collection: (_d, ...p) => ({ coleccion: p.join("/") }),
   onSnapshot: (ref, ok) => { const f = () => ok(ref.coleccion ? { docs: hijos(ref) } : lee(ref)); if (ref.coleccion) escuchas.add(f); setTimeout(f, 0); return () => escuchas.delete(f); }, orderBy: () => null, limit: () => null,
   getDoc: async (r) => lee(r), getDocs: async (c) => ({ docs: hijos(c), forEach(f) { hijos(c).forEach(f); } }),
-  setDoc: async (r, v, o) => { if (o && o.merge) { const a = BD[r.ruta] || {}, n = { ...a, ...v }; if (v.mapa) { n.mapa = { ...(a.mapa || {}) }; for (const [k, x] of Object.entries(v.mapa)) { if (x === "__borrar__") delete n.mapa[k]; else n.mapa[k] = x; } } if (v.hechas) n.hechas = { ...(a.hechas || {}), ...v.hechas }; BD[r.ruta] = n; } else BD[r.ruta] = v; }, deleteDoc: async (r) => { delete BD[r.ruta]; }, updateDoc: async (r, v) => { BD[r.ruta] = { ...(BD[r.ruta] || {}), ...v }; },
+  setDoc: async (r, v, o) => { if (o && o.merge) { const a = BD[r.ruta] || {}, n = { ...a, ...v }; if (v.mapa) { n.mapa = { ...(a.mapa || {}) }; for (const [k, x] of Object.entries(v.mapa)) { if (x === "__borrar__") delete n.mapa[k]; else n.mapa[k] = x; } } if (v.por && typeof v.por === "object") { const hondo = (x, y) => { const z = { ...(x || {}) }; for (const [k, w] of Object.entries(y)) z[k] = w && typeof w === "object" && !Array.isArray(w) ? hondo(z[k], w) : w; return z; }; n.por = hondo(a.por, v.por); } if (v.hechas) n.hechas = { ...(a.hechas || {}), ...v.hechas }; BD[r.ruta] = n; } else BD[r.ruta] = v; }, deleteDoc: async (r) => { delete BD[r.ruta]; }, updateDoc: async (r, v) => { BD[r.ruta] = { ...(BD[r.ruta] || {}), ...v }; },
   deleteField: () => "__borrar__", increment: (x) => x, documentId: () => "__id__", where: (c, op, v) => ({ c, op, v }), query: (c, ...ws) => ({ ...c, w: ws.find(Boolean) }),
   writeBatch: () => { const ops = []; return {
     set: (r, v) => ops.push(() => { BD[r.ruta] = v; }),
@@ -749,6 +749,40 @@ const SEM_CONT = { "canciones/pend": cancionBD({ titulo: "De Ana" }), "canciones
   const t = (await pag.evaluate(() => document.body.innerText)).replace(/\s+/g, " ");
   ok(/People/.test(t) && /Messages/.test(t) && /Students/.test(t) && /Teachers/.test(t) && !/Mensajes|Alumnos|Administración/.test(t) && /Ana/.test(t) && /Mariano/.test(t), "la sala del administrador en inglés, con los nombres intactos: " + t.slice(0, 260));
   ok(errores.length === 0, "sin errores en la consola (inglés, administrador): " + errores.join(" | ").slice(0, 200));
+  await ctx.close();
+}
+// ── compartida-1 (28-dic-2026): UNA cuenta que usan dos personas; se prende sólo con un dato en su ficha ──
+{
+  const ficha = { activo: true, rol: "alumno", nombre: "Prueba", mail: "prueba@ejemplo.invalid", prefs: { comparten: [{ id: "a", nombre: "Ana" }, { id: "b", nombre: "Beto" }] } };
+  const { ctx, pag, errores } = await entrar("alumno", { "usuarios/prueba": ficha, "habilitaciones/prueba": { extras: ["acordeon"] }, "progreso/prueba": { acordeon: { meta: 15, hechos: {} } } });
+  await pag.waitForSelector("[data-quien-toca]", { timeout: 15000 });
+  const e = await pag.$('[role="dialog"] button:has-text("Entendido")'); if (e) await e.click();
+  ok((await pag.$$("[data-persona]")).length === 2 && !(await pag.$("[data-practicar]")), "al abrir pregunta quién toca");
+  if (process.env.CAPTURA2) await pag.screenshot({ path: process.env.CAPTURA2 + "-1.png" });
+  await pag.click('[data-persona="b"]'); await pag.waitForSelector("[data-instrumento]");
+  ok((await pag.$$("[data-instrumento]")).length === 2 && /Beto/.test(await pag.innerText("[data-quien-toca]")), "y después, acordeón o bandoneón");
+  if (process.env.CAPTURA2) await pag.screenshot({ path: process.env.CAPTURA2 + "-2.png" });
+  await pag.click('[data-instrumento="acordeon"]'); await pag.waitForFunction(() => window.__tab === "acordeon"); await pag.waitForTimeout(600);
+  await pag.evaluate(async () => { window.__medir("acordeon-prueba", true); await window.__PROG.guardar({ acordeon: { meta: 30 } }); await window.__PROG.dias("2000-01-01"); });
+  const p = await pag.evaluate(() => window.__BD["progreso/prueba"]);
+  ok(p.acordeon.meta === 15 && p.por.b.acordeon.meta === 30, "lo de la segunda no pisa lo de la primera: " + JSON.stringify(p).slice(0, 200));
+  ok(Object.values(p.por.b.dias)[0].ej["acordeon-prueba"].a === 1 && !p.por.a, "lo que practica queda a su nombre");
+  ok(Object.keys(await pag.evaluate(() => window.__BD)).some((k) => k.startsWith("progreso/prueba/dias/")), "y la cuenta sigue sumando sus días como siempre");
+  await pag.click('[aria-label="Volver al inicio"]'); await pag.waitForSelector("[data-otra-persona]"); await pag.click("[data-otra-persona]"); await pag.click('[data-persona="a"]');
+  await pag.click('[data-instrumento="bandoneon"]'); await pag.waitForSelector("[data-practicar]");
+  ok(/Hola, Ana/.test(await pag.innerText("[data-inicio]")) && !!(await pag.waitForSelector("[data-cambiar-toca]")), "con bandoneón, el inicio de siempre, a su nombre y con cómo cambiar");
+  if (process.env.CAPTURA2) await pag.screenshot({ path: process.env.CAPTURA2 + "-3.png" });
+  await pag.click("[data-cambiar-toca]"); await pag.waitForSelector("[data-instrumento]");
+  ok(errores.length === 0, "sin errores en la consola (cuenta compartida): " + errores.join(" | ").slice(0, 200));
+  await ctx.close();
+}
+{
+  const hoy = EST.hoyLocal(), dia = { min: { acordeon: 7 }, en: 1 };
+  const { ctx, pag, errores } = await entrar("admin", { "usuarios/c1": { activo: true, rol: "alumno", nombre: "Cuenta", mail: "c@ejemplo.invalid", prefs: { comparten: [{ id: "a", nombre: "Ana" }, { id: "b", nombre: "Beto" }] } },
+    "progreso/c1": { acordeon: { meta: 15 }, por: { b: { dias: { [hoy]: dia }, acordeon: { meta: 20 } } } }, ["progreso/c1/dias/" + hoy]: dia });
+  await pag.waitForSelector('[data-alumno="c1"]', { timeout: 15000 }); await persona(pag, "c1", "resumen"); await pag.waitForSelector("[data-avance-persona]", { timeout: 8000 });
+  ok(/Beto\s+7 min/.test(await pag.innerText('[data-avance-persona="b"]')) && /Ana\s+0 min/.test(await pag.innerText('[data-avance-persona="a"]')), "quien acompaña ve a cada uno por separado");
+  ok(errores.length === 0, "sin errores en la consola (compartida, administrador): " + errores.join(" | ").slice(0, 200));
   await ctx.close();
 }
 await nav.close(); server.close();

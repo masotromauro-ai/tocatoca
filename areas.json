@@ -480,6 +480,10 @@
       "movida": "7-dic-2026 (se suma al mapa)",
       "archivos": [
         "src/features/alumno/InicioAlumno.jsx",
+        "src/features/compartida/LEEME.md",
+        "src/features/compartida/QuienToca.jsx",
+        "src/features/compartida/useToca.js",
+        "src/shared/compartida.js",
         "src/features/alumno/Explorar.jsx",
         "src/features/entrada/Presentacion.jsx",
         "src/features/entrada/Visita.jsx",

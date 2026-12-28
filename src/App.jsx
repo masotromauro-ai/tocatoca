@@ -41,7 +41,8 @@ import { BannerVerComo } from "./features/habilitaciones/BannerVerComo.jsx";
 import { Explica } from "./shared/ui/Explica.jsx";
 import { PESTANAS, GRUPOS, gruposPara } from "./shared/catalogo.js";
 // pestanas-1 (11-dic-2026): lo que no es del alumno de todos los días se baja a pedido (src/pestanas.js) y se dibuja dentro de <Diferida>.
-import { ElCodigoTab, TeoriaTab, OrganizadorTab, ModosTab, AcordeTab, ProgresionTab, BibliotecaTab, BandoneonTab, CalibrarTab, AfinadorTab, MensajesTab, EjecucionTab, AcordeonTab, EntrenadorTab, AdministracionTab, AvanzadoTab, DesarrolloTab, ManualTab, MisAlumnosTab, HabilitacionesTab, NivelesTab, EstadisticasTab, ContenidoTab, Hilo, AvanceAlumno } from "./pestanas.js";
+import { ElCodigoTab, TeoriaTab, OrganizadorTab, ModosTab, AcordeTab, ProgresionTab, BibliotecaTab, BandoneonTab, CalibrarTab, AfinadorTab, MensajesTab, EjecucionTab, AcordeonTab, QuienToca, CambiarToca, EntrenadorTab, AdministracionTab, AvanzadoTab, DesarrolloTab, ManualTab, MisAlumnosTab, HabilitacionesTab, NivelesTab, EstadisticasTab, ContenidoTab, Hilo, AvanceAlumno } from "./pestanas.js";
+import { useToca } from "./features/compartida/useToca.js";
 import { Diferida } from "./shared/ui/Diferida.jsx";
 import { BotonesVerComo } from "./features/habilitaciones/BotonesVerComo.jsx";
 import { useExtras, useLimite, useNivelesCfg, useNivel, niveles, herramientasDelInicio } from "./shared/useHabilitaciones.js";
@@ -68,6 +69,7 @@ export default function BandoMapsApp(){
   const vista=verComo?(verComo.vista||"alumno"):vistaDe(window.__ROL||(window.__ALUMNO?"alumno":"admin"));
   const esAlumno=vista==="alumno";
   const visita=window.__VISITA||null, recorre=visita?visita.recorre:"";   // entrada-1: quien prueba sin ser alumno todavía (Puerta.jsx)
+  const toca=useToca(esAlumno&&!verComo&&!recorre);   // compartida-1: null salvo en la cuenta que usan dos personas (shared/compartida.js)
   const sinLeerMsg=useSinLeer(esAlumno&&!verComo);   // chat-1: ¿le escribió su profesor?
   const misExtras=useExtras(), extras=verComo?verComo.extras:(esAlumno?misExtras:[]);
   // niveles-1 (10-dic-2026): el profesor ve sólo lo de su límite (si el administrador le puso uno); el alumno, las series de la Práctica guiada de su nivel.
@@ -220,7 +222,8 @@ export default function BandoMapsApp(){
 
             <Diferida key={tab}>
             {/* ══ INICIO DEL ALUMNO (lanzamiento básico) ══ */}
-            {tab==="inicio"&&<InicioAlumno canciones={ve("cancion")} irA={(id)=>abrirDesde(id,false)} practicar={practicarYa} sinLeer={sinLeerMsg} accesos={esAlumno?accesosDe(recorre,!!msg):ACCESOS_EQUIPO} pie={visita&&<Invitacion visita={visita} charla={!!msg} escribir={()=>setTab("mensajes")}/>} nombre={verComo?"":(window.__USUARIO||"")} nivel={verComo?(verComo.nivel?verComo.perfil:""):(miNivel&&niveles()&&niveles().nivelValido(miNivel.id)?niveles().etiquetaNivel(miNivel.id):"")}/>}
+            {tab==="inicio"&&toca&&!(toca.persona&&toca.instrumento)&&<QuienToca toca={toca} acordeon={ve("acordeon")?()=>abrirDesde("acordeon",false):null} bandoneon={()=>toca.conInstrumento("bandoneon")}/>}
+            {tab==="inicio"&&(!toca||(toca.persona&&toca.instrumento))&&<InicioAlumno canciones={ve("cancion")} irA={(id)=>abrirDesde(id,false)} practicar={practicarYa} sinLeer={sinLeerMsg} accesos={esAlumno?accesosDe(recorre,!!msg):ACCESOS_EQUIPO} pie={visita&&<Invitacion visita={visita} charla={!!msg} escribir={()=>setTab("mensajes")}/>||(toca&&<CambiarToca toca={toca}/>)} nombre={verComo?"":(toca&&toca.persona?toca.persona.nombre:(window.__USUARIO||""))} nivel={verComo?(verComo.nivel?verComo.perfil:""):(miNivel&&niveles()&&niveles().nivelValido(miNivel.id)?niveles().etiquetaNivel(miNivel.id):"")}/>}
             {tab==="explorar"&&<Explorar grupos={gruposPara(id=>ve(id)&&id!=="guiada"&&id!=="cancion")} irA={(id)=>abrirDesde(id,true)} textos={esAlumno?Object.fromEntries(herramientasDelInicio(extras).map(h=>[h.id,h.texto])):{}} enDesarrollo={esAlumno?[]:EN_DESARROLLO}
               faltan={esAlumno?GRUPOS.flatMap(g=>g.tabs).filter(id=>HABILITABLES.includes(id)&&!ve(id)):[]} escribir={esAlumno&&!recorre?()=>setTab("mensajes"):null} pedir={recorre==="visita"?PEDIR:""}/>}
 

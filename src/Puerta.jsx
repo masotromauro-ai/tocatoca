@@ -12,6 +12,7 @@ import { Presentacion } from "./features/entrada/Presentacion.jsx";
 import { CuentaVisita, PEDIR } from "./features/entrada/Visita.jsx";
 import { entrada } from "./shared/entrada.js";
 import { CLAVES } from "./shared/claves.js";
+import { personasDe, leerDe, guardarDe, diasDe, anotarDe } from "./shared/compartida.js";
 import { miraAlVolver, recargarSiHayNueva } from "./shared/espera.js";
 
 const cargar = (ruta) => import(/* @vite-ignore */ ruta);
@@ -115,15 +116,16 @@ export default function Puerta({ children }) {
     return () => document.removeEventListener("visibilitychange", f);
   }, [dentro]);
 
+  const personasRef = useRef(null), quienRef = useRef("");   // compartida-1: la cuenta que usan dos personas (shared/compartida.js); en las demás, null y ""
   // ── Medir (medir-1): minutos por herramienta, ingresos y aciertos, un resumen por día.
   useEffect(() => {
     if (!uid || !m) return;
     const { fb, me } = m, acc = me.crearAcumulador();
     const mandar = () => {
       if (!acc.hayAlgo()) return Promise.resolve();
-      const p = acc.vaciar();
+      const p = acc.vaciar(), q = quienRef.current;
       return fb.F.setDoc(fb.F.doc(fb.db, "progreso", uid, "dias", me.dia()), me.aDocumento(p, fb.F.increment), { merge: true })
-        .catch(() => acc.devolver(p));
+        .then(() => (q ? fb.F.setDoc(fb.F.doc(fb.db, "progreso", uid), anotarDe(q, me.dia(), me.aDocumento(p, fb.F.increment)), { merge: true }).catch(() => {}) : undefined), () => acc.devolver(p));
     };
     const visible = () => document.visibilityState === "visible";
     const tic = () => { const t = window.__tab || "codigo", ms = Date.now(), v = visible(); acc.tic(t, ms, v); };
@@ -141,9 +143,9 @@ export default function Puerta({ children }) {
     const t1 = setInterval(tic, 15000), t2 = setInterval(() => { tic(); mandar(); }, me.CADA_MS);
     // Acordeón (acordeon-2, 8-dic-2026): su avance en la cuenta (progreso/{uid}.acordeon) y los minutos de los últimos días; lo usa features/acordeon/.
     window.__PROG = {
-      leer: () => fb.F.getDoc(fb.F.doc(fb.db, "progreso", uid)).then((d) => (d.exists() ? d.data() : {})),
-      guardar: (campos) => fb.F.setDoc(fb.F.doc(fb.db, "progreso", uid), campos, { merge: true }),
-      dias: (desde) => mandar().then(() => fb.F.getDocs(fb.F.query(fb.F.collection(fb.db, "progreso", uid, "dias"), fb.F.where(fb.F.documentId(), ">=", desde)))).then((s) => s.docs.map((d) => ({ id: d.id, ...d.data() }))),
+      leer: () => fb.F.getDoc(fb.F.doc(fb.db, "progreso", uid)).then((d) => leerDe(d.exists() ? d.data() : {}, personasRef.current, quienRef.current)),
+      guardar: (campos) => fb.F.setDoc(fb.F.doc(fb.db, "progreso", uid), guardarDe(campos, personasRef.current, quienRef.current), { merge: true }),
+      dias: (desde) => quienRef.current ? mandar().then(() => fb.F.getDoc(fb.F.doc(fb.db, "progreso", uid))).then((d) => diasDe(d.exists() ? d.data() : {}, quienRef.current, desde)) : mandar().then(() => fb.F.getDocs(fb.F.query(fb.F.collection(fb.db, "progreso", uid, "dias"), fb.F.where(fb.F.documentId(), ">=", desde)))).then((s) => s.docs.map((d) => ({ id: d.id, ...d.data() }))),
     };
     // calibracion-nube-1 (14-dic-2026, reglas v18): lo que detectó el micrófono al calibrar queda en la cuenta (calibraciones/{uid} y su historia en /eventos), para estadística. Nunca audio.
     window.__CAL = { guardar: (afin, origen, antes) => {
@@ -217,6 +219,8 @@ export default function Puerta({ children }) {
     window.__ALUMNO = per.alumno;
     window.__USUARIO = m.pu.nombreDe(est.ficha);
     window.__ROL = per.rol;
+    const personas = personasDe(est.ficha); personasRef.current = personas; if (!personas) quienRef.current = "";
+    window.__COMPARTE = personas && { personas, get quien() { return quienRef.current; }, elegir: (id) => { if (vaciarRef.current) vaciarRef.current(); quienRef.current = id; } };   // lo tocado hasta acá queda a nombre del anterior
   }
 
   if (recorre) { window.__ALUMNO = true; window.__USUARIO = recorre === "pendiente" ? m.pu.nombreDe(est.ficha) : ""; window.__ROL = "alumno"; }
@@ -239,7 +243,7 @@ export default function Puerta({ children }) {
   });
   const salir = async () => {
     try { if (vaciarRef.current) await vaciarRef.current(); } catch (e) {}
-    delete window.__ALUMNO; delete window.__USUARIO; delete window.__ROL; m && m.fb.A.signOut(m.fb.auth);
+    delete window.__ALUMNO; delete window.__USUARIO; delete window.__ROL; delete window.__COMPARTE; quienRef.current = ""; m && m.fb.A.signOut(m.fb.auth);
   };
 
   if (fase === "cargando") return <Caja><Espera key="carga" boton={btn(true)} /></Caja>;
