@@ -15,7 +15,7 @@ const notas = ACORDE_RAICES.map((x) => [x, nombreLat(x)]), fila = { display: "fl
 const plegado = { cursor: "pointer", fontSize: 13.5, fontWeight: 600, color: TONO.suave, padding: "8px 0" };
 export const grande = (on, extra = {}) => uiPill(on, { fontSize: 13.5, padding: "10px 14px", minHeight: 42, ...extra });
 
-export function FormEjercicio({ inicial, canciones, onGuardar, onCancelar }) {
+export function FormEjercicio({ inicial, canciones, faltaCompartir, onGuardar, onCancelar }) {
   const btns = useMemo(() => loadBtns(), []);
   const [ej, setEj] = useState(() => (inicial ? { ...EJ_NUEVO, ...inicial, dedos: inicial.ruta ? inicial.ruta.map((p) => p.d || "") : [] } : EJ_NUEVO));
   const [falta, setFalta] = useState("");
@@ -91,6 +91,7 @@ export function FormEjercicio({ inicial, canciones, onGuardar, onCancelar }) {
         <Sel et="Cómo se toca" v={ej.modo} set={(v) => pon({ modo: v })} opts={MODOS} />
         <Sel et="Fuelle" v={ej.fuelleCancion} set={(v) => pon({ fuelleCancion: v })} opts={FUELLE_CANCION} />
       </div>}
+      {ej.tipo === "cancion" && faltaCompartir && <p style={{ fontSize: 13, color: TONO.tenue, margin: "0 0 10px", lineHeight: 1.45 }}>¿Falta una? Aparecen las que todos los alumnos de esta clase pueden abrir. Con quién se comparte lo elige un administrador.</p>}
 
       {ej.tipo === "texto"
         ? <textarea aria-label="Consigna" rows={3} style={{ ...inpS, width: "100%", fontSize: 16, marginBottom: 10 }} placeholder="Ej.: tocar la escala con metrónomo a 60, dos veces" value={ej.texto} onChange={(e) => pon({ texto: e.target.value })} />

@@ -3556,4 +3556,7 @@ export const EN = {
   "No entra entera: van los compases {} a {}. El resto se puede cargar como otra canción.": "It does not fit whole: measures {} to {} were loaded. The rest can be loaded as another song.",
   "Si tenés la partitura en MuseScore, en «Nueva canción» tocá «Abrir una partitura»: llena las notas sola. Revisalas antes de guardar.": "If you have the score in MuseScore, in “New song” tap “Open a score”: it fills in the notes by itself. Check them before saving.",
   "Quedaron afuera {} notas demasiado graves o agudas para el bandoneón.": "{} notes too low or too high for the bandoneon were left out.",
+  "Crédito (quién hizo el arreglo; podés pegar un enlace)": "Credit (who made the arrangement; you can paste a link)",
+  "Crédito": "Credit",
+  "¿Falta una? Aparecen las que todos los alumnos de esta clase pueden abrir. Con quién se comparte lo elige un administrador.": "Missing one? Only the ones every student in this class can open are listed. An administrator chooses who each one is shared with.",
 };

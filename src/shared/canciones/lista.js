@@ -17,3 +17,8 @@ export function juntar(base, yoId, esAdmin = false) {
   const ajenas = esAdmin ? buenas.filter((c) => !c.publicada && c.dueno !== yoId && !(Array.isArray(c.para) && c.para.includes(yoId))) : [];
   return [...CANCIONES.map((c) => ({ ...c, origen: "sitio" })), ...publicadas, ...conmigo, ...ajenas, ...mias];
 }
+
+/** Las que se le pueden dejar de tarea a una clase: las que TODOS sus alumnos pueden abrir (del sitio, publicadas, o compartidas con cada uno). 28-dic-2026: antes un arreglo compartido sólo con los alumnos de un profesor no se ofrecía. */
+export function paraLaClase(canciones, alumnos = []) {
+  return (canciones || []).filter((c) => c.origen === "sitio" || c.publicada || (alumnos.length > 0 && Array.isArray(c.para) && alumnos.every((id) => c.para.includes(id) || c.dueno === id)));
+}

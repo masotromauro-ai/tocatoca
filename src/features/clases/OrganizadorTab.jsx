@@ -7,6 +7,7 @@ import { FormEjercicio, grande } from "./FormEjercicio.jsx";
 import { cargarOrg, descEj, orgPasado } from "./org.jsx";
 import { TONO, inpS } from "../../shared/ui/tema.js";
 import { useCanciones } from "../../shared/canciones/useCanciones.js";
+import { paraLaClase } from "../../shared/canciones/lista.js";
 import { useClases } from "../../shared/tareas/useClases.js";
 import { motivo } from "../../shared/useHabilitaciones.js";
 
@@ -19,7 +20,7 @@ let ultima = null;   // la clase que estaba abierta: al volver de «Probar» sig
 export function OrganizadorTab({ alumnos = [], previa = false, onProbar }) {
   const { clases, error, api, poner, recargar } = useClases();
   const C = typeof window !== "undefined" && window.__CLA ? window.__CLA.C : null;
-  const can = useCanciones(), canciones = useMemo(() => can.canciones.filter((c) => c.origen === "sitio" || c.publicada), [can.canciones]);   // las que cualquier alumno puede abrir
+  const { canciones: todas } = useCanciones();
   const [abierta, setAbiertaX] = useState(ultima), [mal, setMal] = useState("");
   const [viejas, setViejas] = useState(() => cargarOrg());
   const setAbierta = (id) => { ultima = id; setAbiertaX(id); };
@@ -45,12 +46,12 @@ export function OrganizadorTab({ alumnos = [], previa = false, onProbar }) {
         </div>
       )}
       {!clases.length && !error && <p style={{ ...texto, color: TONO.tenue }}>Todavía no hay clases.</p>}
-      {clases.map((c) => <Clase key={c.id} c={c} abierta={abierta === c.id} abrir={() => setAbierta(abierta === c.id ? null : c.id)} {...{ C, api, alumnos, canciones, previa, cambiar, borrar, onProbar }} />)}
+      {clases.map((c) => <Clase key={c.id} c={c} abierta={abierta === c.id} abrir={() => setAbierta(abierta === c.id ? null : c.id)} {...{ C, api, alumnos, todas, previa, cambiar, borrar, onProbar }} />)}
     </div>
   );
 }
 
-function Clase({ c, abierta, abrir, C, api, alumnos, canciones, previa, cambiar, borrar, onProbar }) {
+function Clase({ c, abierta, abrir, C, api, alumnos, todas, previa, cambiar, borrar, onProbar }) {
   const [form, setForm] = useState(null);   // null | "nuevo" | el ejercicio que se corrige
   const [nombre, setNombre] = useState(c.nombre), [seguro, setSeguro] = useState(false), [hechas, setHechas] = useState({});
   const suyos = alumnos.filter((a) => c.alumnos.includes(a.id)), clave = suyos.map((a) => a.id).join(), todos = alumnos.length > 0 && suyos.length === alumnos.length;
@@ -60,7 +61,7 @@ function Clase({ c, abierta, abrir, C, api, alumnos, canciones, previa, cambiar,
     Promise.all(clave.split(",").map((id) => api.hechas(id).then((h) => [id, h]).catch(() => null))).then((l) => { if (vivo) setHechas(Object.fromEntries(l.filter(Boolean))); });
     return () => { vivo = false; };
   }, [abierta, clave, api]);
-  const n = c.ejercicios.length;
+  const n = c.ejercicios.length, canciones = useMemo(() => paraLaClase(todas, c.alumnos), [todas, c.alumnos]), faltaCompartir = todas.length > canciones.length;
   const guardarEj = (e) => { cambiar(c, { ejercicios: c.ejercicios.some((x) => x.id === e.id) ? c.ejercicios.map((x) => (x.id === e.id ? e : x)) : [...c.ejercicios, e] }); setForm(null); };
   // sólo se cambian los alumnos que esta persona ve: si la clase tiene otros, quedan
   const asignar = (ids) => cambiar(c, { alumnos: [...c.alumnos.filter((u) => !alumnos.some((a) => a.id === u)), ...ids] });
@@ -88,7 +89,7 @@ function Clase({ c, abierta, abrir, C, api, alumnos, canciones, previa, cambiar,
           </div>
         )}
         <p style={rotulo}>Ejercicios</p>
-        {c.ejercicios.map((e, k) => (form && form.id === e.id ? <FormEjercicio key={e.id} inicial={e} canciones={canciones} onGuardar={guardarEj} onCancelar={() => setForm(null)} /> : (
+        {c.ejercicios.map((e, k) => (form && form.id === e.id ? <FormEjercicio key={e.id} inicial={e} {...{ canciones, faltaCompartir }} onGuardar={guardarEj} onCancelar={() => setForm(null)} /> : (
           <div key={e.id} data-ejercicio={e.id} style={{ padding: "10px 0", borderTop: `1px solid ${TONO.linea}` }}>
             <p style={{ margin: "0 0 8px", fontSize: 14.5, lineHeight: 1.45 }}>{k + 1}. <span data-nombre={e.tipo === "texto" ? "" : undefined}>{descEj(e)}</span></p>
             <div style={{ display: "flex", gap: 8 }}>
@@ -97,7 +98,7 @@ function Clase({ c, abierta, abrir, C, api, alumnos, canciones, previa, cambiar,
               <button onClick={() => cambiar(c, { ejercicios: c.ejercicios.filter((x) => x.id !== e.id) })} style={chico()}>Sacar</button>
             </div>
           </div>)))}
-        {form === "nuevo" ? <FormEjercicio canciones={canciones} onGuardar={guardarEj} onCancelar={() => setForm(null)} /> : <button data-agregar-ejercicio onClick={() => setForm("nuevo")} style={{ ...grande(!n), marginTop: 6 }}>＋ Agregar ejercicio</button>}
+        {form === "nuevo" ? <FormEjercicio {...{ canciones, faltaCompartir }} onGuardar={guardarEj} onCancelar={() => setForm(null)} /> : <button data-agregar-ejercicio onClick={() => setForm("nuevo")} style={{ ...grande(!n), marginTop: 6 }}>＋ Agregar ejercicio</button>}
         <div style={{ marginTop: 18, textAlign: "right" }}><button onClick={() => (seguro ? borrar(c) : setSeguro(true))} onBlur={() => setSeguro(false)} style={{ ...chico(seguro ? TONO.mal : TONO.tenue), border: 0 }}>{seguro ? "¿Borrar esta clase?" : "Borrar la clase"}</button></div>
       </>}
     </section>

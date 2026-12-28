@@ -21,6 +21,7 @@ import { generalDe } from "../../shared/bandoneon/afinacion.js";
 import { MedirMicrofono } from "./MedirMicrofono.jsx";
 import { useEscuchaCancion } from "./useEscuchaCancion.js";
 import { EditorCancion } from "../../shared/canciones/EditorCancion.jsx";
+import { Credito } from "../../shared/canciones/Credito.jsx";
 import { ESTILO_TOQUE, useToqueLimpio } from "../../shared/ui/toqueLimpio.js";
 import { lugarCartel, Esquinas, Hoja, Seccion, FuelleGrande, PlayGrande, ESTILO_MANDOS } from "./CancionMandos.jsx";
 import { QueMano, TecladosDos } from "./DosManos.jsx";
@@ -263,7 +264,7 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
             {prefs.silicona && !ejec && <p style={{ fontSize: 12.5, color: "#e0b14a", margin: 0 }}>Todavía no hay un teclado alineado: en Ejecución elegí «Ambas», «Tamaño real» y «Alinear», y volvé.</p>}
           </Seccion>
           <AyudaTablet />
-          <p style={{ fontSize: 12, color: "#9a9aa0", margin: 0, lineHeight: 1.45 }}>{cancion.credito}{cancion.nota ? ` ${cancion.nota}` : ""} Borrador a corregir por el profesor. <span style={{ color: "#c9a227" }}>Experimental.</span></p>
+          <p style={{ fontSize: 12, color: "#9a9aa0", margin: 0, lineHeight: 1.45 }}><Credito c={cancion} /> <span style={{ color: "#c9a227" }}>Experimental.</span></p>
         </Hoja>
       )}
       {hoja === "tiempo" && (

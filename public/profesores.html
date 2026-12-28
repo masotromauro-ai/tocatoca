@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="/fuelle-profesor-96.png">
+<title>BandoMaps para profesores</title>
+<meta name="description" content="Tus arreglos, para que tus alumnos los practiquen botón por botón.">
+<meta property="og:title" content="BandoMaps para profesores">
+<meta property="og:description" content="Tus arreglos, para que tus alumnos los practiquen botón por botón.">
+<meta property="og:image" content="https://tocatoca-il7f.vercel.app/fuelle-512.png">
+<!-- profesores-1 (28-dic-2026, Mauro: «una pequeña presentación de qué es lo que hace la página, qué es lo que haría para un profesor con su alumno, y esos videos… adaptados a las propuestas actuales»).
+     Se abre sin cuenta. Sin nombres de nadie. Sólo en castellano, como los videos. Promete únicamente lo que la app hace hoy: si algo cambia, se corrige acá.
+     Los videos se rehacen con privado/videos del repositorio privado. -->
+<style>
+  :root { --f:#0b0b0c; --c:#141416; --l:#2a2a2f; --t:#f0f0f2; --m:#b4b4bb; --v:#2dd4bf; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--f); color:var(--m); font-family:Inter,system-ui,sans-serif; font-size:17px; line-height:1.55; }
+  main { max-width:920px; margin:0 auto; padding:22px 20px 64px; }
+  .marca { display:flex; align-items:center; gap:10px; color:var(--t); font-weight:700; } .marca img { width:36px; height:36px; }
+  h1 { color:var(--t); font-size:clamp(31px,7vw,46px); line-height:1.1; letter-spacing:-.02em; margin:34px 0 14px; max-width:15em; text-wrap:balance; }
+  h2 { color:var(--t); font-size:25px; line-height:1.2; letter-spacing:-.01em; margin:0 0 10px; text-wrap:balance; }
+  p { margin:0 0 12px; max-width:36em; } ul { margin:0; padding-left:20px; max-width:36em; } li { margin:7px 0; } b { color:var(--t); font-weight:650; }
+  .tema { display:grid; gap:20px; margin-top:52px; }
+  video { display:block; width:100%; max-width:300px; aspect-ratio:9/16; margin:0 auto; background:#000; border:1px solid var(--l); border-radius:22px; }
+  .caja { margin-top:52px; background:var(--c); border:1px solid var(--l); border-radius:18px; padding:22px 20px; }
+  .boton { display:inline-block; margin-top:10px; background:var(--v); color:#06201c; font-weight:700; text-decoration:none; border-radius:12px; padding:14px 20px; }
+  .boton:focus-visible { outline:3px solid #fff; outline-offset:2px; }
+  .nota { font-size:14px; color:#9c9ca3; }
+  @media (min-width:760px) { .tema { grid-template-columns:300px 1fr; gap:48px; align-items:center; } .dos { display:grid; grid-template-columns:1fr 1fr; gap:20px; } .dos .caja + .caja { margin-top:52px; } .caja { padding:28px; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="marca"><img src="/fuelle-profesor-96.png" alt="">BandoMaps</div>
+  <h1>Tus arreglos, para que tus alumnos los practiquen botón por botón</h1>
+  <p>BandoMaps es una app para aprender bandoneón. Muestra qué botón tocar y si el fuelle va abriendo o cerrando, y espera a que el alumno lo encuentre.</p>
+
+  <section class="tema">
+    <video controls playsinline preload="none" poster="/profesores/1.jpg" src="/profesores/1-tus-arreglos.mp4" aria-label="Video: de la partitura al teclado"></video>
+    <div>
+      <h2>De tu partitura al teclado</h2>
+      <p>Se abre el arreglo que escribiste y cada nota baja hasta su botón. El alumno practica así:</p>
+      <ul>
+        <li><b>Una mano por vez.</b> La otra suena sola.</li>
+        <li><b>A su ritmo.</b> La canción espera cada nota o corre a la velocidad que elija, con metrónomo.</li>
+        <li><b>Por partes.</b> Una estrofa, el estribillo o el tema entero.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="tema">
+    <video controls playsinline preload="none" poster="/profesores/2.jpg" src="/profesores/2-entre-clase-y-clase.mp4" aria-label="Video: lo que ve un profesor de sus alumnos"></video>
+    <div>
+      <h2>Vos y tu alumno, entre clase y clase</h2>
+      <ul>
+        <li><b>Antes de la clase</b> ves quién practicó, cuánto y qué notas le cuestan.</li>
+        <li><b>Le dejás la tarea</b> con tu arreglo, una escala o una consigna escrita. La abre desde el teléfono.</li>
+        <li><b>Si se traba,</b> te escribe o te manda una foto o una nota de voz.</li>
+        <li><b>Vos elegís</b> qué ejercicios ve cada uno.</li>
+      </ul>
+      <p class="nota" style="margin-top:14px">Los alumnos y los números del video son inventados.</p>
+    </div>
+  </section>
+
+  <section class="tema">
+    <video controls playsinline preload="none" poster="/profesores/3.jpg" src="/profesores/3-todos-los-dias.mp4" aria-label="Video: la práctica de todos los días"></video>
+    <div>
+      <h2>La práctica de todos los días</h2>
+      <p>Con un botón ya está practicando. El teclado le marca el paso que sigue y, si se equivoca, lo espera.</p>
+      <p>También puede tocar con su bandoneón: el micrófono escucha y la canción avanza.</p>
+    </div>
+  </section>
+
+  <div class="dos">
+    <section class="caja">
+      <h2>Tus arreglos siguen siendo tuyos</h2>
+      <ul>
+        <li>Llevan tu nombre y un enlace a tus clases.</li>
+        <li>Los revisás antes de que los vea un alumno.</li>
+        <li>Elegís, uno por uno, si son para tus alumnos o para todos.</li>
+        <li>Cuando quieras sacar uno, se saca.</li>
+      </ul>
+    </section>
+    <section class="caja">
+      <h2>En qué punto está</h2>
+      <ul>
+        <li>Está en desarrollo y lo usa poca gente. Hoy no tiene costo.</li>
+        <li>Lee partituras exportadas en MusicXML, por ejemplo desde MuseScore. Un PDF hay que pasarlo a mano.</li>
+        <li>Los botones y el fuelle los propone la app: conviene que los mires.</li>
+        <li>El micrófono sigue una nota por vez.</li>
+      </ul>
+    </section>
+  </div>
+
+  <section class="caja">
+    <h2>Probalo como lo ve un alumno</h2>
+    <p>Sin cuenta y sin dejar datos. Tocá «Probar ahora» y después «Canciones».</p>
+    <a class="boton" href="/">Abrir BandoMaps</a>
+  </section>
+</main>
+<script>
+  // un video por vez
+  const V = [...document.querySelectorAll("video")]; V.forEach((v) => v.addEventListener("play", () => V.forEach((o) => { if (o !== v) o.pause(); })));
+</script>
+</body>
+</html>

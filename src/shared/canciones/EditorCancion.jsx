@@ -28,6 +28,8 @@ export function EditorCancion({ previa = null, titulo, onGuardar, onCancelar, gu
       <input id="ec-titulo" aria-label="Título" style={campo} value={f.titulo} onChange={set("titulo")} maxLength={120} />
       <label style={etq} htmlFor="ec-autor">Autor (si lo sabés)</label>
       <input id="ec-autor" aria-label="Autor" style={campo} value={f.autor} onChange={set("autor")} maxLength={120} />
+      <label style={etq} htmlFor="ec-credito">Crédito (quién hizo el arreglo; podés pegar un enlace)</label>
+      <input id="ec-credito" aria-label="Crédito" style={campo} value={f.credito} onChange={set("credito")} maxLength={400} />
       <div style={{ display: "grid", gap: 10, gridTemplateColumns: "repeat(auto-fit,minmax(110px,1fr))" }}>
         <div><label style={etq} htmlFor="ec-tempo">Tempo (negras por minuto)</label><input id="ec-tempo" aria-label="Tempo" style={campo} inputMode="numeric" value={f.tempo} onChange={set("tempo")} /></div>
         <div><label style={etq} htmlFor="ec-compas">Compás</label><input id="ec-compas" aria-label="Compás" style={campo} value={f.compas} onChange={set("compas")} placeholder="4/4" /></div>

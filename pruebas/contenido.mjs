@@ -7,7 +7,7 @@ import { catalogo, seriesDeTareas } from "../src/shared/bandoneon/guiada-series.
 import { CANCIONES } from "../src/shared/bandoneon/canciones.js";
 import { preparar, validar } from "../src/shared/bandoneon/cancion.js";
 import * as T from "../src/shared/canciones/texto.js";
-import { aCancion, juntar } from "../src/shared/canciones/lista.js";
+import { aCancion, juntar, paraLaClase } from "../src/shared/canciones/lista.js";
 import * as D from "../public/cuenta/contenido-datos.js";
 
 let ok = 0, mal = 0;
@@ -219,6 +219,11 @@ await t("un ejercicio de tarea con dedos del profesor los lleva, y los del admin
   const e = seriesDeTareas(json.clases)[0].armar(ctx, {}).find((x) => x.id === "tarea-c1-3");
   const hoy = T.dedosDeEjercicio(e); assert.deepEqual(hoy.slice(0, 3), ["1", "2", ""]);
   const c = T.conDigitacion(e, { [e.id]: "4 4 4 4" }); assert.deepEqual(T.dedosDeEjercicio(c).slice(0, 4), ["1", "2", "4", "4"]);
+});
+
+await t("de tarea se ofrecen las que todos los alumnos de la clase pueden abrir: un arreglo compartido con ellos, sí; el que le falta a uno, no", () => {
+  const l = [{ id: "s", origen: "sitio" }, { id: "p", publicada: true }, { id: "dos", para: ["a1", "a2"] }, { id: "uno", para: ["a1"] }, { id: "mia", dueno: "prof", para: [] }], ids = (al) => paraLaClase(l, al).map((c) => c.id).join();
+  assert.equal(ids(["a1", "a2"]), "s,p,dos"); assert.equal(ids(["a1"]), "s,p,dos,uno"); assert.equal(ids([]), "s,p");
 });
 
 await t("v15 la grabación: una lectura dice si hay; el audio se junta en orden; sin grabación o sin cuenta, null", async () => {
