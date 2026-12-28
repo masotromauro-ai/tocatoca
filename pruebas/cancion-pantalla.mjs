@@ -155,7 +155,7 @@ const abrirOpciones = async (pag) => { await pag.click('[data-abre-hoja="config"
 
 // ── A2. compases-1: una vuelta en Ritmo dice qué compases costaron y ofrece repetirlos ──
 {
-  const errores = [], nav = await chromium.launch(), { ctx, pag } = await abrir(nav, errores);
+  const errores = [], nav = await chromium.launch({ args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--autoplay-policy=no-user-gesture-required"] }), { ctx, pag } = await abrir(nav, errores);
   const total = () => pag.getAttribute('[role="progressbar"]', "aria-valuemax");
   // un alumno de mentira: toca cada nota cuando la canción la pide, menos las que se le dice que pierda
   const tocar = (ids, pierde = []) => pag.evaluate(([ids, pierde]) => {
@@ -170,7 +170,9 @@ const abrirOpciones = async (pag) => { await pag.click('[data-abre-hoja="config"
     }, 15);
   }, [ids, pierde]);
   const foto = async (n) => { if (process.env.FOTOS) await pag.screenshot({ path: path.join(process.env.FOTOS, n + ".png") }); };
-  await pag.click('[data-abre-hoja="tiempo"]'); await pag.click('[data-modo-cancion="ritmo"]');
+  await pag.evaluate(() => { window.__GUARDADO = []; window.__PROG.guardar = async (c) => { window.__GUARDADO.push(c); }; });
+  const guardado = async () => { const l = await pag.evaluate(() => window.__GUARDADO); return l.map((x) => x.cuestan[cum.id].tramos.map((t) => t.desde + "-" + t.hasta).join()); };
+  await pag.click('[data-abre-hoja="tiempo"]'); await pag.click('[data-modo-cancion="ritmo"]'); await pag.click("[data-grabarme]");
   for (let k = 0; k < 5; k++) await pag.click('[aria-label="Más rápido"]');
   ok((await pag.$$("[data-compas]")).length === cuantosCompases(cum), "⏱ Modo muestra todos los compases para elegir");
   await pag.click('[data-hoja="tiempo"] [aria-label="Cerrar"]');
@@ -182,6 +184,8 @@ const abrirOpciones = async (pag) => { await pag.click('[data-abre-hoja="config"
   ok(d <= 5 && d >= 4 && h === 6, "y son los compases que se fallaron: " + tramo);
   ok(!!(await pag.$("[data-pasaje]")), "con el pasaje, de una nota a la otra");
   await foto("costo");
+  ok((await guardado()).join("|") === tramo, "lo que costó queda en la cuenta, una sola vez: " + (await guardado()).join("|"));
+  ok(await espera(pag, '[data-tomas="1"]', 5000), "Grabarme: al terminar se puede escuchar"); await pag.click('[data-toma="0"]'); ok(await espera(pag, '[data-toma="0"][aria-pressed="true"]', 3000), "y suena");
   await pag.click("[data-repetir]"); await pag.waitForTimeout(200);
   const ids = prep.notas.filter((_, i) => nCompas(i) >= d && nCompas(i) <= h).map((n) => n.id);
   ok((await total()) === String(ids.length), `«Repetir» deja sólo esas notas (${ids.length})`);
@@ -192,7 +196,8 @@ const abrirOpciones = async (pag) => { await pag.click('[data-abre-hoja="config"
   await pag.click("[data-entera]"); await pag.waitForTimeout(200);
   ok((await total()) === String(prep.notas.length), "la canción vuelve entera");
   await pag.click('[data-abre-hoja="tiempo"]');
-  ok(!!(await pag.$(`[data-costo="${tramo}"]`)), "los que costaron quedan marcados en ⏱ Modo");
+  ok(!(await pag.$("[data-costo]")) && (await guardado())[1] === "", "el tramo que ya sale deja de estar marcado, también en la cuenta");
+  ok(!!(await pag.$('[data-hoja="tiempo"] [data-tomas="2"]')), "quedan la última grabación y la anterior"); await pag.click("[data-tomas-borrar]"); ok(!(await pag.$("[data-tomas]")), "y se borran"); await pag.click("[data-grabarme]");
   await pag.click('[data-compas="2"]'); await pag.click('[data-compas="4"]');
   ok(/2 a 4/.test(await pag.innerText("[data-tramo]")), "a mano: se toca el primero y el último");
   await foto("elegir");

@@ -1,5 +1,8 @@
 // AvanceAlumno-2 (8-dic-2026: suma el Acordeón, AcordeonAlumno.jsx) · AvanceAlumno-1 (7-dic-2026) — el avance de UN alumno: cuánto practicó, con qué, qué notas le cuestan y cómo viene por semana.
 // Todo sale de lo que ya se guarda por día (progreso/{uid}/dias); nada se escribe. Cuentas: public/cuenta/estadisticas.js.
+import { useEffect, useState } from "react";
+import { personasDe } from "../../shared/compartida.js";
+import { CancionesAlumno } from "./CancionesAlumno.jsx";
 import { F, COLOR, tarjeta, boton, Dato, Seccion, Barras, Semanas } from "./estUi.jsx";
 import { AcordeonAlumno } from "./AcordeonAlumno.jsx";
 
@@ -7,11 +10,19 @@ export function AvanceAlumno({ fila, volver }) {
   const { E } = window.__EST, { alumno, r } = fila;
   const nombre = alumno.nombre || (alumno.mail || "").split("@")[0];
   const sinNada = !r.ult;
+  const [d, setD] = useState(null);   // progreso/{uid}: los compases que le cuestan y el acordeón (una lectura para los dos)
+  useEffect(() => {
+    const x = window.__EST; if (!x || !x.leer.perfil) return undefined;
+    let vivo = true; setD(null);
+    x.leer.perfil(alumno.id).then((p) => { if (vivo) setD(p || null); }).catch(() => {});
+    return () => { vivo = false; };
+  }, [alumno.id]);
   return (
     <div style={{ fontFamily: F }} className="avance-alumno">
       {volver && <><button onClick={volver} style={{ ...boton(false), marginBottom: 12 }}>‹ Volver a la lista</button>
       <h3 style={{ margin: 0, fontSize: 18, color: "#ececec" }}>{nombre}</h3></>}
       <p style={{ margin: "3px 0 14px", fontSize: 12.5, color: "#8a8a90" }}>Última vez: {E.hace(r.sinEntrar)}{r.racha > 1 ? ` · racha de ${r.racha} días` : ""}</p>
+      {d && !personasDe(alumno) && <CancionesAlumno cuestan={d.cuestan} />}
       {sinNada ? <p style={{ fontSize: 13, color: "#9a9aa0" }}>Todavía no hay práctica en los últimos 56 días.</p> : (
         <>
           <div style={{ display: "grid", gap: 8, gridTemplateColumns: "repeat(auto-fit,minmax(130px,1fr))" }}>
@@ -45,7 +56,7 @@ export function AvanceAlumno({ fila, volver }) {
           )}
         </>
       )}
-      <AcordeonAlumno alumno={alumno} docs={fila.docs || []} hoy={window.__EST.E.hoyLocal()} />
+      <AcordeonAlumno alumno={alumno} docs={fila.docs || []} hoy={window.__EST.E.hoyLocal()} d={d} />
     </div>
   );
 }

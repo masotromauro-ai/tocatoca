@@ -44,3 +44,8 @@ export function LoQueCosto({ r, g, boton }) {
     </div>
   );
 }
+
+/** Al abrir una canción que ya se tocó: lo que quedó costando, a un toque. */
+export const RetomarCompases = ({ g, boton }) => (
+  <button type="button" data-retomar="" onClick={() => g.repetir(g.costaron[0])} style={{ ...boton, width: "100%", borderColor: "#ffd400" }}>{`↻ La última vez te costó: ${nombreTramo(g.costaron[0])}`}</button>
+);

@@ -11,13 +11,13 @@ export function personasDe(ficha) {
 }
 const suyo = (d, id) => (d && d.por && d.por[id]) || {};
 const primera = (personas, id) => !personas || !id || personas[0].id === id;
-/** progreso/{uid} como lo ve esa persona: con SU acordeón. */
-export const leerDe = (d, personas, id) => (primera(personas, id) ? d : { ...d, acordeon: suyo(d, id).acordeon });
+/** progreso/{uid} como lo ve esa persona: con SU acordeón y los compases que le cuestan a ella. */
+export const leerDe = (d, personas, id) => (primera(personas, id) ? d : { ...d, acordeon: suyo(d, id).acordeon, cuestan: suyo(d, id).cuestan });
 /** Lo que se guarda en progreso/{uid}, en el lugar de esa persona. */
 export function guardarDe(campos, personas, id) {
-  if (primera(personas, id) || !campos.acordeon) return campos;
-  const { acordeon, ...resto } = campos;
-  return { ...resto, por: { [id]: { acordeon } } };
+  if (primera(personas, id) || !(campos.acordeon || campos.cuestan)) return campos;
+  const { acordeon, cuestan, ...resto } = campos;
+  return { ...resto, por: { [id]: { ...(acordeon ? { acordeon } : {}), ...(cuestan ? { cuestan } : {}) } } };
 }
 /** Sus días, con la forma de progreso/{uid}/dias. */
 export const diasDe = (d, id, desde = "") => Object.entries(suyo(d, id).dias || {}).filter(([k]) => k >= desde).sort().map(([k, v]) => ({ id: k, ...v }));

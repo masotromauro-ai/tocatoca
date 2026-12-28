@@ -25,7 +25,8 @@ import { Credito } from "../../shared/canciones/Credito.jsx";
 import { ESTILO_TOQUE, useToqueLimpio } from "../../shared/ui/toqueLimpio.js";
 import { lugarCartel, Esquinas, Hoja, Seccion, FuelleGrande, PlayGrande, ESTILO_MANDOS } from "./CancionMandos.jsx";
 import { QueMano, TecladosDos } from "./DosManos.jsx";
-import { ElegirCompases, nombreTramo } from "./CancionCompases.jsx";
+import { puedeGrabarse, SeccionGrabarme, Tomas, useGrabarme } from "./Grabarme.jsx";
+import { ElegirCompases, RetomarCompases, nombreTramo } from "./CancionCompases.jsx";
 import { eventosDe } from "../../shared/bandoneon/dosmanos.js";
 import { validar } from "../../shared/bandoneon/cancion.js";
 import { AyudaTablet } from "../../shared/ui/AyudaTablet.jsx";
@@ -47,6 +48,7 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
   const [editor, setEditor] = useState(null), [guardando, setGuardando] = useState(false), [fallo, setFallo] = useState("");
   const { fase, prefs, setPref, prep, falta, cancion, vista, flash, lit, fuelle, resumen } = g;
   const esc = useEscuchaCancion({ activo: prefs.escucha, g });   // escucha-1: el micrófono como entrada (la calibración, tecla por tecla, vive en su pantalla: CalibrarTab, calib-6)
+  const gr = useGrabarme(String(cancion.id), fase);   // Grabarme-1: queda en el aparato
   const proximo = fase === "va" && prep && vista.bt > -0.5 ? proximoCambio(prep, vista.bt) : null, aviso = proximo && proximo.t - vista.bt <= 2.5 ? { en: Math.max(1, Math.ceil(proximo.t - vista.bt)), a: proximo.a } : null;
   const [hoja, setHoja] = useState(null);   // mandos-1: «config» (⚙, izquierda) o «tiempo» (⏱, derecha); el resto del tiempo sólo el teclado y las barras
   const [noVuelta, setNoVuelta] = useState(""), tmVuelta = useRef(null);   // fuelle-4: por qué no se dio vuelta el fuelle (un instante)
@@ -221,7 +223,7 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
           {esc.error || (esc.lista ? `🎤 ${esc.oyendo.length ? esc.oyendo.map((o) => nombreMidi(o.midi)).join(" · ") : "escuchando…"}` : "🎤 abriendo el micrófono…")}</p>}
         {fase === "entre" && <p data-entre="" style={{ position: "absolute", left: 0, right: 0, top: "30%", textAlign: "center", margin: 0, zIndex: 7, fontSize: 24, fontWeight: 800, color: g.vueltas.limpias ? "#3ddc84" : "#ffd400", pointerEvents: "none" }}>{g.vueltas.limpias ? "¡Limpia! Una más." : "Otra vuelta"}</p>}
         {fase === "va" && vista.bt < 0 && <p data-cuenta style={{ position: "absolute", left: 0, right: 0, top: "30%", textAlign: "center", margin: 0, fontSize: 40, fontWeight: 800, color: "#ffd400", pointerEvents: "none" }}>{Math.ceil(-vista.bt)}</p>}
-        {fase === "fin" && <ResumenCancion r={resumen} g={g} onSiguiente={!g.repite && g.iParte >= 0 && g.iParte + 1 < g.partes.length ? () => g.elegirParte(g.iParte + 1) : null} siguienteNombre={g.iParte >= 0 && g.partes[g.iParte + 1] ? g.partes[g.iParte + 1].nombre : ""} onMano={manoSig ? () => setPref("practica", manoSig) : null} manoNombre={manoSig === "L" ? "Ahora la izquierda ▶" : "Ahora las dos juntas ▶"} onRepetir={() => { if (g.repite) g.repetir(g.repite); g.empezar(); }} onCerrar={g.alPrincipio} onVolver={tareaFin && onVolverTareas ? onVolverTareas : null} estilo={estilo} />}
+        {fase === "fin" && <ResumenCancion r={resumen} g={g} onSiguiente={!g.repite && g.iParte >= 0 && g.iParte + 1 < g.partes.length ? () => g.elegirParte(g.iParte + 1) : null} siguienteNombre={g.iParte >= 0 && g.partes[g.iParte + 1] ? g.partes[g.iParte + 1].nombre : ""} onMano={manoSig ? () => setPref("practica", manoSig) : null} manoNombre={manoSig === "L" ? "Ahora la izquierda ▶" : "Ahora las dos juntas ▶"} onRepetir={() => { if (g.repite) g.repetir(g.repite); g.empezar(); }} onCerrar={g.alPrincipio} onVolver={tareaFin && onVolverTareas ? onVolverTareas : null} estilo={estilo}>{gr.activo && <Tomas gr={gr} boton={boton} />}</ResumenCancion>}
       </div>
 
       {enReal && (
@@ -237,7 +239,7 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
       )}
 
       <Cascada viva={g.viva} clk={g.clk} activa={fase !== "fin"} pos={pos} escenaRef={escenaRef} raizRef={raizRef} />
-      {!hoja && !menu && !editor && <PlayGrande fase={fase} onPlay={play} modoTexto={`${MODOS.find(([m]) => m === prefs.modo)[1]}: ${AYUDA[prefs.modo]}`} arriba={g.dos ? (pantalla.w < 720 ? 120 : 84) : null}>{g.dos ? <QueMano g={g} boton={boton} claro={claro} corta /> : null}</PlayGrande>}
+      {!hoja && !menu && !editor && <PlayGrande fase={fase} onPlay={play} modoTexto={`${MODOS.find(([m]) => m === prefs.modo)[1]}: ${AYUDA[prefs.modo]}`} arriba={g.dos ? (pantalla.w < 720 ? 120 : 84) : null}>{g.dos ? <QueMano g={g} boton={boton} claro={claro} corta /> : g.costaron.length && !g.repite && fase === "listo" ? <RetomarCompases g={g} boton={boton} /> : null}</PlayGrande>}
 
       {hoja === "config" && (
         <Hoja lado="izq" id="config" titulo="Configuración" onCerrar={() => setHoja(null)}>
@@ -287,6 +289,7 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
             </div>
             <button onClick={() => setPref("autoVel", !prefs.autoVel)} aria-pressed={prefs.autoVel} style={prefs.autoVel ? claro : boton}>Subir la velocidad sola (en Ritmo, si salió bien)</button>
           </Seccion>
+          {puedeGrabarse() && <Seccion titulo="Grabarme"><SeccionGrabarme gr={gr} boton={boton} claro={claro} /></Seccion>}
           <Seccion titulo="Reproducción">
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
               <button onClick={() => { g.alPrincipio(); setHoja(null); }} disabled={fase === "listo"} style={{ ...boton, opacity: fase === "listo" ? .4 : 1 }} aria-label="Volver al principio">⏮ Al principio</button>

@@ -417,7 +417,7 @@
         "src/features/bandoneon/PracticaCancionTab.jsx",
         "src/features/bandoneon/CancionPiezas.jsx",
         "src/features/bandoneon/useCancion.js",
-        "src/shared/bandoneon/cancion.js", "src/shared/bandoneon/compases.js", "src/features/bandoneon/CancionCompases.jsx", "src/shared/bandoneon/dosmanos.js",
+        "src/shared/bandoneon/cancion.js", "src/shared/bandoneon/compases.js", "src/features/bandoneon/CancionCompases.jsx", "src/features/bandoneon/useCuestan.js", "src/features/bandoneon/Grabarme.jsx", "src/shared/bandoneon/dosmanos.js",
         "src/shared/bandoneon/canciones.js",
         "src/features/bandoneon/FuellePiezas.jsx", "src/features/bandoneon/CambioFuelle.jsx", "src/features/bandoneon/DosManos.jsx",
         "src/features/bandoneon/CancionMandos.jsx"
@@ -570,7 +570,7 @@
         "src/features/estadisticas/AvanceAlumno.jsx",
         "src/features/estadisticas/estUi.jsx",
         "src/shared/useAvance.js",
-        "src/features/estadisticas/AcordeonAlumno.jsx"
+        "src/features/estadisticas/AcordeonAlumno.jsx", "src/features/estadisticas/CancionesAlumno.jsx"
       ],
       "nota": "Las cuentas viven en public/cuenta/estadisticas.js (no viaja)."
     },

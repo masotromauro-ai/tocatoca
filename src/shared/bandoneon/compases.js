@@ -62,3 +62,22 @@ export function dificiles(prep, rit) {
 /** ¿Salió limpia esta vuelta del tramo? En Ritmo: nada perdido y a lo sumo un botón equivocado; en Espera: sin errores. */
 export const vueltaLimpia = (modo, r) => (modo === "ritmo" ? r.perdidas === 0 && r.errores <= 1 : modo === "espera" ? r.errores === 0 : false);
 export const LIMPIAS = 2;   // con dos vueltas limpias seguidas, el tramo ya sale
+
+// ─── Lo que queda en la cuenta: progreso/{uid}.cuestan.{canción} = { titulo, tramos, pasaje, vel, pct, en } (useCuestan.js). ───
+/** Qué compases cubre lo que se practicó (la canción entera, una parte o un tramo). */
+export function rangoDe(prep) {
+  const b = prep.desde || 0, t = prep.notas.map((n) => n.t + b);
+  return { desde: compasDe(prep.compas, Math.min(...t)), hasta: compasDe(prep.compas, Math.max(...t)) };
+}
+/** Suma una vuelta a lo anotado: lo que se acaba de practicar reemplaza a lo de antes en esos compases; lo de los demás queda. Hasta cuatro tramos. */
+export function actualizarCosto(antes, { titulo, tramos, pasaje = null, rango, vel, pct, en }) {
+  const a = antes || {}, nuevos = tramos.map(({ desde, hasta }) => ({ desde, hasta }));
+  const quedan = (a.tramos || []).filter((t) => !(t.desde >= rango.desde && t.hasta <= rango.hasta) && !nuevos.some((n) => t.desde <= n.hasta && n.desde <= t.hasta)).map(({ desde, hasta }) => ({ desde, hasta }));
+  const todos = [...nuevos, ...quedan].slice(0, TRAMO_MAX);
+  return { titulo: String(titulo || "").slice(0, 120), tramos: todos, pasaje: todos.length ? pasaje || (quedan.length ? a.pasaje || null : null) : null, vel, pct: Math.round(pct * 100) / 100, en };
+}
+/** Lo anotado, de lo más reciente a lo más viejo, sin lo que esté mal formado. */
+export function leerCuestan(d, max = 5) {
+  return Object.entries(d && typeof d === "object" ? d : {}).filter(([, c]) => c && Number.isFinite(c.en) && Number.isFinite(c.vel) && Array.isArray(c.tramos))
+    .map(([id, c]) => ({ ...c, id, tramos: c.tramos.filter((t) => t && Number.isInteger(t.desde) && Number.isInteger(t.hasta)) })).sort((x, y) => y.en - x.en).slice(0, max);
+}

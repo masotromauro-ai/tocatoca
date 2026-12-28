@@ -18,6 +18,7 @@ export const CLAVES = {
   guiada: "bandomaps_guiada",           // los ajustes de la Práctica guiada (mano, fuelle, sentido, forma, serie)
   estudio: "bandomaps_estudio",         // estudio-1: los ajustes de «Escala y acordes» (tonalidad, mano, tempo…) de la pestaña Bandoneón
   cancion: "bandomaps_cancion",          // los ajustes de Canciones (canción, modo, velocidad, retraso medido, nombres, silicona)
+  grabaciones: "bandomaps_grabaciones",  // Grabarme-1 (en IndexedDB): lo que la persona se grabó en Canciones, dos tomas por canción; nunca sale del aparato
   escucha: "bandomaps_escucha",           // calib-4: cuánto se escucha del ambiente en este aparato ({umbral 0–100}); lo mira crearEscucha cada vez que abre el micrófono
   afinacion: "bandomaps_afinacion",     // afinacion-1: lo que suena de verdad cada tecla del bandoneón de esta persona (calibración por micrófono) y cómo seguir ({reg, modo})
   lenguetas: "bandomaps_lenguetas",     // afinacion-3: la hoja de «Afinar lengüetas» (lo anotado en este aparato)

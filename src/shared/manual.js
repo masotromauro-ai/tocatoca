@@ -29,7 +29,7 @@ export const MANUAL = [
   ], ir: ["clases", "Ir a Clases y tareas"] },
   { id: "seguir", titulo: "Seguir a cada alumno", pasos: [
     "En Personas, cada tarjeta dice cuándo practicó, cuánto esta semana y si hay algo para mirar.",
-    "Al abrirlo, «Cómo viene» muestra su avance y qué conviene proponerle.",
+    "Al abrirlo, «Cómo viene» muestra su avance, los compases que le cuestan y qué conviene proponerle.",
     "«Conversación» es el chat con él. Lo leen el alumno, su profesor y los administradores.",
     "Si deja de venir, se puede suspender su cuenta en Cuentas. No se borra nada y se puede reactivar.",
   ], ir: ["estadisticas", "Ver las estadísticas"] },

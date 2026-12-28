@@ -779,9 +779,11 @@ const SEM_CONT = { "canciones/pend": cancionBD({ titulo: "De Ana" }), "canciones
 {
   const hoy = EST.hoyLocal(), dia = { min: { acordeon: 7 }, en: 1 };
   const { ctx, pag, errores } = await entrar("admin", { "usuarios/c1": { activo: true, rol: "alumno", nombre: "Cuenta", mail: "c@ejemplo.invalid", prefs: { comparten: [{ id: "a", nombre: "Ana" }, { id: "b", nombre: "Beto" }] } },
-    "progreso/c1": { acordeon: { meta: 15 }, por: { b: { dias: { [hoy]: dia }, acordeon: { meta: 20 } } } }, ["progreso/c1/dias/" + hoy]: dia });
+    "progreso/c1": { acordeon: { meta: 15 }, cuestan: { x: { titulo: "Canciones de prueba", tramos: [{ desde: 4, hasta: 6 }], pasaje: { de: "Mib4", a: "Re4" }, vel: 0.8, pct: 0.7, en: Date.now() } }, por: { b: { dias: { [hoy]: dia }, acordeon: { meta: 20 } } } }, ["progreso/c1/dias/" + hoy]: dia });
   await pag.waitForSelector('[data-alumno="c1"]', { timeout: 15000 }); await persona(pag, "c1", "resumen"); await pag.waitForSelector("[data-avance-persona]", { timeout: 8000 });
   ok(/Beto\s+7 min/.test(await pag.innerText('[data-avance-persona="b"]')) && /Ana\s+0 min/.test(await pag.innerText('[data-avance-persona="a"]')), "quien acompaña ve a cada uno por separado");
+  const ana = await pag.innerText('[data-avance-persona="a"]');
+  ok(/Canciones de prueba/.test(ana) && /compases 4 a 6/.test(ana) && /Mib4\s*→\s*Re4/.test(ana) && !(await pag.$('[data-avance-persona="b"] [data-cuestan]')), "y los compases que le cuestan a cada uno: " + ana.slice(0, 200));
   ok(errores.length === 0, "sin errores en la consola (compartida, administrador): " + errores.join(" | ").slice(0, 200));
   await ctx.close();
 }

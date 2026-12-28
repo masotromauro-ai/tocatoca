@@ -1,27 +1,20 @@
 // AcordeonAlumno-1 (8-dic-2026) — el Acordeón de UN alumno, para quien lo acompaña (profesor o administrador): la meta de minutos y cómo viene
 // la semana, el nivel y los ejercicios dominados, y «su canción». Mauro, 8-dic-2026: «objetivo de tiempo de práctica… seguimiento del progreso en los
-// ejercicios… y en alguna canción que eligió». Lee progreso/{uid} (una lectura; la regla `veAvance` ya lo deja) y usa los días que ya trajo Estadísticas.
+// ejercicios… y en alguna canción que eligió». Recibe progreso/{uid} de AvanceAlumno (`d`) y usa los días que ya trajo Estadísticas.
 // La cuenta es la misma que ve el alumno: `resumen` de shared/acordeon/acordeon.js. Nada se escribe.
-import { useEffect, useState } from "react";
+import { CancionesAlumno } from "./CancionesAlumno.jsx";
 import { tarjeta, Dato, Seccion } from "./estUi.jsx";
 import { resumen } from "../../shared/acordeon/acordeon.js";
 import { personasDe, leerDe, diasDe } from "../../shared/compartida.js";
 
-export function AcordeonAlumno({ alumno, docs, hoy }) {
-  const uid = alumno.id, personas = personasDe(alumno);
-  const [d, setD] = useState(null);
-  useEffect(() => {
-    const x = window.__EST; if (!x || !x.leer.perfil) return;
-    let vivo = true;
-    x.leer.perfil(uid).then((d) => { if (vivo) setD(d || null); }).catch(() => {});
-    return () => { vivo = false; };
-  }, [uid]);
+export function AcordeonAlumno({ alumno, docs, hoy, d }) {
+  const personas = personasDe(alumno);
   if (!d) return null;
   if (!personas) return <Acordeon a={d.acordeon} docs={docs} hoy={hoy} />;
   // compartida-1: una cuenta que usan dos personas, cada una por separado (los totales de arriba son de la cuenta entera)
   return personas.map((p) => { const suyos = diasDe(d, p.id), n = resumir7(suyos, hoy);
     return <div key={p.id} data-avance-persona={p.id} style={{ marginTop: 22 }}><h4 data-nombre style={{ margin: 0, fontSize: 16, color: "#ececec" }}>{p.nombre}</h4>
-      <p style={{ margin: "3px 0 0", fontSize: 12.5, color: "#9a9aa0" }}>{`${n} min en 7 días`}</p><Acordeon a={leerDe(d, personas, p.id).acordeon} docs={suyos} hoy={hoy} /></div>; });
+      <p style={{ margin: "3px 0 0", fontSize: 12.5, color: "#9a9aa0" }}>{`${n} min en 7 días`}</p><CancionesAlumno cuestan={leerDe(d, personas, p.id).cuestan} /><Acordeon a={leerDe(d, personas, p.id).acordeon} docs={suyos} hoy={hoy} /></div>; });
 }
 const resumir7 = (docs, hoy) => Math.round(window.__EST.E.resumir(docs, hoy).min7);
 

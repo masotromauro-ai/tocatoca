@@ -14,7 +14,8 @@ import { estadoInicial, luces, tocar } from "../../shared/bandoneon/guiada.js";
 import { CANCIONES } from "../../shared/bandoneon/canciones.js";
 import { VEL_MAX, VEL_MIN, ejercicioDeCancion, fuelleEn, partesDe, preparar, tramo, ritmoAvanza, ritmoInicial, ritmoResumen, ritmoTerminado, ritmoToque, velocidadSiguiente } from "../../shared/bandoneon/cancion.js";
 import { esDeDos, golpes, prepararDos, PRACTICAS, voltearFuelle } from "../../shared/bandoneon/dosmanos.js";
-import { cuantosCompases, dificiles, LIMPIAS, mapaCompases, parteDeCompases, rangoValido, vueltaLimpia } from "../../shared/bandoneon/compases.js";
+import { useCuestan } from "./useCuestan.js";
+import { cuantosCompases, dificiles, LIMPIAS, mapaCompases, parteDeCompases, rangoDe, rangoValido, vueltaLimpia } from "../../shared/bandoneon/compases.js";
 import { playClick } from "../../shared/audio/audio.js";
 import { octDe } from "./EjecucionPiezas.jsx";
 import { useSonidoEjecucion, PRESION_INICIAL } from "./sonidoEjecucion.js";
@@ -78,10 +79,10 @@ export function useCancion(lista = CANCIONES, pedido = null, conGrab = false) {
   const { prep: prepTodo, falta } = fuelleModo === "auto" ? elegida : soloFuelles[fuelleModo];
   const partes = useMemo(() => partesDe(cancion), [cancion]);
   const iParte = prefs.parte && prefs.parte.c === cancion.id && partes[prefs.parte.i] ? prefs.parte.i : -1;   // -1 = toda la canción
-  // compases-1: un tramo elegido a mano, o el que costó en la última vuelta de Ritmo. Se repite solo hasta que sale. Manda sobre la parte; no se guarda en el aparato.
+  // compases-1: un tramo elegido a mano, o el que costó en la última vuelta de Ritmo. Se repite solo hasta que sale. Manda sobre la parte. Lo que costó queda en la cuenta (useCuestan.js).
   const totalCompases = useMemo(() => cuantosCompases(cancion), [cancion]);
   const compases = useMemo(() => (prepTodo ? mapaCompases(prepTodo, totalCompases) : []), [prepTodo, totalCompases]);
-  const [pedidoRep, setRep] = useState(null), [vueltas, setVueltas] = useState({ n: 0, limpias: 0 }), [costo, setCosto] = useState(null);
+  const [pedidoRep, setRep] = useState(null), [vueltas, setVueltas] = useState({ n: 0, limpias: 0 }), { cuestan, anotar } = useCuestan();
   const repite = pedidoRep && pedidoRep.c === cancion.id ? rangoValido(pedidoRep, totalCompases) : null, repDesde = repite ? repite.desde : 0, repHasta = repite ? repite.hasta : 0;
   const prep = useMemo(() => { const p = repDesde ? parteDeCompases(cancion.compas, { desde: repDesde, hasta: repHasta }) : iParte >= 0 ? partes[iParte] : null; return prepTodo && p ? tramo(prepTodo, p) || prepTodo : prepTodo; }, [prepTodo, partes, iParte, repDesde, repHasta, cancion]);
   const repetir = useCallback((r) => { setVueltas({ n: 0, limpias: 0 }); setRep(r ? { c: cancion.id, desde: r.desde, hasta: r.hasta } : null); }, [cancion.id]);
@@ -102,7 +103,7 @@ export function useCancion(lista = CANCIONES, pedido = null, conGrab = false) {
 
   const metro = prefs.metro === null ? dos : prefs.metro;
   const clk = useRef({ t0: 0, bt0: -CUENTA, bt: -CUENTA, esp: estadoInicial(), rit: null, iVer: 0, iOtra: 0, met: null, sonando: [], visto: 0, litKey: "" });
-  const viva = useRef({}); viva.current = { prep, ej, modo: prefs.modo, vel: prefs.vel, ajusteMs: prefs.ajusteMs, autoVel: prefs.autoVel, fase, repite: !!repite, vueltas, cancionId: cancion.id, otraSuena: prefs.otraSuena, metro };
+  const viva = useRef({}); viva.current = { prep, ej, modo: prefs.modo, vel: prefs.vel, ajusteMs: prefs.ajusteMs, autoVel: prefs.autoVel, fase, repite: !!repite, vueltas, cancionId: cancion.id, titulo: cancion.titulo, anotar, otraSuena: prefs.otraSuena, metro };
   const tmFlash = useRef(null);
   const ac = useAcompanamiento(cancion && cancion.dbId);
   const gUrl = conGrab && ac.meta ? ac.url : null, gMeta = gUrl ? ac.meta : null;
@@ -141,10 +142,11 @@ export function useCancion(lista = CANCIONES, pedido = null, conGrab = false) {
     stopAllNotes(); setLit([]); clearTimeout(tmGrab.current); tmGrab.current = setTimeout(() => { if (rep.current) rep.current.parar(); }, 2500);   // la grabación termina su frase
     const enTramo = v.repite;
     let limpia = false;
+    const anota = (tramos, pasaje, pct) => v.anotar(String(v.cancionId), { titulo: v.titulo, tramos, pasaje, pct, vel: v.vel, rango: rangoDe(v.prep) });
     if (v.modo === "ritmo") {
       const r = ritmoResumen(c.rit), dif = dificiles(v.prep, c.rit), nueva = v.autoVel ? velocidadSiguiente(v.vel, r.pct) : v.vel;
       limpia = vueltaLimpia("ritmo", r);
-      setResumen({ modo: "ritmo", ...r, velAntes: v.vel, velNueva: nueva, dificil: dif, notas: v.prep.notas }); if (!enTramo) setCosto({ c: v.cancionId, tramos: dif.tramos }); if (nueva !== v.vel) setPrefs((p) => ({ ...p, vel: nueva }));
+      setResumen({ modo: "ritmo", ...r, velAntes: v.vel, velNueva: nueva, dificil: dif, notas: v.prep.notas }); const p = dif.pasaje, ns = v.prep.notas; if (!enTramo && !dif.lento) anota(dif.tramos, p ? { de: ns[p.de].sub, a: ns[p.a].sub } : null, r.pct); else if (enTramo && limpia && v.vueltas.limpias + 1 >= LIMPIAS) anota([], null, r.pct); if (nueva !== v.vel) setPrefs((p) => ({ ...p, vel: nueva }));
     } else if (v.modo === "espera") { limpia = vueltaLimpia("espera", c.esp); setResumen({ modo: "espera", errores: c.esp.errores, total: v.ej.pasos.length }); }
     else setResumen({ modo: "ver" });
     if (enTramo && v.modo !== "ver") {   // un tramo se repite solo hasta que sale dos veces seguidas
@@ -252,5 +254,5 @@ export function useCancion(lista = CANCIONES, pedido = null, conGrab = false) {
     girar(a, (id) => { const x = bPorId.get(id), n = x && (a === "abre" ? x.abre : x.cierra); return x ? { eng: LAT[n] || n, oct: octDe(x, a) } : null; });   // y las teclas apretadas siguen, con su otra nota
     return "";
   }, [fuelleModo, faltaFuelle.abre, faltaFuelle.cierra, paraEditar, prep, probarFijos, fijar, stopNote, girar, bPorId]);   // eslint-disable-line react-hooks/exhaustive-deps
-  return { repite, repetir, vueltas, compases, costaron: costo && costo.c === cancion.id ? costo.tramos : [], dos, metro, practica, voltear, ac, afin, setAfin, fijos, fijar, probarFijos, prepElegida: paraEditar, alPrincipio, faltaFuelle, fuelleModo, cambiarVel, cancion, clk, elegirParte, iParte, partes, datos, ej, empezar, falta, fase, flash, fuelle, lit, pausar, prefs, prep, resumen, seguir, setPref, sonido, toque, viva, vista };
+  return { repite, repetir, vueltas, compases, costaron: (cuestan[cancion.id] && cuestan[cancion.id].tramos) || [], dos, metro, practica, voltear, ac, afin, setAfin, fijos, fijar, probarFijos, prepElegida: paraEditar, alPrincipio, faltaFuelle, fuelleModo, cambiarVel, cancion, clk, elegirParte, iParte, partes, datos, ej, empezar, falta, fase, flash, fuelle, lit, pausar, prefs, prep, resumen, seguir, setPref, sonido, toque, viva, vista };
 }
