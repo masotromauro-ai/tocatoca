@@ -450,6 +450,19 @@ const SEM_CONT = { "canciones/pend": cancionBD({ titulo: "De Ana" }), "canciones
   ok(/0 de 3/.test(await txt()) && await pag.getAttribute('[data-parte="1"]', "aria-pressed") === "true", "elegir «Estribillo» deja sólo sus 3 notas");
   await pag.click('[data-parte="-1"]'); await pag.waitForTimeout(300);
   ok(/0 de 5/.test(await txt()), "«Toda» vuelve a la canción entera");
+  // partitura-1: abrir una MusicXML de MuseScore llena el editor, y se practica a dos manos
+  await config(); await pag.click('[data-hoja="config"] button[aria-expanded]:has-text("♫")'); await pag.click('button:has-text("Cargar una canción mía")'); await pag.waitForSelector("[data-partitura]");
+  const foto = async (k) => { if (process.env.FOTOS) await pag.screenshot({ path: `${process.env.FOTOS}/${k}.png` }); };
+  const nx = (p, o, d, st, x = "") => `<note>${x}<pitch><step>${p}</step><octave>${o}</octave></pitch><duration>${d}</duration><staff>${st}</staff></note>`, compas = (n, q, x = "") => `<measure number="${n}">${x}${nx(q, 4, 2, 1)}${nx("A", 4, 2, 1)}<backup><duration>4</duration></backup>${nx("G", 2, 2, 2)}${nx("B", 2, 2, 2)}${nx("D", 3, 2, 2, "<chord/>")}</measure>`;
+  const mx = `<?xml version="1.0"?><score-partwise><work><work-title>Mi arreglo</work-title></work><part-list><score-part id="P1"><part-name>Bandoneón</part-name></score-part></part-list><part id="P1">${compas(1, "G", "<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves></attributes>")}${compas(2, "B")}</part></score-partwise>`;
+  const elegir = (name, t) => pag.setInputFiles('[data-partitura] input[type="file"]', { name, mimeType: "application/octet-stream", buffer: Buffer.from(t) });
+  await elegir("tango.pdf", "%PDF-1.7"); await pag.waitForSelector('[data-partitura] [role="alert"]'); ok(/PDF es una imagen/.test(await txt()), "un PDF no se abre, y dice qué hace falta"); await foto("partitura-pdf");
+  await elegir("arreglo.musicxml", mx); await pag.waitForSelector("#ap-manos"); ok(await pag.inputValue("#ec-titulo") === "Mi arreglo" && await pag.inputValue("#ec-mano") === "dos" && await pag.inputValue("#ec-texto") === "Sol4:2 La4:2 Si4:2 La4:2" && /2 compases, 10 notas/.test(await txt()), "la partitura llena el título y las dos manos"); await foto("partitura");
+  await pag.selectOption("#ap-desde", "2"); ok(await pag.inputValue("#ec-texto") === "Si4:2 La4:2", "se puede traer un tramo"); await pag.selectOption("#ap-desde", "1");
+  await pag.selectOption("#ap-oct", "2"); ok(await pag.isVisible("[data-no-tocable]"), "avisa lo que no se puede tocar"); await foto("partitura-no"); await pag.selectOption("#ap-oct", "0"); ok(!(await pag.$("[data-no-tocable]")), "y deja de avisar al corregirlo");
+  ok(await pag.evaluate(() => { const e = document.querySelector(".editor-cancion"); return e.scrollWidth <= e.clientWidth + 1; }), "entra en el ancho del teléfono");
+  await pag.check("[data-derecho]"); await pag.click("[data-guardar-cancion]"); await pag.waitForSelector('[data-cuenta-notas]:has-text("Mi arreglo")', { timeout: 5000 });
+  const arr = Object.entries(await BD()).find(([k, v]) => k.startsWith("canciones/auto") && v.titulo === "Mi arreglo"); ok(!!arr && arr[1].izq.length === 6 && arr[1].notas.length === 4 && arr[1].publicada === false, "queda guardada a dos manos, y privada");
   ok(errores.length === 0, "sin errores en la consola del alumno (canciones): " + errores.join(" | ").slice(0, 200));
   await ctx.close();
 }

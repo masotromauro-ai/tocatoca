@@ -16,7 +16,7 @@ const traverse = (req("@babel/traverse").default || req("@babel/traverse"));
 const GLOBALES = new Set(("AbortController window document localStorage sessionStorage navigator console Math JSON Date Array Object String Number Boolean Symbol Map Set WeakMap WeakSet Promise Error " +
   "parseInt parseFloat isNaN isFinite NaN Infinity undefined setTimeout clearTimeout setInterval clearInterval requestAnimationFrame cancelAnimationFrame URL Blob FileReader " +
   "Float32Array Float64Array Uint8Array Int16Array Uint16Array Int32Array Uint32Array ArrayBuffer AudioContext MediaStream Image Audio fetch alert confirm prompt performance " +
-  "encodeURIComponent decodeURIComponent escape unescape RegExp Intl TextEncoder TextDecoder ResizeObserver IntersectionObserver MutationObserver Event CustomEvent KeyboardEvent " +
+  "encodeURIComponent decodeURIComponent escape unescape RegExp Intl TextEncoder TextDecoder DecompressionStream ResizeObserver IntersectionObserver MutationObserver Event CustomEvent KeyboardEvent " +
   "MouseEvent screen location history atob btoa structuredClone queueMicrotask globalThis HTMLElement Element Node getComputedStyle matchMedia process React " +
   // Fase 7 (17-nov-2026): la escucha en un AudioWorklet. Los tres últimos son del hilo del audio (AudioWorkletGlobalScope):
   // existen adentro del worklet, que es donde corre `procesadorEscucha` de shared/audio/mic.js.

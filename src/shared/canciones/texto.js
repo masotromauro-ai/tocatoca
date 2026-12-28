@@ -3,6 +3,7 @@
 //
 // Cada nota se escribe «Nombre Octava : duración [@ dedo]»; las duraciones van en TIEMPOS (la negra vale 1) y las notas van una tras otra:
 //   Re4:3 Fa#4:1@2 Sol4:3 Mib4:1       (Re negra con puntillo y media, Fa sostenido, …)
+//   Re4:1/3 Mi4:1/3 Fa4:1/3             un tresillo (la duración puede ser una fracción)
 //   R:2                                 un silencio de dos tiempos
 //   [Estrofa_1] Re4:1 …  [Estribillo] …   una parte (tanda, estrofa): se practica sola o la canción entera; «_» vale espacio
 //   Do3+Mi3+Sol3:2                      un acorde (sólo en una canción a dos manos)
@@ -15,11 +16,14 @@ const BASE = { do: 0, re: 2, mi: 4, fa: 5, sol: 7, la: 9, si: 11 };
 const NOMBRES = ["Do", "Do#", "Re", "Re#", "Mi", "Fa", "Fa#", "Sol", "Sol#", "La", "La#", "Si"];
 const LETRA = { 0: "Do", 2: "Re", 4: "Mi", 5: "Fa", 7: "Sol", 9: "La", 11: "Si" };
 export const DEDO_RE = /^[1-5](\/[1-5])?$/;
-const NOTA_RE = /^(do|re|mi|fa|sol|la|si)([#b♯♭]?)(-?\d)(?::([\d.,]+))?(?:@(\S+))?$/i;
+const NOTA_RE = /^(do|re|mi|fa|sol|la|si)([#b♯♭]?)(-?\d)(?::([\d.,/]+))?(?:@(\S+))?$/i;
 const PARTE_RE = /^\[([^\]]{1,40})\]$/;   // «[Estrofa_1]»: empieza una parte (tanda) de la canción; el «_» es un espacio
-const SILENCIO_RE = /^(?:r|-)(?::([\d.,]+))?$/i;
+const SILENCIO_RE = /^(?:r|-)(?::([\d.,/]+))?$/i;
 const redondear = (x) => Math.round(x * 10000) / 10000;
-const numero = (s) => Number(String(s).replace(",", "."));
+const numero = (s) => { const f = /^(\d+)\/(\d+)$/.exec(String(s).trim()); return f ? Number(f[1]) / Number(f[2]) : Number(String(s).replace(",", ".")); };
+// Los tresillos (1/3 de tiempo) no son un decimal justo: se escriben como fracción, el reloj corre exacto y lo guardado termina donde empieza lo que sigue (partitura-1, 28-dic-2026)
+const hastaDe = (t, d) => redondear(redondear(t + d) - redondear(t));
+const escribir = (d) => { if (Math.abs(d * 16 - Math.round(d * 16)) < 1e-6) return String(redondear(d)); const q = [3, 6, 12, 24, 5, 10, 20, 7, 14, 28, 32, 48, 64].find((x) => Math.round(d * x) > 0 && Math.abs(d - Math.round(d * x) / x) < 1.1e-4); return q ? Math.round(d * q) + "/" + q : String(redondear(d)); };
 
 /** Un nombre escrito («Fa#4», «Mib3») → su altura midi y cómo se escribe (nom, sólo si lleva alteración). */
 export function leerNota(nombre) {
@@ -37,15 +41,15 @@ export function textoANotas(texto) {
   for (const pieza of String(texto || "").split(/[\s;]+/).filter(Boolean)) {
     if (pieza === "//") { voces++; t = 0; continue; }
     if (/^[^:@]+\+/.test(pieza)) {   // un acorde: varias alturas con la misma duración
-      const m = /^([^:@]+)(:[\d.,]+)?$/.exec(pieza), as = m ? m[1].split("+").map(leerNota) : [null], d = m && m[2] ? numero(m[2].slice(1)) : 1;
+      const m = /^([^:@]+)(:[\d.,/]+)?$/.exec(pieza), as = m ? m[1].split("+").map(leerNota) : [null], d = m && m[2] ? numero(m[2].slice(1)) : 1;
       if (as.some((x) => !x) || !(d > 0) || !Number.isFinite(d)) { errores.push(`«${pieza}» no se entiende (un acorde se escribe Do3+Mi3+Sol3:2, sin dedo)`); continue; }
-      for (const a of as) notas.push({ t, d: redondear(d), midi: a.midi, ...(a.nom ? { nom: a.nom } : {}) });
-      t = redondear(t + d); continue;
+      for (const a of as) notas.push({ t: redondear(t), d: hastaDe(t, d), midi: a.midi, ...(a.nom ? { nom: a.nom } : {}) });
+      t += d; continue;
     }
     const pa = PARTE_RE.exec(pieza);
     if (pa) { partes.push({ nombre: pa[1].replace(/_/g, " ").trim() || "Parte", t: redondear(t) }); continue; }
     const s = SILENCIO_RE.exec(pieza);
-    if (s) { const d = s[1] === undefined ? 1 : numero(s[1]); if (!(d > 0)) errores.push(`«${pieza}»: el silencio no dura`); else t = redondear(t + d); continue; }
+    if (s) { const d = s[1] === undefined ? 1 : numero(s[1]); if (!(d > 0) || !Number.isFinite(d)) errores.push(`«${pieza}»: el silencio no dura`); else t += d; continue; }
     const m = NOTA_RE.exec(pieza);
     if (!m) { errores.push(`«${pieza}» no se entiende (se escribe Re4:1, Fa#4:0.5@2 o R:1)`); continue; }
     const d = m[4] === undefined ? 1 : numero(m[4]);
@@ -53,8 +57,8 @@ export function textoANotas(texto) {
     if (m[5] !== undefined && !DEDO_RE.test(m[5])) { errores.push(`«${pieza}»: el dedo es 1 a 5 (o «1/2»)`); continue; }
     const letra = m[1][0].toUpperCase() + m[1].slice(1).toLowerCase(), alt = m[2] === "#" || m[2] === "♯" ? 1 : m[2] ? -1 : 0;
     const midi = 12 * (Number(m[3]) + 1) + BASE[m[1].toLowerCase()] + alt;
-    notas.push({ t, d: redondear(d), midi, ...(alt ? { nom: letra + (alt > 0 ? "#" : "b") } : {}), ...(m[5] ? { dedo: m[5] } : {}) });
-    t = redondear(t + d);
+    notas.push({ t: redondear(t), d: hastaDe(t, d), midi, ...(alt ? { nom: letra + (alt > 0 ? "#" : "b") } : {}), ...(m[5] ? { dedo: m[5] } : {}) });
+    t += d;
   }
   if (voces > 1) { notas.sort((a, b) => a.t - b.t); partes.sort((a, b) => a.t - b.t); }
   partes.forEach((p, i) => { const hasta = i + 1 < partes.length ? partes[i + 1].t : Infinity; if (!notas.some((n) => n.t >= p.t - 1e-6 && n.t < hasta - 1e-6)) errores.push(`la parte «${p.nombre}» no tiene notas`); });
@@ -89,11 +93,11 @@ function vozATexto(notas, partes) {
   for (const n of notas || []) {
     while (ip < ps.length && ps[ip].t <= n.t + 1e-6) {   // una parte que empieza en el silencio antes de esta nota (o justo en ella)
       const p = ps[ip++];
-      if (p.t - fin > 1e-6) { out.push("R:" + redondear(p.t - fin)); fin = p.t; }
+      if (p.t - fin > 1e-6) { out.push("R:" + escribir(p.t - fin)); fin = p.t; }
       out.push("[" + String(p.nombre).trim().replace(/\s+/g, "_") + "]");
     }
-    if (n.t - fin > 1e-6) out.push("R:" + redondear(n.t - fin));
-    out.push(n.ns.map(nombreDeNota).join("+") + ":" + redondear(n.d) + (n.ns.length === 1 && n.ns[0].dedo ? "@" + n.ns[0].dedo : ""));
+    if (n.t - fin > 1e-6) out.push("R:" + escribir(n.t - fin));
+    out.push(n.ns.map(nombreDeNota).join("+") + ":" + escribir(n.d) + (n.ns.length === 1 && n.ns[0].dedo ? "@" + n.ns[0].dedo : ""));
     fin = n.t + n.d;
   }
   return out.join(" ");

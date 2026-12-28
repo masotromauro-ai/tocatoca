@@ -439,6 +439,10 @@
         "src/shared/canciones/lista.js",
         "src/shared/canciones/useCanciones.js",
         "src/shared/canciones/EditorCancion.jsx",
+        "src/shared/canciones/AbrirPartitura.jsx",
+        "src/shared/canciones/archivoPartitura.js",
+        "src/shared/canciones/partitura.js",
+        "src/shared/canciones/tocable.js",
         "src/features/contenido/ContenidoTab.jsx",
         "CARGAR-CANCIONES.md"
       ],
