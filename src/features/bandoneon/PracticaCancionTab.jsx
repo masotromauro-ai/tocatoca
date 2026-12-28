@@ -64,7 +64,7 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
 
   useEffect(() => {
     const medir = () => {
-      if (escenaRef.current) setArea({ w: escenaRef.current.clientWidth, h: escenaRef.current.clientHeight });
+      if (escenaRef.current) { const e = escenaRef.current, c = getComputedStyle(e); setArea({ w: e.clientWidth, h: e.clientHeight, relleno: (parseFloat(c.paddingTop) || 0) + (parseFloat(c.paddingBottom) || 0) }); }
       if (raizRef.current) setPantalla({ w: raizRef.current.clientWidth, h: raizRef.current.clientHeight });
     };
     medir();
@@ -108,7 +108,7 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
   const datos = useMemo(() => ({ izq: conMedidas(g.datos.left, "izq"), der: conMedidas(g.datos.right, "der") }), [g.datos]);
   const G = useMemo(() => manos.map((m) => geometria(datos[m], forma, m)), [datos, forma, enReal, mano]);   // eslint-disable-line react-hooks/exhaustive-deps
   const TW = G.reduce((s, x) => s + x.W, 0) + GAP * (G.length - 1), TH = Math.max(...G.map((x) => x.H));
-  const kAjuste = Math.min(Math.max(60, area.w - 24) / TW, Math.max(60, area.h - 24) / TH, MAX_ESCALA);
+  const kAjuste = Math.min(Math.max(60, area.w - 24) / TW, Math.max(60, area.h - (area.relleno || 0) - 24) / TH, MAX_ESCALA);
   const kReal = enReal ? ejec.pxcm / 10 / U : 1, k = enReal ? kReal : kAjuste;
   const mmU = (enReal ? ejec.pxcm : 38) / 10 / k;
   const extraMax = Math.max(0, Math.min(...G.map((x) => x.sep)) - BTN_SIZE - MARGEN_U);
