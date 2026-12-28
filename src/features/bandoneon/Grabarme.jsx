@@ -2,7 +2,7 @@
 // La grabación queda SÓLO en este aparato (IndexedDB; si no se puede, en memoria) y nunca se envía. Por canción quedan dos: la última y la anterior. Arranca apagado cada vez: grabar se elige.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CLAVES } from "../../shared/claves.js";
-import { sufijo } from "../../shared/compartida.js";
+import { sufijo } from "../../shared/integrante.js";
 
 const TOPE_MS = 6 * 60 * 1000, BASE = CLAVES.grabaciones, memoria = new Map();
 export const puedeGrabarse = () => typeof window !== "undefined" && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && typeof window.MediaRecorder === "function";

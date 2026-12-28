@@ -4,7 +4,7 @@
 // En «Ver como» (vista previa) no se guarda nada. La cuenta: shared/acordeon/acordeon.js.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CLAVES } from "../../shared/claves.js";
-import { sufijo } from "../../shared/compartida.js";
+import { sufijo } from "../../shared/integrante.js";
 import { normalizar, juntar, minutosPorDia } from "../../shared/acordeon/acordeon.js";
 
 const leerLocal = () => { try { return JSON.parse(localStorage.getItem(CLAVES.acordeon + sufijo()) || "{}") || {}; } catch (e) { return {}; } };

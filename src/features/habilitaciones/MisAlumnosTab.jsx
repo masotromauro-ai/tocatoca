@@ -11,7 +11,7 @@ import { Instalar } from "../../shared/ui/Instalar.jsx";
 import { PersonaAlumno } from "./PersonaAlumno.jsx";
 import { Pedidos } from "./Pedidos.jsx";
 import { ProfesoresTab } from "./ProfesoresTab.jsx";
-import { F, tarjeta, boton, nombreDe, Titulo, Chip, Aviso, Cara, Segmentos } from "./habUi.jsx";
+import { F, tarjeta, boton, nombreDe, Titulo, Chip, Aviso, Cara, Segmentos, ConQuien } from "./habUi.jsx";
 
 /** Lo primero que hay que mirar de un alumno, en una línea (o null): sale de shared/propuestas.js. */
 const loPrimero = (fila, extras, hoy) => (fila ? propuestas({ r: fila.r, docs: fila.docs, hoy, extras }).find((p) => p.importante) || null : null);
@@ -23,6 +23,7 @@ function TarjetaAlumno({ a, fila, mira, chat, pedido, nivel, abrir }) {
       <Cara nombre={nombreDe(a)} rol="alumno" />
       <span style={{ flex: 1, minWidth: 0 }}>
         <span style={{ display: "flex", gap: 8, alignItems: "baseline" }}><b data-nombre style={{ fontSize: 15.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{nombreDe(a)}</b>{nivel && <span style={{ fontSize: 12, color: TONO.tenue }}>{nivel}</span>}</span>
+        {a.con && a.con.length > 0 && <span style={{ display: "block", fontSize: 12.5, color: TONO.tenue, marginTop: 2 }}><ConQuien p={a} /></span>}
         <span data-ultima style={{ display: "block", fontSize: 13, color: TONO.suave, marginTop: 2 }}>{fila && fila.r.ult && E ? <><span>{E.hace(fila.r.sinEntrar)}</span> · <span>{Math.round(fila.r.min7)} min esta semana</span></> : ""}</span>
         {mira && <span data-mira style={{ display: "block", fontSize: 13, color: TONO.aviso, marginTop: 2, lineHeight: 1.4 }}>{mira.texto}</span>}
         {(pedido || (chat && chat.sin)) && <span style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 7 }}>{chat && chat.sin && <Chip color={TONO.acento}>Te escribió</Chip>}{pedido && <Chip color={TONO.aviso}>Por aprobar</Chip>}</span>}

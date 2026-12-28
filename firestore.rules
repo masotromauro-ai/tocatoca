@@ -1,5 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // firestore.rules — Reglas de la base de BandoMaps (proyecto tocatoca-621a5). v6: el Entrenador modo por modo.
+// Versión v26 (28-dic-2026, Mauro: «que siempre se mantenga la diferencia entre el integrante, el que va a tomar el curso… y el usuario, que es el que se loguea»; «hasta 5 integrantes en la misma cuenta… puede tener niveles diferentes cada uno»): una CUENTA de alumno puede tener INTEGRANTES, alumnos completos sin mail propio: usuarios/{uid}~2 … ~9 (con `cuenta` = uid). Los crea, renombra y saca (`fuera`) quien usa la cuenta; profesor y herramientas los ponen los de siempre. Todo lo de un integrante (progreso, chats, habilitaciones, calibraciones, clases y canciones compartidas) va con su id, y quien usa la cuenta lo lee y lo escribe como lo suyo (`esMio`, `algunoMio`). Además, quien NO tiene profesor cambia su nivel.
 // Versión v25 (27-dic-2026, Mariano: «todos los arreglos tienen clave de fa, clave de sol, a dos manos… fundamental es practicar a una mano»): una canción admite `izq`, lo que toca la mano izquierda (hasta 600 notas). Nada más cambia.
 // Versión v24 (27-dic-2026, Mauro: «una prueba aparte… para que solo quede accesible a los usuarios que vamos a ir probando»): codigo/, el código que se entrega desde la base sólo a quien está en la lista.
 // Versión v23 (26-dic-2026, Mauro: quien llega por un link prueba el sitio, después pide ser alumno, «y en ese momento se charla con él… se le asigna al profesor… o un profesor puede invitar directamente a sus alumnos»): (1) quien pidió ser alumno y espera la aprobación conversa con los administradores en chats/{su uid}, sólo por TEXTO (sin fotos ni audio hasta que lo aprueben); no lee ni escribe nada más. (2) La invitación de un profesor lleva `docente` = su uid y la ficha nace con ese profesor; el administrador puede invitar para cualquier profesor. (3) La ficha admite `acepto` (cuándo aceptó el aviso de privacidad). Nada más cambia.
@@ -37,7 +38,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // ── SONDA (datos: reglas-sonda.js): dice desde afuera qué versión está publicada y si el agente entra. No hay documentos ni datos.
-    match /_reglas/{v} { allow get: if v == "v25-b712aef7" || (v == "agente" && request.auth != null && request.auth.uid == "UID-DEL-AGENTE"); }
+    match /_reglas/{v} { allow get: if v == "v26-6fcd63dd" || (v == "agente" && request.auth != null && request.auth.uid == "UID-DEL-AGENTE"); }
 
 
     function logueado()  { return request.auth != null; }
@@ -55,6 +56,17 @@ service cloud.firestore {
     function rolValido(r) { return r in ["admin", "docente", "alumno"]; }
     // v17: el nivel del alumno (public/cuenta/niveles.js, IDS_NIVEL). Ausente = sin nivel (las cuentas de antes).
     function nivelOk(d) { return !("nivel" in d) || d.nivel in ["inicial", "intermedio", "avanzado"]; }
+    // v26: lo mío es lo de mi cuenta: mi uid, o el de uno de mis integrantes (uid~2 … uid~9)
+    function esMio(uid) { return logueado() && (uid == request.auth.uid || uid.matches(request.auth.uid + "~[2-9]")); }
+    function algunoMio(l) {
+      return request.auth.uid in l || (request.auth.uid + "~2") in l || (request.auth.uid + "~3") in l || (request.auth.uid + "~4") in l || (request.auth.uid + "~5") in l
+        || (request.auth.uid + "~6") in l || (request.auth.uid + "~7") in l || (request.auth.uid + "~8") in l || (request.auth.uid + "~9") in l;
+    }
+    function nombreOk(d) { return d.nombre is string && d.nombre.size() >= 1 && d.nombre.size() <= 60; }
+    function integranteOk(uid, d) {
+      return d.keys().hasOnly(["nombre", "rol", "activo", "cuenta", "nivel", "creado"]) && nombreOk(d) && d.rol == "alumno" && d.activo == true && nivelOk(d) && d.creado is number
+        && uid.matches("[A-Za-z0-9_-]+~[2-9]") && d.cuenta == uid.split("~")[0];
+    }
     function aceptoOk(d) { return !("acepto" in d) || d.acepto is number; }   // v23
     // v23: pidió entrar y espera al administrador (la ficha inactiva con «pidio» y sin rechazar)
     function esperando() {
@@ -68,12 +80,12 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/usuarios/$(uid))
         && get(/databases/$(database)/documents/usuarios/$(uid)).data.get("docente", "") == request.auth.uid;
     }
-    function veAvance(uid) { return logueado() && (request.auth.uid == uid || esAdmin() || esSuDocente(uid) || esAgente()); }
+    function veAvance(uid) { return logueado() && (esMio(uid) || esAdmin() || esSuDocente(uid) || esAgente()); }
 
     // ── Personas ────────────────────────────────────────────────────────────
     match /usuarios/{uid} {
-      allow get: if logueado() && (request.auth.uid == uid || esDocente() || esAgente());
-      allow list: if esDocente() || esAgente();
+      allow get: if logueado() && (esMio(uid) || esDocente() || esAgente());
+      allow list: if esDocente() || esAgente() || (activo() && resource.data.get("cuenta", "") == request.auth.uid);   // v26: los integrantes de mi cuenta
       // Alta: un admin, o la propia persona SI tiene una invitación a su mail
       // VERIFICADO (si no, cualquiera que se registrara primero con un mail
       // ajeno se quedaba con su invitación), con el rol de la invitación.
@@ -103,14 +115,21 @@ service cloud.firestore {
             && request.resource.data.rol == "alumno"
             && request.resource.data.activo == false
             && request.resource.data.pidio in ["alumno", "docente"]
-            && request.resource.data.mail == miMail());
+            && request.resource.data.mail == miMail())
+        // v26: un integrante lo suma quien usa la cuenta (de alumno, activa), o el agente a pedido
+        || (activo() && ficha().rol == "alumno" && uid != request.auth.uid && esMio(uid) && integranteOk(uid, request.resource.data))
+        || (esAgente() && integranteOk(uid, request.resource.data));
       // Cada uno cambia sólo su nombre y sus preferencias. Rol, activo,
       // permisos y probador: sólo un admin.
       allow update: if (esAdmin() && rolValido(request.resource.data.rol))
         || (esAgente() && rolValido(request.resource.data.rol) && request.resource.data.rol != "admin" && resource.data.rol != "admin")
         || (request.auth.uid == uid && activo() && soloCambia(["nombre", "prefs", "actualizado"]))
         // v17: su profesor le cambia el nivel (y nada más)
-        || (esSuDocente(uid) && soloCambia(["nivel"]) && "nivel" in request.resource.data && nivelOk(request.resource.data));
+        || (esSuDocente(uid) && soloCambia(["nivel"]) && "nivel" in request.resource.data && nivelOk(request.resource.data))
+        // v26: a sus integrantes, el nombre o sacarlos; y quien no tiene profesor elige su nivel
+        || (uid != request.auth.uid && esMio(uid) && activo() && soloCambia(["nombre", "fuera", "actualizado"]) && nombreOk(request.resource.data) && request.resource.data.get("fuera", false) is bool)
+        || (esMio(uid) && activo() && ficha().rol == "alumno" && resource.data.get("docente", "") == "" && soloCambia(["nivel", "nivelEn"])
+            && "nivel" in request.resource.data && nivelOk(request.resource.data) && request.resource.data.get("nivelEn", 0) is number);
       allow delete: if esAdmin();
     }
 
@@ -133,7 +152,7 @@ service cloud.firestore {
     // ── Cursos ──────────────────────────────────────────────────────────────
     match /clases/{id} {
       allow read: if esDocente() || esAgente()
-        || (activo() && request.auth.uid in resource.data.get("alumnos", []));
+        || (activo() && algunoMio(resource.data.get("alumnos", [])));
       allow create: if (esDocente() && request.resource.data.docente == request.auth.uid) || esAgente();
       allow update: if esAdmin() || esAgente()
         || (esDocente() && resource.data.docente == request.auth.uid
@@ -144,7 +163,7 @@ service cloud.firestore {
     // Lo de cada alumno: acordes, tareas hechas, resultados. Lo escribe él.
     match /progreso/{uid} {
       allow read: if veAvance(uid);
-      allow create, update: if (request.auth.uid == uid && activo()) || esAgente();
+      allow create, update: if (esMio(uid) && activo()) || esAgente();
       allow delete: if esAdmin();
     }
 
@@ -153,7 +172,7 @@ service cloud.firestore {
     // esta forma y nada más; lo leen él, su docente, los admin y el agente.
     match /progreso/{uid}/dias/{dia} {
       allow read: if veAvance(uid);
-      allow create, update: if request.auth.uid == uid && activo()
+      allow create, update: if ((esMio(uid) && activo()) || (esAgente() && uid.matches("[A-Za-z0-9_-]+~[2-9]")))   // v26: el agente, sólo para pasar a su lugar lo que ya había de un integrante
         && dia.matches("^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
         && request.resource.data.keys().hasOnly(["min", "ingresos", "ej", "notas", "en"])
         && request.resource.data.get("min", {}) is map && request.resource.data.get("min", {}).size() <= 30
@@ -175,18 +194,18 @@ service cloud.firestore {
     }
     match /calibraciones/{uid} {
       allow read: if veAvance(uid);
-      allow create, update: if request.auth.uid == uid && activo() && calibracionOk(request.resource.data);
+      allow create, update: if esMio(uid) && activo() && calibracionOk(request.resource.data);
       allow delete: if esAdmin();
     }
     match /calibraciones/{uid}/eventos/{id} {
       allow read: if veAvance(uid);
-      allow create: if request.auth.uid == uid && activo() && calibracionOk(request.resource.data);
+      allow create: if esMio(uid) && activo() && calibracionOk(request.resource.data);
       allow delete: if esAdmin();
     }
 
     // v20 — Los mensajes (public/cuenta/mensajes.js): el chat de un alumno con su equipo. Participan el alumno, su profesor y los administradores; el agente no.
     // v23: también quien espera la aprobación, en la suya y sólo con texto.
-    function chatDe(uid) { return (activo() && (request.auth.uid == uid || esAdmin() || esSuDocente(uid))) || (logueado() && request.auth.uid == uid && esperando()); }
+    function chatDe(uid) { return (activo() && (esMio(uid) || esAdmin() || esSuDocente(uid))) || (logueado() && request.auth.uid == uid && esperando()); }
     function chatOk(uid, d) {
       return d.keys().hasOnly(["alumno", "nombre", "docente", "ultimo", "ultimoDe", "ultimoEn", "leidoAlumno", "leidoEquipo"])
         && d.alumno == uid
@@ -212,7 +231,7 @@ service cloud.firestore {
         && (!("adj" in request.resource.data) || activo())   // v23: quien espera la aprobación, sólo texto
         && request.resource.data.keys().hasOnly(["de", "deNombre", "texto", "en", "adj"])
         && request.resource.data.keys().hasAll(["de", "deNombre", "texto", "en"])
-        && request.resource.data.de == request.auth.uid
+        && (request.resource.data.de == request.auth.uid || (request.resource.data.de == uid && esMio(uid)))
         && request.resource.data.deNombre is string && request.resource.data.deNombre.size() <= 60
         && request.resource.data.texto is string && request.resource.data.texto.size() <= 1000
         && request.resource.data.en is number
@@ -233,7 +252,7 @@ service cloud.firestore {
       allow read: if chatDe(uid);
       allow create: if chatDe(uid) && activo()
         && request.resource.data.keys().hasOnly(["de", "tipo", "mime", "datos", "en"])
-        && request.resource.data.de == request.auth.uid
+        && (request.resource.data.de == request.auth.uid || (request.resource.data.de == uid && esMio(uid)))
         && request.resource.data.tipo in ["imagen", "audio"]
         && request.resource.data.mime is string && request.resource.data.mime.size() <= 40
         && request.resource.data.datos is string && request.resource.data.datos.size() >= 1 && request.resource.data.datos.size() <= 300000
@@ -324,7 +343,7 @@ service cloud.firestore {
                      ? ["entrenador:forma", "entrenador:lineas", "entrenador:notas", "entrenador:colores", "entrenador:escalas", "entrenador:acordes"] : []));
     }
     match /habilitaciones/{uid} {
-      allow get: if logueado() && (request.auth.uid == uid || esAdmin() || esSuDocente(uid) || esAgente());
+      allow get: if logueado() && (esMio(uid) || esAdmin() || esSuDocente(uid) || esAgente());
       allow list: if esAdmin() || esAgente();
       // El administrador escribe todo (con la forma exacta); nunca un campo inventado.
       allow create, update: if (esAdmin() || esAgente())
@@ -395,7 +414,7 @@ service cloud.firestore {
     match /canciones/{id} {
       allow read: if esAgente() || esAdmin()
         || (activo() && (resource.data.publicada == true || resource.data.dueno == request.auth.uid
-                         || request.auth.uid in resource.data.get("para", [])));
+                         || algunoMio(resource.data.get("para", []))));
       allow create: if (activo() || esAgente()) && request.resource.data.dueno == request.auth.uid && cancionOk(request.resource.data)
         && (esAdmin() || esAgente() || (request.resource.data.publicada == false && request.resource.data.get("para", []).size() == 0));
       allow update: if cancionOk(request.resource.data) && request.resource.data.dueno == resource.data.dueno
@@ -410,7 +429,7 @@ service cloud.firestore {
     //   canciones/{id}/acompanamiento/{i}   { i, datos }   el audio en base64, en `partes` trozos (i = 0, 1…)
     function laCancion(id) { return get(/databases/$(database)/documents/canciones/$(id)).data; }
     function veLaCancion(id) {
-      return activo() && (laCancion(id).publicada == true || laCancion(id).dueno == request.auth.uid || request.auth.uid in laCancion(id).get("para", []));
+      return activo() && (laCancion(id).publicada == true || laCancion(id).dueno == request.auth.uid || algunoMio(laCancion(id).get("para", [])));
     }
     function acompOk(n, a) {
       return n == "meta"

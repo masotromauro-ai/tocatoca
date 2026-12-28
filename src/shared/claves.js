@@ -2,6 +2,7 @@
 // Las que todavía están escritas a mano en App.jsx pasan acá a medida que sus áreas salgan de ese archivo.
 export const CLAVES = {
   visita: "bandomaps_visita",           // entrada-1: está probando sin cuenta ({nivel}); vive sólo en este aparato
+  grupo: "bandomaps_grupo",             // integrantes-1: el uid de la cuenta que acá entró siendo de varias personas (se espera a saber quién toca)
   conCuenta: "bandomaps_con_cuenta",    // entrada-1: acá ya entró alguien con su cuenta → se abre directo en «Entrar»
   entra: "bandomaps_entra",             // iconos-1 (en sessionStorage): por qué ícono se abrió la app, «alumno» o «administrador» (shared/entrada.js)
   nivelIcono: "bandomaps_nivel_icono",  // iconos-1: el nivel con que el equipo mira la app desde el ícono de alumno

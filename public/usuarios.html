@@ -133,6 +133,7 @@
 import { cargarFirebase, auth, db, A, F, VERSION as VI } from "./cuenta/firebase.js";
 import { causa, limpiarMail, VERSION as VR } from "./cuenta/registro.js";
 import { etiquetaNivel, nivelValido } from "./cuenta/niveles.js";
+import { conCuentas } from "./cuenta/integrantes.js";
 import { puedeVer, puedeEditar, rolesQueInvita, dejaSinAdmin, validarInvitacion, invitacionNueva,
          pendientes, ordenar, mensajeInvitacion, leerLista, NOMBRE_ROL, ROLES, VERSION as VU,
          esPendiente, profesores, puedeAprobar, ROLES_APROBACION, aprobacion, rechazo, mensajeLink } from "./cuenta/usuarios.js";
@@ -160,7 +161,7 @@ async function cargar() {
     F.getDocs(F.collection(db, "usuarios")),
     F.getDocs(F.collection(db, "invitaciones")),
   ]);
-  usuarios = su.docs.map((d) => ({ id: d.id, ...d.data() }));
+  usuarios = conCuentas(su.docs.map((d) => ({ id: d.id, ...d.data() }))).filter((u) => !u.cuenta);   // acá van las CUENTAS; sus integrantes se nombran en cada una
   invitaciones = si.docs.map((d) => ({ id: d.id, ...d.data() }));
   yo = usuarios.find((u) => u.id === auth.currentUser.uid) || yo;
   pintar();
@@ -213,6 +214,7 @@ function pintar() {
         ${u.activo === true ? "" : `<span class="chip baja">${u.rechazado ? "rechazado" : "suspendido"}</span>`}
         ${u.probador ? `<span class="chip">probador</span>` : ""}</div>
       <div class="mail">${esc(u.mail)}</div>
+      ${u.con && u.con.length ? `<div class="mail" data-integrantes><span>También tocan con esta cuenta:</span> <span data-nombre>${esc(u.con.join(", "))}</span></div>` : ""}
       <div class="controles">
         <select data-rol="${esc(u.id)}" ${edita ? "" : "disabled"}>
           ${ROLES.map((r) => `<option value="${r}"${u.rol === r ? " selected" : ""}>${NOMBRE_ROL[r]}</option>`).join("")}

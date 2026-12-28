@@ -5,6 +5,8 @@ export const tarjeta = { background: "#131315", border: "1px solid #2a2a2e", bor
 export const boton = (tipo) => ({ fontFamily: UI_FONT, fontSize: 12.5, fontWeight: 700, padding: "8px 14px", borderRadius: 10, cursor: "pointer",
   border: `1px solid ${tipo === "ok" ? "#2dd4bf" : tipo === "mal" ? "#6b3b37" : "#2a2a2e"}`,
   background: tipo === "ok" ? "#2dd4bf" : "transparent", color: tipo === "ok" ? "#0a0a0b" : tipo === "mal" ? "#e08a84" : "#cfcfd4" });
+/** Con quién comparte la cuenta un integrante (public/cuenta/integrantes.js), o nada. */
+export const ConQuien = ({ p }) => (p.con && p.con.length ? <span data-con><span>En la misma cuenta:</span> <span data-nombre>{p.con.join(", ")}</span></span> : null);
 export const nombreDe = (p) => (p && (p.nombre || (p.mail || "").split("@")[0])) || "—";
 export const Titulo = ({ children, sub }) => (
   <div style={{ margin: "4px 0 14px" }}>

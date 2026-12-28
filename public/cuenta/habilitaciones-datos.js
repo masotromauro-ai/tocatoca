@@ -6,6 +6,7 @@
    pruebas/habilitaciones.mjs con una base de mentira. La forma de cada documento es la de habilitaciones.js; las reglas la exigen.
    Colecciones: habilitaciones/{uid} (lo vigente + el pedido) y habilitaciones/{uid}/registro/{id} (quién, cuándo y qué).
    ═══════════════════════════════════════════════════════════ */
+import { conCuentas } from "./integrantes.js";
 import { vigente, pendiente, comoActua, docVigente, docPedido, docRechazo, lineaRegistro, sinCambios, diferencia, limpiar } from "./habilitaciones.js";
 import { aprobacion, rechazo } from "./usuarios.js";
 import { dentroDelLimite, limiteDe, docNiveles, nivelValido, ajusteDe, limpiarAjuste } from "./niveles.js";
@@ -31,7 +32,7 @@ export function crearApi(fb, yo, ahora = () => Date.now()) {
     escuchar: (uid, ok, mal) => F.onSnapshot(ref(uid), (d) => ok(d.exists() ? d.data() : null), (e) => mal && mal(e)),
 
     /** Las personas (docente y administrador listan `usuarios`). */
-    async personas() { return lista(await F.getDocs(F.collection(db, "usuarios"))); },
+    async personas() { return conCuentas(lista(await F.getDocs(F.collection(db, "usuarios")))); },
 
     /** El documento de cada alumno que `yo` puede ver: el administrador lista todos; el profesor lee uno por uno los suyos. */
     async habilitaciones(alumnos) {

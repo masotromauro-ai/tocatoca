@@ -9,6 +9,7 @@
    mientras la pantalla está abierta). Pesan hasta ~225 KB (la foto, achicada en el aparato a ~100 KB): con 10 personas y unos 10 adjuntos por día son ~8 MB diarios del
    gigabyte gratuito de la base (unos 4 meses); el administrador puede borrar los viejos (las reglas se lo permiten).
    ═══════════════════════════════════════════════════════════ */
+import { conCuentas } from "./integrantes.js";
 import { problemaDeSoporte, cuerpoSoporte, cuerpoFotoSoporte } from "./soporte.js";
 import { unir } from "./preguntas.js";
 import { cuerpoMensaje, cuerpoChat, cuerpoLeido, limpiarTexto, ordenarChats, ordenarMensajes, problemaDeAdjunto, cuerpoAdjunto, refAdjunto, MAX_MENSAJES } from "./mensajes.js";
@@ -33,7 +34,7 @@ export function crearApi(fb, yo, ahora = () => Date.now()) {
       return F.onSnapshot(q, (s) => ok(ordenarChats(lista(s))), (e) => mal && mal(e));
     },
     /** Las personas (el administrador y el profesor listan `usuarios`): para empezar una conversación nueva. */
-    async personas() { return lista(await F.getDocs(F.collection(db, "usuarios"))); },
+    async personas() { return conCuentas(lista(await F.getDocs(F.collection(db, "usuarios")))); },
     /** Manda un mensaje de texto a la conversación de `alumno` ({id, nombre, docente}); `previo` = su resumen actual. Mensaje y resumen van en un solo lote. */
     async enviar(alumno, texto, previo, adjunto) {
       const t = limpiarTexto(texto);

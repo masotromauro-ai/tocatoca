@@ -41,8 +41,8 @@ import { BannerVerComo } from "./features/habilitaciones/BannerVerComo.jsx";
 import { Explica } from "./shared/ui/Explica.jsx";
 import { PESTANAS, GRUPOS, gruposPara } from "./shared/catalogo.js";
 // pestanas-1 (11-dic-2026): lo que no es del alumno de todos los días se baja a pedido (src/pestanas.js) y se dibuja dentro de <Diferida>.
-import { ElCodigoTab, TeoriaTab, OrganizadorTab, ModosTab, AcordeTab, ProgresionTab, BibliotecaTab, BandoneonTab, CalibrarTab, AfinadorTab, MensajesTab, EjecucionTab, AcordeonTab, QuienToca, CambiarToca, EntrenadorTab, AdministracionTab, AvanzadoTab, DesarrolloTab, ManualTab, MisAlumnosTab, HabilitacionesTab, NivelesTab, EstadisticasTab, ContenidoTab, Hilo, AvanceAlumno } from "./pestanas.js";
-import { useToca } from "./features/compartida/useToca.js";
+import { ElCodigoTab, TeoriaTab, OrganizadorTab, ModosTab, AcordeTab, ProgresionTab, BibliotecaTab, BandoneonTab, CalibrarTab, AfinadorTab, MensajesTab, EjecucionTab, AcordeonTab, QueInstrumento, CambiarToca, EntrenadorTab, AdministracionTab, AvanzadoTab, DesarrolloTab, ManualTab, MisAlumnosTab, HabilitacionesTab, NivelesTab, EstadisticasTab, ContenidoTab, Hilo, AvanceAlumno } from "./pestanas.js";
+import { integrante } from "./shared/integrante.js";
 import { Diferida } from "./shared/ui/Diferida.jsx";
 import { BotonesVerComo } from "./features/habilitaciones/BotonesVerComo.jsx";
 import { useExtras, useLimite, useNivelesCfg, useNivel, niveles, herramientasDelInicio } from "./shared/useHabilitaciones.js";
@@ -53,9 +53,9 @@ import { vistaDe, tabSegura, salaDe, SALAS, SALAS_DE, TAB_DE_SALA, FRANJA, ENTRA
 export default function BandoMapsApp(){
   // Aviso inicial (solo en la versión de alumnos): se cuenta cada ingreso; desde el cuarto se puede ocultar
   const avisoN = useRef((()=>{ try{ const n=parseInt(localStorage.getItem("bandomaps_aviso_vistas")||"0",10)||0; return n+1; }catch(e){ return 1; } })());
-  const [aviso,setAviso]=useState(()=>{ if(!window.__ALUMNO||window.__VISITA) return false; try{ if(localStorage.getItem("bandomaps_aviso_no")==="1") return false; }catch(e){} return true; });
+  const [aviso,setAviso]=useState(()=>{ if(!window.__ALUMNO||window.__VISITA||window.__AVISO_VISTO) return false; try{ if(localStorage.getItem("bandomaps_aviso_no")==="1") return false; }catch(e){} return true; });
   const [avisoManual,setAvisoManual]=useState(false);
-  useEffect(()=>{ if(aviso&&!avisoManual){ try{ localStorage.setItem("bandomaps_aviso_vistas",String(avisoN.current)); }catch(e){} } },[]);
+  useEffect(()=>{ window.__AVISO_VISTO=true; if(aviso&&!avisoManual){ try{ localStorage.setItem("bandomaps_aviso_vistas",String(avisoN.current)); }catch(e){} } },[]);
 
   // Vista según el rol (shared/roles.js): el alumno ve el inicio simple; profesor y administrador, la app completa.
   // «Ver como este alumno» (etapa 3): la vista de un profesor o administrador pasa a ser la de ese alumno, con lo que tiene habilitado.
@@ -69,7 +69,8 @@ export default function BandoMapsApp(){
   const vista=verComo?(verComo.vista||"alumno"):vistaDe(window.__ROL||(window.__ALUMNO?"alumno":"admin"));
   const esAlumno=vista==="alumno";
   const visita=window.__VISITA||null, recorre=visita?visita.recorre:"";   // entrada-1: quien prueba sin ser alumno todavía (Puerta.jsx)
-  const toca=useToca(esAlumno&&!verComo&&!recorre);   // compartida-1: null salvo en la cuenta que usan dos personas (shared/compartida.js)
+  const toca=esAlumno&&!verComo&&!recorre?integrante():null;   // integrantes-1: null salvo en una cuenta de varias personas
+  const [instrumento,setInstrumento]=useState("");
   const sinLeerMsg=useSinLeer(esAlumno&&!verComo);   // chat-1: ¿le escribió su profesor?
   const misExtras=useExtras(), extras=verComo?verComo.extras:(esAlumno?misExtras:[]);
   // niveles-1 (10-dic-2026): el profesor ve sólo lo de su límite (si el administrador le puso uno); el alumno, las series de la Práctica guiada de su nivel.
@@ -139,6 +140,7 @@ export default function BandoMapsApp(){
 
   // Qué pestañas hay, cómo se llaman y en qué grupo van: shared/catalogo.js. Qué ve cada vista: shared/roles.js.
   const ve=(id)=>puedeVerTab(vista,id,{extras,limite,ocultas});
+  const eligeInstrumento=!!toca&&ve("acordeon")&&!instrumento;   // se pregunta sólo a quien tiene los dos
   const grupos=gruposPara(ve);
   const enPractica=salaDe(tab)==="practicar", anchas=tab==="bandoneon"||tab==="entrenador";
   // Etapa 6: una tarea abre ESE ejercicio (Práctica guiada) o ESA canción; al terminarla se marca hecha en Mis tareas
@@ -222,8 +224,8 @@ export default function BandoMapsApp(){
 
             <Diferida key={tab}>
             {/* ══ INICIO DEL ALUMNO (lanzamiento básico) ══ */}
-            {tab==="inicio"&&toca&&!(toca.persona&&toca.instrumento)&&<QuienToca toca={toca} acordeon={ve("acordeon")?()=>abrirDesde("acordeon",false):null} bandoneon={()=>toca.conInstrumento("bandoneon")}/>}
-            {tab==="inicio"&&(!toca||(toca.persona&&toca.instrumento))&&<InicioAlumno canciones={ve("cancion")} irA={(id)=>abrirDesde(id,false)} practicar={practicarYa} sinLeer={sinLeerMsg} accesos={esAlumno?accesosDe(recorre,!!msg):ACCESOS_EQUIPO} pie={visita&&<Invitacion visita={visita} charla={!!msg} escribir={()=>setTab("mensajes")}/>||(toca&&<CambiarToca toca={toca}/>)} nombre={verComo?"":(toca&&toca.persona?toca.persona.nombre:(window.__USUARIO||""))} nivel={verComo?(verComo.nivel?verComo.perfil:""):(miNivel&&niveles()&&niveles().nivelValido(miNivel.id)?niveles().etiquetaNivel(miNivel.id):"")}/>}
+            {tab==="inicio"&&eligeInstrumento&&<QueInstrumento nombre={toca.nombre} acordeon={()=>abrirDesde("acordeon",false)} bandoneon={()=>setInstrumento("bandoneon")} otra={toca.cambiar}/>}
+            {tab==="inicio"&&!eligeInstrumento&&<InicioAlumno canciones={ve("cancion")} irA={(id)=>abrirDesde(id,false)} practicar={practicarYa} sinLeer={sinLeerMsg} accesos={esAlumno?accesosDe(recorre,!!msg):ACCESOS_EQUIPO} pie={visita&&<Invitacion visita={visita} charla={!!msg} escribir={()=>setTab("mensajes")}/>||(toca&&<CambiarToca otra={toca.cambiar} instrumento={ve("acordeon")?()=>setInstrumento(""):null}/>)} nombre={verComo?"":(window.__USUARIO||"")} nivel={verComo?(verComo.nivel?verComo.perfil:""):(miNivel&&niveles()&&niveles().nivelValido(miNivel.id)?niveles().etiquetaNivel(miNivel.id):"")}/>}
             {tab==="explorar"&&<Explorar grupos={gruposPara(id=>ve(id)&&id!=="guiada"&&id!=="cancion")} irA={(id)=>abrirDesde(id,true)} textos={esAlumno?Object.fromEntries(herramientasDelInicio(extras).map(h=>[h.id,h.texto])):{}} enDesarrollo={esAlumno?[]:EN_DESARROLLO}
               faltan={esAlumno?GRUPOS.flatMap(g=>g.tabs).filter(id=>HABILITABLES.includes(id)&&!ve(id)):[]} escribir={esAlumno&&!recorre?()=>setTab("mensajes"):null} pedir={recorre==="visita"?PEDIR:""}/>}
 

@@ -2,6 +2,7 @@
 // y si quiere extenderse a la comprensión de los fundamentos… que sea a partir de un botón»): UN botón grande que ya arranca el ejercicio donde se había dejado, Canciones,
 // y «Explorar» para todo lo demás. Los accesos chicos (mensajes, tareas, calibrar) van en una línea. Es el mismo inicio para las tres vistas.
 // No decide nada: recibe `irA` y `practicar` de App.jsx; qué pestañas hay lo dice shared/roles.js.
+import { sufijo } from "../../shared/integrante.js";
 import { UI_FONT, TONO } from "../../shared/ui/tema.js";
 import { CLAVES } from "../../shared/claves.js";
 import { PESTANAS } from "../../shared/catalogo.js";
@@ -9,7 +10,7 @@ import { Explica } from "../../shared/ui/Explica.jsx";
 
 /** Con qué ejercicio seguiría (lo último que se abrió en este aparato), o "" la primera vez. */
 function ultimoEjercicio() {
-  try { return String((JSON.parse(localStorage.getItem(CLAVES.guiada) || "{}")).ultimoTitulo || ""); } catch (e) { return ""; }
+  try { return String((JSON.parse(localStorage.getItem(CLAVES.guiada + sufijo()) || "{}")).ultimoTitulo || ""); } catch (e) { return ""; }
 }
 
 export function InicioAlumno({ irA, practicar, accesos, nombre = "", nivel = "", sinLeer = false, pie = null, canciones = true }) {

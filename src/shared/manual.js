@@ -31,6 +31,9 @@ export const MANUAL = [
     "En Personas, cada tarjeta dice cuándo practicó, cuánto esta semana y si hay algo para mirar.",
     "Al abrirlo, «Cómo viene» muestra su avance, los compases que le cuestan y qué conviene proponerle.",
     "«Conversación» es el chat con él. Lo leen el alumno, su profesor y los administradores.",
+    "Una cuenta puede tener hasta cinco integrantes, por ejemplo una familia. Los suma quien usa la cuenta, desde el botón redondo de arriba, y al abrir la app pregunta quién toca.",
+    "Cada integrante es un alumno más: tiene su profesor, sus clases, su nivel y su avance. En Personas aparece por separado.",
+    "Quien no tiene profesor elige su propio nivel. Con profesor, lo decide el profesor.",
     "Si deja de venir, se puede suspender su cuenta en Cuentas. No se borra nada y se puede reactivar.",
   ], ir: ["estadisticas", "Ver las estadísticas"] },
   { id: "profesores", titulo: "Los profesores", pasos: [

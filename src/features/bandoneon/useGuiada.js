@@ -1,6 +1,7 @@
 // El estado de la Práctica guiada: qué serie y qué ejercicio, en qué paso va, inicio, pausa, avance, tiempo y las preferencias.
 // No dibuja nada. La lógica de los ejercicios (qué botones, qué cuenta como acierto) está en shared/bandoneon/guiada*.js.
 
+import { sufijo } from "../../shared/integrante.js";
 import { useClases } from "../../shared/tareas/useClases.js";
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { loadBtns } from "../../shared/bandoneon/almacen.js";
@@ -14,7 +15,7 @@ const SIN_LUZ = { pide: [], hechas: [] };
 
 function leerPrefs() {
   try {
-    const a = JSON.parse(localStorage.getItem(CLAVES.guiada) || "{}");
+    const a = JSON.parse(localStorage.getItem(CLAVES.guiada + sufijo()) || "{}");
     return { mano: a.mano === "L" ? "L" : "R", fuelle: a.fuelle === "cierra" ? "cierra" : "abre", dir: ["sube", "baja", "ida"].includes(a.dir) ? a.dir : "sube",
       forma: a.forma === "piano" ? "piano" : "real", nombres: a.nombres === true, auto: a.auto === true, silicona: a.silicona === true, una: a.una === true,
       serie: typeof a.serie === "string" ? a.serie : PREFS0.serie, ultimoEj: typeof a.ultimoEj === "string" ? a.ultimoEj : "", ultimoTitulo: typeof a.ultimoTitulo === "string" ? a.ultimoTitulo : "" };
@@ -76,7 +77,7 @@ export function useGuiada(pedido = null, seriesNivel = null, arrancar = false, t
   const enTarea = !!pedido || serie.grupo === "profesor";
   useEffect(() => {
     const u = ej && !enTarea ? { ultimoEj: ej.id, ultimoTitulo: ej.titulo } : { ultimoEj: prefs.ultimoEj, ultimoTitulo: prefs.ultimoTitulo };
-    try { localStorage.setItem(CLAVES.guiada, JSON.stringify({ ...prefs, ...u })); } catch (e) {}
+    try { localStorage.setItem(CLAVES.guiada + sufijo(), JSON.stringify({ ...prefs, ...u })); } catch (e) {}
   }, [prefs, ej && ej.id, enTarea]);   // eslint-disable-line react-hooks/exhaustive-deps
   const reiniciar = useCallback((arranca) => { const s = estadoInicial(); viva.current.st = s; viva.current.fase = arranca ? "va" : "listo"; setSt(s); setFase(arranca ? "va" : "listo"); setSeg(0); setPrevia([]); setMalId(null); }, []);
   const solo = useRef({ ej: pedido ? "" : prefs.ultimoEj || "", va: !!arrancar && !pedido });

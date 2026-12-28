@@ -2,7 +2,7 @@
    cuenta/contenido-datos.js — el acceso a la base del contenido editable: canciones y digitaciones.
    Sello: contenido-datos-5 (27-dic-2026: canciones a dos manos, reglas v25) · contenido-datos-4 (8-dic-2026: la grabación para tocar encima, reglas v15) · contenido-datos-3 (7-dic-2026: partes/tandas) · contenido-datos-2 (canciones PRIVADAS por defecto y compartidas con personas) · etapa 5 de PROPUESTA-ALUMNO-ADMIN.md
 
-   No importa el SDK: recibe `fb` (cuenta/firebase.js: { F, db }) y `yo` ({ id, rol, activo, nombre }). La prueba es pruebas/contenido.mjs, con una base de mentira.
+   No importa el SDK: recibe `fb` (cuenta/firebase.js: { F, db }) y `yo` ({ id, rol, activo, nombre, soy }): `id` es la cuenta (dueña de lo que carga) y `soy`, el integrante con quien se comparte (cuenta/integrantes.js). La prueba es pruebas/contenido.mjs, con una base de mentira.
    Colecciones (firestore.rules v5):
      canciones/{id}            { titulo, autor, credito, tonalidad, tempo, compas, mano, notas, izq? (v25: la mano izquierda, a dos manos), partes?, publicada, para, dueno, duenoNombre, creada, editada }
                                PRIVADA por defecto (publicada:false, para:[]): sólo la ven su dueño y el administrador. `para` = los uid con quienes el ADMINISTRADOR la comparte
@@ -33,7 +33,7 @@ export function crearApi(fb, yo, ahora = () => Date.now()) {
       const [pub, mias, conmigo] = await Promise.all([
         F.getDocs(F.query(col(), F.where("publicada", "==", true))),
         F.getDocs(F.query(col(), F.where("dueno", "==", yo.id))),
-        F.getDocs(F.query(col(), F.where("para", "array-contains", yo.id))),
+        F.getDocs(F.query(col(), F.where("para", "array-contains", yo.soy || yo.id))),
       ]);
       const m = new Map();
       [...lista(pub), ...lista(mias), ...lista(conmigo)].forEach((c) => m.set(c.id, c));

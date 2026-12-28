@@ -5,16 +5,18 @@
 // el SDK del proyecto: se importa en tiempo de ejecución (no lo empaqueta Vite),
 // así la app y las páginas de public/ comparten una sola configuración y una
 // sola sesión.
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Idioma } from "./shared/ui/Idioma.jsx";
 import { Espera } from "./shared/ui/Espera.jsx";
 import { Presentacion } from "./features/entrada/Presentacion.jsx";
 import { CuentaVisita, PEDIR } from "./features/entrada/Visita.jsx";
 import { entrada } from "./shared/entrada.js";
 import { CLAVES } from "./shared/claves.js";
-import { personasDe, leerDe, guardarDe, diasDe, anotarDe } from "./shared/compartida.js";
 import { miraAlVolver, recargarSiHayNueva } from "./shared/espera.js";
 
+const Integrantes = lazy(() => import("./features/integrantes/Integrantes.jsx").then((x) => ({ default: x.Integrantes })));
+const QuienToca = lazy(() => import("./features/integrantes/QuienToca.jsx").then((x) => ({ default: x.QuienToca })));
+const RATO = 30 * 60 * 1000;   // integrantes-1: si la app quedó de fondo más que esto y está en el inicio, vuelve a preguntar quién toca
 const cargar = (ruta) => import(/* @vite-ignore */ ruta);
 const G = { bg: "#0a0a0b", card: "#131315", line: "#2a2a2e", tx: "#ececec", mu: "#8a8a90", mal: "#e08a84", ok: "#2dd4bf" };
 const ui = "Inter,system-ui,sans-serif";
@@ -42,6 +44,8 @@ const Enlace = ({ href, children }) => <a href={href} style={{ color: G.tx }}>{c
 
 /** Lo que dejó en este aparato quien prueba sin cuenta ({nivel}), o null. */
 const visitaGuardada = () => { try { return JSON.parse(localStorage.getItem(CLAVES.visita) || "null"); } catch (e) { return null; } };
+/** ¿En este aparato esa cuenta ya entró siendo de varias personas? */
+const deGrupo = (uid) => { try { return JSON.parse(localStorage.getItem(CLAVES.grupo) || "null") === uid; } catch (e) { return false; } };
 const anotar = (clave, v) => { try { if (v) localStorage.setItem(clave, JSON.stringify(v)); else localStorage.removeItem(clave); } catch (e) {} };
 /** Acá ya entró alguien con su cuenta (o el link pide entrar): se abre directo en el formulario. */
 const directoAEntrar = () => { try { return !!entrada() || !!localStorage.getItem(CLAVES.conCuenta) || /[?&](entrar|responder)\b/.test(location.search); } catch (e) { return false; } };
@@ -62,16 +66,17 @@ export default function Puerta({ children }) {
     (async () => {
       // Puerta-13 (26-dic-2026): todo se pide A LA VEZ (antes, en cinco tandas, una detrás de otra: con internet lento pasaba los 10 s). Lo que no es la cuenta va aparte: si no baja, la app anda igual.
       const aparte = (rutas, armar) => Promise.all(rutas.map((r) => cargar("/cuenta/" + r + ".js"))).then((l) => armar(...l)).catch(() => null);
-      const [base, hab, msg, cla, cal] = await Promise.all([
+      const [base, hab, msg, cla, cal, ing] = await Promise.all([
         Promise.all([cargar("/cuenta/firebase.js").then((fb) => fb.cargarFirebase().then((ok) => [fb, ok])), cargar("/cuenta/puerta.js"), cargar("/cuenta/medir.js")]).catch(() => null),
         aparte(["habilitaciones", "habilitaciones-datos", "estadisticas", "contenido-datos", "niveles"], (H, D, E, C, N) => ({ H, D, E, C, N })),
         aparte(["mensajes", "mensajes-datos", "soporte"], (M, D, S) => ({ M, D, S })),
         aparte(["clases-datos"], (c) => c),
         aparte(["calibraciones"], (c) => c),
+        aparte(["integrantes"], (i) => i),
       ]);
       const [[fb, ok], pu, me] = base || [[null, false], null, null];
       if (!vivo) return;
-      if (fb && pu) setM({ fb, pu, me, hab, cal, msg, cla });
+      if (fb && pu) setM({ fb, pu, me, hab, cal, msg, cla, ing });
       if (!ok) { setEst({ listo: true, firebase: false }); return; }
       import("https://maurogasta-crypto.github.io/datos/ojos.js").catch(() => {});
       desAuth = fb.A.onAuthStateChanged(fb.auth, (u) => {
@@ -87,8 +92,28 @@ export default function Puerta({ children }) {
     return () => { vivo = false; desFicha(); desAuth(); };
   }, []);
 
-  const fase = m ? m.pu.fase({ ...est, visita }) : (est.listo ? "sin-firebase" : "cargando");
-  const uid = fase === "app" && est.usuario ? est.usuario.uid : null;
+  const faseCuenta = m ? m.pu.fase({ ...est, visita }) : (est.listo ? "sin-firebase" : "cargando");
+  const uid = faseCuenta === "app" && est.usuario ? est.usuario.uid : null;
+  // integrantes-1 (28-dic-2026, public/cuenta/integrantes.js): `uid` es la CUENTA; `iid`, el INTEGRANTE que toca (su id de alumno; null mientras no se eligió). Todo lo de quien aprende va con `iid`.
+  const [fichas, setFichas] = useState(null), [quien, setQuien] = useState(""), [administra, setAdministra] = useState(false);   // fichas: null = todavía no se sabe · false = la base no lo permite (faltan las reglas v26)
+  const conGrupo = !!uid && !!m.ing && est.ficha.rol === "alumno";
+  useEffect(() => {
+    setFichas(null); setQuien(""); setAdministra(false);
+    if (!conGrupo) return undefined;
+    return m.ing.crearApi(m.fb).escuchar(uid, (l) => { setFichas(l); anotar(CLAVES.grupo, l.some((x) => x.fuera !== true) ? uid : null); }, () => setFichas(false));
+  }, [uid, conGrupo]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const grupo = conGrupo ? m.ing.grupoDe(est.ficha, fichas || []) : [], varios = grupo.length > 1;
+  const esperaGrupo = conGrupo && fichas === null && deGrupo(uid);   // sólo se espera donde ya se sabe que son varios: así nadie más entra más lento ni se anota la práctica a otro
+  const fase = esperaGrupo ? "cargando" : faseCuenta;
+  const iid = !uid || esperaGrupo ? null : !varios ? uid : (grupo.find((p) => p.id === quien) || {}).id || null;
+  const ficha = !iid || iid === uid ? est.ficha : { ...grupo.find((p) => p.id === iid), rol: "alumno", activo: true };
+  useEffect(() => {
+    if (!varios) return undefined;
+    let desde = 0;
+    const f = () => { if (document.visibilityState !== "visible") { desde = Date.now(); return; } if (desde && Date.now() - desde > RATO && window.__tab === "inicio") setQuien(""); desde = 0; };
+    document.addEventListener("visibilitychange", f);
+    return () => document.removeEventListener("visibilitychange", f);
+  }, [varios]);
 
   // Puerta-12: quien recorre el sitio sin ser alumno todavía ("visita" | "pendiente"). Nada se mide ni se guarda en la base; lo que ve sale del paquete de base de su nivel.
   const recorre = m ? m.pu.recorre(fase) : "", nivelVisita = (visita && visita.nivel) || (est.ficha && est.ficha.nivel) || "inicial";
@@ -116,16 +141,15 @@ export default function Puerta({ children }) {
     return () => document.removeEventListener("visibilitychange", f);
   }, [dentro]);
 
-  const personasRef = useRef(null), quienRef = useRef("");   // compartida-1: la cuenta que usan dos personas (shared/compartida.js); en las demás, null y ""
   // ── Medir (medir-1): minutos por herramienta, ingresos y aciertos, un resumen por día.
   useEffect(() => {
-    if (!uid || !m) return;
+    if (!iid || !m) return;
     const { fb, me } = m, acc = me.crearAcumulador();
     const mandar = () => {
       if (!acc.hayAlgo()) return Promise.resolve();
-      const p = acc.vaciar(), q = quienRef.current;
-      return fb.F.setDoc(fb.F.doc(fb.db, "progreso", uid, "dias", me.dia()), me.aDocumento(p, fb.F.increment), { merge: true })
-        .then(() => (q ? fb.F.setDoc(fb.F.doc(fb.db, "progreso", uid), anotarDe(q, me.dia(), me.aDocumento(p, fb.F.increment)), { merge: true }).catch(() => {}) : undefined), () => acc.devolver(p));
+      const p = acc.vaciar();
+      return fb.F.setDoc(fb.F.doc(fb.db, "progreso", iid, "dias", me.dia()), me.aDocumento(p, fb.F.increment), { merge: true })
+        .catch(() => acc.devolver(p));
     };
     const visible = () => document.visibilityState === "visible";
     const tic = () => { const t = window.__tab || "codigo", ms = Date.now(), v = visible(); acc.tic(t, ms, v); };
@@ -133,7 +157,7 @@ export default function Puerta({ children }) {
     vaciarRef.current = () => { tic(); return mandar(); };
     window.__medir = (ej, bien, pc) => { try { acc.resultado(ej, bien, pc); acc.actividad(); } catch (e) {} };
     window.__medirLote = (ej, a, f) => { try { acc.lote(ej, a, f); acc.actividad(); } catch (e) {} };
-    try { const k = "bandomaps_ingreso_" + uid; if (!sessionStorage.getItem(k)) { sessionStorage.setItem(k, "1"); acc.ingreso(); } } catch (e) { acc.ingreso(); }
+    try { const k = "bandomaps_ingreso_" + iid; if (!sessionStorage.getItem(k)) { sessionStorage.setItem(k, "1"); acc.ingreso(); } } catch (e) { acc.ingreso(); }
     acc.actividad(); tic();
     const evs = ["pointerdown", "keydown", "wheel", "touchstart"];
     evs.forEach((e) => window.addEventListener(e, toque, { passive: true }));
@@ -143,9 +167,9 @@ export default function Puerta({ children }) {
     const t1 = setInterval(tic, 15000), t2 = setInterval(() => { tic(); mandar(); }, me.CADA_MS);
     // Acordeón (acordeon-2, 8-dic-2026): su avance en la cuenta (progreso/{uid}.acordeon) y los minutos de los últimos días; lo usa features/acordeon/.
     window.__PROG = {
-      leer: () => fb.F.getDoc(fb.F.doc(fb.db, "progreso", uid)).then((d) => leerDe(d.exists() ? d.data() : {}, personasRef.current, quienRef.current)),
-      guardar: (campos) => fb.F.setDoc(fb.F.doc(fb.db, "progreso", uid), guardarDe(campos, personasRef.current, quienRef.current), { merge: true }),
-      dias: (desde) => quienRef.current ? mandar().then(() => fb.F.getDoc(fb.F.doc(fb.db, "progreso", uid))).then((d) => diasDe(d.exists() ? d.data() : {}, quienRef.current, desde)) : mandar().then(() => fb.F.getDocs(fb.F.query(fb.F.collection(fb.db, "progreso", uid, "dias"), fb.F.where(fb.F.documentId(), ">=", desde)))).then((s) => s.docs.map((d) => ({ id: d.id, ...d.data() }))),
+      leer: () => fb.F.getDoc(fb.F.doc(fb.db, "progreso", iid)).then((d) => (d.exists() ? d.data() : {})),
+      guardar: (campos) => fb.F.setDoc(fb.F.doc(fb.db, "progreso", iid), campos, { merge: true }),
+      dias: (desde) => mandar().then(() => fb.F.getDocs(fb.F.query(fb.F.collection(fb.db, "progreso", iid, "dias"), fb.F.where(fb.F.documentId(), ">=", desde)))).then((s) => s.docs.map((d) => ({ id: d.id, ...d.data() }))),
     };
     // calibracion-nube-1 (14-dic-2026, reglas v18): lo que detectó el micrófono al calibrar queda en la cuenta (calibraciones/{uid} y su historia en /eventos), para estadística. Nunca audio.
     window.__CAL = { guardar: (afin, origen, antes) => {
@@ -153,35 +177,34 @@ export default function Puerta({ children }) {
       const b = c.cuerpoCalibracion(afin, origen, c.aparatoDe(navigator.userAgent), Date.now());
       if (antes && !c.cambio(b, c.cuerpoCalibracion(antes, origen, "", 0))) return Promise.resolve();
       const F = fb.F;
-      return F.setDoc(F.doc(fb.db, "calibraciones", uid), b).then(() => F.addDoc(F.collection(fb.db, "calibraciones", uid, "eventos"), b)).catch(() => {});
+      return F.setDoc(F.doc(fb.db, "calibraciones", iid), b).then(() => F.addDoc(F.collection(fb.db, "calibraciones", iid, "eventos"), b)).catch(() => {});
     } };
     return () => { tic(); mandar(); clearInterval(t1); clearInterval(t2); evs.forEach((e) => window.removeEventListener(e, toque));
       document.removeEventListener("visibilitychange", cambio); window.removeEventListener("pagehide", cambio);
       delete window.__medir; delete window.__medirLote; delete window.__PROG; delete window.__CAL; vaciarRef.current = null; };
-  }, [uid, m]);
+  }, [iid, m]);
 
   // chat-1 (22-dic-2026, reglas v20): el chat de un alumno con su profesor y los administradores. `window.__MSG` = { M (las cuentas), api (la base), alumno (si quien mira es alumno) }.
   useEffect(() => {
-    const pide = recorre === "pendiente" && est.usuario ? est.usuario.uid : null, id = uid || pide;
+    const pide = recorre === "pendiente" && est.usuario ? est.usuario.uid : null, id = iid || pide;
     if (!id || !m || !m.msg || !est.ficha || (est.ficha.activo !== true && !pide)) return undefined;
-    const f = est.ficha, yo = { id, rol: f.rol, nombre: f.nombre || "", docente: f.docente || "" };
+    const f = ficha, yo = { id, rol: f.rol, nombre: f.nombre || "", docente: f.docente || "" };
     let vivo = true;
     const poner = () => { if (!vivo) return; window.__MSG = { M: m.msg.M, S: m.msg.S, api: m.msg.D.crearApi(m.fb, yo), alumno: f.rol === "alumno" ? { id, nombre: f.nombre || "", docente: f.docente || "" } : null };
       window.dispatchEvent(new Event("bm-msg")); };
     if (pide) m.fb.F.getDoc(m.fb.F.doc(m.fb.db, "chats", id)).then(poner).catch(() => {});   // quien espera: la charla se ofrece sólo si la base ya se la permite (reglas v23)
     else poner();
     return () => { vivo = false; delete window.__MSG; window.dispatchEvent(new Event("bm-msg")); };
-  }, [uid, recorre, m, est.ficha && est.ficha.rol, est.ficha && est.ficha.nombre, est.ficha && est.ficha.docente, est.ficha && est.ficha.activo]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [iid, recorre, m, ficha && ficha.rol, ficha && ficha.nombre, ficha && ficha.docente, ficha && ficha.activo]);   // eslint-disable-line react-hooks/exhaustive-deps
   // ── Habilitaciones (etapa 3): el acceso a la base de quien mira (`window.__HAB`) y, si es alumno, sus herramientas vigentes (`window.__EXTRAS`).
   // niveles-1 (10-dic-2026, reglas v17): el alumno ve lo de su NIVEL (el paquete de `config/niveles`, una lectura al entrar) + lo suyo; `window.__NIVEL`
   // dice su nivel y qué series de la Práctica guiada se le ofrecen. El profesor escucha su LÍMITE (`window.__LIMITE`: null = sin límite).
-  const ficha = est.ficha;
   useEffect(() => {
-    if (!uid || !m || !m.hab || !ficha) return;
-    const { H, D, E, C, N } = m.hab, yo = { id: uid, rol: ficha.rol, activo: ficha.activo === true, nombre: ficha.nombre };
+    if (!iid || !m || !m.hab || !ficha) return;
+    const { H, D, E, C, N } = m.hab, yo = { id: iid, rol: ficha.rol, activo: ficha.activo === true, nombre: ficha.nombre };
     window.__HAB = { api: D.crearApi(m.fb, yo), H, N };
     // Contenido editable (etapa 5): canciones (las publicadas y las propias) y digitaciones de la Práctica guiada.
-    window.__CONT = { api: C.crearApi(m.fb, yo) };
+    window.__CONT = { api: C.crearApi(m.fb, { ...yo, id: uid, soy: iid, nombre: est.ficha.nombre }) };   // las canciones que se cargan son de la cuenta
     if (m.cla) window.__CLA = { C: m.cla, api: m.cla.crearApi(m.fb, yo) };
     // Estadísticas (etapa 4): sólo para quien enseña o administra; lee lo que cada alumno ya guarda por día.
     if (ficha.rol === "admin" || ficha.rol === "docente") window.__EST = { E, leer: E.crearLector(m.fb) };
@@ -191,11 +214,11 @@ export default function Puerta({ children }) {
     const ponerAlumno = () => { window.__EXTRAS = N.extrasDe(nivel, propias, cfg, ajuste.sacar); window.__NIVEL = { id: nivel, series: N.seriesDe(nivel, cfg, ajuste.series, ajuste.sacar), ocultas: N.ocultasDe(nivel, cfg, ajuste.series, ajuste.sacar) }; avisar(); };
     window.__HAB.api.niveles().then((c) => { if (!vivo) return; cfg = c; window.__NIVELES_CFG = c; if (ficha.rol === "alumno") ponerAlumno(); else avisar(); }).catch(() => {});
     if (ficha.rol === "admin") { window.__EXTRAS = H.IDS; window.__LIMITE = null; avisar(); }
-    else if (ficha.rol === "docente") des = window.__HAB.api.escuchar(uid, (d) => { window.__LIMITE = N.limiteDe(d); window.__EXTRAS = window.__LIMITE || H.IDS; avisar(); },
+    else if (ficha.rol === "docente") des = window.__HAB.api.escuchar(iid, (d) => { window.__LIMITE = N.limiteDe(d); window.__EXTRAS = window.__LIMITE || H.IDS; avisar(); },
       () => { window.__LIMITE = null; window.__EXTRAS = H.IDS; avisar(); });
-    else des = window.__HAB.api.escuchar(uid, (d) => { propias = H.vigente(d).extras; ajuste = N.ajusteDe(d); ponerAlumno(); }, () => { propias = []; ajuste = { series: [], sacar: [] }; ponerAlumno(); });
+    else des = window.__HAB.api.escuchar(iid, (d) => { propias = H.vigente(d).extras; ajuste = N.ajusteDe(d); ponerAlumno(); }, () => { propias = []; ajuste = { series: [], sacar: [] }; ponerAlumno(); });
     return () => { vivo = false; des(); delete window.__HAB; delete window.__EXTRAS; delete window.__EST; delete window.__CONT; delete window.__CLA; delete window.__NIVEL; delete window.__LIMITE; delete window.__NIVELES_CFG; };
-  }, [uid, m, ficha && ficha.rol, ficha && ficha.activo, ficha && ficha.nivel]);
+  }, [iid, m, ficha && ficha.rol, ficha && ficha.activo, ficha && ficha.nivel]);
 
   // ── «Traer lo de este teléfono»: una vez, lo que la app vieja guardaba en el navegador.
   const [traer, setTraer] = useState(null);   // null | { datos } | "listo"
@@ -217,10 +240,9 @@ export default function Puerta({ children }) {
   // Si es alumno, y el nombre con que se guardaba lo suyo en el aparato antes de la base (medir.js lo trae).
   if (fase === "app" && per) {
     window.__ALUMNO = per.alumno;
-    window.__USUARIO = m.pu.nombreDe(est.ficha);
+    window.__USUARIO = m.pu.nombreDe(ficha);
     window.__ROL = per.rol;
-    const personas = personasDe(est.ficha); personasRef.current = personas; if (!personas) quienRef.current = "";
-    window.__COMPARTE = personas && { personas, get quien() { return quienRef.current; }, elegir: (id) => { if (vaciarRef.current) vaciarRef.current(); quienRef.current = id; } };   // lo tocado hasta acá queda a nombre del anterior
+    window.__INTEGRANTE = varios && iid ? { id: iid, nombre: ficha.nombre, lugar: iid.split("~")[1] || "", cambiar: () => setQuien("") } : null;
   }
 
   if (recorre) { window.__ALUMNO = true; window.__USUARIO = recorre === "pendiente" ? m.pu.nombreDe(est.ficha) : ""; window.__ROL = "alumno"; }
@@ -243,7 +265,7 @@ export default function Puerta({ children }) {
   });
   const salir = async () => {
     try { if (vaciarRef.current) await vaciarRef.current(); } catch (e) {}
-    delete window.__ALUMNO; delete window.__USUARIO; delete window.__ROL; delete window.__COMPARTE; quienRef.current = ""; m && m.fb.A.signOut(m.fb.auth);
+    delete window.__ALUMNO; delete window.__USUARIO; delete window.__ROL; delete window.__INTEGRANTE; m && m.fb.A.signOut(m.fb.auth);
   };
 
   if (fase === "cargando") return <Caja><Espera key="carga" boton={btn(true)} /></Caja>;
@@ -296,8 +318,9 @@ export default function Puerta({ children }) {
 
   return (
     <>
-      <Fragment key="cuenta">{children}</Fragment>
-      {traer && (
+      {iid ? <Fragment key={iid}>{children}</Fragment> : <Suspense fallback={<Caja><Espera boton={btn(true)} /></Caja>}><QuienToca grupo={grupo} elegir={setQuien} administrar={() => setAdministra(true)} /></Suspense>}
+      {administra && m.hab && <Suspense fallback={null}><Integrantes I={m.ing} N={m.hab.N} api={m.ing.crearApi(m.fb)} cuenta={est.ficha} fichas={fichas || []} cerrar={() => setAdministra(false)} /></Suspense>}
+      {traer && iid === uid && (
         <div id="pTraer" style={{ position: "fixed", left: 10, right: 10, top: "calc(64px + env(safe-area-inset-top,0px))", zIndex: 1100, maxWidth: 420, margin: "0 auto", background: "#131315", border: `1px solid ${G.line}`, borderRadius: 12, padding: 14, color: G.tx, fontFamily: ui, fontSize: 14, boxShadow: "0 8px 24px rgba(0,0,0,.6)" }}>
           {traer === "listo"
             ? <><b>Listo.</b> Lo que tenías en este teléfono ya quedó guardado en tu cuenta. <button type="button" onClick={() => setTraer(null)} style={{ ...btn(false), padding: "5px 10px", fontSize: 12, marginLeft: 6 }}>Cerrar</button></>
@@ -311,14 +334,16 @@ export default function Puerta({ children }) {
       {/* Puerta-10 (22-dic-2026, interfaz-1): la cuenta es UN botón redondo arriba a la derecha para todos (antes el equipo tenía dos botones flotando sobre el contenido):
           el idioma, las cuentas (quien las maneja) y Salir. Las pantallas de práctica lo tapan: ahí no molesta. */}
       <div data-cuenta-alumno style={{ position: "fixed", right: 12, top: "calc(8px + env(safe-area-inset-top,0px))", zIndex: 60, fontFamily: ui }}>
-        <button type="button" data-no-traducir aria-expanded={cuenta} aria-label={"Tu cuenta: " + (est.ficha.nombre || est.ficha.mail)} onClick={() => setCuenta((c) => !c)}
+        <button type="button" data-no-traducir aria-expanded={cuenta} aria-label={"Tu cuenta: " + (ficha.nombre || est.ficha.mail)} onClick={() => setCuenta((c) => !c)}
           style={{ width: 36, height: 36, borderRadius: "50%", border: `1px solid ${G.line}`, background: cuenta ? "#ececec" : "#1b1b1e", color: cuenta ? "#0b0b0c" : "#ececec", fontFamily: ui, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>
-          {String(est.ficha.nombre || est.ficha.mail || "?").trim().charAt(0).toUpperCase()}</button>
+          {String(ficha.nombre || est.ficha.mail || "?").trim().charAt(0).toUpperCase()}</button>
         {cuenta && (
           <div role="dialog" aria-label="Tu cuenta" style={{ position: "absolute", right: 0, top: 44, width: 262, background: "#131315", border: `1px solid ${G.line}`, borderRadius: 16, padding: 16, boxShadow: "0 12px 32px rgba(0,0,0,.6)", fontSize: 13, color: "#ececec", display: "grid", gap: 12 }}>
-            <div><b data-no-traducir style={{ display: "block", fontSize: 15 }}>{est.ficha.nombre || est.ficha.mail}</b><span style={{ color: G.mu }}>{{ admin: "Administrador", docente: "Profesor" }[per.rol] || "Alumno"}</span></div>
+            <div><b data-no-traducir style={{ display: "block", fontSize: 15 }}>{ficha.nombre || est.ficha.mail}</b><span style={{ color: G.mu }}>{{ admin: "Administrador", docente: "Profesor" }[per.rol] || "Alumno"}</span></div>
             <Idioma />
             {per.alumno && <p style={{ margin: 0, color: G.mu, fontSize: 12.5, lineHeight: 1.45 }}>Se guarda cuánto practicás y tus aciertos, para que tu profesor acompañe tu avance.</p>}
+            {conGrupo && Array.isArray(fichas) && <button type="button" data-abre-integrantes onClick={() => { setCuenta(false); setAdministra(true); }} style={{ ...btn(false), padding: "10px 12px", fontSize: 13.5 }}>Administrar integrantes</button>}
+            {varios && iid && <button type="button" onClick={() => { setCuenta(false); setQuien(""); }} style={{ ...btn(false), padding: "10px 12px", fontSize: 13.5 }}>Toca otra persona</button>}
             {per.usuarios && <a href="/usuarios.html" style={{ ...btn(false), padding: "10px 12px", fontSize: 13.5, textDecoration: "none", textAlign: "center" }}>Cuentas e invitaciones</a>}
             <button type="button" onClick={salir} style={{ ...btn(false), padding: "10px 12px", fontSize: 13.5 }}>Salir</button>
           </div>

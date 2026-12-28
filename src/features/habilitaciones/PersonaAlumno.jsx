@@ -5,7 +5,7 @@ import { motivo, niveles } from "../../shared/useHabilitaciones.js";
 import { propuestas } from "../../shared/propuestas.js";
 import { TONO } from "../../shared/ui/tema.js";
 import { FichaAlumno } from "./FichaAlumno.jsx";
-import { F, tarjeta, boton, nombreDe, Aviso, Cara, Segmentos } from "./habUi.jsx";
+import { F, tarjeta, boton, nombreDe, Aviso, Cara, ConQuien, Segmentos } from "./habUi.jsx";
 
 /** Qué conviene proponerle: sale de lo que practicó (56 días) y de su avance en el Acordeón; nada se escribe. */
 function Propuestas({ alumno, fila, extras, hoy }) {
@@ -64,6 +64,8 @@ export function PersonaAlumno({ alumno, doc, fila, cargandoFila, hoy, profes, es
           <h2 data-nombre style={{ margin: 0, fontSize: 21, fontWeight: 750, letterSpacing: "-0.01em", color: TONO.texto }}>{nombreDe(alumno)}</h2>
           <div style={{ display: "flex", gap: "4px 12px", alignItems: "center", flexWrap: "wrap", marginTop: 3, fontSize: 13, color: TONO.suave }}>
             {N && <span>{N.etiquetaNivel(alumno.nivel || "")}</span>}
+            {alumno.nivelEn > 0 && !alumno.docente && <span data-eligio><span>Eligió su nivel</span> <span>{window.__EST ? window.__EST.E.hace(Math.max(0, Math.floor((Date.now() - alumno.nivelEn) / 86400000))) : ""}</span></span>}
+            <ConQuien p={alumno} />
             {esAdmin ? <ElegirProfesor alumno={alumno} profes={profes} recargar={recargar} /> : profesor && <span><span>Profesor:</span> <span data-nombre>{nombreDe(profesor)}</span></span>}
           </div>
         </div>

@@ -85,7 +85,7 @@ export function ContenidoTab() {
               {comp.gente.map((p) => (
                 <label key={p.id} style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 40, fontSize: 14, cursor: "pointer" }}>
                   <input type="checkbox" checked={comp.sel.has(p.id)} onChange={() => marcar(p.id)} style={{ width: 20, height: 20 }} />
-                  <span>{nombre(p)}<span style={{ color: "#8a8a90", fontSize: 12 }}> · {p.rol === "docente" ? "docente" : p.rol === "admin" ? "administrador" : "alumno"}</span></span>
+                  <span>{nombre(p)}<span style={{ color: "#8a8a90", fontSize: 12 }}> · {p.rol === "docente" ? "docente" : p.rol === "admin" ? "administrador" : "alumno"}{p.cuenta ? <> · <span data-nombre>{p.cuentaNombre}</span></> : ""}</span></span>
                 </label>
               ))}
             </div>

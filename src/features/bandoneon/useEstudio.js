@@ -2,6 +2,7 @@
 // No dibuja nada. Qué se toca en cada paso está en shared/bandoneon/estudio.js; acá están el reloj, el sonido y las preferencias (CLAVES.estudio).
 // El reloj es el del AUDIO: cada 40 ms se programa lo que suena en los próximos 200 ms, así el tempo es exacto y se puede cambiar mientras corre.
 
+import { sufijo } from "../../shared/integrante.js";
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { CLAVES } from "../../shared/claves.js";
 import { CHROMATIC } from "../../shared/teoria/notas.js";
@@ -17,7 +18,7 @@ const pedir = (p) => ({ tipo: p.tipo, root: p.root, mano: p.mano, dir: p.dir, se
 const uno = (v, l, d) => (l.includes(v) ? v : d);
 function leerPrefs() {
   try {
-    const a = JSON.parse(localStorage.getItem(CLAVES.estudio) || "{}"), tipo = uno(a.tipo, TIPOS_ESTUDIO, "mayor");
+    const a = JSON.parse(localStorage.getItem(CLAVES.estudio + sufijo()) || "{}"), tipo = uno(a.tipo, TIPOS_ESTUDIO, "mayor");
     // estudio-4 (Mariano, 25-dic: «recorrer todo el teclado, ida y vuelta, completo abriendo y completo cerrando»): es lo de entrada, también para quien ya tenía algo guardado de antes
     const largo = a.v === 3 ? { dir: uno(a.dir, ["sube", "baja", "ida"], "ida"), todo: a.todo !== false, fue: uno(a.fue, FUELLES.map((f) => f[0]), "dos") } : { dir: "ida", todo: true, fue: "dos" };
     const otra = ESTUDIOS.find(([, , l]) => !l.includes(tipo))[2];   // la última escala del otro estudio: al volver, está donde quedó
@@ -31,7 +32,7 @@ const ESTRUCTURA = ["tipo", "root", "mano", "dir", "sept", "sin", "todo", "orden
 
 export function useEstudio({ leftBtns, rightBtns, bellows, setBellows, antes }) {
   const [prefs, setPrefs] = useState(leerPrefs);
-  useEffect(() => { try { localStorage.setItem(CLAVES.estudio, JSON.stringify(prefs)); } catch (e) {} }, [prefs]);
+  useEffect(() => { try { localStorage.setItem(CLAVES.estudio + sufijo(), JSON.stringify(prefs)); } catch (e) {} }, [prefs]);
   const [abierto, setAbierto] = useState(false), [corre, setCorre] = useState(false), [pos, setPos] = useState(0), [cuenta, setCuenta] = useState(0);   // cuenta: 4, 3, 2, 1 antes de arrancar
   const [semilla, setSemilla] = useState(otraSemilla);   // qué melodía toca
   const { tipo, root, mano, dir, sept, sin, todo, orden, fue, forma } = prefs, fijo = fue === "uno" ? bellows : "abre";   // con los dos fuelles, el estudio no depende del que está puesto

@@ -78,15 +78,16 @@ const hijos = (c) => { const pre = c.coleccion + "/"; return Object.keys(BD).fil
 export const F = {
   doc: (d, ...p) => (d && d.coleccion ? { ruta: d.coleccion + "/auto" + (++n), id: "auto" + n } : { ruta: p.join("/"), id: p[p.length - 1] }),
   collection: (_d, ...p) => ({ coleccion: p.join("/") }),
-  onSnapshot: (ref, ok) => { const f = () => ok(ref.coleccion ? { docs: hijos(ref) } : lee(ref)); if (ref.coleccion) escuchas.add(f); setTimeout(f, 0); return () => escuchas.delete(f); }, orderBy: () => null, limit: () => null,
+  onSnapshot: (ref, ok) => { const f = () => ok(ref.coleccion ? { docs: hijos(ref) } : lee(ref)); if (ref.coleccion || ref.ruta.startsWith("usuarios/")) escuchas.add(f); setTimeout(f, 0); return () => escuchas.delete(f); }, orderBy: () => null, limit: () => null,
   getDoc: async (r) => lee(r), getDocs: async (c) => ({ docs: hijos(c), forEach(f) { hijos(c).forEach(f); } }),
-  setDoc: async (r, v, o) => { if (o && o.merge) { const a = BD[r.ruta] || {}, n = { ...a, ...v }; if (v.mapa) { n.mapa = { ...(a.mapa || {}) }; for (const [k, x] of Object.entries(v.mapa)) { if (x === "__borrar__") delete n.mapa[k]; else n.mapa[k] = x; } } if (v.por && typeof v.por === "object") { const hondo = (x, y) => { const z = { ...(x || {}) }; for (const [k, w] of Object.entries(y)) z[k] = w && typeof w === "object" && !Array.isArray(w) ? hondo(z[k], w) : w; return z; }; n.por = hondo(a.por, v.por); } if (v.hechas) n.hechas = { ...(a.hechas || {}), ...v.hechas }; BD[r.ruta] = n; } else BD[r.ruta] = v; }, deleteDoc: async (r) => { delete BD[r.ruta]; }, updateDoc: async (r, v) => { BD[r.ruta] = { ...(BD[r.ruta] || {}), ...v }; },
+  setDoc: async (r, v, o) => { if (o && o.merge) { const a = BD[r.ruta] || {}, n = { ...a, ...v }; if (v.mapa) { n.mapa = { ...(a.mapa || {}) }; for (const [k, x] of Object.entries(v.mapa)) { if (x === "__borrar__") delete n.mapa[k]; else n.mapa[k] = x; } } if (v.hechas) n.hechas = { ...(a.hechas || {}), ...v.hechas }; BD[r.ruta] = n; } else BD[r.ruta] = v; }, deleteDoc: async (r) => { delete BD[r.ruta]; }, updateDoc: async (r, v) => { BD[r.ruta] = { ...(BD[r.ruta] || {}), ...v }; },
   deleteField: () => "__borrar__", increment: (x) => x, documentId: () => "__id__", where: (c, op, v) => ({ c, op, v }), query: (c, ...ws) => ({ ...c, w: ws.find(Boolean) }),
   writeBatch: () => { const ops = []; return {
     set: (r, v) => ops.push(() => { BD[r.ruta] = v; }),
     update: (r, v) => ops.push(() => { const x = { ...(BD[r.ruta] || {}) }; for (const [k, val] of Object.entries(v)) { if (val === "__borrar__") delete x[k]; else x[k] = val; } BD[r.ruta] = x; }),
     commit: async () => { ops.forEach((f) => f()); escuchas.forEach((f) => f()); } }; },
 };
+for (const k of ["setDoc", "updateDoc"]) { const g = F[k]; F[k] = async (r, ...x) => { await g(r, ...x); if (r.ruta.startsWith("usuarios/")) escuchas.forEach((f) => f()); }; }   // escribir una ficha avisa a quien la escucha, como la base de verdad
 export async function cargarFirebase() { return true; }`;
 const TIPOS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2" };
 const servir = (dir) => new Promise((res) => { const s = http.createServer((q, r) => {
@@ -751,40 +752,64 @@ const SEM_CONT = { "canciones/pend": cancionBD({ titulo: "De Ana" }), "canciones
   ok(errores.length === 0, "sin errores en la consola (inglés, administrador): " + errores.join(" | ").slice(0, 200));
   await ctx.close();
 }
-// ── compartida-1 (28-dic-2026): UNA cuenta que usan dos personas; se prende sólo con un dato en su ficha ──
+// ── integrantes-1 (28-dic-2026): hasta cinco personas en una cuenta; cada integrante es un alumno completo (public/cuenta/integrantes.js) ──
+const BETO = { nombre: "Beto", rol: "alumno", activo: true, cuenta: "prueba", nivel: "avanzado", docente: "p2", creado: 1 };
+const cap = async (pag, n) => { if (process.env.CAPTURA2) await pag.screenshot({ path: process.env.CAPTURA2 + "-" + n + ".png" }); };
 {
-  const ficha = { activo: true, rol: "alumno", nombre: "Prueba", mail: "prueba@ejemplo.invalid", prefs: { comparten: [{ id: "a", nombre: "Ana" }, { id: "b", nombre: "Beto" }] } };
-  const { ctx, pag, errores } = await entrar("alumno", { "usuarios/prueba": ficha, "habilitaciones/prueba": { extras: ["acordeon"] }, "progreso/prueba": { acordeon: { meta: 15, hechos: {} } } });
-  await pag.waitForSelector("[data-quien-toca]", { timeout: 15000 });
+  const { ctx, pag, errores } = await entrar("alumno", { "habilitaciones/prueba": { extras: ["acordeon"] }, "progreso/prueba": { acordeon: { meta: 15, hechos: {} } } });
+  await pag.waitForSelector("[data-practicar]", { timeout: 15000 });
   const e = await pag.$('[role="dialog"] button:has-text("Entendido")'); if (e) await e.click();
-  ok((await pag.$$("[data-persona]")).length === 2 && !(await pag.$("[data-practicar]")), "al abrir pregunta quién toca");
-  if (process.env.CAPTURA2) await pag.screenshot({ path: process.env.CAPTURA2 + "-1.png" });
-  await pag.click('[data-persona="b"]'); await pag.waitForSelector("[data-instrumento]");
-  ok((await pag.$$("[data-instrumento]")).length === 2 && /Beto/.test(await pag.innerText("[data-quien-toca]")), "y después, acordeón o bandoneón");
-  if (process.env.CAPTURA2) await pag.screenshot({ path: process.env.CAPTURA2 + "-2.png" });
-  await pag.click('[data-instrumento="acordeon"]'); await pag.waitForFunction(() => window.__tab === "acordeon"); await pag.waitForTimeout(600);
-  await pag.evaluate(async () => { window.__medir("acordeon-prueba", true); await window.__PROG.guardar({ acordeon: { meta: 30 } }); await window.__PROG.dias("2000-01-01"); });
-  const p = await pag.evaluate(() => window.__BD["progreso/prueba"]);
-  ok(p.acordeon.meta === 15 && p.por.b.acordeon.meta === 30, "lo de la segunda no pisa lo de la primera: " + JSON.stringify(p).slice(0, 200));
-  ok(Object.values(p.por.b.dias)[0].ej["acordeon-prueba"].a === 1 && !p.por.a, "lo que practica queda a su nombre");
-  ok(Object.keys(await pag.evaluate(() => window.__BD)).some((k) => k.startsWith("progreso/prueba/dias/")), "y la cuenta sigue sumando sus días como siempre");
-  await pag.click('[aria-label="Volver al inicio"]'); await pag.waitForSelector("[data-otra-persona]"); await pag.click("[data-otra-persona]"); await pag.click('[data-persona="a"]');
+  ok(!(await pag.$("[data-quien-toca]")) && !(await pag.$("[data-que-instrumento]")) && !(await pag.$("[data-otra-persona]")), "una cuenta de una sola persona no pregunta nada");
+  await pag.click('[aria-label^="Tu cuenta"]'); await pag.click("[data-abre-integrantes]"); await pag.waitForSelector("[data-integrantes]");
+  await pag.click('[data-integrante="prueba"] [data-nivel-elegido="intermedio"]'); await pag.waitForTimeout(100);
+  ok((await pag.evaluate(() => window.__BD["usuarios/prueba"].nivel)) === "intermedio", "sin profesor, elige su nivel");
+  await pag.fill("[data-nuevo-integrante]", "Beto"); await pag.click('form [data-nivel-elegido="avanzado"]'); await cap(pag, 1); await pag.click("[data-sumar]");
+  await pag.waitForSelector('[data-integrante="prueba~2"]');
+  const f = await pag.evaluate(() => window.__BD["usuarios/prueba~2"]);
+  ok(f.nombre === "Beto" && f.nivel === "avanzado" && f.cuenta === "prueba" && f.rol === "alumno" && !f.docente, "suma a otra persona con su nivel: " + JSON.stringify(f));
+  await pag.click("[data-cerrar-integrantes]"); await pag.waitForSelector("[data-quien-toca]"); await cap(pag, 2);
+  ok((await pag.$$("[data-quien-toca] [data-persona]")).length === 2 && !(await pag.$("[data-practicar]")), "y desde ahí pregunta quién toca");
+  await pag.click('[data-persona="prueba~2"]'); await pag.waitForSelector("[data-practicar]");
+  ok(/Hola, Beto/.test(await pag.innerText("[data-inicio]")) && (await pag.evaluate(() => window.__NIVEL.id)) === "avanzado" && !(await pag.$("[data-que-instrumento]")), "la app se abre para esa persona, con su nivel y sin las herramientas de la otra");
+  await cap(pag, 3);
+  await pag.evaluate(async () => { window.__medir("guiada-prueba", true); await window.__PROG.guardar({ acordeon: { meta: 30 } }); await window.__PROG.dias("2000-01-01"); });
+  const p = await pag.evaluate(() => ({ uno: window.__BD["progreso/prueba"], dos: window.__BD["progreso/prueba~2"], dias: Object.entries(window.__BD).filter(([k]) => /^progreso\/.*\/dias\//.test(k)) }));
+  ok(p.uno.acordeon.meta === 15 && p.dos.acordeon.meta === 30, "lo de uno no pisa lo del otro");
+  ok(p.dias.some(([k, v]) => k.startsWith("progreso/prueba~2/") && v.ej && v.ej["guiada-prueba"].a === 1) && !p.dias.some(([k, v]) => k.startsWith("progreso/prueba/") && v.ej && v.ej["guiada-prueba"]), "lo que practica queda sólo a su nombre");
+  await pag.click("[data-otra-persona]"); await pag.click('[data-persona="prueba"]'); await pag.waitForSelector("[data-que-instrumento]");
+  ok((await pag.$$("[data-instrumento]")).length === 2, "a quien tiene el acordeón le pregunta con qué instrumento");
   await pag.click('[data-instrumento="bandoneon"]'); await pag.waitForSelector("[data-practicar]");
-  ok(/Hola, Ana/.test(await pag.innerText("[data-inicio]")) && !!(await pag.waitForSelector("[data-cambiar-toca]")), "con bandoneón, el inicio de siempre, a su nombre y con cómo cambiar");
-  if (process.env.CAPTURA2) await pag.screenshot({ path: process.env.CAPTURA2 + "-3.png" });
-  await pag.click("[data-cambiar-toca]"); await pag.waitForSelector("[data-instrumento]");
-  ok(errores.length === 0, "sin errores en la consola (cuenta compartida): " + errores.join(" | ").slice(0, 200));
+  ok(/Hola, Prueba/.test(await pag.innerText("[data-inicio]")) && !!(await pag.$("[data-cambiar-instrumento]")), "y sigue en su inicio, con cómo cambiar");
+  await pag.click('[aria-label^="Tu cuenta"]'); await pag.click("[data-abre-integrantes]"); await pag.click('[data-sacar="prueba~2"]'); await pag.click('[data-sacar="prueba~2"]'); await pag.waitForSelector('[data-integrante="prueba~2"]', { state: "detached" });
+  ok(await pag.evaluate(() => window.__BD["usuarios/prueba~2"].fuera === true && !!window.__BD["progreso/prueba~2"]), "sacar a alguien no borra su avance");
+  ok(errores.length === 0, "sin errores en la consola (integrantes): " + errores.join(" | ").slice(0, 200));
   await ctx.close();
 }
-{
-  const hoy = EST.hoyLocal(), dia = { min: { acordeon: 7 }, en: 1 };
-  const { ctx, pag, errores } = await entrar("admin", { "usuarios/c1": { activo: true, rol: "alumno", nombre: "Cuenta", mail: "c@ejemplo.invalid", prefs: { comparten: [{ id: "a", nombre: "Ana" }, { id: "b", nombre: "Beto" }] } },
-    "progreso/c1": { acordeon: { meta: 15 }, cuestan: { x: { titulo: "Canciones de prueba", tramos: [{ desde: 4, hasta: 6 }], pasaje: { de: "Mib4", a: "Re4" }, vel: 0.8, pct: 0.7, en: Date.now() } }, por: { b: { dias: { [hoy]: dia }, acordeon: { meta: 20 } } } }, ["progreso/c1/dias/" + hoy]: dia });
-  await pag.waitForSelector('[data-alumno="c1"]', { timeout: 15000 }); await persona(pag, "c1", "resumen"); await pag.waitForSelector("[data-avance-persona]", { timeout: 8000 });
-  ok(/Beto\s+7 min/.test(await pag.innerText('[data-avance-persona="b"]')) && /Ana\s+0 min/.test(await pag.innerText('[data-avance-persona="a"]')), "quien acompaña ve a cada uno por separado");
-  const ana = await pag.innerText('[data-avance-persona="a"]');
-  ok(/Canciones de prueba/.test(ana) && /compases 4 a 6/.test(ana) && /Mib4\s*→\s*Re4/.test(ana) && !(await pag.$('[data-avance-persona="b"] [data-cuestan]')), "y los compases que le cuestan a cada uno: " + ana.slice(0, 200));
-  ok(errores.length === 0, "sin errores en la consola (compartida, administrador): " + errores.join(" | ").slice(0, 200));
+{ // cada uno con su profesor y su clase
+  const { ctx, pag, errores } = await entrar("alumno", { "usuarios/prueba~2": BETO, "clases/k": { docente: "p2", nombre: "Los jueves", alumnos: ["prueba~2"], ejercicios: [{ id: "e1", tipo: "texto", texto: "Con metrónomo" }], creada: 1 } });
+  await pag.waitForSelector("[data-quien-toca]", { timeout: 15000 }); await pag.click('[data-persona="prueba~2"]'); await pag.waitForSelector("[data-inicio]"); await pag.waitForTimeout(400);
+  const e = await pag.$('[role="dialog"] button:has-text("Entendido")'); if (e) await e.click();
+  ok((await pag.evaluate(async () => (await window.__CLA.api.deAlumno(window.__CLA.api.yo.id)).length)) === 1 && (await pag.evaluate(() => window.__MSG.alumno.docente)) === "p2", "quien tiene profesor ve su clase y le escribe a él");
+  await pag.click('[aria-label^="Tu cuenta"]'); await pag.click("[data-abre-integrantes]");
+  ok(!!(await pag.waitForSelector('[data-integrante="prueba~2"] [data-con-profesor]')) && !(await pag.$('[data-integrante="prueba~2"] [data-nivel-elegido]')), "con profesor, el nivel no se elige");
+  await pag.click("[data-cerrar-integrantes]"); await pag.click("[data-otra-persona]"); await pag.click('[data-persona="prueba"]'); await pag.waitForSelector("[data-inicio]"); await pag.waitForTimeout(300);
+  ok((await pag.evaluate(async () => (await window.__CLA.api.deAlumno(window.__CLA.api.yo.id)).length)) === 0 && !(await pag.evaluate(() => window.__MSG.alumno.docente)), "y el otro, sin profesor, no tiene esa clase");
+  ok(errores.length === 0, "sin errores en la consola (integrantes con profesor): " + errores.join(" | ").slice(0, 200));
+  await ctx.close();
+}
+{ // el equipo los ve por separado
+  const hoy = EST.hoyLocal();
+  const { ctx, pag, errores } = await entrar("admin", { "usuarios/c1": { activo: true, rol: "alumno", nombre: "Ana", mail: "c@ejemplo.invalid" }, "usuarios/p2": { activo: true, rol: "docente", nombre: "Dora", mail: "d@ejemplo.invalid" },
+    "usuarios/c1~2": { ...BETO, cuenta: "c1" }, "usuarios/c1~3": { ...BETO, nombre: "Caro", cuenta: "c1", fuera: true },
+    "progreso/c1": { cuestan: { x: { titulo: "Canciones de prueba", tramos: [{ desde: 4, hasta: 6 }], pasaje: { de: "Mib4", a: "Re4" }, vel: 0.8, pct: 0.7, en: Date.now() } } }, "progreso/c1~2": { acordeon: { meta: 20 } }, ["progreso/c1~2/dias/" + hoy]: { min: { acordeon: 7 }, en: 1 } });
+  await pag.waitForSelector('[data-alumno="c1~2"]', { timeout: 15000 });
+  ok(!!(await pag.$('[data-alumno="c1"]')) && !(await pag.$('[data-alumno="c1~3"]')) && /Ana/.test(await pag.innerText('[data-alumno="c1~2"] [data-con]')), "cada integrante es un alumno más, y dice con quién comparte la cuenta");
+  await cap(pag, 4);
+  await persona(pag, "c1", "resumen"); await pag.waitForSelector("[data-cuestan]", { timeout: 8000 });
+  ok(/compases 4 a 6/.test(await pag.innerText(".avance-alumno")) && !/Acordeón/.test(await pag.innerText(".avance-alumno")), "el avance de uno no trae el del otro");
+  await persona(pag, "c1~2", "resumen"); await pag.waitForTimeout(500);
+  ok(/Acordeón/.test(await pag.innerText(".avance-alumno")) && !(await pag.$("[data-cuestan]")), "ni al revés");
+  ok(errores.length === 0, "sin errores en la consola (integrantes, administrador): " + errores.join(" | ").slice(0, 200));
   await ctx.close();
 }
 await nav.close(); server.close();

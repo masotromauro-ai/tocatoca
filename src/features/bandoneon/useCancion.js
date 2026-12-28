@@ -6,6 +6,7 @@
 // acomp-1 (8-dic-2026): con `grab` ({ url, meta }: 🎧 la grabación de la canción) el reloj es el AUDIO (shared/audio/acompanamiento.js): las barras
 // corren con la música, en Espera la música se para en la nota y sigue al tocarla, y en Escuchar no suena el bandoneón (la melodía está en la grabación).
 
+import { sufijo } from "../../shared/integrante.js";
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { LAT } from "../../shared/teoria/notas.js";
 import { loadBtns } from "../../shared/bandoneon/almacen.js";
@@ -40,7 +41,7 @@ function fijosLimpios(f) {
 
 function leerPrefs() {
   try {
-    const a = JSON.parse(localStorage.getItem(CLAVES.cancion) || "{}");
+    const a = JSON.parse(localStorage.getItem(CLAVES.cancion + sufijo()) || localStorage.getItem(CLAVES.cancion) || "{}");
     return { cancion: typeof a.cancion === "string" ? a.cancion : PREFS0.cancion, modo: ["ver", "espera", "ritmo"].includes(a.modo) ? a.modo : PREFS0.modo,
       vel: Number.isFinite(a.vel) ? limita(a.vel, VEL_MIN, VEL_MAX) : PREFS0.vel, autoVel: a.autoVel !== false, nombres: a.nombres === true, silicona: a.silicona === true,
       ajusteMs: Number.isFinite(a.ajusteMs) ? limita(a.ajusteMs, -100, 300) : 0,
@@ -57,7 +58,7 @@ function leerPrefs() {
 export function useCancion(lista = CANCIONES, pedido = null, conGrab = false) {
   const [prefs, setPrefs] = useState(leerPrefs);
   const setPref = useCallback((k, v) => setPrefs((p) => ({ ...p, [k]: v })), []);
-  useEffect(() => { try { localStorage.setItem(CLAVES.cancion, JSON.stringify(prefs)); } catch (e) {} }, [prefs]);
+  useEffect(() => { try { localStorage.setItem(CLAVES.cancion + sufijo(), JSON.stringify(prefs)); } catch (e) {} }, [prefs]);
 
   const { afin, setAfin } = useAfinacion();   // calib-6: compartido con la pantalla «Calibrar mi bandoneón»
   const cancion = lista.find((c) => c.id === prefs.cancion) || lista[0];

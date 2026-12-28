@@ -95,3 +95,7 @@ La página, por su lado, ya frena el zoom, la selección de texto, el globo de �
 ## 8. El micrófono (tocar con el bandoneón de verdad)
 
 Desde el 10-dic la escucha tiene **dos oídos**: uno rápido, que confirma la nota esperada en unos **60 a 75 milésimos** (antes, unos 400), y el de siempre, más lento y seguro, que se encarga de las equivocaciones. El rápido sólo da por buena la nota que se esperaba: nunca inventa un acierto. Medido con las muestras grabadas del bandoneón (`pruebas/escucha.mjs`); **falta probarlo con un bandoneón real** en una clase.
+
+## Varias personas en una cuenta (28-dic-2026)
+
+Una cuenta puede tener hasta cinco integrantes, por ejemplo una familia. Los suma quien usa la cuenta, desde el botón redondo de arriba. **Para vos cada integrante es un alumno más**: aparece por separado en «Mis alumnos», con sus clases, tareas, nivel y avance, y dice con quién comparte la cuenta. Dos integrantes de la misma cuenta pueden tener profesores distintos, o ninguno. Quien no tiene profesor elige su nivel; si tiene, lo decidís vos.
