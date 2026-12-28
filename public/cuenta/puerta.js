@@ -10,7 +10,7 @@
    y la contraseña de /registro.html; el ROL de la ficha decide qué se ve
    (BASE.md, «La migración», paso 5).
    ═══════════════════════════════════════════════════════════ */
-export const VERSION = "puerta-3";   // puerta-3 (26-dic-2026): el visitante (prueba sin cuenta) y quien espera la aprobación recorren el sitio mientras tanto
+export const VERSION = "puerta-4";   // puerta-4 (28-dic-2026): el saludo usa el nombre de la ficha. puerta-3 (26-dic-2026): el visitante (prueba sin cuenta) y quien espera la aprobación recorren el sitio mientras tanto
 
 /** Una solicitud que espera al admin: ficha inactiva con «pidio» y sin rechazar.
     (Al aprobarla, el admin deja activo=true y pidio vacío.) */
@@ -54,6 +54,9 @@ export function permisos(ficha) {
 /** El nombre con que la app vieja guardaba en el aparato lo del alumno:
     el usuario de la planilla si lo trae la ficha; si no, su nombre. */
 export const usuarioDe = (ficha) => String((ficha && (ficha.usuario || ficha.nombre || (ficha.mail || "").split("@")[0])) || "").trim();
+
+/** Cómo se la saluda (28-dic-2026): su nombre. El usuario de la planilla vieja podía ser el de otra persona: la cuenta de un hijo saludaba con el nombre del padre. */
+export const nombreDe = (ficha) => usuarioDe(ficha && { nombre: ficha.nombre, mail: ficha.mail });
 
 const CAUSAS = {
   "auth/invalid-credential": "Mail o contraseña incorrectos.",

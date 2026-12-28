@@ -1,6 +1,6 @@
 // pruebas/puerta.mjs — la puerta de la app (public/cuenta/puerta.js), con node a secas.
 import assert from "node:assert/strict";
-import { fase, recorre, permisos, usuarioDe, causa } from "../public/cuenta/puerta.js";
+import { fase, recorre, permisos, usuarioDe, nombreDe, causa } from "../public/cuenta/puerta.js";
 let ok = 0, mal = 0;
 const t = (n, f) => { try { f(); ok++; } catch (e) { mal++; console.log("✖", n, e.message); } };
 const u = { uid: "x" };
@@ -33,6 +33,7 @@ t("el nombre para la app vieja: usuario de la planilla, si no el nombre, si no e
   assert.equal(usuarioDe({ nombre: " María " }), "María");
   assert.equal(usuarioDe({ mail: "ana@x.com" }), "ana");
   assert.equal(usuarioDe(null), "");
+  assert.equal(nombreDe({ usuario: "otro", nombre: "María" }), "María", "se saluda con el nombre, no con el usuario viejo"); assert.equal(nombreDe({ usuario: "otro", mail: "ana@x.com" }), "ana"); assert.equal(nombreDe(null), "");
 });
 t("los errores se dicen en castellano", () => {
   assert.match(causa({ code: "auth/invalid-credential" }), /incorrectos/);

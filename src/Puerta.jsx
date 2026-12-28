@@ -215,11 +215,11 @@ export default function Puerta({ children }) {
   // Si es alumno, y el nombre con que se guardaba lo suyo en el aparato antes de la base (medir.js lo trae).
   if (fase === "app" && per) {
     window.__ALUMNO = per.alumno;
-    window.__USUARIO = m.pu.usuarioDe(est.ficha);
+    window.__USUARIO = m.pu.nombreDe(est.ficha);
     window.__ROL = per.rol;
   }
 
-  if (recorre) { window.__ALUMNO = true; window.__USUARIO = recorre === "pendiente" ? m.pu.usuarioDe(est.ficha) : ""; window.__ROL = "alumno"; }
+  if (recorre) { window.__ALUMNO = true; window.__USUARIO = recorre === "pendiente" ? m.pu.nombreDe(est.ficha) : ""; window.__ROL = "alumno"; }
   window.__VISITA = recorre ? { recorre, nivel: nivelVisita, elegir: elegirNivel, niveles: m.hab ? m.hab.N.NIVELES : [] } : null;
 
   const conEspera = async (f) => {
