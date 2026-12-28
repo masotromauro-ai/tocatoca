@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { DEFS_L, DEFS_R } from "../src/shared/bandoneon/layouts.js";
 import { preparar } from "../src/shared/bandoneon/cancion.js";
 import { CANCIONES } from "../src/shared/bandoneon/canciones.js";
+import { compasDe, cuantosCompases } from "../src/shared/bandoneon/compases.js";
 import { objetivosDe } from "../src/shared/bandoneon/afinacion.js";
 
 const raiz = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -149,6 +150,66 @@ const abrirOpciones = async (pag) => { await pag.click('[data-abre-hoja="config"
   ok(await espera(pag, '[data-hoja="tiempo"]') && !!(await pag.$("[data-modo-cancion]")), "⏱ abre la hoja de tiempo y reproducción (modo, velocidad)");
   await pag.click('[data-hoja="tiempo"] [aria-label="Cerrar"]');
   ok(!errores.length, "sin errores en la consola: " + errores.join(" | "));
+  await ctx.close(); await nav.close();
+}
+
+// ── A2. compases-1: una vuelta en Ritmo dice qué compases costaron y ofrece repetirlos ──
+{
+  const errores = [], nav = await chromium.launch(), { ctx, pag } = await abrir(nav, errores);
+  const total = () => pag.getAttribute('[role="progressbar"]', "aria-valuemax");
+  // un alumno de mentira: toca cada nota cuando la canción la pide, menos las que se le dice que pierda
+  const tocar = (ids, pierde = []) => pag.evaluate(([ids, pierde]) => {
+    clearInterval(window.__al); let j = 0;
+    window.__al = setInterval(() => {
+      if (document.querySelector("[data-cancion]").dataset.cancion !== "va") { j = 0; return; }
+      while (pierde.includes(j)) j++;
+      const b = document.querySelector(`[data-btn="${ids[j]}"][data-estado="pide"]`); if (!b || window.__ocupado) return;
+      j++; window.__ocupado = true;   // se enciende un poco antes de su tiempo: se espera, para tocarla justa
+      setTimeout(() => { b.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 7, button: 0 })); }, 200);
+      setTimeout(() => { b.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 7 })); window.__ocupado = false; }, 260);
+    }, 15);
+  }, [ids, pierde]);
+  const foto = async (n) => { if (process.env.FOTOS) await pag.screenshot({ path: path.join(process.env.FOTOS, n + ".png") }); };
+  await pag.click('[data-abre-hoja="tiempo"]'); await pag.click('[data-modo-cancion="ritmo"]');
+  for (let k = 0; k < 5; k++) await pag.click('[aria-label="Más rápido"]');
+  ok((await pag.$$("[data-compas]")).length === cuantosCompases(cum), "⏱ Modo muestra todos los compases para elegir");
+  await pag.click('[data-hoja="tiempo"] [aria-label="Cerrar"]');
+  const nCompas = (i) => compasDe(prep.compas, prep.notas[i].t);
+  const pierde = prep.notas.map((_, i) => i).filter((i) => nCompas(i) === 5 || nCompas(i) === 6);
+  await tocar(prep.notas.map((n) => n.id), pierde); await pag.click("[data-play-grande]");
+  ok(await espera(pag, "[data-lo-que-costo]", 60000), "al terminar en Ritmo dice qué costó");
+  const tramo = (await pag.getAttribute("[data-repetir]", "data-repetir", { timeout: 2000 }).catch(() => "")) || "", [d, h] = tramo.split("-").map(Number);
+  ok(d <= 5 && d >= 4 && h === 6, "y son los compases que se fallaron: " + tramo);
+  ok(!!(await pag.$("[data-pasaje]")), "con el pasaje, de una nota a la otra");
+  await foto("costo");
+  await pag.click("[data-repetir]"); await pag.waitForTimeout(200);
+  const ids = prep.notas.filter((_, i) => nCompas(i) >= d && nCompas(i) <= h).map((n) => n.id);
+  ok((await total()) === String(ids.length), `«Repetir» deja sólo esas notas (${ids.length})`);
+  await tocar(ids); await pag.click("[data-play-grande]");
+  ok(await espera(pag, "[data-entre]", 25000), "una vuelta limpia arranca otra sola");
+  ok(await espera(pag, "[data-entera]", 25000), "con dos limpias para y ofrece la canción entera");
+  ok(/ya sale/.test(await pag.innerText("[data-cancion]")), "y dice que ese tramo ya sale");
+  await pag.click("[data-entera]"); await pag.waitForTimeout(200);
+  ok((await total()) === String(prep.notas.length), "la canción vuelve entera");
+  await pag.click('[data-abre-hoja="tiempo"]');
+  ok(!!(await pag.$(`[data-costo="${tramo}"]`)), "los que costaron quedan marcados en ⏱ Modo");
+  await pag.click('[data-compas="2"]'); await pag.click('[data-compas="4"]');
+  ok(/2 a 4/.test(await pag.innerText("[data-tramo]")), "a mano: se toca el primero y el último");
+  await foto("elegir");
+  await pag.click('[data-hoja="tiempo"] [aria-label="Cerrar"]'); await pag.evaluate(() => clearInterval(window.__al));
+  await pag.click("[data-play-grande]"); await pag.waitForTimeout(300); await pag.click('[data-play="va"]');
+  ok((await pag.getAttribute("[data-cancion]", "data-cancion")) === "pausa", "repitiendo, la pausa anda igual");
+  // hoja-1: el teclado para imprimir
+  await pag.click('[aria-label="Salir de las canciones"]'); await pag.waitForTimeout(300);
+  await pag.evaluate(() => { const el = [...document.querySelectorAll(".nav-item")].find((x) => /Bandoneón/.test(x.innerText || "")); el && el.click(); });
+  ok(await espera(pag, "[data-hojas-abrir]"), "la pestaña Bandoneón ofrece «Imprimir»");
+  await pag.click("[data-hojas-abrir]");
+  ok((await pag.$$("[data-hoja-teclado]")).length === 4 && (await pag.$$("[data-hoja-teclado] circle")).length === 2 * (L.length + R.length), "cuatro hojas, con todos los botones");
+  const pdf = await pag.pdf({ preferCSSPageSize: true, printBackground: true });
+  if (process.env.FOTOS) fs.writeFileSync(path.join(process.env.FOTOS, "teclado.pdf"), pdf);
+  const paginas = (pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) || []).length;
+  ok(paginas === 4, "en papel salen cuatro páginas justas: " + paginas);
+  ok(!errores.length, "sin errores (compases): " + errores.join(" | "));
   await ctx.close(); await nav.close();
 }
 

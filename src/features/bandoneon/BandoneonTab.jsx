@@ -22,6 +22,7 @@ import { useRomanos } from "../../shared/almacen/romanos.js";
 import { useSonidoBandoneon, useEscuchaBandoneon, useMarcasBandoneon } from "./hooks.jsx";
 import { LetreroFuelle, useAlApoyar } from "./CambioFuelle.jsx";
 import { ProbarBotones } from "./ProbarBotones.jsx";
+import { HojaTeclado } from "./HojaTeclado.jsx";
 import { useEstudio } from "./useEstudio.js";
 import { COLOR_ESTUDIO, EstudioPanel, EstudioTira } from "./EstudioPanel.jsx";
 import { getFuenteMuestras, setFuenteMuestras } from "../../shared/audio/audio.js";
@@ -38,6 +39,8 @@ function BandoneonTabInner() {
   const [rightBtns,   setRightBtns]   = useState([]);
   const [editMode,    setEditMode]    = useState(false);
   const [probar,      setProbar]      = useState(false);   // probar-1: «🔍 Probar botones»: al apretar uno se ve cuál es y cómo suena
+
+  const [hojas,       setHojas]       = useState(false);   // el teclado para imprimir
 
   // Mapas de octava derivados de los botones cargados
   const { OCT_L_OPEN, OCT_L_CLOSE, OCT_R_OPEN, OCT_R_CLOSE } = useMemo(
@@ -352,6 +355,7 @@ function BandoneonTabInner() {
       <button onClick={()=>{stopAllNotes();setPressedL([]);setPressedR([]);}} title="Soltar todas las teclas"
         style={{...uiGhost,marginLeft:"auto"}}>✕ Soltar</button>
       <button data-probar-abrir="" aria-pressed={probar} onClick={()=>setProbar(p=>!p)} title="Probar botones: al apretar uno, ver cuál es y cómo suena" style={probar?{...uiGhost,background:"#ececec",color:"#101012"}:uiGhost}>🔍 Probar</button>
+      <button data-hojas-abrir="" onClick={()=>{stopAllNotes();setPressedL([]);setPressedR([]);setHojas(true);}} title="El teclado en papel, con nombres y colores" style={uiGhost}>🖨 Imprimir</button>
       <button onClick={()=>{stopAllNotes();estudio.cerrar();setIsListening(false);setEditMode(true);}} title="Editar teclado" style={uiGhost}>✏️ Editar</button>
       <button onClick={()=>setShowImport(true)} title="Importar CSV" style={uiGhost}>↑ CSV</button>
     </div>
@@ -365,6 +369,7 @@ function BandoneonTabInner() {
         {id:"escuchar",titulo:"Escuchar",color:COLORES.escuchar,nodo:bMic},
       ]}/>
 
+            {hojas&&<HojaTeclado leftBtns={leftBtns} rightBtns={rightBtns} onCerrar={()=>setHojas(false)}/>}
             {showSaved&&<SavedModal cssText={cssText} onClose={()=>setShowSaved(false)}/>}
             {showImport&&<ImportModal onImport={handleImport} onClose={()=>setShowImport(false)}/>}
     </div>

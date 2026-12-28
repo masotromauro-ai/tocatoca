@@ -196,7 +196,7 @@
         "src/features/bandoneon/BandoneonTab.jsx",
         "src/features/bandoneon/hooks.jsx",
         "src/features/bandoneon/Pantalla.jsx",
-        "src/features/bandoneon/ProbarBotones.jsx",
+        "src/features/bandoneon/ProbarBotones.jsx", "src/features/bandoneon/HojaTeclado.jsx",
         "src/shared/bandoneon/probar.js"
       ]
     },
@@ -417,7 +417,7 @@
         "src/features/bandoneon/PracticaCancionTab.jsx",
         "src/features/bandoneon/CancionPiezas.jsx",
         "src/features/bandoneon/useCancion.js",
-        "src/shared/bandoneon/cancion.js", "src/shared/bandoneon/dosmanos.js",
+        "src/shared/bandoneon/cancion.js", "src/shared/bandoneon/compases.js", "src/features/bandoneon/CancionCompases.jsx", "src/shared/bandoneon/dosmanos.js",
         "src/shared/bandoneon/canciones.js",
         "src/features/bandoneon/FuellePiezas.jsx", "src/features/bandoneon/CambioFuelle.jsx", "src/features/bandoneon/DosManos.jsx",
         "src/features/bandoneon/CancionMandos.jsx"

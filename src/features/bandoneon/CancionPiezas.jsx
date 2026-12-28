@@ -6,6 +6,8 @@ import { LAT } from "../../shared/teoria/notas.js";
 import { nc } from "../../shared/teoria/color.js";
 import { UI_FONT } from "../../shared/ui/tema.js";
 import { retrasoMedido } from "../../shared/bandoneon/cancion.js";
+import { LIMPIAS } from "../../shared/bandoneon/compases.js";
+import { LoQueCosto } from "./CancionCompases.jsx";
 
 export const LEAD_SEG = 2.2;      // cuántos segundos antes se ve venir una nota
 const ANILLO_SEG = 0.6;           // el anillo que se cierra sobre el botón en el último tramo
@@ -90,7 +92,7 @@ export function MenuCanciones({ lista, actual, onElegir, onCerrar, onNueva, onEd
 }
 
 // ── El cierre de una vuelta ──
-export function ResumenCancion({ r, onRepetir, onCerrar, onVolver, onSiguiente = null, siguienteNombre = "", onMano = null, manoNombre = "", estilo }) {
+export function ResumenCancion({ r, g = null, onRepetir, onCerrar, onVolver, onSiguiente = null, siguienteNombre = "", onMano = null, manoNombre = "", estilo }) {
   if (!r) return null;
   const caja = { position: "absolute", left: "50%", top: "50%", transform: "translate(-50%,-50%)", zIndex: 9, boxSizing: "border-box", width: 400, maxWidth: "calc(100vw - 32px)", textAlign: "center",
     background: "#101012ee", border: `2px solid ${COL_HECHA}`, borderRadius: 18, padding: "20px 18px", boxShadow: "0 22px 50px rgba(0,0,0,.8)" };
@@ -104,10 +106,12 @@ export function ResumenCancion({ r, onRepetir, onCerrar, onVolver, onSiguiente =
     titulo = r.errores === 0 ? "🌟 ¡Sin un solo error!" : "👏 ¡Terminaste!";
     cuerpo = <>{r.total} notas · {r.errores === 0 ? "ningún error" : r.errores === 1 ? "1 error" : `${r.errores} errores`}<br />Cuando te salga seguido, probá el modo «Ritmo».</>;
   } else cuerpo = <>Ahora probala vos en «Espera»: se frena en cada nota hasta que la toques.</>;
+  if (g && g.repite && g.vueltas.limpias >= LIMPIAS) titulo = "🌟 ¡Ese tramo ya sale!";
   return (
     <div role="status" style={caja}>
       <p style={{ fontSize: 20, fontWeight: 800, margin: "0 0 8px", fontFamily: UI_FONT }}>{titulo}</p>
       <p style={{ fontSize: 14, color: "#b8b8be", margin: "0 0 14px", fontFamily: UI_FONT }}>{cuerpo}</p>
+      {g && <LoQueCosto r={r} g={g} boton={estilo.boton} />}
       <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
         <button onClick={onRepetir} style={{ ...estilo.boton, background: "#ececec", color: "#101012" }}>↺ Otra vuelta</button>
         {onSiguiente && <button onClick={onSiguiente} data-parte-siguiente style={{ ...estilo.boton, background: "#ececec", color: "#101012" }}>Siguiente: {siguienteNombre} ▶</button>}

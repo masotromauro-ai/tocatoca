@@ -9,7 +9,7 @@ export const EXPLICACIONES = {
   mensajes: { que: "Para conversar sobre tu práctica, con texto, fotos y notas de voz.", como: "Escribí tu duda y tocá «Enviar». Arriba de la charla dice quiénes la leen." },
   entrenador: { que: "Preguntas cortas sobre notas, escalas y acordes. Sirve para reconocerlos sin pensar.", como: "Elegí un tema y contestá sobre el teclado. Te dice enseguida si acertaste." },
   acordeon: { que: "Las mismas canciones y ejercicios, pero para un acordeón a piano.", como: "Elegí tu modelo de acordeón y empezá por el primer nivel." },
-  bandoneon: { que: "El teclado completo del bandoneón, con su sonido. Sirve para buscar una nota, armar un acorde o estudiar escalas.", como: "Tocá cualquier botón para oírlo. En «Estudio diario» están las escalas para practicar todos los días." },
+  bandoneon: { que: "El teclado completo del bandoneón, con su sonido. Sirve para buscar una nota, armar un acorde o estudiar escalas.", como: "Tocá cualquier botón para oírlo. «Estudio diario» trae las escalas e «Imprimir», el teclado en papel." },
   ejecucion: { que: "El teclado en su tamaño real, a pantalla completa, para acostumbrar los dedos a las distancias.", como: "Apoyá la tablet y poné los dedos sobre los botones como en el instrumento." },
   colors: { que: "En BandoMaps cada nota tiene su color, siempre el mismo. Acá se ven los doce juntos y qué forma dibuja cada escala.", como: "Elegí una tonalidad y una escala, y tocá un color para escucharlo." },
   circle: { que: "Un mapa que ordena las tonalidades por parentesco. Sirve para saber qué acordes van juntos.", como: "Elegí una tonalidad: las que están al lado son las más cercanas." },

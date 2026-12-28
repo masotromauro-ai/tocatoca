@@ -170,8 +170,8 @@ export function ritmoToque(prep, st, id, bt, msTiempo, vent = VENTANAS) {
     res[mejor] = tipo === "tiempo" ? 1 : 2;
     return { st: { ...st, res }, res: tipo, idx: mejor };
   }
-  const espera = prep.notas.some((n, i) => st.res[i] === 0 && ms(i) <= vent.casi);
-  return espera ? { st: { ...st, errores: st.errores + 1 }, res: "mal", idx: -1 } : { st, res: "nada", idx: -1 };
+  let espera = -1; prep.notas.forEach((n, i) => { if (st.res[i] === 0 && ms(i) <= vent.casi && (espera < 0 || ms(i) < ms(espera))) espera = i; });
+  return espera >= 0 ? { st: { ...st, errores: st.errores + 1, donde: [...(st.donde || []), espera] }, res: "mal", idx: -1 } : { st, res: "nada", idx: -1 };
 }
 
 // Las notas que ya pasaron sin que nadie las toque quedan perdidas

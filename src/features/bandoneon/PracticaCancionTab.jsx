@@ -25,6 +25,7 @@ import { Credito } from "../../shared/canciones/Credito.jsx";
 import { ESTILO_TOQUE, useToqueLimpio } from "../../shared/ui/toqueLimpio.js";
 import { lugarCartel, Esquinas, Hoja, Seccion, FuelleGrande, PlayGrande, ESTILO_MANDOS } from "./CancionMandos.jsx";
 import { QueMano, TecladosDos } from "./DosManos.jsx";
+import { ElegirCompases, nombreTramo } from "./CancionCompases.jsx";
 import { eventosDe } from "../../shared/bandoneon/dosmanos.js";
 import { validar } from "../../shared/bandoneon/cancion.js";
 import { AyudaTablet } from "../../shared/ui/AyudaTablet.jsx";
@@ -59,7 +60,7 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
   const raizRef = useRef(null), escenaRef = useRef(null), pos = useRef(new Map());
   useToqueLimpio(raizRef);   // toque-1: un dedo apoyado es sólo un toque (sin seleccionar texto, sin lupa ni menú), en iPad y en Android
   const { startNote, stopNote, stopAllNotes } = g.sonido;
-  const tareaFin = fase === "fin" && !!pedido && cancion.id === pedido.cancion && prefs.modo !== "ver" && g.iParte < 0;   // una tarea se da por hecha con la canción entera, no con una parte
+  const tareaFin = fase === "fin" && !!pedido && cancion.id === pedido.cancion && prefs.modo !== "ver" && g.iParte < 0 && !g.repite;   // una tarea se da por hecha con la canción entera, no con una parte
   useEffect(() => { if (tareaFin && onTerminada) onTerminada(pedido.tareaId); }, [tareaFin]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -94,7 +95,7 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
   useEffect(() => {
     const f = (e) => {
       if (e.target && /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName)) return;
-      if (e.code === "Space") { e.preventDefault(); if (g.fase === "va") g.pausar(); else if (g.fase === "pausa") g.seguir(); else g.empezar(); }
+      if (e.code === "Space") { e.preventDefault(); if (g.fase === "va" || g.fase === "entre") g.pausar(); else if (g.fase === "pausa") g.seguir(); else g.empezar(); }
     };
     window.addEventListener("keydown", f); return () => window.removeEventListener("keydown", f);
   }, [g]);
@@ -182,7 +183,7 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
 
   const manoSig = g.dos && prefs.modo !== "ver" ? { R: "L", L: "dos" }[g.practica] || null : null;   // primero una mano, después la otra y después se juntan
   const enAcordeon = !g.dos || !validar({ ...cancion, izq: undefined }).length;   // el acordeón toca la melodía: tiene que ser de a una nota
-  const play = () => (fase === "va" ? g.pausar() : fase === "pausa" ? g.seguir() : g.empezar());
+  const play = () => (fase === "va" || fase === "entre" ? g.pausar() : fase === "pausa" ? g.seguir() : g.empezar());
   const abrirHoja = (h) => { g.pausar(); setMenu(false); setHoja((x) => (x === h ? null : h)); };
   const elegirFuelle = (v) => { g.pausar(); setPref("fuelle", v); };
   const detalleFuelle = g.fuelleModo === "auto" ? `Cambia de dirección donde cuesta menos y sin pasar de ${FUELLE_MAXIMO} s seguidos en una. Esta canción: ${prep.cambios} cambios, la corrida más larga ${prep.corridaMax} s. Se puede corregir nota por nota con «✎ Editar el fuelle».`
@@ -196,7 +197,7 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
         <div style={{ width: total ? `${(hechas / total) * 100}%` : 0, height: "100%", background: "linear-gradient(90deg,#ffd400,#3ddc84)", transition: "width .2s" }} />
       </div>
       <p data-cuenta-notas="" style={{ position: "absolute", bottom: "max(6px, env(safe-area-inset-bottom))", left: 0, right: 0, margin: 0, textAlign: "center", zIndex: 8, pointerEvents: "none", fontSize: 13, color: "#9a9aa0", fontVariantNumeric: "tabular-nums", opacity: fase === "va" ? 0.5 : 1 }}>
-        {fase === "va" ? "" : `♫ ${cancion.titulo}${g.iParte >= 0 && g.partes[g.iParte] ? " · " + g.partes[g.iParte].nombre : ""} · `}{hechas} de {total}{vista.errores ? ` · ✖ ${vista.errores}` : ""}{fase === "va" ? "" : ` · ${pct(prefs.vel)}`}</p>
+        {fase === "va" ? "" : `♫ ${cancion.titulo}${!g.repite && g.iParte >= 0 && g.partes[g.iParte] ? " · " + g.partes[g.iParte].nombre : ""} · `}{g.repite && <span data-repitiendo="">{`${nombreTramo(g.repite)} · vuelta ${g.vueltas.n + 1} · `}</span>}{hechas} de {total}{vista.errores ? ` · ✖ ${vista.errores}` : ""}{fase === "va" ? "" : ` · ${pct(prefs.vel)}`}</p>
       {<Esquinas tenue={fase === "va" && !hoja} fase={fase} hoja={hoja} onAtras={onSalir} onConfig={() => abrirHoja("config")} onTiempo={() => abrirHoja("tiempo")} onPlay={() => { setHoja(null); play(); }} />}
 
       <div ref={escenaRef} data-escena style={{ flex: 1, minHeight: 0, minWidth: 0, display: "flex", position: "relative", overflow: "hidden", touchAction: "none", paddingTop: pantalla.w < 720 ? 122 : 64, paddingBottom: "calc(18px + env(safe-area-inset-bottom))" }}>
@@ -218,8 +219,9 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
         {prefs.escucha && <ReferenciaLa general={generalDe(g.afin.reg)} />}
         {prefs.escucha && <p data-escucha-estado="" style={{ position: "absolute", left: 10, bottom: 24, margin: 0, zIndex: 6, fontSize: 13, color: esc.error ? "#ff8a80" : "#9fe0b0", background: "#000a", borderRadius: 8, padding: "2px 8px", pointerEvents: "none" }}>
           {esc.error || (esc.lista ? `🎤 ${esc.oyendo.length ? esc.oyendo.map((o) => nombreMidi(o.midi)).join(" · ") : "escuchando…"}` : "🎤 abriendo el micrófono…")}</p>}
+        {fase === "entre" && <p data-entre="" style={{ position: "absolute", left: 0, right: 0, top: "30%", textAlign: "center", margin: 0, zIndex: 7, fontSize: 24, fontWeight: 800, color: g.vueltas.limpias ? "#3ddc84" : "#ffd400", pointerEvents: "none" }}>{g.vueltas.limpias ? "¡Limpia! Una más." : "Otra vuelta"}</p>}
         {fase === "va" && vista.bt < 0 && <p data-cuenta style={{ position: "absolute", left: 0, right: 0, top: "30%", textAlign: "center", margin: 0, fontSize: 40, fontWeight: 800, color: "#ffd400", pointerEvents: "none" }}>{Math.ceil(-vista.bt)}</p>}
-        {fase === "fin" && <ResumenCancion r={resumen} onSiguiente={g.iParte >= 0 && g.iParte + 1 < g.partes.length ? () => g.elegirParte(g.iParte + 1) : null} siguienteNombre={g.iParte >= 0 && g.partes[g.iParte + 1] ? g.partes[g.iParte + 1].nombre : ""} onMano={manoSig ? () => setPref("practica", manoSig) : null} manoNombre={manoSig === "L" ? "Ahora la izquierda ▶" : "Ahora las dos juntas ▶"} onRepetir={g.empezar} onCerrar={g.alPrincipio} onVolver={tareaFin && onVolverTareas ? onVolverTareas : null} estilo={estilo} />}
+        {fase === "fin" && <ResumenCancion r={resumen} g={g} onSiguiente={!g.repite && g.iParte >= 0 && g.iParte + 1 < g.partes.length ? () => g.elegirParte(g.iParte + 1) : null} siguienteNombre={g.iParte >= 0 && g.partes[g.iParte + 1] ? g.partes[g.iParte + 1].nombre : ""} onMano={manoSig ? () => setPref("practica", manoSig) : null} manoNombre={manoSig === "L" ? "Ahora la izquierda ▶" : "Ahora las dos juntas ▶"} onRepetir={() => { if (g.repite) g.repetir(g.repite); g.empezar(); }} onCerrar={g.alPrincipio} onVolver={tareaFin && onVolverTareas ? onVolverTareas : null} estilo={estilo} />}
       </div>
 
       {enReal && (
@@ -244,8 +246,8 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
             {g.partes.length > 0 && (
               <div role="group" aria-label="Parte de la canción" data-desliza="" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                 {[["Toda", -1], ...g.partes.map((p, i) => [p.nombre, i])].map(([n, i]) => (
-                  <button key={i} data-parte={i} onClick={() => { g.pausar(); g.elegirParte(i); }} aria-pressed={g.iParte === i}
-                    style={{ ...(g.iParte === i ? claro : boton), minHeight: 38, padding: "0 12px", fontSize: 13, whiteSpace: "nowrap" }}>{n}</button>
+                  <button key={i} data-parte={i} onClick={() => { g.pausar(); g.elegirParte(i); }} aria-pressed={!g.repite && g.iParte === i}
+                    style={{ ...(!g.repite && g.iParte === i ? claro : boton), minHeight: 38, padding: "0 12px", fontSize: 13, whiteSpace: "nowrap" }}>{n}</button>
                 ))}
               </div>
             )}
@@ -275,6 +277,7 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
                 style={{ ...(prefs.modo === m ? claro : boton), textAlign: "left", minHeight: 56, padding: "8px 14px" }}><b style={{ fontSize: 16 }}>{t}</b><span style={{ display: "block", fontSize: 12, fontWeight: 500, opacity: 0.8 }}>{AYUDA[m]}</span></button>)}
             </div>
           </Seccion>
+          <Seccion titulo="Repetir compases"><ElegirCompases g={g} boton={boton} claro={claro} /></Seccion>
           <Seccion titulo={g.dos ? "Qué mano practico" : "Metrónomo"}><QueMano g={g} boton={boton} claro={claro} /></Seccion>
           <Seccion titulo="Velocidad">
             <div role="group" aria-label="Velocidad" style={{ display: "flex", alignItems: "center", gap: 8 }}>

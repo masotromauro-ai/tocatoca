@@ -28,7 +28,7 @@ export function lugarCartel(ancho, sonando) {
 /** Las dos esquinas de arriba. Izquierda: ← volver y ⚙ configuración. Derecha: ▶/⏸ y ⏱ tiempo y reproducción. Mientras suena la canción se ven tenues. */
 export function Esquinas({ tenue, fase, onAtras, onConfig, onTiempo, onPlay, hoja }) {
   const t = tenue ? "1" : "0";
-  const play = fase === "va" ? ["⏸", "Pausa"] : fase === "pausa" ? ["▶", "Seguir"] : fase === "fin" ? ["↺", "Otra vez"] : ["▶", "Empezar"];
+  const play = fase === "va" || fase === "entre" ? ["⏸", "Pausa"] : fase === "pausa" ? ["▶", "Seguir"] : fase === "fin" ? ["↺", "Otra vez"] : ["▶", "Empezar"];
   return (<>
     <div data-esquina="izq" data-tenue={t} style={{ position: "absolute", top: "max(10px, env(safe-area-inset-top))", left: "max(10px, env(safe-area-inset-left))", zIndex: 9, display: "flex", gap: 10 }}>
       <button type="button" onClick={onAtras} style={redondo} aria-label="Salir de las canciones" title="Volver">←</button>
