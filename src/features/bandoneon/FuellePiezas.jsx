@@ -15,18 +15,35 @@ export const ESTILO_FUELLE = `
 @keyframes fuelle-aviso { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { [data-cartel-fuelle], [data-aviso-fuelle] { animation: none !important; } }`;
 
-/** El cartel. `fuelle`: la dirección de ahora. `aviso`: {en: tiempos que faltan, a: dirección a la que cambia} si el cambio está cerca (o null). `onCambia`: tocarlo da vuelta el fuelle ahí mismo (fuelle-4). `arriba`: píxeles que baja desde el borde de arriba. */
-export function CartelFuelle({ fuelle, aviso = null, arriba = 6, grande = true, costado = 8, onCambia = null }) {   // `costado`: cuánto se aparta del borde (mandos-1: deja libres los botones de la esquina)
-  const FT = grande ? "clamp(26px, min(8.5vw, 11vh), 64px)" : "clamp(20px, 5.5vw, 40px)", FL = grande ? "clamp(46px, min(12vw, 14vh), 92px)" : "clamp(32px, 8vw, 56px)";
-  const abre = fuelle === "abre", col = abre ? COL_ABRE : COL_CIERRA, lado = abre ? "left" : "right";
+/** fuelle-5 (29-dic-2026, Mauro: «agregar al lado un icono de automático que se active o desactive… para cambiar en un clic y al instante»). Prendido, el fuelle cambia solo donde conviene;
+ *  apagado, queda en la dirección de ahora hasta que se toque el cartel. Contesta al apoyar el dedo y sin parar la canción. */
+export function BotonAuto({ si, onCambia, alto = 46 }) {
   const alApoyar = useAlApoyar();
   return (
-    <div aria-live="polite" style={{ position: "absolute", top: arriba, [lado]: costado, [abre ? "right" : "left"]: "auto", zIndex: 7, pointerEvents: "none", maxWidth: `calc(100% - ${2 * costado}px)`, fontFamily: UI_FONT }}>
+    <button type="button" data-fuelle-auto="" aria-pressed={si} aria-label={si ? "Fuelle automático prendido: tocar para manejarlo a mano" : "Fuelle automático apagado: tocar para que cambie solo"} {...alApoyar(onCambia)}
+      style={{ pointerEvents: "auto", touchAction: "manipulation", flexShrink: 0, width: Math.max(54, alto), height: alto, padding: 0, borderRadius: 14, cursor: "pointer", fontFamily: UI_FONT, display: "grid", placeItems: "center", alignContent: "center", gap: 1,
+        background: si ? "#ececec" : "rgba(16,16,18,.85)", color: si ? "#101012" : "#a0a0a8", border: `2px solid ${si ? "#ececec" : "#55555c"}` }}>
+      <svg viewBox="0 0 24 24" aria-hidden="true" style={{ width: alto * 0.44 }}><path d="M20 11a8 8 0 0 0-14.5-3.6M4 13a8 8 0 0 0 14.5 3.6M5 3v5h5M19 21v-5h-5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />{!si && <path d="M3 3l18 18" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />}</svg>
+      <span style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: ".06em", lineHeight: 1 }}>AUTO</span>
+    </button>);
+}
+
+/** El cartel. `fuelle`: la dirección de ahora. `aviso`: {en: tiempos que faltan, a: dirección a la que cambia} si el cambio está cerca (o null). `onCambia`: tocarlo da vuelta el fuelle ahí mismo (fuelle-4). `arriba`: píxeles que baja desde el borde de arriba. */
+export function CartelFuelle({ fuelle, aviso = null, arriba = 6, grande = true, costado = 8, izquierda = false, onCambia = null, auto = true, onAuto = null }) {   // `costado`: cuánto se aparta del borde (mandos-1: deja libres los botones de la esquina)
+  const FT = grande ? "clamp(26px, min(7vw, 11vh), 60px)" : "clamp(20px, min(5.5vw, 9vh), 40px)", FL = grande ? "clamp(46px, min(9.5vw, 14vh), 88px)" : "clamp(32px, min(8vw, 13vh), 56px)";
+  const abre = fuelle === "abre", col = abre ? COL_ABRE : COL_CIERRA, lado = abre || izquierda ? "left" : "right";
+  const alApoyar = useAlApoyar();
+  return (
+    <div aria-live="polite" style={{ position: "absolute", top: arriba, [lado]: costado, [lado === "left" ? "right" : "left"]: "auto", zIndex: 7, pointerEvents: "none", maxWidth: `calc(100% - ${2 * costado}px)`, fontFamily: UI_FONT }}>
+      <div style={{ display: "flex", flexDirection: abre ? "row" : "row-reverse", alignItems: "center", gap: 8 }}>
       <button type="button" key={fuelle} data-cartel-fuelle={fuelle} aria-label={abre ? "Fuelle abriendo: tocar para cerrar" : "Fuelle cerrando: tocar para abrir"} {...alApoyar(() => onCambia && onCambia())} style={{ border: 0, cursor: "pointer", fontFamily: UI_FONT, pointerEvents: onCambia ? "auto" : "none", touchAction: "manipulation", display: "flex", flexDirection: abre ? "row" : "row-reverse", alignItems: "center", gap: 10, padding: "6px 18px 6px 12px", borderRadius: 16, background: col,
         color: "#fff", boxShadow: "0 10px 30px rgba(0,0,0,.6), 0 0 0 3px #ffffff55", animation: "fuelle-latido .7s ease-out", transformOrigin: abre ? "left top" : "right top" }}>
         <FlechaFuelle fuelle={fuelle} ancho={FL} />
         <span style={{ fontSize: FT, fontWeight: 900, letterSpacing: ".04em", lineHeight: 1, textShadow: "0 2px 6px rgba(0,0,0,.5)" }}>{abre ? "ABRIENDO" : "CERRANDO"}</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true" style={{ width: grande ? 30 : 20, flexShrink: 0, opacity: .9 }}><path d="M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </button>
+      {onAuto && <BotonAuto si={auto} onCambia={onAuto} alto={grande ? 64 : 46} />}
+      </div>
       {aviso && (
         <div data-aviso-fuelle={aviso.a} style={{ marginTop: 6, textAlign: abre ? "left" : "right", animation: "fuelle-aviso .6s ease-in-out infinite" }}>
           <span style={{ display: "inline-block", padding: "4px 12px", borderRadius: 12, background: "#000b", border: `3px solid ${aviso.a === "abre" ? COL_ABRE : COL_CIERRA}`, color: "#fff", fontWeight: 800, fontSize: "clamp(15px, 4.4vw, 26px)" }}>
@@ -97,6 +114,6 @@ export function EditorFuelle({ prepTodo, probar, fijar, hay, auto, onCerrar, est
       <div style={{ marginTop: 14, display: "flex", gap: 8, flexWrap: "wrap" }}>
         <button data-accion="auto" disabled={!hay} onClick={() => { fijar(null); setSel(-1); }} style={{ ...boton, opacity: hay ? 1 : 0.4 }}>↺ Volver al fuelle automático</button>
       </div>
-      {auto === false && <p style={{ fontSize: 12.5, color: "#e0b14a" }}>Ahora está elegido «Sólo abriendo» o «Sólo cerrando»: elegí «Como conviene» en Opciones para que valgan estos cambios.</p>}
+      {auto === false && <p style={{ fontSize: 12.5, color: "#e0b14a" }}>Ahora está elegido «Sólo abriendo» o «Sólo cerrando»: elegí «Automático» para que valgan estos cambios.</p>}
     </div>);
 }

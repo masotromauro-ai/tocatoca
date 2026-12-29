@@ -13,7 +13,7 @@ import { Cascada, MenuCanciones, ResumenCancion, Calibrador } from "./CancionPie
 import { leerEjecucion } from "./useGuiada.js";
 import { useCancion } from "./useCancion.js";
 import { useCanciones } from "../../shared/canciones/useCanciones.js";
-import { FUELLE_MAXIMO, proximoCambio } from "../../shared/bandoneon/cancion.js";
+import { proximoCambio } from "../../shared/bandoneon/cancion.js";
 import { CartelFuelle, EditorFuelle, ESTILO_FUELLE } from "./FuellePiezas.jsx";
 import { SeccionEscucha, nombreMidi } from "./PanelAfinacion.jsx";
 import { ReferenciaLa } from "./ReferenciaLa.jsx";
@@ -23,18 +23,17 @@ import { useEscuchaCancion } from "./useEscuchaCancion.js";
 import { EditorCancion } from "../../shared/canciones/EditorCancion.jsx";
 import { Credito } from "../../shared/canciones/Credito.jsx";
 import { ESTILO_TOQUE, useToqueLimpio } from "../../shared/ui/toqueLimpio.js";
-import { lugarCartel, Esquinas, Hoja, Seccion, FuelleGrande, PlayGrande, ESTILO_MANDOS } from "./CancionMandos.jsx";
-import { QueMano, TecladosDos } from "./DosManos.jsx";
-import { puedeGrabarse, SeccionGrabarme, Tomas, useGrabarme } from "./Grabarme.jsx";
-import { ElegirCompases, RetomarCompases, nombreTramo } from "./CancionCompases.jsx";
+import { lugarCartel, Esquinas, Hoja, Seccion, ESTILO_MANDOS } from "./CancionMandos.jsx";
+import { Interruptor, PanelPractica, QueToco, Renglon } from "./CancionPanel.jsx";
+import { TecladosDos } from "./DosManos.jsx";
+import { puedeGrabarse, Tomas, useGrabarme } from "./Grabarme.jsx";
+import { nombreTramo } from "./CancionCompases.jsx";
 import { eventosDe } from "../../shared/bandoneon/dosmanos.js";
 import { validar } from "../../shared/bandoneon/cancion.js";
 import { AyudaTablet } from "../../shared/ui/AyudaTablet.jsx";
 import { ofrecerCompleta } from "../../shared/ui/aparato.js";
 
 const MAX_ESCALA = 3.2, MARGEN_U = 4, EXTRA_MM = 2, RESTA_MM = 1;
-const MODOS = [["ver", "👂 Ver"], ["espera", "⏸ Espera"], ["ritmo", "🎯 Ritmo"]];
-const AYUDA = { ver: "Mirá cómo baja cada nota y escuchala.", espera: "Se frena en cada nota hasta que toques el botón iluminado.", ritmo: "Tocá cada botón cuando la barra llegue a él y se encienda." };
 
 // `pedido` + `onVolverTareas` + `onTerminada`: cuando una tarea de «Mis tareas» abre esta canción (etapa 6): al terminarla (en Espera o Ritmo) se marca hecha y se ofrece volver.
 // `onAcordeon` (acordeon-4, 8-dic-2026, Mauro: «falta el botón… la opción de cambiar a acordeón»): si quien practica puede ver la pestaña Acordeón, «🪗 Acordeón» la abre
@@ -50,9 +49,12 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
   const esc = useEscuchaCancion({ activo: prefs.escucha, g });   // escucha-1: el micrófono como entrada (la calibración, tecla por tecla, vive en su pantalla: CalibrarTab, calib-6)
   const gr = useGrabarme(String(cancion.id), fase);   // Grabarme-1: queda en el aparato
   const proximo = fase === "va" && prep && vista.bt > -0.5 ? proximoCambio(prep, vista.bt) : null, aviso = proximo && proximo.t - vista.bt <= 2.5 ? { en: Math.max(1, Math.ceil(proximo.t - vista.bt)), a: proximo.a } : null;
-  const [hoja, setHoja] = useState(null);   // mandos-1: «config» (⚙, izquierda) o «tiempo» (⏱, derecha); el resto del tiempo sólo el teclado y las barras
+  const [hoja, setHoja] = useState(null), [plegado, setPlegado] = useState(false);   // mandos-3: «config» (Ajustes) o «que» (Qué toco); con la canción quieta, el panel (o plegado, para ver el teclado)
   const [noVuelta, setNoVuelta] = useState(""), tmVuelta = useRef(null);   // fuelle-4: por qué no se dio vuelta el fuelle (un instante)
-  const darVuelta = () => { const no = g.voltear(); clearTimeout(tmVuelta.current); setNoVuelta(no); if (no) tmVuelta.current = setTimeout(() => setNoVuelta(""), 2200); };
+  const avisa = (no, texto) => { clearTimeout(tmVuelta.current); setNoVuelta(no ? texto : ""); if (no) tmVuelta.current = setTimeout(() => setNoVuelta(""), 2600); };
+  const NO_ENTERA = { abre: "Con esta mano no se puede tocar entera abriendo.", cierra: "Con esta mano no se puede tocar entera cerrando." };
+  const ponerFuelle = (v) => { const no = g.ponerFuelle(v); avisa(no, NO_ENTERA[no]); };
+  const darVuelta = () => { const no = g.voltear(); avisa(no, g.fuelleModo !== "auto" ? NO_ENTERA[no] : no === "abre" ? "Esta nota no está abriendo: el fuelle sigue como estaba." : "Esta nota no está cerrando: el fuelle sigue como estaba."); };
   useEffect(() => () => clearTimeout(tmVuelta.current), []);
   const [menu, setMenu] = useState(false), [calibrando, setCalibrando] = useState(false), [midiendo, setMidiendo] = useState(false);
   const completaSi = ofrecerCompleta();   // aparato-1: en el iPad no se pide la pantalla completa de Safari (se interrumpe sola): se ofrece abrirla como app
@@ -187,20 +189,17 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
   const enAcordeon = !g.dos || !validar({ ...cancion, izq: undefined }).length;   // el acordeón toca la melodía: tiene que ser de a una nota
   const play = () => (fase === "va" || fase === "entre" ? g.pausar() : fase === "pausa" ? g.seguir() : g.empezar());
   const abrirHoja = (h) => { g.pausar(); setMenu(false); setHoja((x) => (x === h ? null : h)); };
-  const elegirFuelle = (v) => { g.pausar(); setPref("fuelle", v); };
-  const detalleFuelle = g.fuelleModo === "auto" ? `Cambia de dirección donde cuesta menos y sin pasar de ${FUELLE_MAXIMO} s seguidos en una. Esta canción: ${prep.cambios} cambios, la corrida más larga ${prep.corridaMax} s. Se puede corregir nota por nota con «✎ Editar el fuelle».`
-    : `Sirve para estudiar una dirección sola, aunque el fuelle real no aguante tantos segundos seguidos.`;
 
   return (
     <div ref={raizRef} data-toque-limpio data-cancion={fase} data-modo={prefs.modo} style={{ position: "fixed", inset: 0, zIndex: 2147483000, display: "flex", flexDirection: "column", background: "linear-gradient(160deg,#09090a 0%,#0f0f10 55%,#111113 100%)", color: "#ececec", fontFamily: UI_FONT }}>
       <style>{ESTILO_GUIADA + ESTILO_TOQUE + ESTILO_FUELLE + ESTILO_MANDOS}</style>
-      {/* mandos-1: sin barras. El avance es una línea fina arriba; los mandos viven en las esquinas de arriba, lejos del teclado. */}
+      {/* mandos-1: sin barras. El avance es una línea fina arriba; sonando quedan sólo las esquinas de arriba, lejos del teclado. mandos-3: quieta, el panel. */}
       <div role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={hechas} aria-label="Avance de la canción" style={{ position: "absolute", top: 0, left: 0, right: 0, height: 4, zIndex: 9, background: "#1b1b1e" }}>
         <div style={{ width: total ? `${(hechas / total) * 100}%` : 0, height: "100%", background: "linear-gradient(90deg,#ffd400,#3ddc84)", transition: "width .2s" }} />
       </div>
       <p data-cuenta-notas="" style={{ position: "absolute", bottom: "max(6px, env(safe-area-inset-bottom))", left: 0, right: 0, margin: 0, textAlign: "center", zIndex: 8, pointerEvents: "none", fontSize: 13, color: "#9a9aa0", fontVariantNumeric: "tabular-nums", opacity: fase === "va" ? 0.5 : 1 }}>
         {fase === "va" ? "" : `♫ ${cancion.titulo}${!g.repite && g.iParte >= 0 && g.partes[g.iParte] ? " · " + g.partes[g.iParte].nombre : ""} · `}{g.repite && <span data-repitiendo="">{`${nombreTramo(g.repite)} · vuelta ${g.vueltas.n + 1} · `}</span>}{hechas} de {total}{vista.errores ? ` · ✖ ${vista.errores}` : ""}{fase === "va" ? "" : ` · ${pct(prefs.vel)}`}</p>
-      {<Esquinas tenue={fase === "va" && !hoja} fase={fase} hoja={hoja} onAtras={onSalir} onConfig={() => abrirHoja("config")} onTiempo={() => abrirHoja("tiempo")} onPlay={() => { setHoja(null); play(); }} />}
+      <Esquinas tenue={(fase === "va" || fase === "entre") && !hoja} fase={fase} hoja={hoja} titulo={cancion.titulo} menu={menu} onAtras={onSalir} onCancion={() => { g.pausar(); setHoja(null); setMenu((m) => !m); }} onConfig={() => abrirHoja("config")} onPlay={() => { setHoja(null); play(); }} />
 
       <div ref={escenaRef} data-escena style={{ flex: 1, minHeight: 0, minWidth: 0, display: "flex", position: "relative", overflow: "hidden", touchAction: "none", paddingTop: pantalla.w < 720 ? 122 : 64, paddingBottom: "calc(18px + env(safe-area-inset-bottom))" }}>
         {dosSueltas && <TecladosDos datos={datos} area={area} practica={g.practica} pintar={pintar} libre={pantalla.w < 720 ? 140 : 82} />}
@@ -215,10 +214,9 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
             ))}
           </div>
         )}
-        <CartelFuelle fuelle={fuelle} aviso={aviso} {...lugarCartel(pantalla.w, fase === "va" && !hoja)} onCambia={darVuelta} />
-        {noVuelta && <p role="alert" data-no-vuelta="" style={{ position: "absolute", left: "50%", top: 124, transform: "translateX(-50%)", margin: 0, zIndex: 9, fontSize: 14, fontWeight: 700, color: "#fff", background: "#3a1512f2", borderRadius: 10, padding: "8px 14px", pointerEvents: "none", maxWidth: "80vw", textAlign: "center" }}>
-          {noVuelta === "abre" ? "Esta nota no está abriendo: el fuelle sigue como estaba." : "Esta nota no está cerrando: el fuelle sigue como estaba."}</p>}
-        {prefs.escucha && <ReferenciaLa general={generalDe(g.afin.reg)} />}
+        <CartelFuelle fuelle={fuelle} aviso={aviso} {...lugarCartel(pantalla.w, (fase === "va" || fase === "entre") && !hoja, fuelle, pantalla.h)} onCambia={darVuelta} auto={g.fuelleModo === "auto"} onAuto={() => ponerFuelle(g.fuelleModo === "auto" ? fuelle : "auto")} />
+        {noVuelta && <p role="alert" data-no-vuelta="" style={{ position: "absolute", left: "50%", top: 124, transform: "translateX(-50%)", margin: 0, zIndex: 9, fontSize: 14, fontWeight: 700, color: "#fff", background: "#3a1512f2", borderRadius: 10, padding: "8px 14px", pointerEvents: "none", maxWidth: "80vw", textAlign: "center" }}>{noVuelta}</p>}
+        {prefs.escucha && !hoja && (plegado || (fase !== "listo" && fase !== "pausa")) && <ReferenciaLa general={generalDe(g.afin.reg)} estilo={{ top: 126, zIndex: 9 }} />}{/* con el panel abierto quedaría debajo: ahí está en Ajustes */}
         {prefs.escucha && <p data-escucha-estado="" style={{ position: "absolute", left: 10, bottom: 24, margin: 0, zIndex: 6, fontSize: 13, color: esc.error ? "#ff8a80" : "#9fe0b0", background: "#000a", borderRadius: 8, padding: "2px 8px", pointerEvents: "none" }}>
           {esc.error || (esc.lista ? `🎤 ${esc.oyendo.length ? esc.oyendo.map((o) => nombreMidi(o.midi)).join(" · ") : "escuchando…"}` : "🎤 abriendo el micrófono…")}</p>}
         {fase === "entre" && <p data-entre="" style={{ position: "absolute", left: 0, right: 0, top: "30%", textAlign: "center", margin: 0, zIndex: 7, fontSize: 24, fontWeight: 800, color: g.vueltas.limpias ? "#3ddc84" : "#ffd400", pointerEvents: "none" }}>{g.vueltas.limpias ? "¡Limpia! Una más." : "Otra vuelta"}</p>}
@@ -239,65 +237,36 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
       )}
 
       <Cascada viva={g.viva} clk={g.clk} activa={fase !== "fin"} pos={pos} escenaRef={escenaRef} raizRef={raizRef} />
-      {!hoja && !menu && !editor && <PlayGrande fase={fase} onPlay={play} modoTexto={`${MODOS.find(([m]) => m === prefs.modo)[1]}: ${AYUDA[prefs.modo]}`} arriba={g.dos ? (pantalla.w < 720 ? 120 : 84) : null}>{g.dos ? <QueMano g={g} boton={boton} claro={claro} corta /> : g.costaron.length && !g.repite && fase === "listo" ? <RetomarCompases g={g} boton={boton} /> : null}</PlayGrande>}
+      {!hoja && !menu && !editor && <PanelPractica g={g} gr={gr} boton={boton} claro={claro} ancha={pantalla.w >= 720} conGrab={conGrab} onGrab={alternarGrab} onFuelle={ponerFuelle} onQue={() => abrirHoja("que")} onPlay={play} puedeGrabar={puedeGrabarse()} plegado={plegado} setPlegado={setPlegado} />}
 
+      {hoja === "que" && <Hoja lado="der" id="que" titulo="Qué toco" onCerrar={() => setHoja(null)}><QueToco g={g} boton={boton} claro={claro} onListo={() => setHoja(null)} /></Hoja>}
       {hoja === "config" && (
-        <Hoja lado="izq" id="config" titulo="Configuración" onCerrar={() => setHoja(null)}>
-          <Seccion titulo="Canción">
-            <button onClick={() => { setHoja(null); setMenu(true); }} style={{ ...boton, textAlign: "left", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} aria-expanded={menu}>♫ {cancion.titulo}</button>
-            {g.partes.length > 0 && (
-              <div role="group" aria-label="Parte de la canción" data-desliza="" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                {[["Toda", -1], ...g.partes.map((p, i) => [p.nombre, i])].map(([n, i]) => (
-                  <button key={i} data-parte={i} onClick={() => { g.pausar(); g.elegirParte(i); }} aria-pressed={!g.repite && g.iParte === i}
-                    style={{ ...(!g.repite && g.iParte === i ? claro : boton), minHeight: 38, padding: "0 12px", fontSize: 13, whiteSpace: "nowrap" }}>{n}</button>
-                ))}
-              </div>
-            )}
-            {onAcordeon && enAcordeon && <button onClick={() => { g.pausar(); stopAllNotes(); onAcordeon({ cancion: String(cancion.id), parte: g.iParte >= 0 && g.partes[g.iParte] ? g.partes[g.iParte].nombre : null }); }} style={boton} aria-label="Tocar esta canción en el acordeón">🪗 Tocarla en el acordeón</button>}
+        <Hoja lado="der" id="config" titulo="Ajustes" onCerrar={() => setHoja(null)}>
+          <Seccion titulo="Mi bandoneón">
+            <SeccionEscucha g={g} esc={esc} estilo={estilo} onCalibrar={onCalibrar ? () => { g.pausar(); setHoja(null); onCalibrar(); } : null} />
           </Seccion>
-          <Seccion titulo="Fuelle">
-            <FuelleGrande modo={g.fuelleModo} falta={g.faltaFuelle} onElegir={elegirFuelle} detalle={detalleFuelle} />
+          <Seccion titulo="Esta canción">
+            <div>
+              <Renglon data-editar-fuelle="" titulo="Corregir el fuelle nota por nota" valor={g.fijos ? "Con cambios" : ""} onClick={() => { g.pausar(); setEditFuelle(true); setHoja(null); }} />
+              {onAcordeon && enAcordeon && <Renglon titulo="Tocarla en el acordeón" aria-label="Tocar esta canción en el acordeón" onClick={() => { g.pausar(); stopAllNotes(); onAcordeon({ cancion: String(cancion.id), parte: g.iParte >= 0 && g.partes[g.iParte] ? g.partes[g.iParte].nombre : null }); }} />}
+            </div>
           </Seccion>
-          <SeccionEscucha g={g} esc={esc} estilo={estilo} onCalibrar={onCalibrar ? () => { g.pausar(); setHoja(null); onCalibrar(); } : null} onEditarFuelle={() => { g.pausar(); setEditFuelle(true); setHoja(null); }} onMedir={() => { g.pausar(); setMidiendo(true); setHoja(null); }} />
           <Seccion titulo="Pantalla">
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-              <button onClick={() => setPref("nombres", !prefs.nombres)} aria-pressed={prefs.nombres} style={prefs.nombres ? claro : boton}>Nombres en los botones</button>
-              <button onClick={() => setPref("silicona", !prefs.silicona)} aria-pressed={prefs.silicona} style={prefs.silicona ? claro : boton}>Sobre la silicona</button>
-              {completaSi && <button onClick={alternarCompleta} style={boton} aria-label="Pantalla completa del navegador">{completa ? "⤢ Salir de pantalla completa" : "⛶ Pantalla completa"}</button>}
+            <div>
+              <Interruptor titulo="Nombres en los botones" si={prefs.nombres} onClick={() => setPref("nombres", !prefs.nombres)} />
+              <Interruptor titulo="Sobre la silicona" si={prefs.silicona} onClick={() => setPref("silicona", !prefs.silicona)} />
+              {completaSi && <Interruptor titulo="Pantalla completa" si={completa} onClick={alternarCompleta} />}
             </div>
             {prefs.silicona && !ejec && <p style={{ fontSize: 12.5, color: "#e0b14a", margin: 0 }}>Todavía no hay un teclado alineado: en Ejecución elegí «Ambas», «Tamaño real» y «Alinear», y volvé.</p>}
           </Seccion>
+          <Seccion titulo="Si algo va a destiempo">
+            <div>
+              <Renglon titulo="Ajustar la pantalla" valor={`${prefs.ajusteMs} ms`} onClick={() => { setCalibrando(true); setHoja(null); }} />
+              <Renglon data-medir-abrir="" titulo="Ajustar el micrófono" valor={prefs.microMs ? `${prefs.microMs} ms` : "Sin medir"} onClick={() => { g.pausar(); setMidiendo(true); setHoja(null); }} />
+            </div>
+          </Seccion>
           <AyudaTablet />
           <p style={{ fontSize: 12, color: "#9a9aa0", margin: 0, lineHeight: 1.45 }}><Credito c={cancion} /> <span style={{ color: "#c9a227" }}>Experimental.</span></p>
-        </Hoja>
-      )}
-      {hoja === "tiempo" && (
-        <Hoja lado="der" id="tiempo" titulo="Tiempo y reproducción" onCerrar={() => setHoja(null)}>
-          <Seccion titulo="Modo">
-            <div role="group" aria-label="Modo" style={{ display: "grid", gap: 8 }}>
-              {MODOS.map(([m, t]) => <button key={m} data-modo-cancion={m} onClick={() => setPref("modo", m)} aria-pressed={prefs.modo === m}
-                style={{ ...(prefs.modo === m ? claro : boton), textAlign: "left", minHeight: 56, padding: "8px 14px" }}><b style={{ fontSize: 16 }}>{t}</b><span style={{ display: "block", fontSize: 12, fontWeight: 500, opacity: 0.8 }}>{AYUDA[m]}</span></button>)}
-            </div>
-          </Seccion>
-          <Seccion titulo="Repetir compases"><ElegirCompases g={g} boton={boton} claro={claro} /></Seccion>
-          <Seccion titulo={g.dos ? "Qué mano practico" : "Metrónomo"}><QueMano g={g} boton={boton} claro={claro} /></Seccion>
-          <Seccion titulo="Velocidad">
-            <div role="group" aria-label="Velocidad" style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <button onClick={() => g.cambiarVel(-0.05)} style={{ ...boton, padding: 0, minWidth: 56, fontSize: 22 }} aria-label="Más despacio">−</button>
-              <span style={{ minWidth: 70, textAlign: "center", fontSize: 20, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{pct(prefs.vel)}</span>
-              <button onClick={() => g.cambiarVel(0.05)} style={{ ...boton, padding: 0, minWidth: 56, fontSize: 22 }} aria-label="Más rápido">+</button>
-            </div>
-            <button onClick={() => setPref("autoVel", !prefs.autoVel)} aria-pressed={prefs.autoVel} style={prefs.autoVel ? claro : boton}>Subir la velocidad sola (en Ritmo, si salió bien)</button>
-          </Seccion>
-          {puedeGrabarse() && <Seccion titulo="Grabarme"><SeccionGrabarme gr={gr} boton={boton} claro={claro} /></Seccion>}
-          <Seccion titulo="Reproducción">
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-              <button onClick={() => { g.alPrincipio(); setHoja(null); }} disabled={fase === "listo"} style={{ ...boton, opacity: fase === "listo" ? .4 : 1 }} aria-label="Volver al principio">⏮ Al principio</button>
-              {g.ac.hay && <button data-grabacion="" onClick={alternarGrab} aria-pressed={conGrab} style={conGrab ? claro : boton} title="La grabación de la canción suena detrás y las barras corren con ella">
-                {conGrab && g.ac.estado === "cargando" ? "🎧 Trayendo…" : conGrab && g.ac.estado === "error" ? "🎧 No se pudo traer" : "🎧 Con la grabación"}</button>}
-              <button onClick={() => { setCalibrando(true); setHoja(null); }} style={boton}>⏱ Ajustar el retraso ({prefs.ajusteMs} ms)</button>
-            </div>
-          </Seccion>
         </Hoja>
       )}
       {menu && <MenuCanciones lista={bd.canciones} actual={cancion.id} onElegir={(id) => { setPref("cancion", id); setMenu(false); }} onCerrar={() => setMenu(false)} estilo={estilo}

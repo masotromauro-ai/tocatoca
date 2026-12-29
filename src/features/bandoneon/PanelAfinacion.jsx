@@ -3,6 +3,9 @@
 import { useState } from "react";
 import { UI_FONT } from "../../shared/ui/tema.js";
 import { MedidorEscucha } from "./MedidorEscucha.jsx";
+import { ReferenciaLa } from "./ReferenciaLa.jsx";
+import { generalDe } from "../../shared/bandoneon/afinacion.js";
+import { Interruptor, Renglon } from "./CancionPanel.jsx";
 
 const NOM = ["Do", "Do#", "Re", "Mib", "Mi", "Fa", "Fa#", "Sol", "Lab", "La", "Sib", "Si"];
 export const nombreMidi = (m) => NOM[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1);
@@ -23,20 +26,16 @@ export function ModoAfinacion({ afin, setAfin, estilo }) {
     </div>);
 }
 
-/** La sección de Opciones. `esc`: lo que devuelve useEscuchaCancion. `g`: useCancion. `onCalibrar`: abre la pantalla «Calibrar mi bandoneón» (calib-6: es la ÚNICA calibración, tecla por tecla). */
-export function SeccionEscucha({ g, esc, estilo, onCalibrar, onEditarFuelle, onMedir }) {
-  const { boton, etq } = estilo, claro = { ...boton, background: "#ececec", color: "#101012" };
+/** «Mi bandoneón», en Ajustes. `esc`: lo que devuelve useEscuchaCancion. `g`: useCancion. `onCalibrar`: abre la pantalla «Calibrar mi bandoneón» (calib-6: es la ÚNICA calibración, tecla por tecla). */
+export function SeccionEscucha({ g, esc, estilo, onCalibrar }) {
+  const { boton } = estilo, claro = { ...boton, background: "#ececec", color: "#101012" };
   const n = Object.keys(g.afin.reg).length, on = g.prefs.escucha;
   const [reco, setReco] = useState(false);   // calib-6: al prender el micrófono sin calibrar, se recomienda calibrar primero
   const alternar = () => { if (!on && !n && !reco) { setReco(true); return; } setReco(false); g.setPref("escucha", !on); };
   return (
-    <div data-escucha-seccion="" style={{ display: "grid", gap: 8, borderTop: "1px solid #2a2a2e", paddingTop: 10 }}>
-      <p style={{ ...etq, margin: 0 }}>Mi bandoneón (micrófono)</p>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-        <button data-escucha-toggle="" onClick={alternar} aria-pressed={on} style={on ? claro : boton}>🎤 {on ? "Escuchando mi bandoneón" : "Escuchar mi bandoneón"}</button>
-        {onCalibrar && <button data-calibrar-abrir="" onClick={onCalibrar} style={n ? boton : claro}>🎛 Calibrar mi bandoneón</button>}
-        {onMedir && <button data-medir-abrir="" onClick={onMedir} style={boton}>📏 Medir el retraso del micrófono{g.prefs.microMs ? ` (${g.prefs.microMs} ms)` : ""}</button>}
-      </div>
+    <div data-escucha-seccion="" style={{ display: "grid", gap: 8 }}>
+      <Interruptor data-escucha-toggle="" titulo="Escuchar mi bandoneón" si={on} onClick={alternar}
+        debajo={on ? "La canción avanza con lo que tocás; la pantalla no suena. Con la grabación, usá auriculares." : "La canción avanza con lo que tocás en el instrumento."} />
       {reco && (
         <div data-recomendar="" role="status" style={{ display: "grid", gap: 8, border: "1px solid #6b5a1f", background: "#1b1408", borderRadius: 10, padding: "10px 12px" }}>
           <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.5, color: "#f2d77a" }}>Antes de usar el micrófono conviene <b>calibrar tu bandoneón</b>, tecla por tecla: así la pantalla sabe qué suena cada una. Se hace una sola vez.</p>
@@ -45,16 +44,12 @@ export function SeccionEscucha({ g, esc, estilo, onCalibrar, onEditarFuelle, onM
             <button data-reco="igual" onClick={() => { setReco(false); g.setPref("escucha", true); }} style={boton}>Escuchar igual, sin calibrar</button>
           </div>
         </div>)}
-      <p style={{ fontSize: 12, color: "#9a9aa0", margin: 0, lineHeight: 1.5 }}>
-        {on ? "En Espera y Ritmo la canción avanza con lo que suena en tu bandoneón; la pantalla no suena ni se toca. Con la grabación 🎧 usá auriculares, si no el micrófono escucha la música." : "Con esto prendido, la canción avanza escuchando tu bandoneón por el micrófono (Espera y Ritmo)."}
-        {" "}{n ? `Calibración guardada: ${n} teclas (también en tu cuenta: sólo las notas y los cents que detecta el micrófono, nunca audio).` : "Todavía no calibraste: conviene hacerlo una vez, sobre todo si tu bandoneón está desafinado."}
-      </p>
       {on && <p style={{ margin: 0, fontSize: 12.5, color: esc.error ? "#ff8a80" : "#9fe0b0" }} role="status">{esc.error || (esc.lista ? `Oigo: ${esc.oyendo.length ? esc.oyendo.map((o) => nombreMidi(o.midi)).join(" · ") : "silencio"}` : "Abriendo el micrófono…")}</p>}
       {on && <MedidorEscucha estilo={estilo} />}
+      {on && <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", minHeight: 40, fontFamily: UI_FONT, fontSize: 15.5, fontWeight: 600 }}><span>Afinación</span><ReferenciaLa general={generalDe(g.afin.reg)} estilo={{ position: "relative", right: 0, top: 0, zIndex: 3, fontSize: 15 }} /></div>}
+      {onCalibrar && <Renglon data-calibrar-abrir="" titulo="Calibrar mi bandoneón" valor={n ? `${n} teclas` : "Sin calibrar"} onClick={onCalibrar} />}
+      {n > 0 && <p style={{ margin: 0, fontSize: 12.5, color: "#9a9aa0", lineHeight: 1.45 }}>La calibración queda también en tu cuenta: sólo las notas y los cents, nunca audio.</p>}
       <ModoAfinacion afin={g.afin} setAfin={g.setAfin} estilo={estilo} />
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-        <button data-editar-fuelle="" onClick={onEditarFuelle} style={boton}>✎ Editar el fuelle de esta canción{g.fijos ? " (con cambios)" : ""}</button>
-      </div>
     </div>);
 }
 

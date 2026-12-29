@@ -90,7 +90,7 @@ Safari no deja que una página bloquee sus propios carteles. Lo que sí funciona
 3. **Acceso guiado** (lo más firme, para la clase): Ajustes → Accesibilidad → Acceso guiado; en la app, triple clic al botón de arriba. El iPad queda trabado en BandoMaps hasta salir con el código.
 4. **Dejar libres los bordes**: no apoyar la mano en el borde de abajo ni en las esquinas de arriba.
 
-La página, por su lado, ya frena el zoom, la selección de texto, el globo de «copiar» y el arrastre con varios dedos sobre el instrumento. Los mismos pasos están en Canciones → ⚙ Configuración → «📱 Tocar sin interrupciones en el iPad».
+La página, por su lado, ya frena el zoom, la selección de texto, el globo de «copiar» y el arrastre con varios dedos sobre el instrumento. Los mismos pasos están en Canciones → ⚙ Ajustes → «📱 Tocar sin interrupciones en el iPad».
 
 ## 8. El micrófono (tocar con el bandoneón de verdad)
 

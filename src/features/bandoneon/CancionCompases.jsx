@@ -6,16 +6,15 @@ import { UI_FONT } from "../../shared/ui/tema.js";
 export const nombreTramo = (r) => (r.desde === r.hasta ? `compás ${r.desde}` : `compases ${r.desde} a ${r.hasta}`);
 const AZUL = "#4aa3ff", NARANJA = "#ff8a3d", ROJO = "#ff6b5e";
 
-/** La tira de compases (⏱ Modo): se toca el primero y el último. Debajo de cada número, si abre, cierra o las dos cosas. */
+/** La tira de compases («Qué toco»): se toca el primero y el último. Debajo de cada número, si abre, cierra o las dos cosas. */
 export function ElegirCompases({ g, boton, claro }) {
   const r = g.repite, uno = r && r.desde === r.hasta, dificil = (n) => g.costaron.some((t) => n >= t.desde && n <= t.hasta);
   const toca = (n) => { g.pausar(); g.repetir(uno && n !== r.desde ? { desde: Math.min(n, r.desde), hasta: Math.max(n, r.desde) } : uno ? null : { desde: n, hasta: n }); };
   return (
     <div data-compases style={{ display: "grid", gap: 8 }}>
-      <p style={{ margin: 0, fontSize: 13, color: "#a8a8ae", lineHeight: 1.45 }}>{r ? <span data-tramo="">{`Se repiten: ${nombreTramo(r)}, hasta que salgan ${LIMPIAS} vueltas limpias.`}</span> : "Tocá el primer compás y el último. Se repiten hasta que salgan."}</p>
-      {(g.costaron.length > 0 || r) && <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+      <p style={{ margin: 0, fontSize: 13, color: "#a8a8ae", lineHeight: 1.45 }}>{r ? <span data-tramo="">{`Se repiten: ${nombreTramo(r)}, hasta que salgan ${LIMPIAS} vueltas limpias.`}</span> : "O elegí compases: tocá el primero y el último. Se repiten hasta que salgan."}</p>
+      {g.costaron.length > 0 && <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
         {g.costaron.map((t) => { const on = r && r.desde === t.desde && r.hasta === t.hasta; return <button key={t.desde} type="button" data-costo={t.desde + "-" + t.hasta} aria-pressed={!!on} onClick={() => { g.pausar(); g.repetir(t); }} style={{ ...(on ? claro : boton), borderColor: ROJO }}>{`Te costó: ${nombreTramo(t)}`}</button>; })}
-        {r && <button type="button" data-entera="" onClick={() => { g.pausar(); g.repetir(null); }} style={boton}>Toda la canción</button>}
       </div>}
       <div role="group" aria-label="Compases" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(46px, 1fr))", gap: 6, maxHeight: 224, overflowY: "auto", touchAction: "pan-y" }}>
         {g.compases.map((c) => { const on = !!r && c.n >= r.desde && c.n <= r.hasta; return (

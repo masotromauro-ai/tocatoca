@@ -426,9 +426,9 @@ const SEM_CONT = { "canciones/pend": cancionBD({ titulo: "De Ana" }), "canciones
   const BD = () => pag.evaluate(() => window.__BD);
   const entendido = await pag.$('[role="dialog"] button:has-text("Entendido")'); if (entendido) await entendido.click();
   await pag.click('.inicio-tarjeta:has-text("Canciones")'); await pag.waitForSelector("[data-cancion]");
-  // mandos-1: lo de la canción está en la hoja «⚙ Configuración» de la esquina
-  const config = async () => { if (!(await pag.$('[data-hoja="config"]'))) await pag.click('[data-abre-hoja="config"]'); await pag.waitForSelector('[data-hoja="config"]'); };
-  await config(); await pag.click('[data-hoja="config"] button[aria-expanded]:has-text("♫")'); await pag.waitForSelector('[role="dialog"][aria-label="Elegir una canción"]');
+  // mandos-3: el nombre de la canción, arriba, se toca para cambiarla
+  const menuCanciones = async () => { await pag.click("[data-elegir-cancion]"); await pag.waitForSelector('[role="dialog"][aria-label="Elegir una canción"]'); };
+  await menuCanciones();
   let t = await txt();
   ok(/Publicada/.test(t) && /Mía vieja/.test(t) && /tuya, sin publicar/.test(t) && !/Ajena oculta/.test(t) && !/De Ana/.test(t), "el alumno ve las del sitio, las publicadas y las suyas; no la sin publicar de otro: " + t.slice(0, 240));
   ok((await pag.$$('button[aria-label^="Corregir"]')).length === 1, "sólo puede corregir la suya");
@@ -439,20 +439,20 @@ const SEM_CONT = { "canciones/pend": cancionBD({ titulo: "De Ana" }), "canciones
   const mia = Object.entries(await BD()).find(([k, v]) => k.startsWith("canciones/auto") && v.titulo === "Mi primera");
   ok(!!mia && mia[1].publicada === false && mia[1].dueno === "prueba" && mia[1].duenoNombre === "Prueba", "queda a su nombre y SIN publicar, y la canción nueva queda elegida para practicarla");
   // una canción por tandas: el selector de partes aparece y recorta lo que se practica
-  await config(); await pag.click('[data-hoja="config"] button[aria-expanded]:has-text("♫")'); await pag.click('button:has-text("Cargar una canción mía")'); await pag.waitForSelector(".editor-cancion");
+  await menuCanciones(); await pag.click('button:has-text("Cargar una canción mía")'); await pag.waitForSelector(".editor-cancion");
   await pag.fill('input[aria-label="Título"]', "Con tandas"); await pag.fill('textarea[aria-label="Las notas"]', "[Estrofa_1] Do4:1 Re4:1 [Estribillo] Mi4:1 Re4:1 Do4:2"); await pag.check("[data-derecho]");
   
   await pag.click("[data-guardar-cancion]"); await pag.waitForSelector('[data-cuenta-notas]:has-text("Con tandas")', { timeout: 5000 });
   const tandas = Object.entries(await BD()).find(([k, v]) => k.startsWith("canciones/auto") && v.titulo === "Con tandas");
   ok(!!tandas && tandas[1].partes.length === 2 && tandas[1].partes[1].nombre === "Estribillo" && tandas[1].partes[1].t === 2, "las partes se guardan con su nombre y dónde empiezan");
-  await config(); await pag.waitForSelector('[role="group"][aria-label="Parte de la canción"]');
+  await pag.click("[data-que-toco]"); await pag.waitForSelector('[role="group"][aria-label="Parte de la canción"]');
   ok(/0 de 5/.test(await txt()), "al principio se practica la canción entera (5 notas)");
   await pag.click('[data-parte="1"]'); await pag.waitForTimeout(300);
-  ok(/0 de 3/.test(await txt()) && await pag.getAttribute('[data-parte="1"]', "aria-pressed") === "true", "elegir «Estribillo» deja sólo sus 3 notas");
-  await pag.click('[data-parte="-1"]'); await pag.waitForTimeout(300);
+  ok(/0 de 3/.test(await txt()) && /Estribillo/.test(await pag.innerText("[data-que-toco]")) && !(await pag.$("[data-hoja]")), "elegir «Estribillo» deja sólo sus 3 notas");
+  await pag.click("[data-que-toco]"); await pag.click('[data-parte="-1"]'); await pag.waitForTimeout(300);
   ok(/0 de 5/.test(await txt()), "«Toda» vuelve a la canción entera");
   // partitura-1: abrir una MusicXML de MuseScore llena el editor, y se practica a dos manos
-  await config(); await pag.click('[data-hoja="config"] button[aria-expanded]:has-text("♫")'); await pag.click('button:has-text("Cargar una canción mía")'); await pag.waitForSelector("[data-partitura]");
+  await menuCanciones(); await pag.click('button:has-text("Cargar una canción mía")'); await pag.waitForSelector("[data-partitura]");
   const foto = async (k) => { if (process.env.FOTOS) await pag.screenshot({ path: `${process.env.FOTOS}/${k}.png` }); };
   const nx = (p, o, d, st, x = "") => `<note>${x}<pitch><step>${p}</step><octave>${o}</octave></pitch><duration>${d}</duration><staff>${st}</staff></note>`, compas = (n, q, x = "") => `<measure number="${n}">${x}${nx(q, 4, 2, 1)}${nx("A", 4, 2, 1)}<backup><duration>4</duration></backup>${nx("G", 2, 2, 2)}${nx("B", 2, 2, 2)}${nx("D", 3, 2, 2, "<chord/>")}</measure>`;
   const mx = `<?xml version="1.0"?><score-partwise><work><work-title>Mi arreglo</work-title></work><part-list><score-part id="P1"><part-name>Bandoneón</part-name></score-part></part-list><part id="P1">${compas(1, "G", "<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves></attributes>")}${compas(2, "B")}</part></score-partwise>`;

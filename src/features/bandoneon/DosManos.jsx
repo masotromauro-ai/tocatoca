@@ -7,20 +7,16 @@ import { geometria } from "./ejecucionGeometria.js";
 
 export const MANOS = [["R", "Derecha"], ["L", "Izquierda"], ["dos", "Las dos"]];
 
-/** ¿Con qué mano practico? La otra suena sola (se puede apagar) y el metrónomo va detrás (también). */
-export function QueMano({ g, boton, claro, corta = false }) {
-  const { prefs, setPref, practica, metro, dos } = g, alt = (on) => ({ ...(on ? claro : boton), minHeight: 40, padding: "0 12px", fontSize: 13 });
+/** ¿Con qué mano practico? La otra suena sola (se puede apagar). Sólo en una canción a dos manos. */
+export function QueMano({ g, boton, claro }) {
+  const { prefs, setPref, practica } = g;
   return (
-    <div data-que-mano={dos ? practica : ""} style={{ display: "grid", gap: 8, fontFamily: UI_FONT }}>
-      {dos && <div role="radiogroup" aria-label="Qué mano practico" style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 6 }}>
+    <div data-que-mano={practica} style={{ display: "grid", gap: 8, fontFamily: UI_FONT }}>
+      <div role="radiogroup" aria-label="Qué mano practico" style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 6 }}>
         {MANOS.map(([v, t]) => <button key={v} type="button" role="radio" aria-checked={practica === v} data-practica={v} onClick={() => setPref("practica", v)}
-          style={{ ...(practica === v ? claro : boton), minHeight: 48, padding: "0 8px", fontSize: 15, fontWeight: 700 }}>{t}</button>)}
-      </div>}
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: corta ? "center" : "flex-start" }}>
-        {dos && practica !== "dos" && <button type="button" data-otra-suena="" aria-pressed={prefs.otraSuena} onClick={() => setPref("otraSuena", !prefs.otraSuena)} style={alt(prefs.otraSuena)}>{practica === "R" ? "Suena la izquierda" : "Suena la derecha"}</button>}
-        <button type="button" data-metronomo="" aria-pressed={metro} onClick={() => setPref("metro", !metro)} style={alt(metro)}>Metrónomo</button>
+          style={{ ...(practica === v ? claro : boton), minHeight: 46, padding: "0 6px", fontWeight: 700 }}>{t}</button>)}
       </div>
-      {!corta && <p style={{ margin: 0, fontSize: 12, color: "#9a9aa0", lineHeight: 1.45 }}>{dos ? "La otra mano suena sola y se ve en gris claro. " : ""}El metrónomo suena en Ver y en Ritmo; en Espera no, porque la canción te espera.</p>}
+      {practica !== "dos" && <button type="button" data-otra-suena="" aria-pressed={prefs.otraSuena} onClick={() => setPref("otraSuena", !prefs.otraSuena)} style={{ ...(prefs.otraSuena ? claro : boton), minHeight: 38, padding: "0 12px", fontSize: 13, justifySelf: "center" }}>{practica === "R" ? "Suena la izquierda" : "Suena la derecha"}</button>}
     </div>
   );
 }

@@ -71,15 +71,3 @@ export function Tomas({ gr, boton }) {
     </div>
   );
 }
-
-/** En «⏱ Modo»: prender o apagar, y lo ya grabado de esta canción. */
-export function SeccionGrabarme({ gr, boton, claro }) {
-  return (
-    <div style={{ display: "grid", gap: 8, justifyItems: "start" }}>
-      <button type="button" data-grabarme="" aria-pressed={gr.activo} onClick={gr.alternar} style={gr.activo ? { ...claro, borderColor: "#ff6b5e" } : boton}>{gr.activo ? "🔴 Te graba en cada vuelta" : "🎙 Grabarme"}</button>
-      <p style={{ margin: 0, fontSize: 12.5, color: "#9a9aa0", lineHeight: 1.45 }}>Al terminar podés escucharte y compararlo con la vez anterior. Queda sólo en este aparato: no se envía a nadie.</p>
-      {gr.error && <p role="alert" style={{ margin: 0, fontSize: 13, color: "#e0b14a" }}>{gr.error}</p>}
-      <Tomas gr={gr} boton={boton} />
-    </div>
-  );
-}

@@ -241,19 +241,24 @@ export function useCancion(lista = CANCIONES, pedido = null, conGrab = false) {
   const cambiarVel = useCallback((d) => setPrefs((p) => ({ ...p, vel: limita(Math.round((p.vel + d) * 20) / 20, VEL_MIN, VEL_MAX) })), []);
   const probarFijos = useCallback((m) => arma({ fijos: m }), [arma]);   // ¿se puede tocar así? ({prep} o {falta}); lo usa el editor del fuelle
   const paraEditar = useMemo(() => (elegida.prep && elegida.prep.eventos ? { ...elegida.prep, notas: elegida.prep.eventos } : elegida.prep || null), [elegida]);   // a dos manos se fija momento por momento
-  // fuelle-4: tocar el cartel da vuelta el fuelle desde lo que suena hasta el próximo cambio, sin parar la canción. Devuelve "" o por qué no se puede.
-  const voltear = useCallback(() => {
-    const c = clk.current; let cambio = null, a = "";
-    if (fuelleModo !== "auto") {
-      const otro = fuelleModo === "abre" ? "cierra" : "abre"; if (faltaFuelle[otro]) return otro;
-      a = otro; cambio = () => setPrefs((p) => ({ ...p, fuelle: otro }));
-    } else {
-      const r = voltearFuelle(paraEditar.notas, Math.max(0, c.bt) + (prep.desde || 0), probarFijos); if (r.no !== undefined) return r.a;
-      a = r.a; cambio = () => fijar(r.fijos);
-    }
-    sigue.current = true; c.sonando.forEach((n) => stopNote(n.id)); c.sonando = []; c.iVer = 0; c.iOtra = 0; c.litKey = "?"; cambio(); setFuelle(a);   // lo que sonaba solo vuelve a arrancar con sus botones nuevos
-    girar(a, (id) => { const x = bPorId.get(id), n = x && (a === "abre" ? x.abre : x.cierra); return x ? { eng: LAT[n] || n, oct: octDe(x, a) } : null; });   // y las teclas apretadas siguen, con su otra nota
+  // Cambiar el fuelle SIN parar la canción: `a`, la dirección de ahora; `cambio`, lo que hace que se vuelva a preparar. Lo que sonaba solo arranca con sus botones nuevos y las teclas apretadas siguen, con su otra nota.
+  const cambiarFuelle = useCallback((a, cambio) => {
+    const c = clk.current; sigue.current = true;
+    c.sonando.forEach((n) => stopNote(n.id)); c.sonando = []; c.iVer = 0; c.iOtra = 0; c.litKey = "?"; cambio(); setFuelle(a);
+    girar(a, (id) => { const x = bPorId.get(id), n = x && (a === "abre" ? x.abre : x.cierra); return x ? { eng: LAT[n] || n, oct: octDe(x, a) } : null; });
     return "";
-  }, [fuelleModo, faltaFuelle.abre, faltaFuelle.cierra, paraEditar, prep, probarFijos, fijar, stopNote, girar, bPorId]);   // eslint-disable-line react-hooks/exhaustive-deps
-  return { repite, repetir, vueltas, compases, costaron: (cuestan[cancion.id] && cuestan[cancion.id].tramos) || [], dos, metro, practica, voltear, ac, afin, setAfin, fijos, fijar, probarFijos, prepElegida: paraEditar, alPrincipio, faltaFuelle, fuelleModo, cambiarVel, cancion, clk, elegirParte, iParte, partes, datos, ej, empezar, falta, fase, flash, fuelle, lit, pausar, prefs, prep, resumen, seguir, setPref, sonido, toque, viva, vista };
+  }, [stopNote, girar, bPorId]);
+  // fuelle-5: «auto», «abre» o «cierra», al instante. Devuelve "" o la dirección que esta mano no puede tocar entera.
+  const ponerFuelle = useCallback((v) => {
+    if (v === fuelleModo) return "";
+    if (v !== "auto" && faltaFuelle[v]) return v;
+    return cambiarFuelle(v !== "auto" ? v : fuelleEn(elegida.prep, Math.max(0, clk.current.bt) + (prep.desde || 0)), () => setPrefs((p) => ({ ...p, fuelle: v })));
+  }, [fuelleModo, faltaFuelle.abre, faltaFuelle.cierra, elegida, prep, cambiarFuelle]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // fuelle-4: tocar el cartel da vuelta el fuelle. A mano, queda así; en automático, desde lo que suena hasta el próximo cambio. Devuelve "" o por qué no se puede.
+  const voltear = useCallback(() => {
+    if (fuelleModo !== "auto") return ponerFuelle(fuelleModo === "abre" ? "cierra" : "abre");
+    const r = voltearFuelle(paraEditar.notas, Math.max(0, clk.current.bt) + (prep.desde || 0), probarFijos); if (r.no !== undefined) return r.a;
+    return cambiarFuelle(r.a, () => fijar(r.fijos));
+  }, [fuelleModo, ponerFuelle, cambiarFuelle, paraEditar, prep, probarFijos, fijar]);
+  return { repite, repetir, vueltas, compases, costaron: (cuestan[cancion.id] && cuestan[cancion.id].tramos) || [], dos, metro, practica, voltear, ponerFuelle, ac, afin, setAfin, fijos, fijar, probarFijos, prepElegida: paraEditar, alPrincipio, faltaFuelle, fuelleModo, cambiarVel, cancion, clk, elegirParte, iParte, partes, datos, ej, empezar, falta, fase, flash, fuelle, lit, pausar, prefs, prep, resumen, seguir, setPref, sonido, toque, viva, vista };
 }
