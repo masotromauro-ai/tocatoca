@@ -52,7 +52,8 @@ function servir(dir) {
 const ESPIA = `(() => { window.__S = []; const P = AudioScheduledSourceNode.prototype, st = P.start, sp = P.stop;
   AudioBufferSourceNode.prototype.start = function (...a) { this.__n = window.__S.push({ k: "nota", en: performance.now(), fin: 0 }) - 1; return st.apply(this, a.slice(0, 1)); };
   AudioBufferSourceNode.prototype.stop = function (...a) { if (this.__n !== undefined) window.__S[this.__n].fin = performance.now(); return sp.apply(this, a); };
-  OscillatorNode.prototype.start = function (...a) { window.__S.push({ k: this.type === "square" ? "golpe" : "nota", en: performance.now(), t: a[0], f: this.frequency.value }); return st.apply(this, a); }; })();`;
+  OscillatorNode.prototype.start = function (...a) { this.__n = window.__S.push({ k: this.type === "square" ? "golpe" : "nota", en: performance.now(), t: a[0], f: this.frequency.value }) - 1; return st.apply(this, a); };
+  OscillatorNode.prototype.stop = function (...a) { if (this.__n !== undefined) window.__S[this.__n].fin = performance.now(); return sp.apply(this, a); }; })();`;   // si la grabación todavía no bajó, la tecla suena con osciladores: también tienen que apagarse
 
 let dist = process.env.DIST; const propia = !dist;
 if (propia) { dist = fs.mkdtempSync(path.join(os.tmpdir(), "inclinado-dist-")); console.log("• compilando…"); execFileSync(path.join(raiz, "node_modules", ".bin", "vite"), ["build", "--outDir", dist, "--logLevel", "error"], { cwd: raiz, stdio: "inherit" }); }
@@ -130,5 +131,8 @@ await Promise.all([
   }),
   ...["docente", "alumno"].map((rol) => caso(rol, async () => { const v = await abrir({ width: 1080, height: 810 }, {}, rol); const n = await v.p.evaluate(() => { document.querySelectorAll('[data-sala-nav="practicar"]').forEach((b) => b.click()); return new Promise((r) => setTimeout(() => r((document.body.innerText.match(/Dos manos en tablet/g) || []).length), 500)); }); ok(n === 0, `${rol}: no la ve en ningún lado`); await v.cierra(); })),
 ]);
+await caso("enlace directo", async () => {   // «/?ir=dosmanos»: para mandarlo por mensaje
+  for (const rol of ["admin", "docente", "alumno"]) { const v = await abrir({ width: 1080, height: 810 }, {}, rol); await v.p.goto(origen + "/?ir=dosmanos"); await (rol === "admin" ? v.p.locator("[data-inclinado]").waitFor({ timeout: 30000 }).catch(() => {}) : v.p.waitForTimeout(2500)); await v.foto("enlace-" + rol); const n = await v.p.locator("[data-inclinado]").count(); ok(n === (rol === "admin" ? 1 : 0) && !v.errores.length, "el enlace directo, como " + rol + ": " + (n ? "los dos teclados" : "su inicio de siempre")); await v.cierra(); }
+});
 await nav.close(); serv.close(); if (propia) fs.rmSync(dist, { recursive: true, force: true });
 console.log(`\n${pasadas} bien, ${fallidas} mal`); process.exit(fallidas ? 1 : 0);
