@@ -1,7 +1,7 @@
 // public/idioma/en.js — el diccionario castellano → inglés de BandoMaps (idioma-1, 22-dic-2026). Traducido a mano, no por un traductor automático.
 // Es un dato, no código: una línea por texto, en el orden en que aparecen en los archivos. {} es un hueco (lo que haya adentro se traduce también) y {=} un hueco que se deja
 // como está (un nombre); {1} {2} en el inglés cambian el orden. Qué falta: `node herramientas/textos.mjs --faltan`. Las notas (Do Re Mi → C D E) las cambia idioma.js.
-export const VERSION = "en-3";
+export const VERSION = "en-4";
 import { MANUAL } from "./en-manual.js";
 export const EN = {
   ...MANUAL,
@@ -3683,5 +3683,9 @@ export const EN = {
   "Dos manos en tablet": "Two hands on a tablet",
   "Los dos teclados inclinados, para tocar con las dos manos.": "Both keyboards tilted, to play with both hands.",
   "En prueba: los dos teclados juntos, inclinados como llegan las manos a una tablet apoyada.": "In testing: both keyboards together, tilted the way your hands reach a tablet lying flat.",
-  "Acostá la tablet, buscá la inclinación cómoda con − y +, y tocá «Empezar».": "Turn the tablet sideways, find a comfortable tilt with − and +, and tap “Start”.",
+  "Acostá la tablet, apoyá las manos abiertas en V y tocá «Empezar».": "Turn the tablet sideways, rest your hands in an open V, and tap “Start”.",
+  "Posición de los teclados": "Keyboard position",
+  "Teclados": "Keyboards",
+  "En V": "V shape",
+  "Encastrados": "Interlocked",
 };

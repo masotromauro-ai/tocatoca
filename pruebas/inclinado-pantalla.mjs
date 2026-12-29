@@ -75,14 +75,16 @@ const caso = async (n, f) => { try { await f(); } catch (e) { ok(false, n + ": "
 const entrar = async (v) => { await v.ir("Dos manos en tablet"); await v.p.locator("[data-inclinado]").waitFor(); await v.p.waitForTimeout(250); };
 const teclas = (v) => v.p.evaluate(() => [...document.querySelectorAll("[data-inclinado] [data-btn]")].map((e) => { const r = e.getBoundingClientRect(); return { id: e.dataset.btn, x: r.x + r.width / 2, y: r.y + r.height / 2, r: r.width / 2 }; }));
 const sep = async (v) => +(await v.p.locator("[data-inclinado]").getAttribute("data-sep"));
+const elegir = async (v, forma) => { await v.p.locator("[data-abre-opciones]").click(); await v.p.locator(`[data-forma="${forma}"]`).click(); await v.p.keyboard.press("Escape"); if (await v.p.locator('[data-hoja="inclinado"]').count()) await v.p.locator('[data-hoja="inclinado"] button').first().click(); await v.p.waitForTimeout(150); };
 const TABLETS = [["iPad", 1080, 810], ["iPad mini", 1133, 744], ["Android 10", 1280, 800], ["iPad Pro", 1366, 1024]];
 
 await Promise.all([
   ...TABLETS.map(([n, w, h]) => caso(n, async () => {
     const v = await abrir({ width: w, height: h }); await entrar(v);
-    for (const alta of ["der", "igual", "izq"]) {
-      await v.p.locator(`[data-alta="${alta}"]`).click(); await v.p.waitForTimeout(120); const t = await teclas(v), s = await sep(v);
-      const m = await v.p.evaluate(() => [...document.querySelectorAll("[data-mandos] button")].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }));
+    for (const alta of ["v", "der", "igual", "izq"]) {
+      if (alta === "der") await elegir(v, "junta"); if (alta !== "v") await v.p.locator(`[data-alta="${alta}"]`).click();
+      await v.p.waitForTimeout(120); const t = await teclas(v), s = await sep(v);
+      const m = await v.p.evaluate(() => [...document.querySelectorAll("[data-mandos] button, [data-titulo-inclinado]")].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }));
       const tapa = t.filter((q) => m.some(([a, b, c, d]) => Math.hypot(q.x - Math.max(a, Math.min(c, q.x)), q.y - Math.max(b, Math.min(d, q.y))) < q.r)).map((q) => q.id);
       ok(t.length === 71 && t.every((q) => q.x - q.r >= 0 && q.y - q.r >= 0 && q.x + q.r <= w && q.y + q.r <= h), `${n}, ${alta}: las 71 teclas entran enteras (${s} px entre teclas)`);
       ok(m.every(([a, , c]) => a >= 0 && c <= w), `${n}, ${alta}: los mandos entran enteros`);
@@ -101,7 +103,7 @@ await Promise.all([
     ok(peor === 0, "corrido un 45 % de la separación, en cualquier dirección, sigue siendo la misma tecla en las 71");
     await v.baja(1, { x: 1060, y: 790 }); ok((await apretadas()) === "", "la palma apoyada en el rincón no toca nada"); await v.sube(1);
     const antes = await v.p.evaluate(() => document.querySelector('[data-btn="L17"]').innerText); await v.baja(1, await v.centro("[data-cartel-fuelle]")); await v.sube(1); ok((await v.p.evaluate(() => document.querySelector('[data-btn="L17"]').innerText)) !== antes, "tocar el cartel da vuelta el fuelle y las teclas cambian de nota");
-    await v.p.locator('[data-inclina="+"]').click(); ok((await v.p.locator("[data-grados]").getAttribute("data-grados")) === "30", "la inclinación sube de a 5°"); await v.p.reload(); await v.p.waitForTimeout(1500); await entrar(v); ok((await v.p.locator("[data-grados]").getAttribute("data-grados")) === "30", "y queda guardada en el aparato");
+    await elegir(v, "junta"); await v.p.locator('[data-inclina="+"]').click(); ok((await v.p.locator("[data-grados]").getAttribute("data-grados")) === "30", "la inclinación sube de a 5°"); await v.p.reload(); await v.p.waitForTimeout(1500); await entrar(v); ok((await v.p.locator("[data-grados]").getAttribute("data-grados")) === "30", "y queda guardada en el aparato");
     ok(!v.errores.length, "dedos: sin errores " + v.errores.join()); await v.cierra();
   }),
   caso("canción", async () => {
@@ -117,9 +119,9 @@ await Promise.all([
   }),
   caso("lluvia", async () => {
     const v = await abrir({ width: 1180, height: 820 }, { modo: "ver", practica: "dos", vel: 0.8 }); await entrar(v); await v.p.locator("[data-play]").click();
-    // Se mira qué trozos de barra hay junto a los costados: los de la izquierda tienen que venir del borde izquierdo y los de la derecha, del derecho
-    const visto = { izq: 0, der: 0 }; for (let i = 0; i < 14; i++) { await v.p.waitForTimeout(220); if (i === 9) await v.foto("ver"); const r = await v.p.evaluate(() => { const c = document.querySelector("[data-lluvia]"), x = c.getContext("2d"), n = (a, b) => { const d = x.getImageData(a, 0, b - a, c.height).data; let s = 0; for (let j = 3; j < d.length; j += 4) if (d[j] > 90) s++; return s; }; return [n(0, 40), n(c.width - 40, c.width)]; }); visto.izq += r[0]; visto.der += r[1]; }
-    ok(visto.izq > 0 && visto.der > 0, `las barras entran por los dos costados (${visto.izq} y ${visto.der} puntos)`); ok(!v.errores.length, "lluvia: sin errores " + v.errores.join()); await v.cierra();
+    // Se mira qué trozos de barra hay junto a los costados: los de la izquierda tienen que venir del borde izquierdo o de arriba en la mitad izquierda, y los de la derecha, de su lado
+    const visto = { izq: 0, der: 0 }; for (let i = 0; i < 14; i++) { await v.p.waitForTimeout(220); if (i === 9) await v.foto("ver"); const r = await v.p.evaluate(() => { const c = document.querySelector("[data-lluvia]"), x = c.getContext("2d"), n = (a, b) => { const m = c.width / 2, d = x.getImageData(a, 0, b - a, c.height).data, e = x.getImageData(a ? m : 0, 0, m, 40).data; let s = 0; for (const q of [d, e]) for (let j = 3; j < q.length; j += 4) if (q[j] > 90) s++; return s; }; return [n(0, 40), n(c.width - 40, c.width)]; }); visto.izq += r[0]; visto.der += r[1]; }
+    ok(visto.izq > 0 && visto.der > 0, `las barras de cada mano entran por su lado de la pantalla (${visto.izq} y ${visto.der} puntos)`); ok(!v.errores.length, "lluvia: sin errores " + v.errores.join()); await v.cierra();
   }),
   caso("opciones", async () => {
     const v = await abrir({ width: 1080, height: 810 }); await entrar(v); await v.p.locator("[data-abre-opciones]").click(); await v.p.locator('[data-hoja="inclinado"]').waitFor(); await v.foto("opciones");

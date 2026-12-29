@@ -32,7 +32,7 @@ export function LluviaInclinada({ viva, clk, activa, enc, w, h }) {
   useEffect(() => {
     const c = cv.current; if (!c || !enc) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1); c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
-    const ctx = c.getContext("2d"), r = (enc.sep * DIBUJO) / 2, ancho = Math.max(9, enc.sep * 0.36);
+    const ctx = c.getContext("2d"), r = (enc.sep * DIBUJO) / 2, ancho = Math.max(9, enc.sep * 0.36), giro = { izq: Math.atan2(enc.rumbo.izq.y, enc.rumbo.izq.x), der: -Math.atan2(enc.rumbo.der.y, -enc.rumbo.der.x) };
     let raf = 0;
     const pinta = () => {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
@@ -43,7 +43,7 @@ export function LluviaInclinada({ viva, clk, activa, enc, w, h }) {
           const t = enc.teclas.get(n.id), dt = n.t - bt; if (!t || dt + n.d <= 1e-6 || dt > lead) return;
           const izq = t.mano === "izq", largo = Math.max(10, pista(t, enc.rumbo[t.mano], w) - r - 3), px = (q) => (Math.max(0, Math.min(1, q / lead)) * largo), a = px(dt), b = px(dt + n.d);   // de la tecla hacia afuera
           const col = otra ? "#b9bcc4" : nc(LAT[n.lat] || n.lat), suena = dt < 0;
-          ctx.save(); ctx.translate(t.x, t.y); ctx.rotate(((izq ? 1 : -1) * enc.grados * Math.PI) / 180); ctx.scale(izq ? -1 : 1, 1);   // acá el eje x sale de la tecla hacia el costado de su mano
+          ctx.save(); ctx.translate(t.x, t.y); ctx.rotate(giro[t.mano]); ctx.scale(izq ? -1 : 1, 1);   // acá el eje x sale de la tecla hacia el costado de su mano
           if (!suena && a > 4) { ctx.globalAlpha = otra ? 0.12 : 0.3; ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(r + 3, 0); ctx.lineTo(r + 3 + a, 0); ctx.stroke(); }   // el hilo que dice a qué tecla va
           const g = Math.max(suena ? 0 : 8, b - a);
           if (g > 1) {
@@ -66,7 +66,7 @@ export function LluviaInclinada({ viva, clk, activa, enc, w, h }) {
 }
 
 const caja = { display: "flex", alignItems: "center", gap: 6, padding: 4, borderRadius: 14, background: "rgba(11,11,12,.85)", border: "1px solid #333338" };
-/** La posición de los teclados, a la vista mientras no suena la canción: la inclinación (de a 5°) y qué mano va más arriba. */
+/** Con los teclados encastrados, a la vista mientras no suena la canción: la inclinación (de a 5°) y qué mano va más arriba. */
 export function Posicion({ grados, alta, poner, boton, claro }) {
   const chico = { ...boton, minHeight: 42, padding: "0 10px", fontSize: 13 };
   return (

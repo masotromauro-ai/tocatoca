@@ -47,7 +47,37 @@ export function encastrar(izq, der, grados, W, H, alta = "der") {
   const teclas = new Map();
   for (const [l, mano] of [[L, "izq"], [R1, "der"]]) for (const q of l) teclas.set(q.b.id, { b: q.b, mano, x: x0 + q.x * k, y: y0 + q.y * k });
   const r = (a * Math.PI) / 180;
-  return { k, sep: sep * k, grados: a, dy: mejor.dy, teclas, rumbo: { izq: { x: Math.cos(r), y: Math.sin(r) }, der: { x: -Math.cos(r), y: Math.sin(r) } } };
+  return { k, sep: sep * k, dy: mejor.dy, teclas, rumbo: { izq: { x: Math.cos(r), y: Math.sin(r) }, der: { x: -Math.cos(r), y: Math.sin(r) } } };
+}
+
+// inclinado-2 (29-dic-2026): «En V», la posición que armó Mauro arrastrando los teclados: «es más o menos así», y «hacé las optimizaciones necesarias». Es la de entrada.
+// Suyos: los grados de cada mano y cuánto más arriba va la derecha. Optimizado: las dos manos al mismo tamaño (él las había dejado al 88 % y al 82 % del real) y el mayor que entra en cada
+// pantalla, con el rincón de abajo a la derecha libre para los mandos. Se probaron otras inclinaciones cercanas: ninguna gana más de un 4 %.
+export const EN_V = { izq: 64, der: 55, sube: 26, corre: 14 };   // grados, grados, mm, y los mm que se puede apartar de ahí si así las teclas entran más grandes
+export const RINCON = { w: 462, h: 134 };   // px: los mandos con la canción andando
+const JUSTO = 9, TOPE = 5.3;                // mm hasta el borde · px por mm: el tamaño real en un iPad; más grande enseñaría distancias que no son
+
+/** Los dos teclados en V en una pantalla de W × H. Devuelve lo mismo que encastrar. */
+export function enV(izq, der, W, H) {
+  const mm = (l, g) => centrar(girar(centrar(l.map((b) => ({ b, x: b.x / U, y: b.y / U }))), g)), L = mm(izq, EN_V.izq), R = mm(der, -EN_V.der);
+  const junto = Math.max(separacion(L), separacion(R)) * LIBRE, opciones = [];
+  for (let c = -EN_V.corre; c <= EN_V.corre; c += 2) {
+    const dy = c - EN_V.sube; let dx = -Infinity;
+    for (const p of L) for (const q of R) { const v = q.y + dy - p.y; if (Math.abs(v) < junto) dx = Math.max(dx, p.x - q.x + Math.sqrt(junto * junto - v * v)); }
+    if (dx === -Infinity) continue;
+    const [x0, y0, x1, y1] = caja([...L, ...R.map((q) => ({ x: q.x + dx, y: q.y + dy }))]);
+    for (let k = Math.min(W / (x1 - x0 + 2 * JUSTO), H / (y1 - y0 + 2 * JUSTO), TOPE); k > 0.5; k *= 0.995) {
+      // Lo que sobra a lo ancho se reparte: un tercio a cada costado y un tercio entre las manos
+      const aire = (W - (x1 - x0) * k) / 2 - JUSTO * k, ox = (JUSTO - x0) * k + (aire * 2) / 3, oy = H / 2 - ((y0 + y1) / 2) * k;
+      const D = R.map((q) => ({ b: q.b, x: ox + (aire * 2) / 3 + (q.x + dx) * k, y: oy + (q.y + dy) * k }));
+      if (D.some((q) => q.x + 5 * k > W - RINCON.w && q.y + 5 * k > H - RINCON.h)) continue;
+      opciones.push({ c, k, l: [[L.map((q) => ({ b: q.b, x: ox + q.x * k, y: oy + q.y * k })), "izq"], [D, "der"]] }); break;
+    }
+  }
+  const tope = Math.max(...opciones.map((o) => o.k)), { k, l } = opciones.filter((o) => o.k >= tope * 0.985).sort((o, p) => Math.abs(o.c) - Math.abs(p.c))[0];
+  const teclas = new Map(), sep = Math.min(separacion(L), separacion(R)) * k, r = (g) => (g * Math.PI) / 180;
+  for (const [m, mano] of l) for (const q of m) teclas.set(q.b.id, { b: q.b, mano, x: q.x, y: q.y });
+  return { k, sep, teclas, rumbo: { izq: { x: Math.cos(r(EN_V.izq)), y: Math.sin(r(EN_V.izq)) }, der: { x: -Math.cos(r(EN_V.der)), y: Math.sin(r(EN_V.der)) } } };
 }
 
 /** La tecla que toca un dedo en (x, y): la más cercana, hasta ALCANCE. `pide`: ids que se piden ahora (un empate se resuelve a su favor). null = no hay ninguna cerca. */

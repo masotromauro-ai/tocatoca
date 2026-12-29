@@ -20,7 +20,7 @@ export const EXPLICACIONES = {
   prog: { que: "Analiza varios acordes seguidos: en qué tonalidad están y cómo se relacionan.", como: "Escribí los acordes de una canción separados por guiones." },
   biblioteca: { que: "Secuencias de acordes muy usadas en el tango y en el jazz, para estudiar o acompañar.", como: "Elegí un género, y una secuencia para verla analizada." },
   calibrar: { que: "Le enseña a la app cómo suena tu bandoneón, para que el micrófono reconozca lo que tocás.", como: "Hacelo una vez, en silencio: marcá una tecla en la pantalla y tocala abriendo y cerrando." },
-  inclinado: { que: "En prueba: los dos teclados juntos, inclinados como llegan las manos a una tablet apoyada.", como: "Acostá la tablet, buscá la inclinación cómoda con − y +, y tocá «Empezar»." },
+  inclinado: { que: "En prueba: los dos teclados juntos, inclinados como llegan las manos a una tablet apoyada.", como: "Acostá la tablet, apoyá las manos abiertas en V y tocá «Empezar»." },
   afinador: { que: "Escucha las dos lengüetas de un botón y dice cuál está desafinada y para qué lado.", como: "Elegí un botón y sostené la nota. El resultado queda en la pantalla al soltarla." },
   manual: { que: "Una guía corta de cómo se gestiona el sitio y para qué sirve cada parte.", como: "Tocá un título para abrirlo. Cada parte tiene un botón que te lleva a donde se hace." },
   cuentas: { que: "Quién puede entrar y con qué papel: alumno, profesor o administrador.", como: "Invitá con el mail de la persona y avisale vos: la invitación no manda ningún mensaje." },

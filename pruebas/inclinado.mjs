@@ -1,7 +1,7 @@
 // pruebas/inclinado.mjs — la cuenta de «Dos manos en tablet» (inclinado-1): que los teclados giren enteros sin cambiar las relaciones entre sus teclas, que encastren sin pisarse, que entren en la
 // pantalla, que un dedo vaya a la tecla que corresponde y que las barras vengan del costado de cada mano.   node pruebas/inclinado.mjs
 import assert from "node:assert/strict";
-import { ALCANCE, ALTAS, encastrar, INC_INICIAL, pista, teclaEn } from "../src/features/bandoneon/inclinadoGeometria.js";
+import { ALCANCE, ALTAS, EN_V, enV, RINCON, encastrar, INC_INICIAL, pista, teclaEn } from "../src/features/bandoneon/inclinadoGeometria.js";
 import { conMedidas } from "../src/features/bandoneon/ejecucionGeometria.js";
 import { REAL } from "../src/features/bandoneon/disposicionReal.js";
 import { puedeVerTab, HABILITABLES, salaDe } from "../src/shared/roles.js";
@@ -38,6 +38,16 @@ caso("las barras de la izquierda entran por la izquierda y las de la derecha por
   assert.ok(e.rumbo.izq.x > 0 && e.rumbo.der.x < 0 && e.rumbo.izq.y >= 0); assert.ok(Math.abs((Math.atan2(e.rumbo.izq.y, e.rumbo.izq.x) * 180) / Math.PI - g) < 1e-9);
   e.teclas.forEach((t) => { const r = e.rumbo[t.mano], p = pista(t, r, W), x = t.x - r.x * p, y = t.y - r.y * p; assert.ok(p > e.sep * 0.8); assert.ok(Math.abs(y) < 1e-6 || Math.abs(t.mano === "izq" ? x : x - W) < 1e-6); });
 }));
+caso("en V: entra en cualquier tablet sin pisarse ni tapar el rincón de los mandos, con las dos manos al mismo tamaño y las distancias reales, y el dedo va a la más cercana", () => { for (const [W, H] of TABLETS) {
+  const e = enV(izq, der, W, H), v = [...e.teclas.values()], L = v.filter((t) => t.mano === "izq"), R = v.filter((t) => t.mano === "der"); assert.equal(v.length, 71);
+  v.forEach((t) => { assert.ok(t.x > e.sep / 2 && t.x < W - e.sep / 2 && t.y > e.sep / 2 && t.y < H - e.sep / 2); assert.ok(t.x + e.sep * 0.35 < W - RINCON.w || t.y + e.sep * 0.35 < H - RINCON.h); });
+  assert.ok(Math.min(...L.flatMap((p) => R.map((q) => d(p, q)))) >= e.sep * 1.099);
+  for (const m of ["izq", "der"]) { const ids = Object.keys(REAL[m]); for (const a of ids) for (const b of ids) assert.ok(Math.abs(d(e.teclas.get(a), e.teclas.get(b)) - Math.hypot(REAL[m][a][0] - REAL[m][b][0], REAL[m][a][1] - REAL[m][b][1]) * e.k) < 1e-6); }
+  const g = (a, b, m) => { const p = e.teclas.get(a), q = e.teclas.get(b), r = REAL[m]; return ((Math.atan2(q.y - p.y, q.x - p.x) - Math.atan2(r[b][1] - r[a][1], r[b][0] - r[a][0])) * 180) / Math.PI; };
+  assert.ok(Math.abs(g("L26", "L33", "izq") - EN_V.izq) < 1e-6 && Math.abs(g("R31", "R38", "der") + EN_V.der) < 1e-6);
+  e.teclas.forEach((t, id) => { for (let a = 0; a < 6.2; a += 0.5) assert.equal(teclaEn(e, t.x + Math.cos(a) * e.sep * 0.48, t.y + Math.sin(a) * e.sep * 0.48), id); assert.ok(pista(t, e.rumbo[t.mano], W) > e.sep * 0.6); });
+} });
+caso("en V las teclas quedan más grandes que encastradas en todas las tablets acostadas, y nunca más grandes que las reales de un iPad", () => { for (const [W, H] of TABLETS.filter(([w, h]) => w > h)) { const e = enV(izq, der, W, H); assert.ok(e.sep > encastrar(izq, der, INC_INICIAL, W, H, "der").sep * 1.05, `${W}×${H}`); assert.ok(e.k <= 5.3); } });
 caso("es una propuesta en prueba: la abre sólo el administrador y no se puede habilitar", () => {
   assert.ok(puedeVerTab("admin", "inclinado") && !puedeVerTab("profesor", "inclinado") && !puedeVerTab("alumno", "inclinado", { extras: ["inclinado"] }));
   assert.ok(!HABILITABLES.includes("inclinado")); assert.equal(salaDe("inclinado"), "practicar");
