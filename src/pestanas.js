@@ -20,6 +20,7 @@ export const CalibrarTab = diferida(() => import("./features/bandoneon/CalibrarT
 export const MensajesTab = diferida(() => import("./features/mensajes/MensajesTab.jsx"), "MensajesTab");
 export const AfinadorTab = diferida(() => import("./features/bandoneon/AfinadorTab.jsx"), "AfinadorTab");
 export const EjecucionTab = diferida(() => import("./features/bandoneon/EjecucionTab.jsx"), "EjecucionTab");
+export const DosManosTabletTab = diferida(() => import("./features/bandoneon/DosManosTabletTab.jsx"), "DosManosTabletTab");
 export const QueInstrumento = diferida(() => import("./features/integrantes/QuienToca.jsx"), "QueInstrumento");
 export const CambiarToca = diferida(() => import("./features/integrantes/QuienToca.jsx"), "CambiarToca");
 export const AcordeonTab = diferida(() => import("./features/acordeon/AcordeonTab.jsx"), "AcordeonTab");

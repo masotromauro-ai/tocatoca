@@ -425,6 +425,23 @@
       "nota": "Cada canción lleva su crédito. El toque se juzga con event.timeStamp y el retraso del aparato se mide, no se adivina."
     },
     {
+      "id": "dos-manos-tablet",
+      "titulo": "Dos manos en tablet (propuesta en prueba)",
+      "fase": 7,
+      "riesgo": "bajo",
+      "que": "Los dos teclados a la vez, inclinados como llegan las manos a una tablet y encastrados para que las teclas queden lo más grandes posible. Las barras llegan por el costado de cada mano. Sólo la ven los administradores.",
+      "tramos": [],
+      "destino": "src/features/bandoneon/",
+      "probar": "node pruebas/inclinado.mjs, node pruebas/inclinado-pantalla.mjs y Practicar → Dos manos en tablet",
+      "movida": "29-dic-2026 (se suma al mapa)",
+      "archivos": [
+        "src/features/bandoneon/DosManosTabletTab.jsx",
+        "src/features/bandoneon/InclinadoPiezas.jsx",
+        "src/features/bandoneon/inclinadoGeometria.js"
+      ],
+      "nota": "Los números de comodidad (25°, qué mano va más arriba) son una estimación a confirmar tocando. Las canciones, los modos y el sonido son los de useCancion.js."
+    },
+    {
       "id": "canciones-editables",
       "titulo": "Canciones que se cargan desde la app",
       "fase": 7,

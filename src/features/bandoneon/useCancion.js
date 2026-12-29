@@ -39,9 +39,10 @@ function fijosLimpios(f) {
   return o;
 }
 
-function leerPrefs() {
+// `propio` (inclinado-1): {clave, inicial} para otra pantalla que usa este motor con SUS ajustes, sin tocar los de Canciones
+function leerPrefs(propio) {
   try {
-    const a = JSON.parse(localStorage.getItem(CLAVES.cancion + sufijo()) || localStorage.getItem(CLAVES.cancion) || "{}");
+    const clave = propio ? propio.clave : CLAVES.cancion, a = { ...(propio ? propio.inicial : {}), ...JSON.parse(localStorage.getItem(clave + sufijo()) || localStorage.getItem(clave) || "{}") };
     return { cancion: typeof a.cancion === "string" ? a.cancion : PREFS0.cancion, modo: ["ver", "espera", "ritmo"].includes(a.modo) ? a.modo : PREFS0.modo,
       vel: Number.isFinite(a.vel) ? limita(a.vel, VEL_MIN, VEL_MAX) : PREFS0.vel, autoVel: a.autoVel !== false, nombres: a.nombres === true, silicona: a.silicona === true,
       ajusteMs: Number.isFinite(a.ajusteMs) ? limita(a.ajusteMs, -100, 300) : 0,
@@ -55,10 +56,10 @@ function leerPrefs() {
 
 // `lista`: las canciones que se ofrecen (las del sitio + las de la base, ver shared/canciones/useCanciones.js). `pedido`: {cancion, modo?, nonce} si una tarea abre una canción puntual.
 // `conGrab`: con 🎧 la grabación de la canción detrás, si la tiene (la trae useAcompanamiento; `ac` vuelve para el botón).
-export function useCancion(lista = CANCIONES, pedido = null, conGrab = false) {
-  const [prefs, setPrefs] = useState(leerPrefs);
+export function useCancion(lista = CANCIONES, pedido = null, conGrab = false, propio = null) {
+  const [prefs, setPrefs] = useState(() => leerPrefs(propio)), clave = propio ? propio.clave : CLAVES.cancion;
   const setPref = useCallback((k, v) => setPrefs((p) => ({ ...p, [k]: v })), []);
-  useEffect(() => { try { localStorage.setItem(CLAVES.cancion + sufijo(), JSON.stringify(prefs)); } catch (e) {} }, [prefs]);
+  useEffect(() => { try { localStorage.setItem(clave + sufijo(), JSON.stringify(prefs)); } catch (e) {} }, [prefs, clave]);
 
   const { afin, setAfin } = useAfinacion();   // calib-6: compartido con la pantalla «Calibrar mi bandoneón»
   const cancion = lista.find((c) => c.id === prefs.cancion) || lista[0];

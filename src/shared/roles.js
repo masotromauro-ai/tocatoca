@@ -21,7 +21,7 @@ export function vistaDe(rol) {
 // Lanzamiento básico (Mariano, 6-dic-2026: C7, C15, C21): dos botones grandes y poco más.
 export const INICIO_ALUMNO = ["guiada", "cancion"];     // lo grande del inicio (interfaz-1: con un toque se está practicando)
 export const ACCESOS_ALUMNO = ["mensajes", "tareas", "calibrar"];   // los accesos chicos del inicio (calib-6: la calibración sigue a mano desde el inicio)
-export const ACCESOS_EQUIPO = ["calibrar", "afinador"];   // los del profesor y el administrador (Mauro, 22-dic: «fueron muy ocultos y no los encontró»)
+export const ACCESOS_EQUIPO = ["inclinado", "calibrar", "afinador"];   // los del profesor y el administrador (Mauro, 22-dic: «fueron muy ocultos y no los encontró»)
 export const CONSULTA_ALUMNO = [...ACCESOS_ALUMNO, "colors", "circle"];   // lo que un alumno abre siempre; Colores y Quintas viven en «Explorar»
 
 /** entrada-1 (26-dic-2026): lo de una cuenta no se le ofrece a quien todavía no la tiene. `recorre`: "visita" (sin cuenta) | "pendiente" (pidió ser alumno) | "" (alumno).
@@ -35,7 +35,9 @@ export const HABILITABLES = ["teoria", "codigo", "bandoneon", "entrenador", "cho
 /** pestanas-1 (11-dic-2026, Mauro: «los ejercicios que ha estado desarrollando Mariano y que aparecen para los administradores siguen en etapas de
  *  desarrollo»): todo lo que se habilita, más Ejecución, está EN DESARROLLO. El profesor y el administrador lo ven marcado (●) en el menú; el
  *  alumno no lo ve salvo que se lo den. */
-export const EN_DESARROLLO = [...HABILITABLES, "ejecucion", "afinador"];   // afinacion-2: «Afinar lengüetas» (sólo profesor y administrador: no está entre las habilitables)
+/** inclinado-1 (29-dic-2026): propuestas que se prueban antes de decidir si entran al sitio. Las ve SÓLO el administrador; viven en «Practicar», no en Administración. */
+export const SOLO_PRUEBA = ["inclinado"];
+export const EN_DESARROLLO = [...HABILITABLES, "ejecucion", "afinador", ...SOLO_PRUEBA];   // afinacion-2: «Afinar lengüetas» (sólo profesor y administrador: no está entre las habilitables)
 export const MODOS_ENTRENADOR = ["forma", "lineas", "notas", "colores", "escalas", "acordes"];
 /** El grupo (uno de los seis) al que pertenece un modo de adentro del Entrenador: camino→escalas, arpegio/voz/construir/armonizar→acordes. */
 export function grupoDeModo(modo) {
@@ -86,7 +88,7 @@ export const FRANJA = {
  *  únicamente cuando viene de una tarea que le dejó su profesor (`desdeTarea`): ahí se abre ese ejercicio y no el menú de modos.
  *  Además, desde la etapa 3, las pestañas que figuran en `extras` (las herramientas habilitadas al alumno; para el Entrenador alcanza con estar habilitado). */
 export function puedeVerTab(vista, tab, { desdeTarea = false, extras = [], limite = null, ocultas = [] } = {}) {
-  if (SOLO_ADMIN.includes(tab)) return vista === "admin";   // ni el profesor ni el alumno
+  if (SOLO_ADMIN.includes(tab) || SOLO_PRUEBA.includes(tab)) return vista === "admin";   // ni el profesor ni el alumno
   if (vista === "profesor" && Array.isArray(limite)) {   // roles-8: lo habilitable, sólo lo de su límite; lo demás (salas, práctica básica, Ejecución…) igual que siempre
     if (tab === "entrenador") return !!desdeTarea || limite.includes("entrenador") || limite.some((x) => x.startsWith("entrenador:"));
     return !HABILITABLES.includes(tab) || limite.includes(tab);

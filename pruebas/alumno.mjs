@@ -214,7 +214,7 @@ for (const rol of ["admin", "docente"]) {
     const cuentas = await pag.$('a.puerta-admin[href="/usuarios.html"]'); ok(!!cuentas, "la puerta «Cuentas» lleva a usuarios.html");
     await pag.click('button.puerta-admin:has(span:text-is("Manual"))'); await pag.waitForSelector("[data-manual-todo]");
     ok((await pag.$$("[data-manual]")).length === 10 && /practica con un solo toque/.test(await pag.innerText('[data-manual="idea"]')) && !(await pag.isVisible('[data-manual="lista"] ol')), "el Manual abre con la idea y el resto se abre de a una parte");
-    await pag.click('[data-manual="partes"] summary'); ok((await pag.$$("[data-manual-parte]")).length === 16 && await pag.isVisible('[data-manual-parte="cancion"]'), "y dice para qué sirve cada parte de la app");
+    await pag.click('[data-manual="partes"] summary'); ok((await pag.$$("[data-manual-parte]")).length === 17 && await pag.isVisible('[data-manual-parte="cancion"]'), "y dice para qué sirve cada parte de la app");
     await pag.click('[data-manual="instalar"] summary'); const enl = await pag.$$eval("[data-instalar] a", (l) => l.map((a) => a.href)), msj = await pag.innerText('[data-mensaje="apple"]');
     ok(enl.length === 4 && enl.filter((u) => /\.apk$/.test(u)).length === 2 && enl.some((u) => /\/alumno\.html$/.test(u)) && enl.some((u) => /\/administrador\.html$/.test(u)), "el Manual trae los pasos y los enlaces para instalar en Android, iPhone y iPad");
     await pag.evaluate(() => { window.__copiado = ""; Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (x) => { window.__copiado = x; } } }); });

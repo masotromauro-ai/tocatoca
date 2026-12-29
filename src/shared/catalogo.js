@@ -12,6 +12,7 @@ export const PESTANAS = {
   acordeon: { label: "Acordeón", icon: "▥", texto: "Las mismas prácticas, en un acordeón a piano." },
   bandoneon: { label: "Bandoneón", icon: "♬", texto: "El teclado entero, para tocar y marcar acordes." },
   ejecucion: { label: "Ejecución", icon: "▣", texto: "El teclado a tamaño real, para apoyar los dedos." },
+  inclinado: { label: "Dos manos en tablet", icon: "👐", texto: "Los dos teclados inclinados, para tocar con las dos manos." },
   colors: { label: "Colores", icon: "●", texto: "Cada nota tiene su color: el mapa completo." },
   circle: { label: "Quintas", icon: "○", texto: "El círculo de quintas y las tonalidades." },
   codigo: { label: "El Código", icon: "◐", texto: "De dónde salen los doce colores y cómo se usan." },
@@ -28,7 +29,7 @@ export const PESTANAS = {
 };
 /** Los cuatro grupos, en el orden en que se aprende: primero se toca, después se entiende. */
 export const GRUPOS = [
-  { id: "practicar", titulo: "Practicar", texto: "Tocar, desde el primer minuto.", color: "#2dd4bf", tabs: ["guiada", "cancion", "entrenador", "acordeon", "bandoneon", "ejecucion"] },
+  { id: "practicar", titulo: "Practicar", texto: "Tocar, desde el primer minuto.", color: "#2dd4bf", tabs: ["guiada", "cancion", "entrenador", "acordeon", "bandoneon", "ejecucion", "inclinado"] },
   { id: "fundamentos", titulo: "Entender la música", texto: "Los fundamentos: colores, escalas y tonalidades.", color: "#a78bfa", tabs: ["colors", "circle", "codigo", "teoria", "modos"] },
   { id: "armonia", titulo: "Acordes y armonía", texto: "Para acompañar, analizar e improvisar.", color: "#f2b56b", tabs: ["chord", "prog", "biblioteca"] },
   { id: "instrumento", titulo: "Mi instrumento", texto: "Ajustar la app a tu bandoneón.", color: "#4dd0e1", tabs: ["calibrar", "afinador"] },

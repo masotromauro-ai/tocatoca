@@ -1,7 +1,7 @@
 // public/idioma/en.js — el diccionario castellano → inglés de BandoMaps (idioma-1, 22-dic-2026). Traducido a mano, no por un traductor automático.
 // Es un dato, no código: una línea por texto, en el orden en que aparecen en los archivos. {} es un hueco (lo que haya adentro se traduce también) y {=} un hueco que se deja
 // como está (un nombre); {1} {2} en el inglés cambian el orden. Qué falta: `node herramientas/textos.mjs --faltan`. Las notas (Do Re Mi → C D E) las cambia idioma.js.
-export const VERSION = "en-2";
+export const VERSION = "en-3";
 import { MANUAL } from "./en-manual.js";
 export const EN = {
   ...MANUAL,
@@ -3664,4 +3664,24 @@ export const EN = {
   "Quien no tiene profesor elige su propio nivel. Con profesor, lo decide el profesor.": "Anyone without a teacher picks their own level. With a teacher, the teacher decides.",
   "También tocan con esta cuenta:": "Also playing on this account:",
   "Si varias personas tocan con tu cuenta, lo mismo de cada una, por separado, con su nombre o apodo.": "If several people play on your account, the same for each one, separately, with their name or nickname.",
+  "Canción y modo": "Song and mode",
+  "Esta canción no se puede tocar así: elegí otra.": "This song can't be played this way. Pick another one.",
+  "Acostá la tablet: las teclas quedan más grandes.": "Turn the tablet sideways: the keys get bigger.",
+  "Así no se puede tocar abriendo.": "It can't be played opening like this.",
+  "Así no se puede tocar cerrando.": "It can't be played closing like this.",
+  "Las que tienen 👐 son para las dos manos.": "The ones with 👐 are for both hands.",
+  "Con qué mano": "Which hand",
+  "El fuelle": "The bellows",
+  "Nombre de las notas": "Note names",
+  "Inclinación de los teclados": "Keyboard tilt",
+  "Menos inclinación": "Less tilt",
+  "Inclinación": "Tilt",
+  "Más inclinación": "More tilt",
+  "Qué mano va más arriba": "Which hand sits higher",
+  "Más arriba": "Higher",
+  "Parejas": "Level",
+  "Dos manos en tablet": "Two hands on a tablet",
+  "Los dos teclados inclinados, para tocar con las dos manos.": "Both keyboards tilted, to play with both hands.",
+  "En prueba: los dos teclados juntos, inclinados como llegan las manos a una tablet apoyada.": "In testing: both keyboards together, tilted the way your hands reach a tablet lying flat.",
+  "Acostá la tablet, buscá la inclinación cómoda con − y +, y tocá «Empezar».": "Turn the tablet sideways, find a comfortable tilt with − and +, and tap “Start”.",
 };

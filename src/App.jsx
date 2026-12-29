@@ -41,7 +41,7 @@ import { BannerVerComo } from "./features/habilitaciones/BannerVerComo.jsx";
 import { Explica } from "./shared/ui/Explica.jsx";
 import { PESTANAS, GRUPOS, gruposPara } from "./shared/catalogo.js";
 // pestanas-1 (11-dic-2026): lo que no es del alumno de todos los días se baja a pedido (src/pestanas.js) y se dibuja dentro de <Diferida>.
-import { ElCodigoTab, TeoriaTab, OrganizadorTab, ModosTab, AcordeTab, ProgresionTab, BibliotecaTab, BandoneonTab, CalibrarTab, AfinadorTab, MensajesTab, EjecucionTab, AcordeonTab, QueInstrumento, CambiarToca, EntrenadorTab, AdministracionTab, AvanzadoTab, DesarrolloTab, ManualTab, MisAlumnosTab, HabilitacionesTab, NivelesTab, EstadisticasTab, ContenidoTab, Hilo, AvanceAlumno } from "./pestanas.js";
+import { ElCodigoTab, TeoriaTab, OrganizadorTab, ModosTab, AcordeTab, ProgresionTab, BibliotecaTab, BandoneonTab, CalibrarTab, AfinadorTab, MensajesTab, EjecucionTab, DosManosTabletTab, AcordeonTab, QueInstrumento, CambiarToca, EntrenadorTab, AdministracionTab, AvanzadoTab, DesarrolloTab, ManualTab, MisAlumnosTab, HabilitacionesTab, NivelesTab, EstadisticasTab, ContenidoTab, Hilo, AvanceAlumno } from "./pestanas.js";
 import { integrante } from "./shared/integrante.js";
 import { Diferida } from "./shared/ui/Diferida.jsx";
 import { BotonesVerComo } from "./features/habilitaciones/BotonesVerComo.jsx";
@@ -85,7 +85,7 @@ export default function BandoMapsApp(){
   const tab=tabSegura(vista,tabPedida,{desdeTarea:!!preset,extras,limite,ocultas:pedidoCancion?ocultas.filter(x=>x!=="cancion"):ocultas});   // un alumno nunca llega a una pestaña que no le toca
   // Profesor y administrador: la navegación ofrece sus salas; «Practicar» vuelve a donde se estaba (la primera vez, al mismo inicio que ve el alumno).
   const ultimaPractica=useRef("inicio");
-  useEffect(()=>{ if(salaDe(tab)==="practicar"&&!["guiada","cancion","ejecucion","calibrar"].includes(tab)) ultimaPractica.current=tab; },[tab]);
+  useEffect(()=>{ if(salaDe(tab)==="practicar"&&!["guiada","cancion","ejecucion","calibrar","inclinado"].includes(tab)) ultimaPractica.current=tab; },[tab]);
   const irASala=(sala)=>setTab(sala==="practicar"?(salaDe(tab)==="practicar"?"inicio":ultimaPractica.current):TAB_DE_SALA[sala]);   // tocar «Practicar» estando ahí lleva al inicio
   const [desdeExplorar,setDesdeExplorar]=useState(false);   // si se entró por «Explorar», «‹» vuelve a Explorar
   const abrirDesde=(id,exp)=>{ setDesdeExplorar(!!exp); setTab(id); };
@@ -225,7 +225,7 @@ export default function BandoMapsApp(){
             <Diferida key={tab}>
             {/* ══ INICIO DEL ALUMNO (lanzamiento básico) ══ */}
             {tab==="inicio"&&eligeInstrumento&&<QueInstrumento nombre={toca.nombre} acordeon={()=>abrirDesde("acordeon",false)} bandoneon={()=>setInstrumento("bandoneon")} otra={toca.cambiar}/>}
-            {tab==="inicio"&&!eligeInstrumento&&<InicioAlumno canciones={ve("cancion")} irA={(id)=>abrirDesde(id,false)} practicar={practicarYa} sinLeer={sinLeerMsg} accesos={esAlumno?accesosDe(recorre,!!msg):ACCESOS_EQUIPO} pie={visita&&<Invitacion visita={visita} charla={!!msg} escribir={()=>setTab("mensajes")}/>||(toca&&<CambiarToca otra={toca.cambiar} instrumento={ve("acordeon")?()=>setInstrumento(""):null}/>)} nombre={verComo?"":(window.__USUARIO||"")} nivel={verComo?(verComo.nivel?verComo.perfil:""):(miNivel&&niveles()&&niveles().nivelValido(miNivel.id)?niveles().etiquetaNivel(miNivel.id):"")}/>}
+            {tab==="inicio"&&!eligeInstrumento&&<InicioAlumno canciones={ve("cancion")} irA={(id)=>abrirDesde(id,false)} practicar={practicarYa} sinLeer={sinLeerMsg} accesos={esAlumno?accesosDe(recorre,!!msg):ACCESOS_EQUIPO.filter(ve)} pie={visita&&<Invitacion visita={visita} charla={!!msg} escribir={()=>setTab("mensajes")}/>||(toca&&<CambiarToca otra={toca.cambiar} instrumento={ve("acordeon")?()=>setInstrumento(""):null}/>)} nombre={verComo?"":(window.__USUARIO||"")} nivel={verComo?(verComo.nivel?verComo.perfil:""):(miNivel&&niveles()&&niveles().nivelValido(miNivel.id)?niveles().etiquetaNivel(miNivel.id):"")}/>}
             {tab==="explorar"&&<Explorar grupos={gruposPara(id=>ve(id)&&id!=="guiada"&&id!=="cancion")} irA={(id)=>abrirDesde(id,true)} textos={esAlumno?Object.fromEntries(herramientasDelInicio(extras).map(h=>[h.id,h.texto])):{}} enDesarrollo={esAlumno?[]:EN_DESARROLLO}
               faltan={esAlumno?GRUPOS.flatMap(g=>g.tabs).filter(id=>HABILITABLES.includes(id)&&!ve(id)):[]} escribir={esAlumno&&!recorre?()=>setTab("mensajes"):null} pedir={recorre==="visita"?PEDIR:""}/>}
 
@@ -279,6 +279,7 @@ export default function BandoMapsApp(){
             )}
 
             {/* ══ EJECUCIÓN (pantalla completa) ══ */}
+            {tab==="inclinado"&&<DosManosTabletTab onSalir={()=>setTab(desdeExplorar?"explorar":"inicio")}/>}
             {tab==="ejecucion"&&<EjecucionTab onSalir={()=>setTab(desdeExplorar?"explorar":"bandoneon")}/>}
 
             {/* ══ PRÁCTICA GUIADA (experimental, pantalla completa) ══ */}
