@@ -1,7 +1,7 @@
 // public/idioma/en.js — el diccionario castellano → inglés de BandoMaps (idioma-1, 22-dic-2026). Traducido a mano, no por un traductor automático.
 // Es un dato, no código: una línea por texto, en el orden en que aparecen en los archivos. {} es un hueco (lo que haya adentro se traduce también) y {=} un hueco que se deja
 // como está (un nombre); {1} {2} en el inglés cambian el orden. Qué falta: `node herramientas/textos.mjs --faltan`. Las notas (Do Re Mi → C D E) las cambia idioma.js.
-export const VERSION = "en-4";
+export const VERSION = "en-5";
 import { MANUAL } from "./en-manual.js";
 export const EN = {
   ...MANUAL,
@@ -3688,4 +3688,23 @@ export const EN = {
   "Teclados": "Keyboards",
   "En V": "V shape",
   "Encastrados": "Interlocked",
+  "● Grabando": "● Recording",
+  "Ya empieza…": "Get ready…",
+  "6 capas: completo": "6 layers: full",
+  "● Grabar capa": "● Record layer",
+  "Cuántos compases": "How many measures",
+  "Capa {}: silenciada, tocar para oírla": "Layer {}: muted, tap to hear it",
+  "Capa {}: suena, tocar para silenciarla": "Layer {}: playing, tap to mute it",
+  "Sacar la última capa": "Remove the last layer",
+  "↶ Deshacer": "↶ Undo",
+  "↷ Recuperar la última que sacaste": "↷ Bring back the last one you removed",
+  "Ritmo y mezcla": "Rhythm and mix",
+  "Más lento": "Slower",
+  "Tocá «Grabar capa»: cuenta un compás y graba una vuelta. Después se repite sola, y grabás otra encima. Queda en este aparato.": "Tap “Record layer”: it counts one measure and records one loop. Then it repeats on its own, and you record another one on top. It stays on this device.",
+  "Volumen de la capa {}": "Volume of layer {}",
+  "Que suene antes": "Play it earlier",
+  "Que suene después": "Play it later",
+  "Sacar la capa {}": "Remove layer {}",
+  "La barra es el volumen. Si una capa quedó corrida, ◀ la adelanta y ▶ la atrasa.": "The slider is the volume. If a layer is off the beat, ◀ makes it earlier and ▶ makes it later.",
+  "≡ Capas": "≡ Layers",
 };

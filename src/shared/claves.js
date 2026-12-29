@@ -16,6 +16,7 @@ export const CLAVES = {
   invertir: "bandomaps_invertir",
   misAcordes: "bandomaps_mis_acordes",  // las tarjetas de acordes guardadas en el Entrenador (fase 6)
   ejecucion: "bandomaps_ejecucion",     // los ajustes de la pestaña Ejecución (forma, mano, medida calibrada)
+  capas: "bandomaps_capas",             // capas-1: las capas grabadas en Ejecución (qué botón, cuándo, cuánto y la presión; nunca audio), la velocidad y el compás
   guiada: "bandomaps_guiada",           // los ajustes de la Práctica guiada (mano, fuelle, sentido, forma, serie)
   estudio: "bandomaps_estudio",         // estudio-1: los ajustes de «Escala y acordes» (tonalidad, mano, tempo…) de la pestaña Bandoneón
   cancion: "bandomaps_cancion",          // los ajustes de Canciones (canción, modo, velocidad, retraso medido, nombres, silicona)

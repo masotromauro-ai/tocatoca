@@ -481,7 +481,10 @@
         "src/features/bandoneon/EjecucionPiezas.jsx",
         "src/features/bandoneon/ejecucionGeometria.js",
         "src/features/bandoneon/disposicionReal.js",
-        "src/features/bandoneon/sonidoEjecucion.js"
+        "src/features/bandoneon/sonidoEjecucion.js",
+        "src/features/bandoneon/useCapas.js",
+        "src/features/bandoneon/CapasPiezas.jsx",
+        "src/shared/bandoneon/capas.js"
       ],
       "nota": "Las medidas reales de los agujeros NO se corrigen a ojo. Sus ajustes se guardan con CLAVES.ejecucion, que se importa y no se escribe a mano."
     },

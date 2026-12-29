@@ -280,7 +280,7 @@ export default function BandoMapsApp(){
 
             {/* ══ EJECUCIÓN (pantalla completa) ══ */}
             {tab==="inclinado"&&<DosManosTabletTab onSalir={()=>setTab(desdeExplorar?"explorar":"inicio")}/>}
-            {tab==="ejecucion"&&<EjecucionTab onSalir={()=>setTab(desdeExplorar?"explorar":"bandoneon")}/>}
+            {tab==="ejecucion"&&<EjecucionTab conCapas={vista==="admin"} onSalir={()=>setTab(desdeExplorar?"explorar":"bandoneon")}/>}
 
             {/* ══ PRÁCTICA GUIADA (experimental, pantalla completa) ══ */}
             {tab==="guiada"&&<PracticaGuiadaTab tareasDe={tareasDe} arrancar={arranque} seriesNivel={seriesNivel} pedido={pedidoGuiada} onTerminada={marcarHecha} onVolverTareas={()=>{ setPedidoGuiada(null); setTab(volverTareas); }} onSalir={()=>{ const v=!!pedidoGuiada; setPedidoGuiada(null); setArranque(0); setTab(v?volverTareas:(desdeExplorar?"explorar":"inicio")); }}/>}

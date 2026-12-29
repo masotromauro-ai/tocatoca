@@ -13,6 +13,8 @@ import { CLAVES } from "../../shared/claves.js";
 import { useSonidoEjecucion, PRESION_INICIAL } from "./sonidoEjecucion.js";
 import { U, GAP, CERO, geometria, conMedidas, colocar, clavePos, estirar, extension, ajusteTeclado, ESQUINAS, CONTORNO } from "./ejecucionGeometria.js";
 import { LetreroFuelle } from "./CambioFuelle.jsx";
+import { BarraCapas } from "./CapasPiezas.jsx";
+import { useCapas } from "./useCapas.js";
 import { Tecla, Disco, Contorno, Opciones, FranjaFuelle, PanelAlinear, octDe } from "./EjecucionPiezas.jsx";
 
 const MAX_ESCALA = 3.2;  // tope al ajustar a la pantalla
@@ -62,7 +64,7 @@ function leerAjustes() {
   } catch (e) { return { forma: "piano", mano: "der", ajuste: true, real: false, escala: 1, pxcm: pxcmBase(), presion: PRESION_INICIAL, pos: {} }; }
 }
 
-export function EjecucionTab({ onSalir }) {
+export function EjecucionTab({ onSalir, conCapas = false }) {
   const inicial = useMemo(leerAjustes, []);
   const datos = useMemo(() => { const d = loadBtns(); return { izq: conMedidas(d.left, "izq"), der: conMedidas(d.right, "der") }; }, []);
   const [forma, setForma] = useState(inicial.forma);
@@ -91,6 +93,10 @@ export function EjecucionTab({ onSalir }) {
   const raizRef = useRef(null), barraRef = useRef(null), escenaRef = useRef(null), arrastre = useRef(null);
   const { girar, startNote, stopNote, stopAllNotes, setPresion: aplicarPresion } = useSonidoEjecucion({ bellows: fuelle });
   useEffect(() => { aplicarPresion(presion); }, [presion, aplicarPresion]);
+  // capas-1: grabar una vuelta y sumar otra encima (en prueba: sólo administradores)
+  const notaDe = (id, f) => { const it = [...datos.izq, ...datos.der].find((x) => x.id === id); return it ? { lat: f === "abre" ? it.abre : it.cierra, oct: octDe(it, f) } : null; };
+  const [verCapas, setVerCapas] = useState(false);
+  const capas = useCapas({ notaDe, presion }), { alTocar, alSoltar, alSoltarTodo, alGirar } = capas;
 
   // Guarda los ajustes de la pestaña
   useEffect(() => {
@@ -116,7 +122,7 @@ export function EjecucionTab({ onSalir }) {
   useEffect(() => {
     const previo = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const soltar = () => { stopAllNotes(); setPulsadas([]); };
+    const soltar = () => { stopAllNotes(); alSoltarTodo(); setPulsadas([]); };
     window.addEventListener("blur", soltar);
     document.addEventListener("visibilitychange", soltar);
     const fs = () => setPantallaCompleta(!!(document.fullscreenElement || document.webkitFullscreenElement));
@@ -130,15 +136,16 @@ export function EjecucionTab({ onSalir }) {
       document.removeEventListener("webkitfullscreenchange", fs);
       try { if (document.fullscreenElement) document.exitFullscreen(); else if (document.webkitFullscreenElement) document.webkitExitFullscreen(); } catch (e) {}
     };
-  }, [stopAllNotes]);
+  }, [stopAllNotes, alSoltarTodo]);
 
   // fuelle-4: el fuelle se da vuelta con el letrero, sin cortar: lo que está apretado sigue sonando con su otra nota
   const cambiarFuelle = (f) => {
-    girar(f, (id) => { const it = [...datos.izq, ...datos.der].find((x) => x.id === id), n = it && (f === "abre" ? it.abre : it.cierra); return it ? { eng: LAT[n] || n, oct: octDe(it, f) } : null; });
+    girar(f, (id) => { const n = notaDe(id, f); return n && { eng: LAT[n.lat] || n.lat, oct: n.oct }; });
+    alGirar(f);
     setFuelle(f);
   };
   // Cambiar mano, forma o entrar a alinear corta lo que esté sonando; los toques anotados ya no valen si el teclado se movió
-  useEffect(() => { stopAllNotes(); setPulsadas([]); }, [mano, forma, alinear, stopAllNotes]);
+  useEffect(() => { stopAllNotes(); alSoltarTodo(); setPulsadas([]); }, [mano, forma, alinear, stopAllNotes, alSoltarTodo]);
   useEffect(() => { setToques([]); }, [pos, sel, mano, forma, pxcm, alinear, pantallaCompleta]);
   useEffect(() => { if (!avisoFS) return; const t = setTimeout(() => setAvisoFS(false), 9000); return () => clearTimeout(t); }, [avisoFS]);
 
@@ -149,13 +156,13 @@ export function EjecucionTab({ onSalir }) {
         const par = { id: b.id, v: { x: r.left + r.width / 2, y: r.top + r.height / 2 }, t: { x: e.clientX, y: e.clientY } };
         setToques(a => [...a.filter(q => q.id !== b.id), par]);
       }
-    } else startNote(b.id, LAT[lat] || lat, oct);
+    } else { startNote(b.id, LAT[lat] || lat, oct); alTocar(b.id, fuelle, e); }
     setPulsadas(p => p.includes(b.id) ? p : [...p, b.id]);
-  }, [alinear, calib, startNote]);
+  }, [alinear, calib, startNote, alTocar, fuelle]);
   const arriba = useCallback((id) => {
-    stopNote(id);
+    stopNote(id); alSoltar(id);
     setPulsadas(p => p.includes(id) ? p.filter(x => x !== id) : p);
-  }, [stopNote]);
+  }, [stopNote, alSoltar]);
 
   // Pantalla completa: el botón está siempre; si el navegador no la permite (pasa en algunos iPad y en iPhone) se explica cómo verla sin barras
   const puedeFS = typeof document !== "undefined" && !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
@@ -244,6 +251,7 @@ export function EjecucionTab({ onSalir }) {
             <span style={{ ...etq, letterSpacing: "0.08em" }} aria-label="Teclado bloqueado">🔒 {forma === "real" ? "Real" : "Piano"} · {mano === "izq" ? "Izquierda" : mano === "der" ? "Derecha" : "Ambas"}</span>
             <LetreroFuelle fuelle={fuelle} onCambia={cambiarFuelle} estilo={{ minWidth: 230 }} />
             <div style={{ marginLeft: "auto", display: "flex", gap: 8 }}>
+              {conCapas && <button data-abre-capas="" onClick={() => setVerCapas(v => !v)} style={activo(verCapas)} aria-expanded={verCapas}>≡ Capas</button>}
               <button onClick={() => { setAlinear(a => !a); setCalib(false); }} style={activo(alinear)} aria-pressed={alinear}>◎ Alinear</button>
               <button onClick={() => setPanel(v => !v)} style={activo(panel)} aria-expanded={panel}>⚙ Calibrar</button>
               <button onClick={alternarPantallaCompleta} style={boton} aria-label="Pantalla completa del navegador">{pantallaCompleta ? "⤢ Achicar" : "⛶ Pantalla completa"}</button>
@@ -256,12 +264,14 @@ export function EjecucionTab({ onSalir }) {
             <Opciones etiqueta="Mano" valor={mano} onCambia={setMano} opciones={[["izq", "Izquierda"], ["der", "Derecha"], ["ambas", "Ambas"]]} />
             <LetreroFuelle fuelle={fuelle} onCambia={cambiarFuelle} estilo={{ minWidth: 230 }} />
             <div style={{ marginLeft: "auto", display: "flex", gap: 8 }}>
+              {conCapas && <button data-abre-capas="" onClick={() => setVerCapas(v => !v)} style={activo(verCapas)} aria-expanded={verCapas}>≡ Capas</button>}
               <button onClick={() => { setAlinear(a => !a); setCalib(false); }} style={activo(alinear)} aria-pressed={alinear}>◎ Alinear</button>
               <button onClick={() => setPanel(v => !v)} style={activo(panel)} aria-expanded={panel}>⚙ Tamaño</button>
               <button onClick={alternarPantallaCompleta} style={boton} aria-label="Pantalla completa del navegador">{pantallaCompleta ? "⤢ Achicar" : "⛶ Pantalla completa"}</button>
             </div>
           </>
         )}
+        {conCapas && verCapas && !alinear && <BarraCapas c={capas} />}
       </div>
 
       {avisoFS && (

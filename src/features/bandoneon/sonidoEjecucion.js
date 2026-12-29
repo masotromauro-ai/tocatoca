@@ -18,13 +18,13 @@ export function gananciaDePresion(p) {                       // -26 dB en 0, 0 d
 export const corteDePresion = (p) => Math.min(20000, 900 * Math.pow(20, p / PRESION_INICIAL));   // brillo: 900 Hz (apagado) en 0; en 0,8 ya no recorta nada
 export const ataqueDePresion = (p) => 0.012 + Math.max(0, PRESION_INICIAL - p) * 0.044;          // segundos: 12 ms desde 0,8 hacia arriba, 47 ms casi sin aire
 
-function crearFuelle(ctx, p) {
+export function crearFuelle(ctx, p, salida) {   // `salida`: por dónde sale (capas-1: cada capa tiene su propio fuelle); si no se dice, al parlante
   const entrada = ctx.createGain(), filtro = ctx.createBiquadFilter(), limitador = ctx.createDynamicsCompressor();
   filtro.type = "lowpass"; filtro.Q.value = 0.5;
   limitador.threshold.value = -8; limitador.knee.value = 6; limitador.ratio.value = 8;   // evita saturar si suenan varias notas fuertes
   limitador.attack.value = 0.003; limitador.release.value = 0.15;
   entrada.gain.value = gananciaDePresion(p); filtro.frequency.value = corteDePresion(p);
-  entrada.connect(filtro); filtro.connect(limitador); limitador.connect(ctx.destination);
+  entrada.connect(filtro); filtro.connect(limitador); limitador.connect(salida || ctx.destination);
   return { ctx, entrada, filtro, limitador };
 }
 
