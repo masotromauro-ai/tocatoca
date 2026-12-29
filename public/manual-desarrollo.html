@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="/fuelle-96.png">
+<title>BandoMaps · Cambiar una parte con tu chat</title>
+<style>
+  body { margin:0; background:#0b0b0c; color:#d6d6da; font-family:Inter,system-ui,sans-serif; font-size:17px; line-height:1.55; }
+  main { max-width:760px; margin:0 auto; padding:26px 18px 60px; }
+  h1 { color:#f0f0f2; font-size:30px; line-height:1.15; letter-spacing:-.02em; margin:18px 0 8px; }
+  h2 { color:#f0f0f2; font-size:21px; line-height:1.25; margin:44px 0 8px; } h2 b { color:#2dd4bf; margin-right:6px; }
+  p { margin:0 0 12px; } ul { margin:0 0 12px; padding-left:20px; } li { margin:7px 0; }
+  a { color:#2dd4bf; } .suave { color:#9c9ca3; font-size:15px; }
+  img { display:block; width:100%; height:auto; border:1px solid #2a2a2e; border-radius:12px; margin:12px 0; }
+  .boton { display:inline-block; border:1px solid #2dd4bf; border-radius:11px; padding:10px 16px; text-decoration:none; font-weight:650; }
+  .decir { background:#131315; border:1px solid #2a2a2e; border-radius:12px; padding:14px; margin:12px 0; } .decir button { font:inherit; font-size:15px; font-weight:650; margin-top:10px; min-height:44px; padding:8px 16px; border-radius:11px; border:0; background:#ececec; color:#101012; cursor:pointer; }
+  figure { margin:14px 0; } figcaption { color:#9c9ca3; font-size:14px; margin-top:6px; }
+  .dibujo { background:#f7f7f5; color:#26262a; border-radius:12px; padding:18px; font-size:15px; } .dibujo * { box-sizing:border-box; }
+  .marca { outline:4px solid #ffb020; outline-offset:3px; border-radius:8px; }
+  .ficha { display:inline-block; background:#fff; border:1px solid #cfcfca; border-radius:8px; padding:8px 12px; margin:0 0 10px; overflow-wrap:anywhere; }
+  .campo { background:#fff; border:1px solid #cfcfca; border-radius:8px; padding:12px; margin:0 0 12px; } .soltar { border:2px dashed #a9a9a3; border-radius:8px; padding:26px 12px; text-align:center; margin:0 0 16px; background:#fff; }
+  .verde { display:inline-block; background:#1f7a3a; color:#fff; font-weight:650; border-radius:8px; padding:9px 16px; }
+</style>
+</head>
+<body>
+<main>
+  <a href="/?ir=desarrollo">‹ Desarrollo</a>
+  <!-- manual-desarrollo-1 (29-dic-2026, Mauro: «un pequeño manual como con fotos… cómo descarga una parte para trabajar en el Claude y cómo vuelve a subir eso, a dónde lo tiene que poner»).
+       Las fotos son de la app con datos inventados. Si cambia DesarrolloTab.jsx, cambian acá en la misma tanda. Los pasos completos: GUIA-PARA-TU-CHAT.md. Sólo en castellano. -->
+  <h1>Cambiar una parte de BandoMaps con tu chat</h1>
+  <p>Bajás una parte, tu Claude gratuito la cambia y la volvés a subir. Conviene hacerlo desde una computadora.</p>
+  <p><a class="boton" href="/?ir=desarrollo">Abrir Desarrollo</a></p>
+  <p class="suave">Ese botón te lleva directo al paso 3, con tu cuenta de administrador.</p>
+
+  <h2><b>1</b>Entrá a Administración</h2>
+  <p>Es la estrella.</p>
+  <img src="/desarrollo/manual/1.jpg" alt="La app con la estrella de Administración marcada abajo a la derecha">
+
+  <h2><b>2</b>Tocá «Desarrollo»</h2>
+  <img src="/desarrollo/manual/2.jpg" alt="Las tarjetas de Administración, con Desarrollo marcada">
+
+  <h2><b>3</b>Elegí la parte y bajala</h2>
+  <p>Por ejemplo, «Pestaña Ejecución». Tocá «Bajar esta parte»: queda un .zip en tus descargas. No hace falta abrirlo.</p>
+  <img src="/desarrollo/manual/3.jpg" alt="La lista de partes y el botón Bajar esta parte, marcados">
+  <p><b>Bajala de nuevo antes de cada cambio</b>, aunque la hayas bajado ayer. Si trabajás sobre una copia vieja, se borra lo que se arregló después.</p>
+
+  <h2><b>4</b>Dásela a tu Claude</h2>
+  <p>Abrí un <a href="https://claude.ai/new" target="_blank" rel="noopener">chat nuevo de Claude</a>, adjuntá el .zip y contale el cambio con tus palabras. Agregale esto al final:</p>
+  <div class="decir"><span id="texto">Devolveme sólo los archivos que cambiaste, completos, en un .zip y adentro de la carpeta «src» como estaban. Al final decime cuáles son y en qué carpeta va cada uno.</span><br><button id="copiar">Copiar</button></div>
+  <figure>
+    <div class="dibujo"><span class="ficha marca">📎 bandomaps-ejecucion-pestana.zip</span><div class="campo">Quiero que el teclado de la mano izquierda se vea un poco más grande. Devolveme sólo los archivos que cambiaste, completos…</div></div>
+    <figcaption>Dibujo de cómo queda el mensaje; la pantalla de Claude puede verse un poco distinta.</figcaption>
+  </figure>
+  <p>Cuando termine, bajá lo que te devolvió y abrí el .zip para que quede la carpeta «src».</p>
+
+  <h2><b>5</b>Volvé a Desarrollo para subirlo</h2>
+  <p><b>Desde una computadora</b>, tocá «Subir los archivos». <b>Desde una tablet</b>, donde no se puede arrastrar una carpeta, abrí «¿Dónde va cada archivo?» y tocá la carpeta del archivo que cambió.</p>
+  <img src="/desarrollo/manual/5.jpg" alt="El botón Subir los archivos y la lista de carpetas de cada archivo, marcados">
+
+  <h2><b>6</b>Soltalo en GitHub y confirmá</h2>
+  <ul>
+    <li><b>Computadora:</b> arrastrá la carpeta «src» entera al recuadro. Cada archivo va solo a su lugar.</li>
+    <li><b>Tablet:</b> tocá «choose your files» y elegí sólo los archivos de esa carpeta. Si cambiaron archivos de dos carpetas, repetilo en la otra.</li>
+    <li>Escribí en una línea qué cambiaste y tocá el botón verde <b>«Commit changes»</b>.</li>
+  </ul>
+  <figure>
+    <div class="dibujo"><div class="soltar marca">Drag files here to add them to your repository<br><u>choose your files</u></div><div class="campo">Teclado izquierdo más grande</div><p>◉ Commit directly to the <b>main</b> branch</p><span class="verde marca">Commit changes</span></div>
+    <figcaption>Dibujo de la página de GitHub; puede verse un poco distinta.</figcaption>
+  </figure>
+  <p><b>Subí sólo lo que cambió.</b> No subas el .zip, ni «LEEME.md», ni «guia-general.md».</p>
+
+  <h2><b>7</b>Mirá si se publicó</h2>
+  <p>A los tres minutos volvé a abrir Desarrollo y fijate en «Última subida».</p>
+  <ul>
+    <li><b>Publicada ✓</b>: ya está en la app. Cerrala y abrila para verlo.</li>
+    <li><b>Se está revisando</b>: esperá un poco más.</li>
+    <li><b>No se publicó</b>: no subas nada más. La app sigue andando con la versión anterior. Avisá con «Dejar un pedido», al final de esa pantalla.</li>
+  </ul>
+  <img src="/desarrollo/manual/7.jpg" alt="El botón Dejar un pedido, marcado">
+
+  <h2>Si algo no sale</h2>
+  <ul>
+    <li><b>No veo la estrella:</b> entraste con el ícono de alumno. Entrá con el de administrador.</li>
+    <li><b>GitHub dice que la página no existe o pide permiso:</b> entrá primero con tu cuenta de GitHub, la misma de las otras veces, y volvé a tocar el botón.</li>
+    <li><b>Claude dice que le falta un archivo:</b> bajá también la parte que lo tiene y dásela en el mismo chat.</li>
+    <li><b>Se te terminó el cupo gratuito:</b> esperá a que se renueve y pedí un cambio más chico por vez.</li>
+    <li><b>No querés usar GitHub:</b> contá el cambio en «Dejar un pedido» y lo resuelve el chat de programación.</li>
+  </ul>
+  <p><a class="boton" href="/?ir=desarrollo">Abrir Desarrollo</a></p>
+</main>
+<script>
+  document.getElementById("copiar").onclick = function () {
+    var b = this, t = document.getElementById("texto");
+    function listo() { b.textContent = "Copiado ✓"; setTimeout(function () { b.textContent = "Copiar"; }, 2000); }
+    function marcar() { getSelection().selectAllChildren(t); b.textContent = "Marcado: copialo"; }
+    if (navigator.clipboard) navigator.clipboard.writeText(t.textContent).then(listo, marcar); else marcar();
+  };
+</script>
+</body>
+</html>

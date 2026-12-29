@@ -130,6 +130,7 @@ function Partes() {
   return (
     <section data-partes>
       <h3 style={h3}>Bajar una parte y cambiarla con tu chat</h3>
+      <a data-manual href="/manual-desarrollo.html" target="_blank" rel="noopener noreferrer" style={boton(false, { borderColor: TONO.acento, color: TONO.acento, marginTop: 6 })}>📖 Cómo se hace, paso a paso y con fotos</a>
       <ol style={{ listStyle: "none", padding: 0, margin: "12px 0 0" }}>
         {paso(1, "Elegí la parte y bajala. Bajala de nuevo antes de cada cambio.", <>
           {partes && <select aria-label="Parte" value={id} onChange={(e) => { setId(e.target.value); setEstado(""); }} style={{ ...inpS, width: "100%", fontSize: 16, minHeight: 44 }}>
@@ -143,6 +144,9 @@ function Partes() {
         {paso(2, "Abrí un chat nuevo de Claude, dale ese archivo y contale qué querés cambiar.", <a href="https://claude.ai/new" target="_blank" rel="noopener noreferrer" style={boton(false)}>Abrir Claude</a>)}
         {paso(3, "Subí juntos sólo los archivos que te devolvió: arrastrá la carpeta «src» con ellos adentro.", P && <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <a data-subir href={P.SUBIR} target="_blank" rel="noopener noreferrer" style={boton(false)}>Subir los archivos</a><a href={P.GUIA} target="_blank" rel="noopener noreferrer" style={boton(false, { border: 0, color: TONO.acento })}>Ver la guía</a>
+          {parte && <details data-destinos style={{ flexBasis: "100%" }}><summary style={{ cursor: "pointer", fontSize: 14, color: TONO.acento, padding: "8px 0" }}>¿Dónde va cada archivo? (para subirlos desde una tablet)</summary>
+            <p style={{ ...texto, margin: "0 0 8px", fontSize: 13.5 }}>Tocá la carpeta y subí ahí sólo los que cambiaron.</p>
+            {P.destinos(parte).map((d) => <p key={d.carpeta} data-no-traducir style={{ ...texto, margin: "0 0 10px", fontSize: 13.5, overflowWrap: "anywhere" }}><a href={d.url} target="_blank" rel="noopener noreferrer" style={{ color: TONO.acento, fontWeight: 650, display: "inline-block", padding: "6px 0" }}>📁 {d.carpeta || "/"}</a><br />{d.archivos.join(" · ")}</p>)}</details>}
           {subida && <p data-subida={subida} role="status" style={{ ...texto, flexBasis: "100%", margin: "4px 0 0", fontSize: 13.5 }}><b style={{ color: TONO.texto }}>Última subida:</b> {subida === "publicada" ? <span style={{ color: TONO.acento }}>publicada ✓</span> : subida === "revisando" ? <span>se está revisando…</span>
             : <span style={{ color: TONO.mal }}>no se publicó: algo falló en la revisión. El sitio sigue con la versión anterior, que anda bien. Avisá abajo en «Dejar un pedido».</span>}</p>}</div>)}
       </ol>

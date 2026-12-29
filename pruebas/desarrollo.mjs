@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { textoDeRespuesta, leerRespuesta, unir, enlaceDe, leerEnlace, resolver } from "../public/cuenta/preguntas.js";
-import { partesDe, bajar, leerSubida } from "../public/desarrollo/paquete.js";
+import { partesDe, bajar, leerSubida, destinos } from "../public/desarrollo/paquete.js";
 
 const raiz = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const delRepo = (url) => path.join(raiz, url.split("/main/")[1]);
@@ -114,6 +114,7 @@ await pag.selectOption("[data-partes] select", "afinar-lenguetas");
 const [baja] = await Promise.all([pag.waitForEvent("download"), pag.click("[data-bajar]")]);
 ok(/^bandomaps-afinar-lenguetas-\d{4}-\d\d-\d\d\.zip$/.test(baja.suggestedFilename()) && !!abrir(fs.readFileSync(await baja.path()))["LEEME.md"], "el botón baja el zip de esa parte");
 await pag.waitForSelector("[data-partes] [role=status]"); await foto(2);
+ok(destinos(parte).flatMap((d) => d.archivos.map((f) => (d.carpeta ? d.carpeta + "/" : "") + f)).sort().join() === [...parte.archivos].sort().join() && (await pag.$$eval("[data-destinos] a", (a) => a.map((x) => x.getAttribute("href")))).every((h) => /^https:\/\/github\.com\/masotromauro-ai\/tocatoca\/upload\/main\/(src|public)/.test(h)), "dice en qué carpeta va cada archivo, con su enlace para subirlo");
 sinRed = true; await pag.click("[data-bajar]"); await pag.waitForSelector("[data-partes] [role=alert]"); sinRed = false;
 ok(/Reintentar/.test(await pag.innerText("[data-partes] [role=alert]")), "sin red lo dice y deja reintentar");
 ok(await pag.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "entra en el ancho del teléfono");

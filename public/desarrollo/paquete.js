@@ -1,10 +1,10 @@
 /* ═══════════════════════════════════════════════════════════
-   desarrollo/paquete.js — el .zip de UNA parte de BandoMaps, para trabajarla con un chat gratuito de Claude. Sello: paquete-2 (26-dic-2026: qué pasó con la última subida).
+   desarrollo/paquete.js — el .zip de UNA parte de BandoMaps, para trabajarla con un chat gratuito de Claude. Sello: paquete-3 (29-dic-2026: en qué carpeta va cada archivo de una parte); paquete-2 (26-dic-2026: qué pasó con la última subida).
    Mauro, 25-dic-2026: «la parte del desarrollo bajando las partes del repositorio desde el panel de invitados podría tenerlo directamente desde la página de administrador».
    Sale de chat.js del panel (chat-7), sin lo que acá no hace falta: todas las partes de areas.json viajan como archivos enteros con su ruta real.
    Lógica pura salvo `bajar`, que lee el repositorio. La usa features/administracion/DesarrolloTab.jsx; la prueba es pruebas/desarrollo.mjs.
    ═══════════════════════════════════════════════════════════ */
-export const VERSION = "paquete-2";
+export const VERSION = "paquete-3";
 export const REPO = "masotromauro-ai/tocatoca";
 export const SUBIR = `https://github.com/${REPO}/upload/main`;
 export const GUIA = `https://github.com/${REPO}/blob/main/GUIA-PARA-TU-CHAT.md`;
@@ -15,6 +15,12 @@ const linea = (s) => String(s == null ? "" : s).replace(/\s+/g, " ").trim();
 export const partesDe = (mapa) => (mapa.areas || []).map((a) => ({ ...a, archivos: a.archivos && a.archivos.length ? a.archivos : [mapa.archivo || "src/App.jsx"] })).sort((a, b) => a.titulo.localeCompare(b.titulo, "es"));
 async function leer(ruta, pedir) { const r = await pedir(crudo(ruta), { cache: "no-store" }); if (!r.ok) throw new Error(ruta + ": " + r.status); return r.text(); }
 export const leerPartes = async (pedir = fetch) => partesDe(JSON.parse(await leer("areas.json", pedir)));
+/** En qué carpeta va cada archivo de una parte, con el enlace para subirlo ahí: [{ carpeta, archivos: ["X.jsx"], url }]. Sirve en una tablet, donde no se puede arrastrar una carpeta. */
+export function destinos(area) {
+  const m = new Map();
+  for (const f of area.archivos) { const i = f.lastIndexOf("/"), c = i < 0 ? "" : f.slice(0, i); m.set(c, [...(m.get(c) || []), f.slice(i + 1)]); }
+  return [...m].map(([carpeta, archivos]) => ({ carpeta, archivos, url: carpeta ? `${SUBIR}/${carpeta}` : SUBIR }));
+}
 /** Lee la versión de HOY de esa parte y arma el zip. Si falta un archivo no se entrega a medias: tira. */
 export async function bajar(area, fecha, pedir = fetch) {
   const [guia, ...textos] = await Promise.all(["GUIA-PARA-TU-CHAT.md", ...area.archivos].map((f) => leer(f, pedir)));
