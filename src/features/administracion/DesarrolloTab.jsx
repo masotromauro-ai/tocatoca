@@ -1,5 +1,5 @@
-// DesarrolloTab-3 (26-dic-2026: si lo último que se subió se publicó o lo paró el freno) · DesarrolloTab-2 (26-dic-2026: un enlace de un mensaje contesta con un toque) · DesarrolloTab-1 (25-dic-2026, Mauro: «las funciones de preguntas y la parte del desarrollo bajando las partes del repositorio… podría tenerlo directamente desde la página de
-// administrador»): lo que antes obligaba a entrar al panel de invitados. Arriba, las preguntas por contestar; abajo, bajar una parte para trabajarla con un chat de Claude.
+// DesarrolloTab-4 (29-dic-2026, Mauro: «Mariano no encuentra más la parte… donde descarga las partes»: bajar una parte va ARRIBA; con todas las preguntas adelante, no se veía) · DesarrolloTab-3 (26-dic-2026: si lo último que se subió se publicó o lo paró el freno) · DesarrolloTab-2 (26-dic-2026: un enlace de un mensaje contesta con un toque) · DesarrolloTab-1 (25-dic-2026, Mauro: «las funciones de preguntas y la parte del desarrollo bajando las partes del repositorio… podría tenerlo directamente desde la página de
+// administrador»): lo que antes obligaba a entrar al panel de invitados. Arriba, bajar una parte para trabajarla con un chat de Claude; abajo, las preguntas por contestar (si se llega a contestar una desde un mensaje, van primero).
 // Las preguntas: public/cuenta/preguntas.js (las trae y las contesta `window.__MSG.api`). El .zip: public/desarrollo/paquete.js, que se baja recién al abrir esta pantalla.
 import { useEffect, useRef, useState } from "react";
 import { UI_FONT, TONO, inpS } from "../../shared/ui/tema.js";
@@ -12,11 +12,11 @@ const boton = (lleno, extra = {}) => ({ fontFamily: UI_FONT, fontSize: 14, fontW
 const cargarPreguntas = () => import(/* @vite-ignore */ new URL("/cuenta/preguntas.js", location.href).href);
 
 export function DesarrolloTab({ onPedido }) {
+  const [contesta] = useState(() => /[?&]responder=/.test(location.search));
   return (
     <div data-desarrollo style={{ fontFamily: UI_FONT, color: TONO.texto }}>
       <h2 style={{ fontSize: 24, fontWeight: 750, letterSpacing: "-0.02em", margin: "4px 0 4px" }}>Desarrollo</h2>
-      <Preguntas />
-      <Partes />
+      {contesta ? <><Preguntas /><Partes /></> : <><Partes /><Preguntas /></>}
       <h3 style={h3}>¿Otra cosa?</h3>
       <p style={texto}>Si algo no anda o querés un cambio, contalo y lo resuelve el chat de programación.</p>
       <button data-dejar-pedido onClick={onPedido} style={boton(false)}>Dejar un pedido</button>
@@ -129,7 +129,7 @@ function Partes() {
     <div style={{ flex: 1, minWidth: 0 }}><p style={{ ...texto, color: TONO.texto, marginBottom: hijo ? 9 : 0 }}>{t}</p>{hijo}</div></li>;
   return (
     <section data-partes>
-      <h3 style={h3}>Cambiar algo con tu chat</h3>
+      <h3 style={h3}>Bajar una parte y cambiarla con tu chat</h3>
       <ol style={{ listStyle: "none", padding: 0, margin: "12px 0 0" }}>
         {paso(1, "Elegí la parte y bajala. Bajala de nuevo antes de cada cambio.", <>
           {partes && <select aria-label="Parte" value={id} onChange={(e) => { setId(e.target.value); setEstado(""); }} style={{ ...inpS, width: "100%", fontSize: 16, minHeight: 44 }}>

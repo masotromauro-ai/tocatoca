@@ -120,6 +120,8 @@ ok(await pag.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
 await pag.click("[data-dejar-pedido]"); await pag.waitForSelector("[data-soporte-texto]"); ok(true, "«Dejar un pedido» abre Programación");
 // ── un toque en el mensaje ──
 const enSoporte = async () => Object.entries(await pag.evaluate(() => window.__BASE)).filter(([k]) => k.startsWith("soporte/")).map(([, v]) => v.texto);
+{ await pag.goto(origen + "/?ir=desarrollo"); await pag.waitForSelector("[data-partes] select"); const y = (q) => pag.evaluate((x) => document.querySelector(x).getBoundingClientRect().top, q);
+  ok((await y("[data-partes]")) < (await y("[data-preguntas]")), "el enlace directo abre Desarrollo, con bajar una parte arriba de las preguntas"); }
 await pag.goto(enlaceDe(origen, "C1", "Tiene problemas")); await pag.waitForSelector('[data-toque="ok"]');
 ok((await enSoporte()).join("|") === "Respuesta a C1: Tiene problemas", "abrir el enlace registra esa opción, sin tocar nada más"); await foto(3);
 ok(!/responder/.test(pag.url()) && await pag.getAttribute('[data-pregunta="C1"] [data-opcion="1"]', "aria-checked") === "true", "recargar no la repite, y queda abierta con esa opción marcada");

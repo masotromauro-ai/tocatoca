@@ -11,7 +11,7 @@ Para **Mariano** y para su chat gratuito de Claude (claude.ai). La primera parte
 
 ### En 30 segundos
 
-1. **Bajá el .zip de la parte que querés tocar**, de hoy: BandoMaps → **Administración → 🛠 Desarrollo** → elegí la parte → **«⬇ Bajar esta parte»**. Trae los archivos, un `LEEME.md` para tu chat y esta guía.
+1. **Bajá el .zip de la parte que querés tocar**, de hoy: BandoMaps → **Administración → 🛠 Desarrollo** (directo: `https://tocatoca-il7f.vercel.app/?ir=desarrollo`) → elegí la parte → **«⬇ Bajar esta parte»**. Trae los archivos, un `LEEME.md` para tu chat y esta guía.
 2. **Abrí un chat nuevo en claude.ai**, subile el .zip y contale el cambio con tus palabras. Pedile siempre **los archivos completos** y **la carpeta de cada uno**.
 3. **Subí a GitHub sólo los archivos que tu chat nombró**, **todos juntos en una sola subida**: `github.com/masotromauro-ai/tocatoca` → «Add file» → «Upload files» → arrastrá la carpeta `src` (desde la raíz) → una línea de qué cambiaste → «Commit changes».
 4. **A los 2 minutos mirá la marca** al lado de la subida: **✓ verde** = anda. **✗ roja**, o algo no anda: **no subas nada más** y avisá en Desarrollo → **«Dejar un pedido»**.

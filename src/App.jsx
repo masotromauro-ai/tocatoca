@@ -78,7 +78,7 @@ export default function BandoMapsApp(){
   const limite=verComo?(verComo.limite||null):(vista==="profesor"?miLimite:null);
   const seriesNivel=verComo?(verComo.series||null):(esAlumno&&miNivel?miNivel.series:null);
   const [preset,setPreset]=useState(null);
-  const[tabPedida,setTab]=useState(vista==="admin"&&/[?&]responder=/.test(location.search)?"desarrollo":ENTRADA[vista]);   // «responder»: contestar una pregunta con un toque desde un mensaje (cuenta/preguntas.js)
+  const[tabPedida,setTab]=useState(vista==="admin"&&/[?&](responder=|ir=desarrollo\b)/.test(location.search)?"desarrollo":ENTRADA[vista]);   // «responder»: contestar una pregunta con un toque desde un mensaje (cuenta/preguntas.js)
   const msg=useMsg(), chats=useChats(!esAlumno&&!verComo);   // interfaz-1: las conversaciones del equipo (una sola escucha), para marcar lo no leído en la navegación y en cada persona
   const [pedidoCancion,setPedidoCancion]=useState(null);   // una tarea con una canción se abre siempre
   const ocultas=verComo?(verComo.ocultas||[]):((esAlumno&&miNivel&&miNivel.ocultas)||[]);   // niveles-6: lo básico que le destildaron

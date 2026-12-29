@@ -1,7 +1,7 @@
 // public/idioma/en.js — el diccionario castellano → inglés de BandoMaps (idioma-1, 22-dic-2026). Traducido a mano, no por un traductor automático.
 // Es un dato, no código: una línea por texto, en el orden en que aparecen en los archivos. {} es un hueco (lo que haya adentro se traduce también) y {=} un hueco que se deja
 // como está (un nombre); {1} {2} en el inglés cambian el orden. Qué falta: `node herramientas/textos.mjs --faltan`. Las notas (Do Re Mi → C D E) las cambia idioma.js.
-export const VERSION = "en-5";
+export const VERSION = "en-6";
 import { MANUAL } from "./en-manual.js";
 export const EN = {
   ...MANUAL,
@@ -3170,7 +3170,6 @@ export const EN = {
   "mucho": "a lot",
   "Al terminar:": "At the end:",
   "Desarrollo": "Development",
-  "Preguntas para contestar y cambiar una parte con tu chat.": "Questions to answer, and changing a part with your chat.",
   "¿Otra cosa?": "Something else?",
   "Si algo no anda o querés un cambio, contalo y lo resuelve el chat de programación.": "If something isn't working or you want a change, describe it and the programming chat will handle it.",
   "Dejar un pedido": "Leave a request",
@@ -3184,7 +3183,6 @@ export const EN = {
   "Si querés, contá más": "Add more if you like",
   "Mandando…": "Sending…",
   "Responder": "Answer",
-  "Cambiar algo con tu chat": "Change something with your chat",
   "Elegí la parte y bajala. Bajala de nuevo antes de cada cambio.": "Choose the part and download it. Download it again before each change.",
   "Elegí una parte": "Choose a part",
   "⬇ Bajar esta parte": "⬇ Download this part",
@@ -3707,4 +3705,6 @@ export const EN = {
   "Sacar la capa {}": "Remove layer {}",
   "La barra es el volumen. Si una capa quedó corrida, ◀ la adelanta y ▶ la atrasa.": "The slider is the volume. If a layer is off the beat, ◀ makes it earlier and ▶ makes it later.",
   "≡ Capas": "≡ Layers",
+  "Bajar una parte y cambiarla con tu chat": "Download a part and change it with your chat",
+  "Bajar una parte para cambiarla con tu chat, y las preguntas.": "Download a part to change it with your chat, and the questions.",
 };
