@@ -30,7 +30,7 @@ ok(puedeVerTab("profesor", "afinador") && puedeVerTab("admin", "afinador") && !p
 ok(SOLO_ADMIN.join() === "admin,avanzado,habilitaciones,profesores,estadisticas,contenido,niveles,desarrollo,manual", "lo exclusivo del administrador: Administración, Avanzado, Habilitaciones, Profesores, Estadísticas, Contenido, Niveles, Desarrollo y Manual");
 for (const t of SOLO_ADMIN) ok(puedeVerTab("admin", t) && !puedeVerTab("profesor", t) && !puedeVerTab("alumno", t), `${t}: sólo el administrador`);
 ok(["admin", "avanzado"].every((t) => tabSegura("profesor", t) === "inicio" && tabSegura("alumno", t) === "inicio"), "quien pide lo que no le toca cae en el inicio, que es uno para todos (interfaz-1)");
-ok(SALAS_DE.alumno.length === 0 && SALAS_DE.profesor.join() === "alumnos,mensajes,practicar" && SALAS_DE.admin.join() === "alumnos,mensajes,practicar,admin" && ENTRADA.alumno === "inicio" && ENTRADA.profesor === "alumnos" && ENTRADA.admin === "alumnos", "salas: alumno ninguna, profesor 3, administrador 4; el alumno entra a practicar y el equipo, a sus alumnos");
+ok(SALAS_DE.alumno.length === 0 && SALAS_DE.profesor.join() === "alumnos,mensajes,practicar" && SALAS_DE.admin.join() === "alumnos,mensajes,practicar,admin" && ENTRADA.alumno === "inicio" && ENTRADA.profesor === "alumnos" && ENTRADA.admin === "codigo", "salas: alumno ninguna, profesor 3, administrador 4; el alumno entra a practicar, el profesor a sus alumnos y el administrador al menú");
 ok(salaDe("clases") === "alumnos" && salaDe("alumnos") === "alumnos" && salaDe("habilitaciones") === "admin" && salaDe("profesores") === "admin" && salaDe("estadisticas") === "admin" && salaDe("admin") === "admin" && salaDe("avanzado") === "admin" && salaDe("codigo") === "practicar" && salaDe("ejecucion") === "practicar", "salaDe ubica cada pestaña");
 ok(Object.values(TAB_DE_SALA).every((t) => puedeVerTab("admin", t)) && !FRANJA.alumno && FRANJA.profesor && FRANJA.admin, "franja: profesor y administrador, el alumno no");
 const verAl = TODAS.filter((t) => puedeVerTab("alumno", t));
@@ -191,8 +191,9 @@ const SEM_PROF = { "usuarios/a1": { ...ANA, docente: "prueba" }, "usuarios/a2": 
 // Profesor y administrador: la app completa, más su franja
 for (const rol of ["admin", "docente"]) {
   const { ctx, pag, errores } = await entrar(rol, rol === "admin" ? SEM_ADMIN : SEM_PROF);
-  await pag.waitForSelector("[data-alumno]", { timeout: 15000 }).catch(() => {});
-  ok(!!(await pag.$("[data-alumno]")) && !(await pag.$(".nav-item")), `${rol} entra directo a sus alumnos, sin el menú de la práctica`);
+  await pag.waitForSelector(rol === "admin" ? ".nav-item" : "[data-alumno]", { timeout: 15000, state: "attached" }).catch(() => {});
+  if (rol === "admin") ok((await pag.$$(".nav-item")).length >= 14 && !(await pag.$("[data-alumno]")) && /El Código/.test(await pag.evaluate(() => document.querySelector("header").innerText)), "el administrador entra al menú de la práctica, en El Código");
+  else ok(!!(await pag.$("[data-alumno]")) && !(await pag.$(".nav-item")), "el profesor entra directo a sus alumnos, sin el menú de la práctica");
   const f = (await pag.$$eval(".franja-rol [data-sala-nav]", (l) => l.map((e) => e.getAttribute("data-sala-nav")))).join();
   ok(f === SALAS_DE[rol === "admin" ? "admin" : "profesor"].join(), `la navegación de ${rol}: ` + f);
   { const y = await pag.evaluate(() => { const r = document.querySelector(".franja-rol").getBoundingClientRect(); return [r.bottom, r.height, document.documentElement.scrollWidth]; });
@@ -745,8 +746,8 @@ const SEM_CONT = { "canciones/pend": cancionBD({ titulo: "De Ana" }), "canciones
 }
 {
   const { ctx, pag, errores } = await entrar("admin", SEM_ADMIN);
-  await pag.waitForSelector("[data-alumno]", { timeout: 15000 });
-  await pag.goto(new URL("/?lang=en", pag.url()).href); await pag.waitForSelector("[data-alumno]", { timeout: 15000 }); await pag.waitForTimeout(700);
+  await pag.waitForSelector("[data-sala-nav]", { timeout: 15000 });
+  await pag.goto(new URL("/?lang=en", pag.url()).href); await pag.waitForSelector("[data-sala-nav]", { timeout: 15000 }); await sala(pag, "alumnos"); await pag.waitForSelector("[data-alumno]"); await pag.waitForTimeout(700);
   const t = (await pag.evaluate(() => document.body.innerText)).replace(/\s+/g, " ");
   ok(/People/.test(t) && /Messages/.test(t) && /Students/.test(t) && /Teachers/.test(t) && !/Mensajes|Alumnos|Administración/.test(t) && /Ana/.test(t) && /Mariano/.test(t), "la sala del administrador en inglés, con los nombres intactos: " + t.slice(0, 260));
   ok(errores.length === 0, "sin errores en la consola (inglés, administrador): " + errores.join(" | ").slice(0, 200));
@@ -802,7 +803,7 @@ const cap = async (pag, n) => { if (process.env.CAPTURA2) await pag.screenshot({
   const { ctx, pag, errores } = await entrar("admin", { "usuarios/c1": { activo: true, rol: "alumno", nombre: "Ana", mail: "c@ejemplo.invalid" }, "usuarios/p2": { activo: true, rol: "docente", nombre: "Dora", mail: "d@ejemplo.invalid" },
     "usuarios/c1~2": { ...BETO, cuenta: "c1" }, "usuarios/c1~3": { ...BETO, nombre: "Caro", cuenta: "c1", fuera: true },
     "progreso/c1": { cuestan: { x: { titulo: "Canciones de prueba", tramos: [{ desde: 4, hasta: 6 }], pasaje: { de: "Mib4", a: "Re4" }, vel: 0.8, pct: 0.7, en: Date.now() } } }, "progreso/c1~2": { acordeon: { meta: 20 } }, ["progreso/c1~2/dias/" + hoy]: { min: { acordeon: 7 }, en: 1 } });
-  await pag.waitForSelector('[data-alumno="c1~2"]', { timeout: 15000 });
+  await pag.waitForSelector("[data-sala-nav]", { timeout: 15000 }); await sala(pag, "alumnos"); await pag.waitForSelector('[data-alumno="c1~2"]', { timeout: 15000 });
   ok(!!(await pag.$('[data-alumno="c1"]')) && !(await pag.$('[data-alumno="c1~3"]')) && /Ana/.test(await pag.innerText('[data-alumno="c1~2"] [data-con]')), "cada integrante es un alumno más, y dice con quién comparte la cuenta");
   await cap(pag, 4);
   await persona(pag, "c1", "resumen"); await pag.waitForSelector("[data-cuestan]", { timeout: 8000 });

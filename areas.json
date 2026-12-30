@@ -560,7 +560,7 @@
       "movida": "7-dic-2026 (se suma al mapa)",
       "archivos": [
         "src/features/habilitaciones/MisAlumnosTab.jsx",
-        "src/features/habilitaciones/Pedidos.jsx",
+        "src/features/habilitaciones/Pedidos.jsx", "src/features/habilitaciones/usePiden.js",
         "src/features/habilitaciones/FichaAlumno.jsx",
         "src/features/habilitaciones/HabilitacionesTab.jsx",
         "src/features/habilitaciones/ProfesoresTab.jsx",

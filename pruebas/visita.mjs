@@ -99,11 +99,13 @@ await Promise.all([
     const bd = { ...PIDE, "usuarios/admin": { nombre: "Admin", rol: "admin", activo: true, mail: "a@ejemplo.invalid" }, "usuarios/profe": { nombre: "Profe", rol: "docente", activo: true, mail: "p@ejemplo.invalid" }, "usuarios/ana": { nombre: "Ana", rol: "alumno", activo: true, docente: "profe", mail: "n@ejemplo.invalid" },
       "chats/pide": { alumno: "pide", nombre: "Lucía", docente: "", ultimo: "Hola", ultimoDe: "pide", ultimoEn: 9, leidoAlumno: 9, leidoEquipo: 0 } };
     const { ctx, p, errores } = await abrir({ uid: "admin", bd });
+    await p.waitForSelector('[data-aviso-sala="alumnos"]'); ok(!(await p.locator("[data-pedido]").count()), "al entrar, un punto en Personas le avisa que alguien pide entrar"); await p.click('[data-sala-nav="alumnos"]');
     await p.waitForSelector('[data-pedido="pide"]'); await foto(p, "7-pedido"); ok((await p.locator('[data-pedido="pide"]').innerText()).includes("Te escribió") && (await sinVuelo(p)), "el administrador ve arriba quién pide entrar y si escribió");
     await p.click("[data-charlar]"); await p.waitForSelector("[data-pedido-hilo] [data-hilo-texto]"); ok(true, "le escribe desde ahí"); await p.click("[data-charlar]");
     await p.selectOption("[data-pedido-profesor]", "profe"); await p.click("[data-aprobar]"); await p.waitForSelector('[data-alumno="pide"]');
     const [f, c] = await p.evaluate(() => [window.__BD["usuarios/pide"], window.__BD["chats/pide"]]);
     ok(f.activo === true && f.rol === "alumno" && f.pidio === "" && f.docente === "profe" && c.docente === "profe", "lo aprueba con su profesor, que recibe la conversación");
+    await p.click('[data-sala-nav="practicar"]'); await p.waitForTimeout(500); ok(!(await p.locator('[data-aviso-sala="alumnos"]').count()), "aprobado, el punto se va"); await p.click('[data-sala-nav="alumnos"]'); await p.waitForSelector('[data-alumno="pide"]');
     ok(!(await hay(p, "[data-pedidos]")) && errores.length === 0, "el pedido desaparece, sin errores: " + errores.join(" | ")); await ctx.close();
   }),
   caso("profesor", async () => {

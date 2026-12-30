@@ -33,6 +33,8 @@ export function crearApi(fb, yo, ahora = () => Date.now()) {
 
     /** Las personas (docente y administrador listan `usuarios`). */
     async personas() { return conCuentas(lista(await F.getDocs(F.collection(db, "usuarios")))); },
+    /** Las fichas sin activar: quien pidió entrar y quien está suspendido. */
+    async inactivos() { return lista(await F.getDocs(F.query(F.collection(db, "usuarios"), F.where("activo", "==", false)))); },
 
     /** El documento de cada alumno que `yo` puede ver: el administrador lista todos; el profesor lee uno por uno los suyos. */
     async habilitaciones(alumnos) {

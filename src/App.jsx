@@ -46,6 +46,7 @@ import { integrante } from "./shared/integrante.js";
 import { Diferida } from "./shared/ui/Diferida.jsx";
 import { BotonesVerComo } from "./features/habilitaciones/BotonesVerComo.jsx";
 import { useExtras, useLimite, useNivelesCfg, useNivel, niveles, herramientasDelInicio } from "./shared/useHabilitaciones.js";
+import { usePiden } from "./features/habilitaciones/usePiden.js";
 import { useSinLeer, useChats, useMsg } from "./features/mensajes/useMensajes.js";
 import { entrada, nivelDelIcono, guardarNivelDelIcono } from "./shared/entrada.js";
 import { vistaDe, tabSegura, salaDe, SALAS, SALAS_DE, TAB_DE_SALA, FRANJA, ENTRADA, accesosDe, ACCESOS_EQUIPO, HABILITABLES, modosDelEntrenador, puedeVerTab, EN_DESARROLLO, ICONO } from "./shared/roles.js";
@@ -83,6 +84,7 @@ export default function BandoMapsApp(){
   const [pedidoCancion,setPedidoCancion]=useState(null);   // una tarea con una canción se abre siempre
   const ocultas=verComo?(verComo.ocultas||[]):((esAlumno&&miNivel&&miNivel.ocultas)||[]);   // niveles-6: lo básico que le destildaron
   const tab=tabSegura(vista,tabPedida,{desdeTarea:!!preset,extras,limite,ocultas:pedidoCancion?ocultas.filter(x=>x!=="cancion"):ocultas});   // un alumno nunca llega a una pestaña que no le toca
+  const piden=usePiden(vista==="admin"&&!verComo,salaDe(tab)==="alumnos");   // alguien espera que lo aprueben
   // Profesor y administrador: la navegación ofrece sus salas; «Practicar» vuelve a donde se estaba (la primera vez, al mismo inicio que ve el alumno).
   const ultimaPractica=useRef("inicio");
   useEffect(()=>{ if(salaDe(tab)==="practicar"&&!["guiada","cancion","ejecucion","calibrar","inclinado"].includes(tab)) ultimaPractica.current=tab; },[tab]);
@@ -191,7 +193,7 @@ export default function BandoMapsApp(){
         <h1 className={enPractica&&tab!=="inicio"?"hidden lg:block":""} style={{fontSize:16,fontWeight:700,letterSpacing:"0.16em",textTransform:"uppercase",color:"#ececec",margin:0}}>BandoMaps</h1>
         {enPractica&&tab!=="inicio"&&<span data-titulo-tab style={{fontSize:14,fontWeight:600,color:"#d6d6da",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{(PESTANAS[tab]||{}).label||""}</span>}
         {enPractica&&tab!=="inicio"&&<Explica id={tab} style={{marginLeft:-14}}/>}
-        <div style={{marginLeft:"auto"}}><Franja franja={FRANJA[vista]} vista={vista} salas={SALAS_DE[vista]} defs={SALAS} sala={salaDe(tab)} irASala={irASala} avisos={{mensajes:chats.sinLeer>0}}/></div>
+        <div style={{marginLeft:"auto"}}><Franja franja={FRANJA[vista]} vista={vista} salas={SALAS_DE[vista]} defs={SALAS} sala={salaDe(tab)} irASala={irASala} avisos={{mensajes:chats.sinLeer>0,alumnos:piden}}/></div>
       </header>
 
       <div className="flex flex-1 overflow-hidden">

@@ -8,7 +8,7 @@ Pedido de Mauro: el sitio en inglés, también en las APK; que un alumno empiece
 |---|---|---|
 | **Alumno: empezar** | Elegir una tarjeta, llegar a la práctica y tocar «Empezar» | **Practicar**: un toque y ya hay un botón encendido, en el ejercicio donde quedó |
 | **Alumno: entender** | Colores, Quintas y las herramientas mezcladas con la práctica | **Explorar**: los fundamentos y todo lo que tiene habilitado, por grupos; también qué más puede pedirle a su profesor |
-| **Equipo: entrar** | Caía en El Código, con 12 o más pestañas a la izquierda | Entra a **sus alumnos** |
+| **Equipo: entrar** | Caía en El Código, con 12 o más pestañas a la izquierda | El profesor entra a **sus alumnos**; el administrador, desde el 30-dic, otra vez al menú con El Código |
 | **Equipo: navegar** | Tres filas de botones arriba (en el teléfono, un sexto de la pantalla) y botones flotantes que tapaban contenido | Una fila de salas, abajo en el teléfono: Mis alumnos / Personas · Mensajes · Practicar · Administración |
 | **Un alumno** | Sus datos en siete lugares distintos | Una página con tres solapas: Cómo viene · Conversación · Herramientas |
 | **Administrador** | Alumnos y profesores en listas separadas, sin relación | Personas: alumnos agrupados por profesor; cada profesor con sus alumnos, lo que puede dar y su conversación |

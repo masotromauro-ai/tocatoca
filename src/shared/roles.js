@@ -69,8 +69,8 @@ export const SALAS = {
 export const SALAS_DE = { alumno: [], profesor: ["alumnos", "mensajes", "practicar"], admin: ["alumnos", "mensajes", "practicar", "admin"] };
 // La pestaña donde cae cada sala al tocarla (practicar vuelve a donde estaba, lo decide App.jsx).
 export const TAB_DE_SALA = { alumnos: "alumnos", mensajes: "mensajes", admin: "admin" };
-/** Por dónde entra cada vista: el alumno a practicar; el equipo, a sus alumnos. */
-export const ENTRADA = { alumno: "inicio", profesor: "alumnos", admin: "alumnos" };
+/** Por dónde entra cada vista: el alumno a practicar; el profesor, a sus alumnos; el administrador, al menú con El Código (30-dic-2026, Mariano: «el menú con el código como estaba al principio»). */
+export const ENTRADA = { alumno: "inicio", profesor: "alumnos", admin: "codigo" };
 /** En qué sala está esa pestaña. */
 export function salaDe(tab) {
   if (tab === "mensajes") return "mensajes";
