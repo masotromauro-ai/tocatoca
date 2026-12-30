@@ -15,7 +15,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const BANCOS = ["indefinidos", "accesos", "acordeon", "afinacion", "calibraciones", "cancion", "capas", "clases", "codigo", "integrantes", "compases", "contenido", "dosmanos", "estadisticas", "estudio", "gestos", "guiada", "habilitaciones", "inclinado", "melodia",
-  "latencia", "lenguetas", "medir", "mensajes", "muestras", "niveles", "partitura", "plataforma", "probar", "puerta", "registro", "teoria", "timbre", "usuarios", "voicings"];
+  "latencia", "lenguetas", "medir", "mensajes", "muestras", "niveles", "partitura", "plataforma", "probar", "puerta", "registro", "sonidos", "teoria", "timbre", "usuarios", "voicings"];
 
 const correr = (args, raiz) => new Promise((ok) => execFile(process.execPath, args, { cwd: raiz, timeout: 120000, maxBuffer: 2e7 }, (e, sal, err) => ok({ mal: !!e, texto: `${sal}\n${err}`.trim() })));
 /** Los .js de una carpeta, con las de adentro. */

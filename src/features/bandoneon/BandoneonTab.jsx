@@ -21,7 +21,7 @@ import { txtSobre } from "../../shared/teoria/etiquetas.js";
 import { useRomanos } from "../../shared/almacen/romanos.js";
 import { useSonidoBandoneon, useEscuchaBandoneon, useMarcasBandoneon } from "./hooks.jsx";
 import { LetreroFuelle, useAlApoyar } from "./CambioFuelle.jsx";
-import { ProbarBotones } from "./ProbarBotones.jsx";
+import { ProbarBotones } from "./ProbarBotones.jsx"; import { ElegirSonido } from "../../shared/ui/ElegirSonido.jsx";
 import { HojaTeclado } from "./HojaTeclado.jsx";
 import { useEstudio } from "./useEstudio.js";
 import { COLOR_ESTUDIO, EstudioPanel, EstudioTira } from "./EstudioPanel.jsx";
@@ -354,6 +354,7 @@ function BandoneonTabInner() {
       <GrupoColor t="Disposición" color={COLORES.vista}><ControlesDisposicion d={disp} isMobile={isMobile}/></GrupoColor>
       <button onClick={()=>{stopAllNotes();setPressedL([]);setPressedR([]);}} title="Soltar todas las teclas"
         style={{...uiGhost,marginLeft:"auto"}}>✕ Soltar</button>
+      <ElegirSonido/>
       <button data-probar-abrir="" aria-pressed={probar} onClick={()=>setProbar(p=>!p)} title="Probar botones: al apretar uno, ver cuál es y cómo suena" style={probar?{...uiGhost,background:"#ececec",color:"#101012"}:uiGhost}>🔍 Probar</button>
       <button data-hojas-abrir="" onClick={()=>{stopAllNotes();setPressedL([]);setPressedR([]);setHojas(true);}} title="El teclado en papel, con nombres y colores" style={uiGhost}>🖨 Imprimir</button>
       <button onClick={()=>{stopAllNotes();estudio.cerrar();setIsListening(false);setEditMode(true);}} title="Editar teclado" style={uiGhost}>✏️ Editar</button>

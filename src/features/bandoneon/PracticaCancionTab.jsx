@@ -23,6 +23,7 @@ import { useEscuchaCancion } from "./useEscuchaCancion.js";
 import { EditorCancion } from "../../shared/canciones/EditorCancion.jsx";
 import { Credito } from "../../shared/canciones/Credito.jsx";
 import { ESTILO_TOQUE, useToqueLimpio } from "../../shared/ui/toqueLimpio.js";
+import { ElegirSonido } from "../../shared/ui/ElegirSonido.jsx";
 import { lugarCartel, Esquinas, Hoja, Seccion, ESTILO_MANDOS } from "./CancionMandos.jsx";
 import { Interruptor, PanelPractica, QueToco, Renglon } from "./CancionPanel.jsx";
 import { TecladosDos } from "./DosManos.jsx";
@@ -244,6 +245,7 @@ export function PracticaCancionTab({ onSalir, pedido = null, onVolverTareas = nu
         <Hoja lado="der" id="config" titulo="Ajustes" onCerrar={() => setHoja(null)}>
           <Seccion titulo="Mi bandoneón">
             <SeccionEscucha g={g} esc={esc} estilo={estilo} onCalibrar={onCalibrar ? () => { g.pausar(); setHoja(null); onCalibrar(); } : null} />
+            <ElegirSonido />
           </Seccion>
           <Seccion titulo="Esta canción">
             <div>

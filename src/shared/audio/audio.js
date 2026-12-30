@@ -41,8 +41,15 @@ let _cargaOriginales=null;
 export const getFuenteMuestras=()=>_fuente;
 export function setFuenteMuestras(f){ if(!FUENTES_MUESTRAS.includes(f))return Promise.resolve(); _fuente=f; return f==="originales"?precargarOriginales():Promise.resolve(); }
 export const originalesListas=()=>_originales.size>0;
+// sonidos-1 (30-dic-2026): un segundo bandoneón, que se elige y llega aparte (shared/audio/sonidos.js). Es una grabación por ALTURA (la misma abriendo y cerrando):
+// un botón suena con la suya a la altura en que está grabado el de siempre. Lo que ese sonido no tenga suena con el de siempre.
+let _aparte=null,_conAparte=false;
+export const ponerAparte=(banco)=>{_aparte=banco;};   // Map(altura real, Do4=60 → muestra) o null
+export const usarAparte=(si)=>{_conAparte=!!si;};
+export const suenaAparte=()=>_conAparte&&!!_aparte;
 export const buscarMuestra=(mano,fuelle,boton)=>{
   const k=claveMuestra(mano,fuelle,boton);
+  if(suenaAparte()&&_muestras.has(k)){const m=_muestras.get(k),a=typeof m.real==="number"?elegirMuestraPorAltura(_aparte,m.real,0):null;if(a)return {...a,pc:m.pc};}
   return (_fuente==="originales"&&_originales.get(k))||_muestras.get(k)||null;
 };
 // Control de seguridad: la muestra sólo vale si el botón sigue siendo la misma nota (pc 0–11) que cuando se grabó
@@ -72,7 +79,7 @@ export function elegirMuestraPorAltura(banco,midi,octavaReal=OCTAVA_REAL,maxSemi
   const m=banco.get(mejor);
   return {...m,rate:(m.rate||1)*Math.pow(2,(real-mejor)/12)};
 }
-export const muestraPorAltura=(midi)=>elegirMuestraPorAltura(_bancos[_timbre],midi);
+export const muestraPorAltura=(midi)=>(suenaAparte()&&_timbre==="bandoneon"&&elegirMuestraPorAltura(_aparte,midi))||elegirMuestraPorAltura(_bancos[_timbre],midi);
 // Cuánto se sube el sintetizador de reserva para que suene en la misma altura que las muestras
 export const desfaseTimbre=()=>_timbre==="bandoneon"?OCTAVA_REAL:0;
 
@@ -88,7 +95,7 @@ export function precargarMuestras(){
       await Promise.all((idx.muestras||[]).map(async m=>{
         try{
           const buf=await bajar(m.archivo);
-          _muestras.set(claveMuestra(m.mano,m.fuelle,m.boton),{buf,loopStart:m.loopStart,loopEnd:m.loopEnd,pc:m.pc,rate:m.velocidad||1});
+          _muestras.set(claveMuestra(m.mano,m.fuelle,m.boton),{buf,loopStart:m.loopStart,loopEnd:m.loopEnd,pc:m.pc,rate:m.velocidad||1,real:typeof m.midi_referencia==="number"?Math.round(m.midi_referencia+12*Math.log2(m.velocidad||1)):undefined});
           // Banco por altura: las muestras de abriendo, tal como se grabaron (sin estirar), para tocar cualquier nota.
           // Donde hay las dos manos manda la derecha; la izquierda completa lo grave.
           if(m.fuelle==="abre"&&!m.velocidad&&typeof m.midi_referencia==="number"&&(m.mano==="der"||!_bancos.bandoneon.has(m.midi_referencia)))

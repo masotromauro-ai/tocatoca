@@ -6,13 +6,15 @@ export const nombreNota = (midi) => NOM[((midi % 12) + 12) % 12] + (Math.floor(m
 export const hzDe = (midi) => 440 * Math.pow(2, (midi - 69) / 12);
 
 /** Cómo suena un botón: «propia» (su grabación), «propia-no-coincide» (tiene grabación pero es de otra nota: suena la más cercana), «altura» (la grabación más cercana por altura) o «sintetizador». */
-export function tipoDeSonido({ propia, vale, porAltura }) {
+export function tipoDeSonido({ propia, vale, porAltura, aparte }) {
+  if (aparte && ((propia && vale) || porAltura)) return "elegido";   // sonidos-1: suena el segundo bandoneón
   if (propia && vale) return "propia";
   if (propia && !vale) return porAltura ? "propia-no-coincide" : "sintetizador";
   return porAltura ? "altura" : "sintetizador";
 }
 export const TEXTO_SONIDO = {
   propia: "Suena su grabación propia",
+  elegido: "Suena el sonido «Más grave», el que elegiste",
   "propia-no-coincide": "Su grabación es de OTRA nota: suena la más cercana por altura (revisar)",
   altura: "Sin grabación propia: suena la más cercana por altura",
   sintetizador: "Sin grabación: suena el sintetizador",

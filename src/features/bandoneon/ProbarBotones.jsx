@@ -2,10 +2,10 @@
 // el panel de «🔍 Probar botones» de la pestaña Bandoneón. Mientras se aprieta un botón dice QUÉ tecla es (id, mano, fuelle, nota, octava, altura real) y CÓMO suena (su grabación, la más cercana, o el
 // sintetizador); al soltar queda el último, atenuado. Lo que se cuenta sale de shared/bandoneon/probar.js; el sonido lo toca la pestaña como siempre (esto sólo mira).
 import { useEffect, useRef, useState } from "react";
-import { buscarMuestra, muestraVale, muestraPorAltura, OCTAVA_REAL } from "../../shared/audio/audio.js";
-import { infoBoton, tipoDeSonido } from "../../shared/bandoneon/probar.js";
+import { buscarMuestra, muestraVale, muestraPorAltura, suenaAparte, OCTAVA_REAL } from "../../shared/audio/audio.js";
+import { infoBoton, tipoDeSonido, TEXTO_SONIDO } from "../../shared/bandoneon/probar.js";
 
-const COLOR = { propia: "#3ddc84", altura: "#ffd400", "propia-no-coincide": "#ff8a80", sintetizador: "#ff8a80" };
+const COLOR = { propia: "#3ddc84", elegido: "#3ddc84", altura: "#ffd400", "propia-no-coincide": "#ff8a80", sintetizador: "#ff8a80" };
 
 export function ProbarBotones({ bellows, leftBtns, rightBtns, pressedL, pressedR, getOct, onCerrar }) {
   const [ultimo, setUltimo] = useState(null), previos = useRef(new Set());
@@ -18,14 +18,15 @@ export function ProbarBotones({ bellows, leftBtns, rightBtns, pressedL, pressedR
     const btn = [...leftBtns, ...rightBtns].find((b) => b.id === id); if (!btn) return null;
     const oct = getOct(btn, bellows), probe = infoBoton({ btn, fuelle: bellows, oct, sonido: "sintetizador", octavaReal: OCTAVA_REAL }); if (!probe) return null;
     const propia = buscarMuestra(id.startsWith("L") ? "izq" : "der", bellows, id);
-    return { ...probe, sonido: tipoDeSonido({ propia: !!propia, vale: muestraVale(propia, probe.midi), porAltura: !!muestraPorAltura(probe.midi) }) };
+    const sonido = tipoDeSonido({ propia: !!propia, vale: muestraVale(propia, probe.midi), porAltura: !!muestraPorAltura(probe.midi), aparte: suenaAparte() });
+    return { ...probe, sonido, texto: TEXTO_SONIDO[sonido] };   // el texto también: antes quedaba siempre «suena el sintetizador»
   };
   // Alto FIJO: si el panel creciera al apretar un botón, el teclado bajaría y el dedo quedaría fuera de la tecla (se soltaría sola). Se muestra la ficha de la última tecla apretada
   // (o la que se soltó) y, si hay más dedos, sus nombres al lado.
   const id = apretados.length ? apretados[apretados.length - 1] : ultimo, i = id ? info(id) : null, vivo = !!id && apretados.includes(id), c = i ? COLOR[i.sonido] || "#ff8a80" : "#9a9aa0";
   const otros = apretados.filter((x) => x !== id);
   return (
-    <div data-probar-botones="" style={{ display: "grid", gap: 4, height: 112, boxSizing: "border-box", overflow: "hidden", padding: "8px 10px", margin: "0 0 6px", background: "#101013", border: "1px solid #2a2a2e", borderRadius: 10 }}>
+    <div data-probar-botones="" style={{ display: "grid", gap: 4, height: 122, boxSizing: "border-box", overflow: "hidden", padding: "8px 10px", margin: "0 0 6px", background: "#101013", border: "1px solid #2a2a2e", borderRadius: 10 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
         <span style={{ flex: 1, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", color: "#9a9aa0" }}>🔍 Probar botones · fuelle {bellows === "abre" ? "ABRIENDO" : "CERRANDO"}</span>
         {otros.length > 0 && <span style={{ fontSize: 12, color: "#c9c9ce" }}>también: {otros.join(" · ")}</span>}

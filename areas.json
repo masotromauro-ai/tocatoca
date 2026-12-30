@@ -44,7 +44,8 @@
       "probar": "tocar una nota en el Entrenador",
       "movida": "14-nov-2026 (fase 1)",
       "archivos": [
-        "src/shared/audio/audio.js"
+        "src/shared/audio/audio.js",
+        "src/shared/audio/sonidos.js"
       ]
     },
     {
@@ -768,6 +769,7 @@
         "src/shared/ui/Instalar.jsx",
         "src/shared/ui/Diferida.jsx",
         "src/shared/ui/Idioma.jsx",
+        "src/shared/ui/ElegirSonido.jsx",
         "src/shared/ui/AyudaTablet.jsx",
         "src/shared/ui/aparato.js",
         "src/shared/ui/toqueLimpio.js",

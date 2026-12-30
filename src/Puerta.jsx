@@ -7,6 +7,8 @@
 // sola sesión.
 import { Fragment, lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Idioma } from "./shared/ui/Idioma.jsx";
+import { ElegirSonido } from "./shared/ui/ElegirSonido.jsx";
+import { conectar, desdeFirestore } from "./shared/audio/sonidos.js";
 import { Espera } from "./shared/ui/Espera.jsx";
 import { Presentacion } from "./features/entrada/Presentacion.jsx";
 import { CuentaVisita, PEDIR } from "./features/entrada/Visita.jsx";
@@ -220,6 +222,10 @@ export default function Puerta({ children }) {
     return () => { vivo = false; des(); delete window.__HAB; delete window.__EXTRAS; delete window.__EST; delete window.__CONT; delete window.__CLA; delete window.__NIVEL; delete window.__LIMITE; delete window.__NIVELES_CFG; };
   }, [iid, m, ficha && ficha.rol, ficha && ficha.activo, ficha && ficha.nivel]);
 
+  // sonidos-1: el segundo bandoneón, para quien lo tiene en su cuenta.
+  const conSonido = !!(uid && m && m.fb && est.ficha && est.ficha.activo === true);
+  useEffect(() => (conSonido ? conectar(desdeFirestore(m.fb)) : undefined), [conSonido, uid, m]);
+
   // ── «Traer lo de este teléfono»: una vez, lo que la app vieja guardaba en el navegador.
   const [traer, setTraer] = useState(null);   // null | { datos } | "listo"
   useEffect(() => {
@@ -341,6 +347,7 @@ export default function Puerta({ children }) {
           <div role="dialog" aria-label="Tu cuenta" style={{ position: "absolute", right: 0, top: 44, width: 262, background: "#131315", border: `1px solid ${G.line}`, borderRadius: 16, padding: 16, boxShadow: "0 12px 32px rgba(0,0,0,.6)", fontSize: 13, color: "#ececec", display: "grid", gap: 12 }}>
             <div><b data-no-traducir style={{ display: "block", fontSize: 15 }}>{ficha.nombre || est.ficha.mail}</b><span style={{ color: G.mu }}>{{ admin: "Administrador", docente: "Profesor" }[per.rol] || "Alumno"}</span></div>
             <Idioma />
+            <ElegirSonido />
             {per.alumno && <p style={{ margin: 0, color: G.mu, fontSize: 12.5, lineHeight: 1.45 }}>Se guarda cuánto practicás y tus aciertos, para que tu profesor acompañe tu avance.</p>}
             {conGrupo && Array.isArray(fichas) && <button type="button" data-abre-integrantes onClick={() => { setCuenta(false); setAdministra(true); }} style={{ ...btn(false), padding: "10px 12px", fontSize: 13.5 }}>Administrar integrantes</button>}
             {varios && iid && <button type="button" onClick={() => { setCuenta(false); setQuien(""); }} style={{ ...btn(false), padding: "10px 12px", fontSize: 13.5 }}>Toca otra persona</button>}
